@@ -151,20 +151,3 @@ const MyComponent = () => {
   )
 }
 ```
-
-## Markdown support
-
-We are supporting both TextField and Markdown for the translations. If you want to define markdown messages, you will need to add a `#markdown` to the end of the string's id. That will show the Markdown editor within Contentful.
-
-{% hint style="warning" %}
-We only allow headings from H2 to H4. The rest will be converted as paragraph in Contentful.
-{% endhint %}
-
-```typescript
-const message = defineMessage({
-  id: 'global:title#markdown',
-  defaultMessage: 'Some copy with **markdown** in it.',
-  description:
-    '## Heading followed by a new line.\\n\\nIt will be rendered as _markdown_ in the Contentful UI extension as well',
-})
-```
