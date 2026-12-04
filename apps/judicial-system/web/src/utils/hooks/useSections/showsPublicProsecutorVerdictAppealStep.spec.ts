@@ -1,14 +1,14 @@
-import { Feature } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Feature } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   AppealCaseType,
   CaseType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { showsPublicProsecutorVerdictAppealStep } from '@island.is/judicial-system-web/src/utils/hooks/useSections'
-import { mockUser } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { showsPublicProsecutorVerdictAppealStep } from '@judicial/judicial-system-web/src/utils/hooks/useSections'
+import { mockUser } from '@judicial/judicial-system-web/src/utils/mocks'
 
 describe('showsPublicProsecutorVerdictAppealStep', () => {
   const staff = mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF)

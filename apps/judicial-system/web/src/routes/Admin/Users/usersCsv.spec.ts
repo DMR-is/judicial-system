@@ -1,4 +1,4 @@
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { downloadUsersCsv, USERS_CSV_FILENAME, usersToCsv } from './usersCsv'
 

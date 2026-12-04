@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { Accordion, AccordionItem, Box, Text } from '@island.is/island-ui/core'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
+import { Accordion, AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 
 import { getVerdictAppealConclusions } from './VerdictAppealConclusions.logic'
 

@@ -1,5 +1,5 @@
-import { Problem } from '@island.is/shared/problem'
-import { Logger } from '@island.is/logging'
+import { Problem } from '@judicial/shared/problem'
+import { Logger } from '@judicial/logging'
 import { ProblemError } from './ProblemError'
 import { CreateRequest, setup } from './test/setup'
 import { BYPASS_ERROR_FILTER_URLS } from './base-problem.filter'

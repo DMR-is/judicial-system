@@ -11,7 +11,7 @@ import {
   InstitutionType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { VerdictAppealOutcomeInterceptor } from '../verdictAppealOutcome.interceptor'
 

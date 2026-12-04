@@ -1,5 +1,5 @@
 import React, { FC, createContext, useContext, ReactNode } from 'react'
-import { Colors, theme } from '@island.is/island-ui/theme'
+import { Colors, theme } from '@judicial/island-ui/theme'
 import cn from 'classnames'
 import { Box } from '../Box/Box'
 import { Text, TextProps } from '../Text/Text'

@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
-import SectionHeading from '@island.is/judicial-system-web/src/components/SectionHeading/SectionHeading'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
+import SectionHeading from '@judicial/judicial-system-web/src/components/SectionHeading/SectionHeading'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { getCourtOfAppealsVerdictTimelineItems } from './CourtOfAppealsVerdictTimelineCard.logic'
 import VerdictTimelineBody from './VerdictTimelineBody'

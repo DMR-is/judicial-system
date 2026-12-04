@@ -1,10 +1,10 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { ITeamMember } from '../generated/contentfulTypes'
 import { Image, mapImage } from './image.model'
 import { GenericTag, mapGenericTag } from './genericTag.model'
 import { SliceUnion, mapDocument } from '../unions/slice.union'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 
 @ObjectType()
 export class TeamMemberTagGroup {

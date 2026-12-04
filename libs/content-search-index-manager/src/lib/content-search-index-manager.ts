@@ -1,5 +1,5 @@
 import { unique } from 'shorthash'
-import { Locale } from '@island.is/shared/types'
+import { Locale } from '@judicial/shared/types'
 
 import { template as isIndexTemplate } from './index-templates/template-is'
 import { template as enIndexTemplate } from './index-templates/template-en'

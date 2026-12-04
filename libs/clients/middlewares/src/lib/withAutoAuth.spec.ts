@@ -7,7 +7,7 @@ jest.advanceTimersByTime(10)
 
 import { createCache } from 'cache-manager'
 
-import { createCurrentUser } from '@island.is/testing/fixtures'
+import { createCurrentUser } from '@judicial/testing/fixtures'
 
 import {
   EnhancedFetchTestEnv,
@@ -15,7 +15,7 @@ import {
   fakeAuthResponse,
   setupTestEnv,
 } from '../../test/setup'
-import { AuthDelegationType } from '@island.is/shared/types'
+import { AuthDelegationType } from '@judicial/shared/types'
 
 const testUrl = 'http://localhost/test'
 const issuerUrl = 'http://localhost/issuer'

@@ -7,7 +7,7 @@ import {
   getAllReadableIndictmentSubtypes,
   getAppealResultTextByValue,
   getInitials,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
@@ -45,7 +45,7 @@ import {
   PunishmentType,
   type User as TUser,
   VerdictInfo,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   currentAppealCourtSession,

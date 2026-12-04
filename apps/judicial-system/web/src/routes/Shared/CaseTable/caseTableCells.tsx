@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
 
-import type { TagVariant } from '@island.is/island-ui/core'
-import { Box, Icon, Tag, Text } from '@island.is/island-ui/core'
-import TagContainer from '@island.is/judicial-system-web/src/components/Tags/TagContainer/TagContainer'
+import type { TagVariant } from '@judicial/island-ui/core'
+import { Box, Icon, Tag, Text } from '@judicial/island-ui/core'
+import TagContainer from '@judicial/judicial-system-web/src/components/Tags/TagContainer/TagContainer'
 import type {
   CaseTableCell,
   StringGroupValue,
   StringValue,
   TagGroupValue,
   TagValue,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { compareLocaleIS } from '@island.is/judicial-system-web/src/utils/sortHelper'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { compareLocaleIS } from '@judicial/judicial-system-web/src/utils/sortHelper'
 
 import * as styles from './CaseTable.css'
 

@@ -4,19 +4,19 @@ import { render, screen } from '@testing-library/react'
 import type {
   CivilClaimant,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
   CaseType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import AppealAppointmentLetterButtons from './AppealAppointmentLetterButtons'
 

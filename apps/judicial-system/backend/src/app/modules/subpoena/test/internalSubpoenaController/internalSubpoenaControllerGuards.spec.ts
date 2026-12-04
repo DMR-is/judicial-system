@@ -1,4 +1,4 @@
-import { TokenGuard } from '@island.is/judicial-system/auth'
+import { TokenGuard } from '@judicial/judicial-system/auth'
 
 import { InternalSubpoenaController } from '../../internalSubpoena.controller'
 

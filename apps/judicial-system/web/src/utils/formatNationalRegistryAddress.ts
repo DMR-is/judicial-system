@@ -1,4 +1,4 @@
-import { normalizePersonAddress } from '@island.is/judicial-system/formatters'
+import { normalizePersonAddress } from '@judicial/judicial-system/formatters'
 
 /**
  * Builds a string in the format "{gata og númer}, {póstnúmer} {staður}" (e.g. "Gervigata 2, 100 Garðabær").

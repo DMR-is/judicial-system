@@ -3,8 +3,8 @@ import type {
   AppealStatementDeadline,
   FileAppealStatementInput,
   SetAppealStatementDeadlineInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useFileAppealStatementMutation } from './fileAppealStatement.generated'
 import { useSetAppealStatementDeadlineMutation } from './setAppealStatementDeadline.generated'

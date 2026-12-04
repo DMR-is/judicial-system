@@ -5,11 +5,11 @@ import {
   Injectable,
 } from '@nestjs/common'
 
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   CaseFileCategory,
   isCourtOfAppealsUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 // The prosecution's files on a civil claimant. The route also admits the court
 // of appeals, which has no part in them.

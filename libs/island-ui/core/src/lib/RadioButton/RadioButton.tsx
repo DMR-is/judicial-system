@@ -9,7 +9,7 @@ import { Box } from '../Box/Box'
 import { BoxProps } from '../Box/types'
 import { Tag } from '../Tag/Tag'
 import { TagVariant } from '../Tag/types'
-import { TestSupport } from '@island.is/island-ui/utils'
+import { TestSupport } from '@judicial/island-ui/utils'
 import { Hidden } from '../Hidden/Hidden'
 
 export interface RadioButtonProps {

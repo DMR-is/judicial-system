@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components'
-import { Modal } from '@island.is/judicial-system-web/src/components'
-import { CaseTransition } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
+import { CaseTransition } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
 
 export const useDeleteCase = (onComplete: (caseId: string) => void) => {
   const [deleteCaseId, setDeleteCaseId] = useState<string>()

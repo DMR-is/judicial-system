@@ -1,7 +1,7 @@
 import fetch from 'isomorphic-fetch'
 import { v4 as uuid } from 'uuid'
 
-import { CaseType } from '@island.is/judicial-system/types'
+import { CaseType } from '@judicial/judicial-system/types'
 
 import appModuleConfig from '../app.config'
 import { CreateCaseDto } from '../dto/createCase.dto'

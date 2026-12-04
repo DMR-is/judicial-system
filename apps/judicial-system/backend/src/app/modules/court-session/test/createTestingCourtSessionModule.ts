@@ -3,7 +3,7 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { EventLogService } from '../../event-log'
 import { FileService } from '../../file'

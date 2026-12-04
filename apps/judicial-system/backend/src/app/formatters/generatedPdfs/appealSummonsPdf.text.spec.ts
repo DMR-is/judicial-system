@@ -1,4 +1,4 @@
-import { AppealSummonsAppellantSide } from '@island.is/judicial-system/types'
+import { AppealSummonsAppellantSide } from '@judicial/judicial-system/types'
 
 import {
   formatAppealSummonsClosingPlaceAndDate,

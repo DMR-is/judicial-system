@@ -4,17 +4,17 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
-import { DEFENDER_INDICTMENT_CASE_ROUTE } from '@island.is/judicial-system/consts'
-import { capitalize } from '@island.is/judicial-system/formatters'
+import { DEFENDER_INDICTMENT_CASE_ROUTE } from '@judicial/judicial-system/consts'
+import { capitalize } from '@judicial/judicial-system/formatters'
 import {
   CivilClaimantNotificationType,
   TrackedNotificationType,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { CourtService } from '../../../court'
 import { EventService } from '../../../event'

@@ -2,7 +2,7 @@ import { IsEnum, IsOptional, IsString, IsUUID } from 'class-validator'
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { CourtSessionStringType } from '@island.is/judicial-system/types'
+import { CourtSessionStringType } from '@judicial/judicial-system/types'
 
 export class CourtSessionStringDto {
   @IsOptional()

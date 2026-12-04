@@ -1,6 +1,6 @@
 import { keyframes, style, styleVariants } from '@vanilla-extract/css'
 
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 const fadeIn = keyframes({
   from: { opacity: 0 },

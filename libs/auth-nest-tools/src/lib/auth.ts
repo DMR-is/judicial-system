@@ -3,7 +3,7 @@ import { JwtAct } from './jwt.payload'
 import {
   AuthDelegationProvider,
   AuthDelegationType,
-} from '@island.is/shared/types'
+} from '@judicial/shared/types'
 
 export interface Auth {
   sub?: string

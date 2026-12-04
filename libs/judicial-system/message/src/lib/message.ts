@@ -1,4 +1,4 @@
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 
 export enum MessageType {
   DELIVERY_TO_COURT_PROSECUTOR = 'DELIVERY_TO_COURT_PROSECUTOR',

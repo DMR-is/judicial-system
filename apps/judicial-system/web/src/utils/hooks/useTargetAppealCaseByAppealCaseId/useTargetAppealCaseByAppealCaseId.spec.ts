@@ -1,5 +1,5 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { resolveTargetAppealCaseByAppealCaseId } from './index'
 

@@ -1,12 +1,12 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { isIndictmentCase } from '@island.is/judicial-system/types'
+import { isIndictmentCase } from '@judicial/judicial-system/types'
 import {
   FormContext,
   ProsecutorSelection,
-} from '@island.is/judicial-system-web/src/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import ProsecutorSectionHeading from './ProsecutorSectionHeading'
 

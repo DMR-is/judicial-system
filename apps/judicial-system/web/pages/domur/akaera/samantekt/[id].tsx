@@ -1,3 +1,3 @@
-import Summary from '@island.is/judicial-system-web/src/routes/Court/Indictments/Summary/Summary'
+import Summary from '@judicial/judicial-system-web/src/routes/Court/Indictments/Summary/Summary'
 
 export default Summary

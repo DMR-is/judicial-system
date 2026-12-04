@@ -4,14 +4,14 @@ import { v4 as uuid } from 'uuid'
 import { getConnectionToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { EmailService } from '@island.is/email-service'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule, ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule, ConfigType } from '@judicial/nest/config'
 
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 
 import { AwsS3Service } from '../../aws-s3'
 import { CaseService } from '../../case'

@@ -3,15 +3,15 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { Test } from '@nestjs/testing'
 
-import { signingModuleConfig, SigningService } from '@island.is/dokobit-signing'
-import { Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule, ConfigType } from '@island.is/nest/config'
+import { signingModuleConfig, SigningService } from '@judicial/dokobit-signing'
+import { Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule, ConfigType } from '@judicial/nest/config'
 
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
-import { Message } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/auth'
+import { Message } from '@judicial/judicial-system/message'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { AwsS3Service } from '../../aws-s3'
@@ -61,7 +61,7 @@ import { LimitedAccessCaseService } from '../limitedAccessCase.service'
 import { PdfService } from '../pdf.service'
 
 jest.mock('../../../middleware/queueMessagesAfterCommit')
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 jest.mock('../../court/court.service', () => {
   const actual = jest.requireActual('../../court/court.service')
 

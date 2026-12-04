@@ -2,7 +2,7 @@ import cn from 'classnames'
 import React, { FC, useMemo } from 'react'
 import { FileRejection, useDropzone } from 'react-dropzone'
 
-import { Colors, theme } from '@island.is/island-ui/theme'
+import { Colors, theme } from '@judicial/island-ui/theme'
 
 import { Box } from '../Box/Box'
 import { Button } from '../Button/Button'

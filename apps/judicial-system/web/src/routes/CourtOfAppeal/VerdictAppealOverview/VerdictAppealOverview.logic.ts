@@ -1,6 +1,6 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import { AppealEventType } from '@island.is/judicial-system-web/src/graphql/schema'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 /**
  * When the verdict appeal reached the Court of Appeals.

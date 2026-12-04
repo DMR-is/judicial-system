@@ -4,25 +4,25 @@ import { MockedProvider } from '@apollo/client/testing'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import {
   CaseOrigin,
   CaseState,
   CaseType,
   IndictmentSubtype,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockUser } from '@island.is/judicial-system-web/src/utils/mocks'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockUser } from '@judicial/judicial-system-web/src/utils/mocks'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import { PoliceCaseList } from './PoliceCaseList'
 
 const mockUpdateCaseMutation = jest.fn()
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useCase/updateCase.generated',
+  '@judicial/judicial-system-web/src/utils/hooks/useCase/updateCase.generated',
   () => ({
     useUpdateCaseMutation: () => [mockUpdateCaseMutation, { loading: false }],
   }),

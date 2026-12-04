@@ -1,8 +1,8 @@
-import { appealRuling } from '@island.is/judicial-system-web/messages'
+import { appealRuling } from '@judicial/judicial-system-web/messages'
 import {
   AppealCaseRulingDecision,
   AppealRulingType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 /**
  * The outcomes the court chooses between, in the order it reads them on a

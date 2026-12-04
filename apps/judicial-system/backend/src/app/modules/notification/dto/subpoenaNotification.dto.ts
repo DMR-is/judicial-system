@@ -2,7 +2,7 @@ import { IsEnum, IsNotEmpty } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { SubpoenaNotificationType } from '@island.is/judicial-system/types'
+import { SubpoenaNotificationType } from '@judicial/judicial-system/types'
 
 export class SubpoenaNotificationDto {
   @IsNotEmpty()

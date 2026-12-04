@@ -1,14 +1,14 @@
 import type { FC } from 'react'
 import cn from 'classnames'
 
-import type { IconMapIcon, StatusColor } from '@island.is/island-ui/core'
-import { Box, Icon, Text } from '@island.is/island-ui/core'
-import type { Colors } from '@island.is/island-ui/theme'
-import { IconButton } from '@island.is/judicial-system-web/src/components'
+import type { IconMapIcon, StatusColor } from '@judicial/island-ui/core'
+import { Box, Icon, Text } from '@judicial/island-ui/core'
+import type { Colors } from '@judicial/island-ui/theme'
+import { IconButton } from '@judicial/judicial-system-web/src/components'
 import {
   fileSize,
   onEnterOrSpace,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import * as styles from './CaseFile.css'
 

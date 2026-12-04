@@ -1,5 +1,5 @@
 import { keyframes, style, styleVariants } from '@vanilla-extract/css'
-import { Theme, theme, themeUtils } from '@island.is/island-ui/theme'
+import { Theme, theme, themeUtils } from '@judicial/island-ui/theme'
 import { recipe } from '@vanilla-extract/recipes'
 import * as inputMixins from '../Input/Input.mixins'
 import omit from 'lodash/omit'

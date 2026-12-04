@@ -1,11 +1,11 @@
 import { useContext } from 'react'
 
-import { AlertMessage } from '@island.is/island-ui/core'
+import { AlertMessage } from '@judicial/island-ui/core'
 import {
   FormContext,
   MarkdownWrapper,
-} from '@island.is/judicial-system-web/src/components'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 const modifiedTitle = 'Úrskurður Landsréttar leiðréttur'
 

@@ -9,7 +9,7 @@ import {
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { TrackedNotificationType } from '@island.is/judicial-system/types'
+import { TrackedNotificationType } from '@judicial/judicial-system/types'
 
 import { Case } from './case.model'
 

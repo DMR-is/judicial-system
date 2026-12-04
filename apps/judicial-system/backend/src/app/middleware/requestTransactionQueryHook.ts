@@ -2,7 +2,7 @@ import type { Model, ModelStatic, QueryOptions } from 'sequelize'
 
 import { InternalServerErrorException } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import { getTransactionContext } from './transactionContext.middleware'
 

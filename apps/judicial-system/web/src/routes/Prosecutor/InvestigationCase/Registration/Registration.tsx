@@ -2,17 +2,17 @@ import type { FC } from 'react'
 import { useContext, useEffect, useState } from 'react'
 import router from 'next/router'
 
-import { Box, Input, Select } from '@island.is/island-ui/core'
-import { theme } from '@island.is/island-ui/theme'
+import { Box, Input, Select } from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
 import {
   getStandardUserDashboardRoute,
   InvestigationCaseTypes,
   PROSECUTION_INVESTIGATION_CASE_DEFENDANT_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   capitalize,
   formatCaseType,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   BlueBox,
   FormContentContainer,
@@ -23,18 +23,18 @@ import {
   PageTitle,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   PoliceCaseNumbers,
   usePoliceCaseNumbers,
-} from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
+} from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
 import {
   useCase,
   useDebouncedInput,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isRegistrationStepValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isRegistrationStepValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 const Registration: FC = () => {
   // This state is needed because type is initially set to OTHER on the

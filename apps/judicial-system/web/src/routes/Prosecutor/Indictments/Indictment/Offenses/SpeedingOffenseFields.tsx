@@ -2,19 +2,19 @@ import type { Dispatch, SetStateAction } from 'react'
 import { useState } from 'react'
 import { InputMask } from '@react-input/mask'
 
-import { Box, Input } from '@island.is/island-ui/core'
-import { SPEED } from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
+import { Box, Input } from '@judicial/island-ui/core'
+import { SPEED } from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
 import type {
   IndictmentCount,
   Offense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { removeErrorMessageIfValid } from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { removeErrorMessageIfValid } from '@judicial/judicial-system-web/src/utils/formHelper'
 import type {
   UpdateIndictmentCount,
   UpdateIndictmentCountState,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { strings } from './SpeedingOffenseFields.strings'
 

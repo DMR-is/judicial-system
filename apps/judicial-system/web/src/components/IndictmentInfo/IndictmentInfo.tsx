@@ -1,19 +1,19 @@
 import type { FC } from 'react'
 import { useIntl } from 'react-intl'
 
-import { Box, Text } from '@island.is/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
 import {
   capitalize,
   formatDate,
   readableIndictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import type {
   CrimeSceneMap,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
-import { getDefendantLabel } from '@island.is/judicial-system-web/src/components/CaseInfo/CaseInfo'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import { getDefendantLabel } from '@judicial/judicial-system-web/src/components/CaseInfo/CaseInfo'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 interface Props {
   policeCaseNumber: string

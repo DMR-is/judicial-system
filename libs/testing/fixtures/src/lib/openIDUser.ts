@@ -3,7 +3,7 @@
 import * as faker from 'faker'
 import kennitala from 'kennitala'
 
-import { User } from '@island.is/shared/types'
+import { User } from '@judicial/shared/types'
 import { createNationalId } from './nationalId'
 
 const createRandomOpenIDUser = (): User => {

@@ -2,18 +2,18 @@ import {
   formatAppealCaseName,
   formatNationalId,
   resolveAppealCaseName,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   AppealSummonsAppellantSide,
   prosecutionRoles,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealEventLog,
   AppealSummons,
   CivilClaimant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealEventType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 type PrefillDefendant = {
   name?: string | null

@@ -14,27 +14,27 @@ import {
 import { InjectConnection } from '@nestjs/sequelize'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   AuditedAction,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
-import { TokenGuard } from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/audit-trail'
+import { TokenGuard } from '@judicial/judicial-system/auth'
 import {
   formatDate,
   getVerdictServiceStatusText,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   messageEndpoint,
   MessageType,
-} from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/message'
 import {
   IndictmentCaseNotificationType,
   indictmentCases,
   isSuccessfulVerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   getOrCreateTransaction,

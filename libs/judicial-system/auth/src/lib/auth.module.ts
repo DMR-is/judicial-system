@@ -2,9 +2,9 @@ import { Global, Module } from '@nestjs/common'
 import { JwtModule } from '@nestjs/jwt'
 import { PassportModule } from '@nestjs/passport'
 
-import { ConfigType } from '@island.is/nest/config'
+import { ConfigType } from '@judicial/nest/config'
 
-import { EXPIRES_IN_SECONDS } from '@island.is/judicial-system/consts'
+import { EXPIRES_IN_SECONDS } from '@judicial/judicial-system/consts'
 
 import { sharedAuthModuleConfig } from './auth.config'
 import { SharedAuthService } from './auth.service'

@@ -1,7 +1,7 @@
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
-import type { SystemMetadata } from '@island.is/shared/types'
-import { getOrganizationPageUrlPrefix } from '@island.is/shared/utils'
+import type { SystemMetadata } from '@judicial/shared/types'
+import { getOrganizationPageUrlPrefix } from '@judicial/shared/utils'
 import type { IOrganizationParentSubpageList } from '../generated/contentfulTypes'
 import { Link, mapLink } from './link.model'
 

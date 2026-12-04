@@ -2,7 +2,7 @@ import { IsEnum } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { DefenderChoice } from '@island.is/judicial-system/types'
+import { DefenderChoice } from '@judicial/judicial-system/types'
 
 export class SubpoenaResponse {
   @ApiProperty({ type: () => Boolean })

@@ -1,5 +1,5 @@
 import { DatePickerProps as ReactDatePickerProps } from 'react-datepicker'
-import { dateFormat } from '@island.is/shared/constants'
+import { dateFormat } from '@judicial/shared/constants'
 import is from 'date-fns/locale/is'
 import en from 'date-fns/locale/en-US'
 

@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { Modal } from '@island.is/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
 
 import { strings } from './FileNotFoundModal.strings'
 

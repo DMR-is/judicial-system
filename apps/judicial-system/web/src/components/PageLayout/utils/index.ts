@@ -3,14 +3,14 @@ import type { IntlFormatters } from 'react-intl'
 import {
   isCompletedCase,
   isInvestigationCase,
-} from '@island.is/judicial-system/types'
-import { sections as m } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import { sections as m } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   CaseDecision,
   CaseState,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const formatCaseResult = (
   formatMessage: IntlFormatters['formatMessage'],

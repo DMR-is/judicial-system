@@ -1,6 +1,6 @@
 import { datadogLogs } from '@datadog/browser-logs'
 
-import { maskNationalId } from '@island.is/shared/pii'
+import { maskNationalId } from '@judicial/shared/pii'
 
 interface DdLogsInitParams {
   clientToken: string

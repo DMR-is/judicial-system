@@ -2,14 +2,14 @@ import { Response } from 'express'
 import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
-import { Logger } from '@island.is/logging'
+import { Logger } from '@judicial/logging'
 
 import {
   CaseState,
   CaseType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

@@ -1,8 +1,8 @@
-import { isCompletedCase } from '@island.is/judicial-system/types'
+import { isCompletedCase } from '@judicial/judicial-system/types'
 import {
   CaseState,
   RequestSharedWithDefender,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 type DefendantWithDefender = {
   id: string
   defenderName?: string | null

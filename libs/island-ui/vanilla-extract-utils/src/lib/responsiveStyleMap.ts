@@ -2,7 +2,7 @@ import { style } from '@vanilla-extract/css'
 import isObject from 'lodash/isObject'
 import * as CSS from 'csstype'
 
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 type Breakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 type ResponsiveProps<T> = {

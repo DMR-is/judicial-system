@@ -1,6 +1,6 @@
 import React, { ForwardedRef, forwardRef } from 'react'
 import LoadingBar, { LoadingBarRef } from 'react-top-loading-bar'
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 const colorGradiant = `linear-gradient(90deg,
     ${theme.color.blue400} 0%,

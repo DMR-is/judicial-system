@@ -4,8 +4,8 @@ import { uuid } from 'uuidv4'
 
 import { Test, TestingModule } from '@nestjs/testing'
 
-import { LoggingModule } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { LoggingModule } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import { signingModuleConfig } from './signing.config'
 import { SigningModule } from './signing.module'

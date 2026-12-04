@@ -2,7 +2,7 @@ import { Transaction } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
-import { ServiceRequirement } from '@island.is/judicial-system/types'
+import { ServiceRequirement } from '@judicial/judicial-system/types'
 
 import { createTestingVerdictModule } from '../createTestingVerdictModule'
 

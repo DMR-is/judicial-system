@@ -15,11 +15,11 @@ import {
   Icon,
   Text,
   Tooltip,
-} from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { IndictmentCount as TIndictmentCount } from '@island.is/judicial-system-web/src/graphql/schema'
-import { getIndictmentCountWarningMessage } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { IndictmentCount as TIndictmentCount } from '@judicial/judicial-system-web/src/graphql/schema'
+import { getIndictmentCountWarningMessage } from '@judicial/judicial-system-web/src/utils/validate'
 
 import * as styles from './IndictmentCountAccordionItem.css'
 

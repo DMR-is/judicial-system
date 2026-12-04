@@ -24,8 +24,8 @@ import {
   Tag,
   Text,
   Tooltip,
-} from '@island.is/island-ui/core'
-import { theme } from '@island.is/island-ui/theme'
+} from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
 import {
   applyDativeCaseToCourtName,
   formatDate,
@@ -36,11 +36,11 @@ import {
   lowercase,
   stripPdfExtension,
   Word,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   appealCorrectionLock,
   indictmentAdditionalCaseFileCategories,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   BlueBox,
   CheckboxList,
@@ -51,25 +51,25 @@ import {
   MultipleValueList,
   RichTextEditor,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { Supplement } from '@island.is/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
-import EditableCaseFile from '@island.is/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
+} from '@judicial/judicial-system-web/src/components'
+import type { Supplement } from '@judicial/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
+import EditableCaseFile from '@judicial/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
 import type {
   CourtDocumentResponse,
   CourtSessionResponse,
   CourtSessionString,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFileCategory,
   CourtDocumentType,
   CourtSessionClosedLegalBasis,
   CourtSessionRulingType,
   CourtSessionStringType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { SelectRepresentative } from '@island.is/judicial-system-web/src/routes/Shared/AddFiles/SelectCaseFileRepresentative'
-import { api } from '@island.is/judicial-system-web/src/services'
-import { validateAndSetErrorMessage } from '@island.is/judicial-system-web/src/utils/formHelper'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { SelectRepresentative } from '@judicial/judicial-system-web/src/routes/Shared/AddFiles/SelectCaseFileRepresentative'
+import { api } from '@judicial/judicial-system-web/src/services'
+import { validateAndSetErrorMessage } from '@judicial/judicial-system-web/src/utils/formHelper'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   formatDateForServer,
   useCourtDocuments,
@@ -78,15 +78,15 @@ import {
   useFileList,
   useOnceOn,
   useUsers,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 import {
   applyMergedCaseEntries,
   reconcileAppealDecisionsForRulingFileChange,
   rulingOrderAppealCase,
   rulingOrderChoices,
-} from '@island.is/judicial-system-web/src/utils/utils'
-import { isCourtSessionValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/utils'
+import { isCourtSessionValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import {
   arrangeCourtSessionDocuments,

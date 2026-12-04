@@ -1,4 +1,4 @@
-import { JwtAuthUserGuard, RolesGuard } from '@island.is/judicial-system/auth'
+import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
 
 import { adminRule } from '../../../../guards'
 import { CaseLifetimeController } from '../../caseLifetime.controller'

@@ -1,4 +1,4 @@
-import { CaseLegalProvisions } from '@island.is/judicial-system-web/src/graphql/schema'
+import { CaseLegalProvisions } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const laws = {
   [CaseLegalProvisions._95_1_A]: {

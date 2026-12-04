@@ -1,7 +1,7 @@
 import type { FC, PropsWithChildren } from 'react'
 import cn from 'classnames'
 
-import type { TestSupport } from '@island.is/island-ui/utils'
+import type { TestSupport } from '@judicial/island-ui/utils'
 
 import * as styles from './BlueBox.css'
 

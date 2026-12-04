@@ -11,7 +11,7 @@ import {
   ApplicationConfigurations,
 } from '@island.is/application/types'
 import { Events, Roles, States } from '../utils/constants'
-import { CodeOwners } from '@island.is/shared/constants'
+import { CodeOwners } from '@judicial/shared/constants'
 import { dataSchema } from './dataSchema'
 import {
   DefaultStateLifeCycle,

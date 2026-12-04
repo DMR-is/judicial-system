@@ -1,4 +1,4 @@
-import { RolesRule, RulesType } from '@island.is/judicial-system/auth'
+import { RolesRule, RulesType } from '@judicial/judicial-system/auth'
 
 import { UserInitiatedNotificationType } from '../../dto/notification.dto'
 import {

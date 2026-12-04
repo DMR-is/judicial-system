@@ -2,22 +2,22 @@ import { MockedProvider } from '@apollo/client/testing'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { Feature } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FeatureContext } from '@island.is/judicial-system-web/src/components'
+import { Feature } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components'
 import {
   CaseIndictmentRulingDecision,
   CaseState,
   CaseType,
   ServiceRequirement,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import RegisterVerdictAppeal from './RegisterVerdictAppeal'
 
@@ -38,7 +38,7 @@ jest.mock('next/router', () => ({
 
 // The date picker is replaced with buttons that pick a fixed date.
 jest.mock(
-  '@island.is/judicial-system-web/src/components/DateTime/DateTime',
+  '@judicial/judicial-system-web/src/components/DateTime/DateTime',
   () => ({
     __esModule: true,
     default: ({

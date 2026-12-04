@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { MockedProvider } from '@apollo/client/testing'
 import { fireEvent, render, screen } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { LocaleProvider } from '@island.is/localization'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { LocaleProvider } from '@judicial/localization'
 
 import DefendantInfo from './DefendantInfo'
 
@@ -13,7 +13,7 @@ const mockUseNationalRegistry = jest.fn()
 
 // Mock the national registry hook so we can assert on the `skip` option the
 // component computes, without performing real lookups.
-jest.mock('@island.is/judicial-system-web/src/utils/hooks', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/hooks', () => ({
   __esModule: true,
   useNationalRegistry: (...args: unknown[]) => mockUseNationalRegistry(...args),
 }))

@@ -10,7 +10,7 @@ import {
   investigationCases,
   restrictionCases,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { LimitedAccessDeleteCaseFileGuard } from '../limitedAccessDeleteCaseFile.guard'
 

@@ -1,4 +1,4 @@
-import { bootstrap } from '@island.is/infra-nest-server'
+import { bootstrap } from '@judicial/infra-nest-server'
 
 import { AppModule } from './app'
 import { openApi } from './openApi'

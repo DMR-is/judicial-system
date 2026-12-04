@@ -2,7 +2,7 @@ import formatISO from 'date-fns/formatISO'
 import each from 'jest-each'
 import { v4 as uuid } from 'uuid'
 
-import { CourtClientService } from '@island.is/judicial-system/court-client'
+import { CourtClientService } from '@judicial/judicial-system/court-client'
 import {
   CaseType,
   courtSubtypes,
@@ -12,7 +12,7 @@ import {
   isIndictmentCase,
   Subtype,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCourtModule } from './createTestingCourtModule'
 

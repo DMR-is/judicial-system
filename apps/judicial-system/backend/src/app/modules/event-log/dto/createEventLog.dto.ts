@@ -9,7 +9,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { EventType, UserRole } from '@island.is/judicial-system/types'
+import { EventType, UserRole } from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

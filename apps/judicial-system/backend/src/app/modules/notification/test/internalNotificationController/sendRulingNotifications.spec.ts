@@ -1,12 +1,12 @@
 import { v4 as uuid } from 'uuid'
 
-import { EmailService } from '@island.is/email-service'
-import { ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import { ConfigType } from '@judicial/nest/config'
 
 import {
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   CaseDecision,
   CaseIndictmentRulingDecision,
@@ -15,7 +15,7 @@ import {
   DefendantEventType,
   RequestCaseNotificationType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   createTestingNotificationModule,

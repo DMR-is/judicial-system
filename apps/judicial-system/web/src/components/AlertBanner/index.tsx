@@ -1,9 +1,9 @@
 import type { FC, PropsWithChildren } from 'react'
 import { useState } from 'react'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { alertBannerStyles, Box, Icon, Text } from '@island.is/island-ui/core'
-import type { Colors } from '@island.is/island-ui/theme'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { alertBannerStyles, Box, Icon, Text } from '@judicial/island-ui/core'
+import type { Colors } from '@judicial/island-ui/theme'
 
 export type AlertBannerVariants =
   | 'error'

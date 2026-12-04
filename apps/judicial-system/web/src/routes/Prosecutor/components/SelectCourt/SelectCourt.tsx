@@ -1,18 +1,18 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { Select } from '@island.is/island-ui/core'
-import { selectCourt as m } from '@island.is/judicial-system-web/messages'
+import { Select } from '@judicial/island-ui/core'
+import { selectCourt as m } from '@judicial/judicial-system-web/messages'
 import {
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { Institution } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
+} from '@judicial/judicial-system-web/src/components'
+import type { Institution } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
 import {
   useCase,
   useInstitution,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 type CourtSelectOption = ReactSelectOption & { court: Institution }
 

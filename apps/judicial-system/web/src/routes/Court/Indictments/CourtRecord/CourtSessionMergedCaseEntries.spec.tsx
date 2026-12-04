@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
-import type { CourtSessionString } from '@island.is/judicial-system-web/src/graphql/schema'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+import type { CourtSessionString } from '@judicial/judicial-system-web/src/graphql/schema'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import { CourtSessionMergedCaseEntries } from './CourtSessionMergedCaseEntries'
 

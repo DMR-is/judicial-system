@@ -1,17 +1,17 @@
-import { normalizeAndFormatNationalId } from '@island.is/judicial-system/formatters'
+import { normalizeAndFormatNationalId } from '@judicial/judicial-system/formatters'
 import {
   isCourtOfAppealsUser,
   isDefenceUser,
   isPublicProsecutionOfficeUser,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 import type {
   AppealCase,
   CivilClaimant,
   Defendant,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealCaseState } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealCaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export interface AppealAppointmentLetterRow {
   /** Stable across renders: the party the letter appoints an advocate for. */

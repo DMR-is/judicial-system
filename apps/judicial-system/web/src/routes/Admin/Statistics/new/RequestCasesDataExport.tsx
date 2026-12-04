@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import startOfYear from 'date-fns/startOfYear'
 
-import { Box, Button, Text } from '@island.is/island-ui/core'
-import { PageHeader } from '@island.is/judicial-system-web/src/components'
-import type { DateFilter } from '@island.is/judicial-system-web/src/graphql/schema'
-import { DataGroups } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useGetPreprocessedDataUrlQuery } from '@island.is/judicial-system-web/src/routes/Admin/Statistics/preprocessedDataUrl.generated'
+import { Box, Button, Text } from '@judicial/island-ui/core'
+import { PageHeader } from '@judicial/judicial-system-web/src/components'
+import type { DateFilter } from '@judicial/judicial-system-web/src/graphql/schema'
+import { DataGroups } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useGetPreprocessedDataUrlQuery } from '@judicial/judicial-system-web/src/routes/Admin/Statistics/preprocessedDataUrl.generated'
 
 import { Filters } from './shared/StatisticFilter'
 import { StatisticHeader } from './shared/StatisticHeader'

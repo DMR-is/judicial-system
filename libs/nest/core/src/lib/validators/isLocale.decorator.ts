@@ -1,6 +1,6 @@
 import { registerDecorator, ValidationOptions } from 'class-validator'
-import { supportedLocales } from '@island.is/shared/constants'
-import { Locale } from '@island.is/shared/types'
+import { supportedLocales } from '@judicial/shared/constants'
+import { Locale } from '@judicial/shared/types'
 
 export const IsLocale = (validationOptions?: ValidationOptions) => {
   return (object: object, propertyName: string) => {

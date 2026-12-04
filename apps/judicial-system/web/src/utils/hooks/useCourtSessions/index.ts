@@ -7,8 +7,8 @@ import type {
   UpdateCourtSessionAppealDecisionInput,
   UpdateCourtSessionInput,
   UpdateCourtSessionStringInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { normalizeBlankStrings } from '../../formatters'
 import { useCreateCourtSessionMutation } from './createCourtSession.generated'

@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 
-import { Button } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { CaseStatistics } from '@island.is/judicial-system-web/src/graphql/schema'
-import { mapServiceStatusTitle } from '@island.is/judicial-system-web/src/routes/Admin/Statistics/helpers'
+import { Button } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { CaseStatistics } from '@judicial/judicial-system-web/src/graphql/schema'
+import { mapServiceStatusTitle } from '@judicial/judicial-system-web/src/routes/Admin/Statistics/helpers'
 
 const convertToCSV = (rows: Record<string, unknown>[]): string => {
   if (!rows.length) return ''

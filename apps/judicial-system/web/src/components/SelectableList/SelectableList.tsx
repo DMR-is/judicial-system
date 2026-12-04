@@ -8,9 +8,9 @@ import {
   Checkbox,
   Icon,
   LoadingDots,
-} from '@island.is/island-ui/core'
-import { IconAndText } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/island-ui/core'
+import { IconAndText } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { selectableList as strings } from './SelectableList.strings'
 import * as styles from './SelectableList.css'

@@ -3,10 +3,10 @@ import { Inject, Injectable } from '@nestjs/common'
 import {
   createEnhancedFetch,
   type EnhancedFetchAPI,
-} from '@island.is/clients/middlewares'
-import { DogStatsD } from '@island.is/infra-metrics'
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+} from '@judicial/clients/middlewares'
+import { DogStatsD } from '@judicial/infra-metrics'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
 import { smsModuleConfig } from './sms.config'
 import type {

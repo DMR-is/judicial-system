@@ -1,9 +1,9 @@
-import type { Offense } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { Offense } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   Gender,
   IndictmentCountOffense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { createFormatMessage } from '@island.is/judicial-system-web/src/utils/testHelpers.logic'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { createFormatMessage } from '@judicial/judicial-system-web/src/utils/testHelpers.logic'
 
 import { getIncidentDescriptionReason } from './getIncidentDescriptionReason'
 

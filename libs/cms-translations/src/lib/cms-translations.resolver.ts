@@ -1,7 +1,7 @@
 import { Args, Query, Resolver } from '@nestjs/graphql'
 import graphqlTypeJson from 'graphql-type-json'
 
-import { Locale } from '@island.is/shared/types'
+import { Locale } from '@judicial/shared/types'
 
 import {
   CmsTranslationsService,

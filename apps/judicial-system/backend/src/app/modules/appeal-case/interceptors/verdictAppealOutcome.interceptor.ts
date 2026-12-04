@@ -8,7 +8,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common'
 
-import { AppealCaseType, User } from '@island.is/judicial-system/types'
+import { AppealCaseType, User } from '@judicial/judicial-system/types'
 
 import { AppealCase } from '../../repository'
 import { getVerdictAppealOutcomeOverride } from '../appealCase.helpers'

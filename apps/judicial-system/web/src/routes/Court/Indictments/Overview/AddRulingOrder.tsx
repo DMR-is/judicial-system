@@ -7,9 +7,9 @@ import {
   Box,
   FileUploadStatus,
   Text,
-} from '@island.is/island-ui/core'
-import { DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/island-ui/core'
+import { DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   CourtCaseInfo,
   FormContentContainer,
@@ -20,14 +20,14 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { FileWithPreviewURL } from '@island.is/judicial-system-web/src/components/UploadFiles/UploadFiles'
-import UploadFiles from '@island.is/judicial-system-web/src/components/UploadFiles/UploadFiles'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { FileWithPreviewURL } from '@judicial/judicial-system-web/src/components/UploadFiles/UploadFiles'
+import UploadFiles from '@judicial/judicial-system-web/src/components/UploadFiles/UploadFiles'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 const AddRulingOrder: FC = () => {
   const { workingCase, isLoadingWorkingCase, caseNotFound } =

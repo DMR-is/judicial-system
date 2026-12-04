@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 
-import { Box, Button } from '@island.is/island-ui/core'
+import { Box, Button } from '@judicial/island-ui/core'
 import {
   BlueBox,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 export const FilterLayout = ({
   children,

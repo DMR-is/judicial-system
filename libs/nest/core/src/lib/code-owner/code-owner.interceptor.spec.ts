@@ -1,5 +1,5 @@
-import { withCodeOwner } from '@island.is/infra-tracing'
-import { CodeOwners } from '@island.is/shared/constants'
+import { withCodeOwner } from '@judicial/infra-tracing'
+import { CodeOwners } from '@judicial/shared/constants'
 import { Controller, Get, INestApplication } from '@nestjs/common'
 import { APP_INTERCEPTOR } from '@nestjs/core'
 import { Test, TestingModule } from '@nestjs/testing'
@@ -8,7 +8,7 @@ import { CodeOwner } from './code-owner.decorator'
 import { CodeOwnerInterceptor } from './code-owner.interceptor'
 
 // Mock the logging module
-jest.mock('@island.is/infra-tracing', () => ({
+jest.mock('@judicial/infra-tracing', () => ({
   withCodeOwner: jest.fn((codeOwner, callback) => callback()),
 }))
 

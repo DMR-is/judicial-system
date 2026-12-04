@@ -1,13 +1,13 @@
 import { useContext } from 'react'
 
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import type { AppealDecisionPartyRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDebouncedField } from '@island.is/judicial-system-web/src/utils/hooks'
-import useCaseAppealDecision from '@island.is/judicial-system-web/src/utils/hooks/useCaseAppealDecision'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import type { AppealDecisionPartyRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDebouncedField } from '@judicial/judicial-system-web/src/utils/hooks'
+import useCaseAppealDecision from '@judicial/judicial-system-web/src/utils/hooks/useCaseAppealDecision'
 import {
   caseLevelAppealAnnouncement,
   withCaseLevelAppealDecision,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 export interface DebouncedAppealAnnouncement {
   value: string

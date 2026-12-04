@@ -2,24 +2,24 @@ import type { Dispatch, FC, SetStateAction } from 'react'
 import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   AppealDecisionPartyRole,
   CaseAppealDecision,
   CaseType,
   SessionArrangements,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { caseLevelAppealDecision } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { caseLevelAppealDecision } from '@judicial/judicial-system-web/src/utils/utils'
 
 import AppealSections from './AppealSections'
 
 const mockUpdateCaseAppealDecision = jest.fn()
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useCaseAppealDecision',
+  '@judicial/judicial-system-web/src/utils/hooks/useCaseAppealDecision',
   () => ({
     __esModule: true,
     default: () => ({ updateCaseAppealDecision: mockUpdateCaseAppealDecision }),

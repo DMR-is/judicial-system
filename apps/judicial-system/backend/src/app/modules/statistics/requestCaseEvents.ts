@@ -1,4 +1,4 @@
-import { laws } from '@island.is/judicial-system/formatters'
+import { laws } from '@judicial/judicial-system/formatters'
 import {
   AppealCaseRulingDecision,
   AppealEventType,
@@ -8,7 +8,7 @@ import {
   courtSubtypes,
   EventType,
   prosecutionRoles,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { legalProvisionsCompare } from '../../formatters'
 import { Case, EventLog } from '../repository'

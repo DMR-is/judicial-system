@@ -1,6 +1,6 @@
 import { ForbiddenException } from '@nestjs/common'
 
-import { Feature } from '@island.is/judicial-system/types'
+import { Feature } from '@judicial/judicial-system/types'
 
 import { FeatureService } from '../feature/feature.service'
 import { assertAppealAdvocatesAvailable } from './appealAdvocates'

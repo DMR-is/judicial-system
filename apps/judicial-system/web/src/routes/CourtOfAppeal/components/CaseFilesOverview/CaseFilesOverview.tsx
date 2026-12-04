@@ -1,14 +1,14 @@
 import { useContext } from 'react'
 
-import { Text } from '@island.is/island-ui/core'
-import { core } from '@island.is/judicial-system-web/messages'
+import { Text } from '@judicial/island-ui/core'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   AppealCaseFilesOverview,
   FormContext,
   PdfButton,
   SectionHeading,
   SignedDocument,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 import { strings } from './CaseFilesOverview.strings'
 

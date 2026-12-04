@@ -1,6 +1,6 @@
 import router from 'next/router'
 
-import { Box, Button } from '@island.is/island-ui/core'
+import { Box, Button } from '@judicial/island-ui/core'
 
 export const StatisticReturnButton = () => (
   <Box marginBottom={5}>

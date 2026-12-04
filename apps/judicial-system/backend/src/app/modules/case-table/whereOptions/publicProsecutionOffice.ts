@@ -6,7 +6,7 @@ import {
   IndictmentCaseReviewDecision,
   ServiceRequirement,
   VERDICT_APPEAL_WINDOW_DAYS,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   CaseWhereOptions,

@@ -4,14 +4,14 @@ import { InternalServerErrorException } from '@nestjs/common'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CaseState,
   CaseType,
   DefendantPlea,
   Gender,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../models/case.model'
 import { Defendant } from '../models/defendant.model'

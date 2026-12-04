@@ -1,16 +1,16 @@
 import differenceInCalendarDays from 'date-fns/differenceInCalendarDays'
 
-import { enumerate } from '@island.is/judicial-system/formatters'
-import type { CaseTableColumnKey } from '@island.is/judicial-system/types'
+import { enumerate } from '@judicial/judicial-system/formatters'
+import type { CaseTableColumnKey } from '@judicial/judicial-system/types'
 import {
   caseTables,
   CaseTableType,
   MAX_COMPLETED_VERDICT_APPEALS,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import type {
   CaseTableCell,
   CaseTableRow,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 export type RowClickAction = 'stage' | 'unstage' | 'open'
 

@@ -1,12 +1,12 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { RadioButton } from '@island.is/island-ui/core'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealVerdictReviewDecision as Decision } from '@island.is/judicial-system-web/src/graphql/schema'
-import * as styles from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.css'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
+import { RadioButton } from '@judicial/island-ui/core'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealVerdictReviewDecision as Decision } from '@judicial/judicial-system-web/src/graphql/schema'
+import * as styles from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.css'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { getAppealVerdictReviewDecisionLabel } from './AppealVerdictReview.logic'
 

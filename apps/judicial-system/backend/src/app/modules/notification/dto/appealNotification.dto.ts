@@ -2,7 +2,7 @@ import { IsEnum, IsNotEmpty } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { AppealCaseNotificationType } from '@island.is/judicial-system/types'
+import { AppealCaseNotificationType } from '@judicial/judicial-system/types'
 
 // Appeal case notifications that can be initiated directly from the frontend.
 export enum UserInitiatedAppealNotificationType {

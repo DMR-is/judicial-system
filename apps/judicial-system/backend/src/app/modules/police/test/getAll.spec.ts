@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadGatewayException, NotFoundException } from '@nestjs/common'
 
-import { User } from '@island.is/judicial-system/types'
+import { User } from '@judicial/judicial-system/types'
 
 import { createTestingPoliceModule } from './createTestingPoliceModule'
 

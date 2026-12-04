@@ -1,6 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql'
 
-import { CaseTableType } from '@island.is/judicial-system/types'
+import { CaseTableType } from '@judicial/judicial-system/types'
 
 @ObjectType()
 export class CaseTableMembershipResponse {

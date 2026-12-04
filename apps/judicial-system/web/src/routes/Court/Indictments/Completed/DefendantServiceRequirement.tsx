@@ -1,21 +1,21 @@
 import React, { useContext } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { Box, RadioButton } from '@island.is/island-ui/core'
+import { Box, RadioButton } from '@judicial/island-ui/core'
 import {
   BlueBox,
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import VerdictAppealDecisionChoice from '@island.is/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import VerdictAppealDecisionChoice from '@judicial/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   InformationForDefendant as InformationForDefendantEnum,
   ServiceRequirement,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isSentToPublicProsecutor } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isSentToPublicProsecutor } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { InformationForDefendant } from './InformationForDefendant'
 import strings from './Completed.strings'

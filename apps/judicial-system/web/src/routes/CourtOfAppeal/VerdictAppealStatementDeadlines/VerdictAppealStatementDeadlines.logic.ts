@@ -1,16 +1,16 @@
 import addDays from 'date-fns/addDays'
 import startOfDay from 'date-fns/startOfDay'
 
-import { COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_ROUTE } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_ROUTE } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   type AppealStatementParty,
   findAppealStatementDeadline,
   hasFiledAppealStatement,
   isSameAppealStatementParty,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { AppealStatementDeadline } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { AppealStatementDeadline } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export type StatementDeadlineRole =
   | 'DEFENDANT'

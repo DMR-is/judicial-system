@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { Injectable, NestMiddleware } from '@nestjs/common'
 
-import { withLoggingContext } from '@island.is/logging'
+import { withLoggingContext } from '@judicial/logging'
 
 @Injectable()
 export class RequestContextMiddleware implements NestMiddleware {

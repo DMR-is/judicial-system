@@ -1,9 +1,9 @@
 import type { FC, ReactNode } from 'react'
 import cn from 'classnames'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+import { Box, Text } from '@judicial/island-ui/core'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import * as styles from './InfoCard.css'
 

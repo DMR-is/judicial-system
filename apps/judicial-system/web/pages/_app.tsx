@@ -3,9 +3,9 @@ import App from 'next/app'
 import Head from 'next/head'
 import { ApolloProvider } from '@apollo/client'
 
-import { Box, ToastContainer } from '@island.is/island-ui/core'
-import { getPublicRuntimeEnv } from '@island.is/judicial-system-web/environments/runtimeEnvironment'
-import client from '@island.is/judicial-system-web/graphql/client'
+import { Box, ToastContainer } from '@judicial/island-ui/core'
+import { getPublicRuntimeEnv } from '@judicial/judicial-system-web/environments/runtimeEnvironment'
+import client from '@judicial/judicial-system-web/graphql/client'
 import {
   ErrorBoundary,
   FeatureProvider,
@@ -15,9 +15,9 @@ import {
   ServiceInterruptionBanner,
   UserProvider,
   ViewportProvider,
-} from '@island.is/judicial-system-web/src/components'
-import { LocaleProvider } from '@island.is/localization'
-import { userMonitoring } from '@island.is/user-monitoring'
+} from '@judicial/judicial-system-web/src/components'
+import { LocaleProvider } from '@judicial/localization'
+import { userMonitoring } from '@judicial/user-monitoring'
 
 if (typeof window !== 'undefined') {
   const { ddLogsClientToken, environment, appVersion } = getPublicRuntimeEnv()

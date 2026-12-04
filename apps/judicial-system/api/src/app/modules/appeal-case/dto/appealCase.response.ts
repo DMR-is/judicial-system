@@ -7,7 +7,7 @@ import {
   AppealRulingType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealSummons } from '../../appeal-summons'
 import { CaseFile } from '../../file'

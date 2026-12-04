@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
-import IconButton from '@island.is/judicial-system-web/src/components/IconButton/IconButton'
+import IconButton from '@judicial/judicial-system-web/src/components/IconButton/IconButton'
 
 import ContextMenu from './ContextMenu'
 

@@ -2,15 +2,15 @@ import type { FC } from 'react'
 import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 
-import { Box, Select } from '@island.is/island-ui/core'
+import { Box, Select } from '@judicial/island-ui/core'
 import type {
   Substance as SubstanceEnum,
   SubstanceMap,
-} from '@island.is/judicial-system/types'
-import { offenseSubstances } from '@island.is/judicial-system/types'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
-import type { Offense } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
+} from '@judicial/judicial-system/types'
+import { offenseSubstances } from '@judicial/judicial-system/types'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
+import type { Offense } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
 
 import { Substance } from './Substance'
 import { strings as sStrings } from './Substance.strings'

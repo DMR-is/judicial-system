@@ -6,7 +6,7 @@ import {
   completedIndictmentCaseStates,
   completedRequestCaseStates,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   CaseWhereOptions,

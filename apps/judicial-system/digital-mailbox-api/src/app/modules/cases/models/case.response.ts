@@ -3,13 +3,13 @@ import { ApiProperty } from '@nestjs/swagger'
 import {
   formatDate,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   DateType,
   isSuccessfulServiceStatus,
   isSuccessfulVerdictServiceStatus,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   CivilClaimant,

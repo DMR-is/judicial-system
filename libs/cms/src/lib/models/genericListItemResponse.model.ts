@@ -1,4 +1,4 @@
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { Field, Int, ObjectType } from '@nestjs/graphql'
 import { GetGenericListItemsInput } from '../dto/getGenericListItems.input'
 import { GenericListItem } from './genericListItem.model'

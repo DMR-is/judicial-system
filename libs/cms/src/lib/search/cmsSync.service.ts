@@ -1,4 +1,4 @@
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 import { Injectable } from '@nestjs/common'
 import flatten from 'lodash/flatten'
 import { hashElement } from 'folder-hash'
@@ -7,11 +7,11 @@ import {
   MappedData,
   SyncOptions,
   SyncResponse,
-} from '@island.is/content-search-indexer/types'
+} from '@judicial/content-search-indexer/types'
 import { ContentfulService } from './contentful.service'
 import { Entry } from 'contentful'
-import { ElasticService, SearchInput } from '@island.is/content-search-toolkit'
-import { getElasticsearchIndex } from '@island.is/content-search-index-manager'
+import { ElasticService, SearchInput } from '@judicial/content-search-toolkit'
+import { getElasticsearchIndex } from '@judicial/content-search-index-manager'
 import { MappingService } from './mapping.service'
 
 export interface PostSyncOptions {

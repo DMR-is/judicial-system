@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 
 import { ISubpageHeader } from '../generated/contentfulTypes'
 import { mapDocument, SliceUnion } from '../unions/slice.union'

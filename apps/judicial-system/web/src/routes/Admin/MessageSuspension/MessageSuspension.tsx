@@ -6,22 +6,22 @@ import {
   Checkbox,
   Input,
   Text,
-} from '@island.is/island-ui/core'
-import { ADMIN_USERS_ROUTE } from '@island.is/judicial-system/consts'
+} from '@judicial/island-ui/core'
+import { ADMIN_USERS_ROUTE } from '@judicial/judicial-system/consts'
 import {
   formatDate,
   formatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   PageHeader,
   Skeleton,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   MessageSuspensionCategory,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useMessageSuspensionsQuery } from './messageSuspensions.generated'
 import { useUpdateMessageSuspensionMutation } from './updateMessageSuspension.generated'

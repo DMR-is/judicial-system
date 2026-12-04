@@ -11,7 +11,7 @@ import {
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { AppealSummonsAppellantSide } from '@island.is/judicial-system/types'
+import { AppealSummonsAppellantSide } from '@judicial/judicial-system/types'
 
 import { AppealSummons } from './appealSummons.model'
 import { Defendant } from './defendant.model'

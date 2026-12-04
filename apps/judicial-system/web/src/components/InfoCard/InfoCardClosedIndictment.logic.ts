@@ -1,18 +1,18 @@
-import type { InstitutionUser } from '@island.is/judicial-system/types'
+import type { InstitutionUser } from '@judicial/judicial-system/types'
 import {
   hasAllAppealJudges,
   isCourtOfAppealsUser,
   isPrisonSystemUser,
   isVerdictAppealConfirmed,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { getVerdictAppealRulingDecisionLabel } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
-import { resolveTargetAppealCaseByAppealCaseId } from '@island.is/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { getVerdictAppealRulingDecisionLabel } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
+import { resolveTargetAppealCaseByAppealCaseId } from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
 
 /**
  * Whether the card shows how a verdict appeal ended. The Court of Appeals sees

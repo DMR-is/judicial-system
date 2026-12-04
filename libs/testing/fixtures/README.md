@@ -6,7 +6,7 @@ with random data of predefined known objects.
 ## Examples
 
 ```typescript
-import { createCurrentUser } from '@island.is/testing/fixtures'
+import { createCurrentUser } from '@judicial/testing/fixtures'
 
 const currentUser = createCurrentUser()
 ```

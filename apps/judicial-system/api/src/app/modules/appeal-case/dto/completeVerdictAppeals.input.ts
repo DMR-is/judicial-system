@@ -8,7 +8,7 @@ import {
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import { MAX_COMPLETED_VERDICT_APPEALS } from '@island.is/judicial-system/types'
+import { MAX_COMPLETED_VERDICT_APPEALS } from '@judicial/judicial-system/types'
 
 @InputType()
 export class CompleteVerdictAppealsInput {

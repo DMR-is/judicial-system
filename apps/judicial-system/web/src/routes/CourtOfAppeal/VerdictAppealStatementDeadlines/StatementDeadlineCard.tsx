@@ -2,14 +2,14 @@ import type { FC } from 'react'
 import { useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import { Box, Button, Text } from '@island.is/island-ui/core'
+import { Box, Button, Text } from '@judicial/island-ui/core'
 import {
   ContextMenu,
   DateTime,
   IconButton,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import type { StatementDeadlineParty } from './VerdictAppealStatementDeadlines.logic'
 import {

@@ -3,14 +3,14 @@ import { v4 as uuid } from 'uuid'
 import { ForbiddenException } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
-import { JwtAuthUserGuard, RolesGuard } from '@island.is/judicial-system/auth'
+import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
 import {
   CaseState,
   CaseType,
   InstitutionType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

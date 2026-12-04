@@ -1,5 +1,5 @@
-import { logger, withLoggingContext } from '@island.is/logging'
-import { CodeOwners } from '@island.is/shared/constants'
+import { logger, withLoggingContext } from '@judicial/logging'
+import { CodeOwners } from '@judicial/shared/constants'
 import tracer from 'dd-trace'
 
 /**

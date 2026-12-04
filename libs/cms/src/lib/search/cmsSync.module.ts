@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common'
-import { ElasticService } from '@island.is/content-search-toolkit'
-import { ConfigModule } from '@island.is/nest/config'
+import { ElasticService } from '@judicial/content-search-toolkit'
+import { ConfigModule } from '@judicial/nest/config'
 import {
   FeatureFlagConfig,
   FeatureFlagModule,
-} from '@island.is/nest/feature-flags'
+} from '@judicial/nest/feature-flags'
 
 import { ContentfulService } from './contentful.service'
 import { ArticleSyncService } from './importers/article.service'

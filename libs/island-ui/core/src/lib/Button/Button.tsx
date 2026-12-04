@@ -6,7 +6,7 @@ import { Box } from '../Box/Box'
 import * as styles from './Button.css'
 import { Icon } from '../IconRC/Icon'
 import type { IconProps } from '../IconRC/types'
-import { TestSupport } from '@island.is/island-ui/utils'
+import { TestSupport } from '@judicial/island-ui/utils'
 import type { ButtonProps, ButtonTypes } from './types'
 
 export type ButtonBaseProps = ButtonProps & ButtonTypes

@@ -10,13 +10,13 @@ import {
   InputFileUpload,
   RadioButton,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_CASE_ROUTE,
   COURT_OF_APPEAL_SUMMARY_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { isRestrictionCase } from '@island.is/judicial-system/types'
-import { appealRuling, core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
+import { appealRuling, core } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   FormContentContainer,
@@ -27,16 +27,16 @@ import {
   PageTitle,
   RestrictionLength,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { UpdateAppealCaseInput } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { UpdateAppealCaseInput } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseRulingDecision,
   CaseDecision,
   CaseFileCategory,
   CaseState,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseNumbers } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components'
-import { replaceTabs } from '@island.is/judicial-system-web/src/utils/formatters'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseNumbers } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
+import { replaceTabs } from '@judicial/judicial-system-web/src/utils/formatters'
 import {
   formatDateForServer,
   useAppealCase,
@@ -45,16 +45,16 @@ import {
   useS3Upload,
   useTargetAppealCaseByAppealCaseId,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   appendAppealCaseIdQuery,
   applyAppealCaseUpdate,
   isMatchingAppealCourtFile,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 import {
   isCourtOfAppealRulingStepFieldsValid,
   validate,
-} from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/validate'
 
 import { courtOfAppealRuling as strings } from './Ruling.strings'
 

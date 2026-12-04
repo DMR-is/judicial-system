@@ -1,6 +1,6 @@
 import { DynamicModule } from '@nestjs/common'
 import { CacheModule as NestCacheModule } from '@nestjs/cache-manager'
-import { createRedisKeyv } from '@island.is/cache'
+import { createRedisKeyv } from '@judicial/cache'
 import { ConfigType } from '@nestjs/config'
 import { CmsTranslationConfig } from './cms-translations.config'
 

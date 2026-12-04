@@ -4,14 +4,14 @@ import {
   getAppealJudgeUserIds,
   isSameAppealBench,
   MAX_APPEAL_JUDGE_COUNT,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import type {
   AppealCase,
   UpdateAppealCaseInput,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
 
 // A judge select on a registration page: the judge chosen for it, or empty.
 export type BenchSlot = User | null | undefined

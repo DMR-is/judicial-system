@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 
-import { ProblemModule } from '@island.is/nest/problem'
+import { ProblemModule } from '@judicial/nest/problem'
 
 import {
   AuditTrailModule,
   auditTrailModuleConfig,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 
 import appModuleConfig from './app.config'
 import { AppController } from './app.controller'

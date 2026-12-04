@@ -1,7 +1,7 @@
 import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   DEFENDER_REQUEST_CASE_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   applyDativeCaseToCourtName,
   enumerate,
@@ -10,7 +10,7 @@ import {
   getSupportedCaseCustodyRestrictions,
   laws,
   readableIndictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   CaseCustodyRestrictions,
   CaseLegalProvisions,
@@ -24,7 +24,7 @@ import {
   isRestrictionCase,
   SessionArrangements,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   core,

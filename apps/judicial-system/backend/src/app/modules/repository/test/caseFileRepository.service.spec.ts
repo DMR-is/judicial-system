@@ -3,13 +3,13 @@ import { Op, Transaction } from 'sequelize'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CaseFileCategory,
   CaseFileState,
   HashAlgorithm,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { CaseFile } from '../models/caseFile.model'
 import { CaseFileRepositoryService } from '../services/caseFileRepository.service'

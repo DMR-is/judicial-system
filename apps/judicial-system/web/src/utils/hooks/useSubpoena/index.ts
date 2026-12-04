@@ -1,8 +1,8 @@
 import { useCallback } from 'react'
 
-import { isSuccessfulServiceStatus } from '@island.is/judicial-system/types'
-import type { Subpoena } from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { isSuccessfulServiceStatus } from '@judicial/judicial-system/types'
+import type { Subpoena } from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useCreateSubpoenasMutation } from './createSubpoenas.generated'
 import { useSubpoenaQuery } from './subpoena.generated'

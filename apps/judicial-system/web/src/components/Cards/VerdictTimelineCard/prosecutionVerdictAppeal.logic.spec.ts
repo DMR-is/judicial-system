@@ -1,8 +1,8 @@
-import type { AppealEventLog } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { AppealEventLog } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealEventType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   defendantHasStandingVerdictAppeal,

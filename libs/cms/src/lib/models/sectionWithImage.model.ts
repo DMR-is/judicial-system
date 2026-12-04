@@ -1,8 +1,8 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
 import { ISectionWithImage } from '../generated/contentfulTypes'
 import { Image, mapImage } from './image.model'
-import { SystemMetadata } from '@island.is/shared/types'
-import { CacheField } from '@island.is/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
 import { mapDocument, SliceUnion } from '../unions/slice.union'
 
 @ObjectType()

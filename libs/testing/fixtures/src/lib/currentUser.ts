@@ -1,10 +1,10 @@
 import * as faker from 'faker'
 
-import { User } from '@island.is/auth-nest-tools'
+import { User } from '@judicial/auth-nest-tools'
 import {
   AuthDelegationProvider,
   AuthDelegationType,
-} from '@island.is/shared/types'
+} from '@judicial/shared/types'
 
 import { createNationalId } from './nationalId'
 import type { NationalIdType } from './nationalId'

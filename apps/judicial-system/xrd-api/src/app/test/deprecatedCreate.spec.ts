@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadGatewayException, BadRequestException } from '@nestjs/common'
 
-import { CaseType } from '@island.is/judicial-system/types'
+import { CaseType } from '@judicial/judicial-system/types'
 
 import appModuleConfig from '../app.config'
 import { DeprecatedCreateCaseDto } from '../dto/deprecatedCreateCase.dto'

@@ -1,11 +1,11 @@
 import { useContext } from 'react'
 
-import { AlertMessage } from '@island.is/island-ui/core'
-import { isRequestCase } from '@island.is/judicial-system/types'
+import { AlertMessage } from '@judicial/island-ui/core'
+import { isRequestCase } from '@judicial/judicial-system/types'
 import {
   FormContext,
   MarkdownWrapper,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 const RulingModifiedAlert = () => {
   const { workingCase } = useContext(FormContext)

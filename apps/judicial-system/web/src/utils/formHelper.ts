@@ -55,10 +55,10 @@ import {
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_DEMANDS_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_REPORT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
-import { areAllAppealAdvocatesConfirmed } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealDefender/VerdictAppealDefender.logic'
+} from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
+import { areAllAppealAdvocatesConfirmed } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealDefender/VerdictAppealDefender.logic'
 
 import { normalizeBlankString, replaceTabs } from './formatters'
 import type { UpdateCase } from './hooks'

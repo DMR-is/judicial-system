@@ -1,14 +1,14 @@
 import { v4 as uuid } from 'uuid'
 
-import { EmailService } from '@island.is/email-service'
+import { EmailService } from '@judicial/email-service'
 
-import { ROUTE_HANDLER_ROUTE } from '@island.is/judicial-system/consts'
+import { ROUTE_HANDLER_ROUTE } from '@judicial/judicial-system/consts'
 import {
   AppealCaseNotificationType,
   CaseType,
   TrackedNotificationType,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   createTestingNotificationModule,

@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { ExecutionContext, InternalServerErrorException } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import {
   AppealCaseState,
@@ -12,7 +12,7 @@ import {
   CaseFileCategory,
   CaseFileState,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingFileModule } from '../createTestingFileModule'
 

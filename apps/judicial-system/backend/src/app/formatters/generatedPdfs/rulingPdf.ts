@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit'
 
-import { formatDate, formatDOB } from '@island.is/judicial-system/formatters'
+import { formatDate, formatDOB } from '@judicial/judicial-system/formatters'
 
 import { nowFactory } from '../../factories'
 import { formatIcuMessage, ruling } from '../../messages'

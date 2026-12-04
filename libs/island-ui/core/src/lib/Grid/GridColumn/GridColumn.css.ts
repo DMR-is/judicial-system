@@ -1,6 +1,6 @@
 import { styleVariants, style } from '@vanilla-extract/css'
 import mapValues from 'lodash/mapValues'
-import { themeUtils, Theme, theme } from '@island.is/island-ui/theme'
+import { themeUtils, Theme, theme } from '@judicial/island-ui/theme'
 import { ResponsiveProp } from '../../../utils/responsiveProp'
 
 const ColumnRange = [

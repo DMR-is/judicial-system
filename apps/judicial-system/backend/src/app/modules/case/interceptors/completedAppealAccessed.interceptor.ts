@@ -16,7 +16,7 @@ import {
   isPrisonStaffUser,
   isProsecutionUser,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { EventLogService } from '../../event-log'
 

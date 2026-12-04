@@ -2,10 +2,10 @@ import type { FC } from 'react'
 import { useContext } from 'react'
 import Link from 'next/link'
 
-import { Box, Icon, SkeletonLoader, Text } from '@island.is/island-ui/core'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import { useCaseTableGroups } from '@island.is/judicial-system-web/src/utils/hooks'
-import { useCaseTableMembershipQuery } from '@island.is/judicial-system-web/src/utils/hooks/useCaseTableMembership/caseTableMembership.generated'
+import { Box, Icon, SkeletonLoader, Text } from '@judicial/island-ui/core'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import { useCaseTableGroups } from '@judicial/judicial-system-web/src/utils/hooks'
+import { useCaseTableMembershipQuery } from '@judicial/judicial-system-web/src/utils/hooks/useCaseTableMembership/caseTableMembership.generated'
 
 import * as styles from './BreadCrumbs.css'
 

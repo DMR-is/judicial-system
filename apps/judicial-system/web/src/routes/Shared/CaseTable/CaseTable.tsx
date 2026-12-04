@@ -2,12 +2,12 @@ import type { FC } from 'react'
 import { useContext, useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { AlertMessage, Box, Button, Checkbox } from '@island.is/island-ui/core'
+import { AlertMessage, Box, Button, Checkbox } from '@judicial/island-ui/core'
 import {
   caseTables,
   getCaseTableType,
   isDefenceUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   CasesLayout,
   Logo,
@@ -17,21 +17,21 @@ import {
   useOpenCaseInNewTab,
   UserContext,
   useWithdrawAppeal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   GenericTable,
   TableSkeleton,
-} from '@island.is/judicial-system-web/src/components/Table'
-import type { CaseTableRow } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components/Table'
+import type { CaseTableRow } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseActionType,
   ContextMenuCaseActionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   compareArrays,
   isNonEmptyArray,
-} from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import { useCaseList } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import { useCaseList } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { useCancelCase } from './CancelCase'
 import { useCaseTableQuery } from './caseTable.generated'

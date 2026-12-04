@@ -18,10 +18,10 @@ import {
   ApiResponse,
 } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { PoliceFileTypeCode } from '@island.is/judicial-system/types'
+import { PoliceFileTypeCode } from '@judicial/judicial-system/types'
 
 import { CreateCaseDto } from './dto/createCase.dto'
 import { DeprecatedCreateCaseDto } from './dto/deprecatedCreateCase.dto'

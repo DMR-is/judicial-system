@@ -1,7 +1,7 @@
 import faker from 'faker'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealCase,
   CaseFile,
@@ -10,7 +10,7 @@ import type {
   Defendant,
   Notification,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealDecisionPartyRole,
@@ -23,7 +23,7 @@ import {
   InstitutionType,
   TrackedNotificationType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import * as formatters from './formatters'
 import {

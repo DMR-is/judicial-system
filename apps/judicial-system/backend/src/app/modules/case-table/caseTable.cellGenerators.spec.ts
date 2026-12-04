@@ -13,7 +13,7 @@ import {
   type User,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   AppealCase,

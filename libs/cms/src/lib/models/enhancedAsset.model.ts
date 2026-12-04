@@ -1,5 +1,5 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { IEnhancedAsset } from '../generated/contentfulTypes'
 import { Asset, mapAsset } from './asset.model'
 import { GenericTag, mapGenericTag } from './genericTag.model'

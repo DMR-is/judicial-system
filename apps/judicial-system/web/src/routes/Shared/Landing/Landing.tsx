@@ -6,12 +6,12 @@ import {
   GridColumn,
   GridContainer,
   GridRow,
-} from '@island.is/island-ui/core'
-import { getUserDashboardRoute } from '@island.is/judicial-system/consts'
+} from '@judicial/island-ui/core'
+import { getUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   PageHeader,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 import Login from './Login/Login'
 import SelectUser from './SelectUser/SelectUser'

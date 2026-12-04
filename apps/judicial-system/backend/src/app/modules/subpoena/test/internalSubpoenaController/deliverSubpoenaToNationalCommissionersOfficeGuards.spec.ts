@@ -1,4 +1,4 @@
-import { indictmentCases } from '@island.is/judicial-system/types'
+import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { CaseExistsGuard, CaseTypeGuard } from '../../../case'
 import { SplitDefendantExistsGuard } from '../../../defendant'

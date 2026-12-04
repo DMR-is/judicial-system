@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { ElasticService } from '@island.is/content-search-toolkit'
+import { ElasticService } from '@judicial/content-search-toolkit'
 import { CmsElasticsearchService } from './cms.elasticsearch.service'
 import { GrantStatus } from './models/grant.model'
 

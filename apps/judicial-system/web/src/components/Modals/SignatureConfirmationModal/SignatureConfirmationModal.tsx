@@ -3,19 +3,19 @@ import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 import type { ApolloError } from '@apollo/client'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { SIGNED_VERDICT_OVERVIEW_ROUTE } from '@island.is/judicial-system/consts'
+import { Box, Text } from '@judicial/island-ui/core'
+import { SIGNED_VERDICT_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
 import {
   core,
   signedVerdictOverview as m,
-} from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { Modal } from '@island.is/judicial-system-web/src/components'
-import MarkdownWrapper from '@island.is/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper'
-import { useRulingSignatureConfirmationQuery } from '@island.is/judicial-system-web/src/components/Modals/SigningMethodSelectionModal/rulingSignatureConfirmation.generated'
-import type { RequestSignatureResponse } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCourtRecordSignatureConfirmationQuery } from '@island.is/judicial-system-web/src/routes/Shared/SignedVerdictOverview/courtRecordSignatureConfirmation.generated'
+} from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
+import MarkdownWrapper from '@judicial/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper'
+import { useRulingSignatureConfirmationQuery } from '@judicial/judicial-system-web/src/components/Modals/SigningMethodSelectionModal/rulingSignatureConfirmation.generated'
+import type { RequestSignatureResponse } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCourtRecordSignatureConfirmationQuery } from '@judicial/judicial-system-web/src/routes/Shared/SignedVerdictOverview/courtRecordSignatureConfirmation.generated'
 
 import { signingModal as signingModalStrings } from './SignatureConfirmationModal.strings'
 

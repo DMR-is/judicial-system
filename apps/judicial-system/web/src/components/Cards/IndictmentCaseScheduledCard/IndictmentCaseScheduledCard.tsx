@@ -1,14 +1,14 @@
 import type { FC } from 'react'
 
-import { Text } from '@island.is/island-ui/core'
-import { courtSessionTypeNames } from '@island.is/judicial-system/types'
-import CaseScheduledCard from '@island.is/judicial-system-web/src/components/Cards/CaseScheduledCard/CaseScheduledCard'
-import IconCard from '@island.is/judicial-system-web/src/components/Cards/IconCard/IconCard'
+import { Text } from '@judicial/island-ui/core'
+import { courtSessionTypeNames } from '@judicial/judicial-system/types'
+import CaseScheduledCard from '@judicial/judicial-system-web/src/components/Cards/CaseScheduledCard/CaseScheduledCard'
+import IconCard from '@judicial/judicial-system-web/src/components/Cards/IconCard/IconCard'
 import type {
   CourtSessionType,
   Institution,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { IndictmentDecision } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { IndictmentDecision } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { strings } from './IndictmentCaseScheduledCard.strings'
 

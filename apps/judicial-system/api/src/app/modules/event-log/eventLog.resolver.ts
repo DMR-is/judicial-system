@@ -1,14 +1,14 @@
 import { Inject, UseGuards } from '@nestjs/common'
 import { Args, Mutation, Resolver } from '@nestjs/graphql'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentGraphQlUser,
   JwtGraphQlAuthUserGuard,
-} from '@island.is/judicial-system/auth'
-import type { User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import type { User } from '@judicial/judicial-system/types'
 
 import { BackendService } from '../backend'
 import { CreateEventLogInput } from './dto/createEventLog.input'

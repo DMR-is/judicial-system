@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import Cookie from 'js-cookie'
 
-import { CSRF_COOKIE_NAME } from '@island.is/judicial-system/consts'
+import { CSRF_COOKIE_NAME } from '@judicial/judicial-system/consts'
 import type {
   NationalRegistryResponseBusiness,
   NationalRegistryResponsePerson,
-} from '@island.is/judicial-system-web/src/types'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
-import { isBusiness } from '@island.is/judicial-system-web/src/utils/utils'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/types'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
+import { isBusiness } from '@judicial/judicial-system-web/src/utils/utils'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 export type UseNationalRegistryOptions = {
   /** When true, no request is made and cached lookup state is cleared. */

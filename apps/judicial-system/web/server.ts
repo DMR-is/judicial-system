@@ -1,4 +1,4 @@
-import { bootstrap } from '@island.is/infra-next-server'
+import { bootstrap } from '@judicial/infra-next-server'
 
 import { getServerRuntimeEnv } from './environments/runtimeEnvironment'
 import defaultProxyConfig from './proxy.config.json'

@@ -1,10 +1,10 @@
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import {
   CaseAppealDecision,
   Gender,
   IndictmentSubtype,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   applyDativeCaseToCourtName,

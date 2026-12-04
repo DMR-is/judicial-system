@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 
-import type { Lawyer } from '@island.is/judicial-system/types'
+import type { Lawyer } from '@judicial/judicial-system/types'
 
 import { useGetLawyers } from '../useLawyers/useLawyers'
 import { Database, useLawyerRegistry } from './useLawyerRegistry'

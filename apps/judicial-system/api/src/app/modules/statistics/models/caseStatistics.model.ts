@@ -1,6 +1,6 @@
 import { Field, ObjectType } from '@nestjs/graphql'
 
-import { ServiceStatus } from '@island.is/judicial-system/types'
+import { ServiceStatus } from '@judicial/judicial-system/types'
 
 @ObjectType()
 export class IndictmentCaseStatistics {

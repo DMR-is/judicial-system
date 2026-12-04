@@ -12,7 +12,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { CaseFileCategory } from '@island.is/judicial-system/types'
+import { CaseFileCategory } from '@judicial/judicial-system/types'
 
 export class CreateFileDto {
   @IsNotEmpty()

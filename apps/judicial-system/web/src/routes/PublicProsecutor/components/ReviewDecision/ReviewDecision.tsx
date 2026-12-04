@@ -1,18 +1,18 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { RadioButton } from '@island.is/island-ui/core'
+import { RadioButton } from '@judicial/island-ui/core'
 import {
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { IndictmentCaseReviewDecision } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { IndictmentCaseReviewDecision } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import * as styles from './ReviewDecision.css'
 

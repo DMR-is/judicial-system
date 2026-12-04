@@ -2,8 +2,8 @@ import type { ComponentProps, FC } from 'react'
 import { useContext } from 'react'
 import router from 'next/router'
 
-import type { Icon, IconMapIcon } from '@island.is/island-ui/core'
-import { Box } from '@island.is/island-ui/core'
+import type { Icon, IconMapIcon } from '@judicial/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import {
   DEFENDER_APPEAL_CASE_ADD_FILES_ROUTE,
   DEFENDER_APPEAL_CASE_APPEAL_ROUTE,
@@ -12,35 +12,35 @@ import {
   PROSECUTION_APPEAL_CASE_ADD_FILES_ROUTE,
   PROSECUTION_APPEAL_CASE_APPEAL_ROUTE,
   PROSECUTION_APPEAL_CASE_STATEMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   isCompletedCase,
   isDefenceUser,
   isDistrictCourtUser,
   isProsecutionUser,
   isRulingOrderWithoutDocument,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   ContextMenu,
   FormContext,
   PdfButton,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import { useWithdrawAppeal } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenuItems/WithdrawAppeal'
-import IconButton from '@island.is/judicial-system-web/src/components/IconButton/IconButton'
-import TagAppealState from '@island.is/judicial-system-web/src/components/Tags/TagAppealState/TagAppealState'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import { useWithdrawAppeal } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenuItems/WithdrawAppeal'
+import IconButton from '@judicial/judicial-system-web/src/components/IconButton/IconButton'
+import TagAppealState from '@judicial/judicial-system-web/src/components/Tags/TagAppealState/TagAppealState'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseTransition,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useAppealCase,
   useAppealCaseModals,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   getAppealActorText,
   getCurrentUserStatementDate,
@@ -48,7 +48,7 @@ import {
   isCurrentAppellantRepresentative,
   rulingOrderAppealCase,
   userHasActiveInCourtAppeal,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import RulingOrderConfirmationStatus, {
   isRulingOrderConfirmed,

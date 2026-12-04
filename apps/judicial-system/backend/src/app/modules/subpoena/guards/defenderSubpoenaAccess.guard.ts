@@ -5,7 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common'
 
-import { isDefenceUser } from '@island.is/judicial-system/types'
+import { isDefenceUser } from '@judicial/judicial-system/types'
 
 import { isConfirmedDefenderOfSpecificDefendant } from '../../file'
 import { Case, Defendant } from '../../repository'

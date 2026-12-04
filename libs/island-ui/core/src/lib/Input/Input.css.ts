@@ -1,6 +1,6 @@
 import { keyframes, style, styleVariants } from '@vanilla-extract/css'
 import { recipe } from '@vanilla-extract/recipes'
-import { Theme, theme, themeUtils } from '@island.is/island-ui/theme'
+import { Theme, theme, themeUtils } from '@judicial/island-ui/theme'
 import * as mixins from './Input.mixins'
 import mapValues from 'lodash/mapValues'
 

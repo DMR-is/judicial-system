@@ -9,14 +9,14 @@ import {
   useMenuStore,
 } from '@ariakit/react'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
+import type { IconMapIcon } from '@judicial/island-ui/core'
 import {
   Box,
   Button,
   getTextStyles,
   Icon,
   useBoxStyles,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 
 import * as styles from './ContextMenu.css'
 

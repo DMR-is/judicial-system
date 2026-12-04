@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 
-import { ServiceRequirement } from '@island.is/judicial-system-web/src/graphql/schema'
+import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import useAppealVerdict from './index'
 
@@ -35,7 +35,7 @@ jest.mock('./updateAppealVerdictAcquittal.generated', () => ({
   useUpdateAppealVerdictAcquittalMutation: () => [jest.fn()],
 }))
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: { error: jest.fn() },
 }))
 

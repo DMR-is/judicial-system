@@ -1,9 +1,9 @@
 import { ExecutionContext } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
-import type { RolesRule } from '@island.is/judicial-system/auth'
-import { RolesGuard } from '@island.is/judicial-system/auth'
-import { courtOfAppealsRoles, UserRole } from '@island.is/judicial-system/types'
+import type { RolesRule } from '@judicial/judicial-system/auth'
+import { RolesGuard } from '@judicial/judicial-system/auth'
+import { courtOfAppealsRoles, UserRole } from '@judicial/judicial-system/types'
 
 import { AppealCaseController } from '../../appealCase.controller'
 import {

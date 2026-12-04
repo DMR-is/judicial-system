@@ -1,6 +1,6 @@
-import type { FetchError } from '@island.is/clients/middlewares'
+import type { FetchError } from '@judicial/clients/middlewares'
 import { Catch } from '@nestjs/common'
-import { Problem, ProblemType } from '@island.is/shared/problem'
+import { Problem, ProblemType } from '@judicial/shared/problem'
 import { BaseProblemFilter } from './base-problem.filter'
 
 @Catch(Error)

@@ -1,4 +1,4 @@
-import { containsHtml } from '@island.is/judicial-system/formatters'
+import { containsHtml } from '@judicial/judicial-system/formatters'
 
 export const replaceTabs = (str: string) =>
   str?.replace(/(?: \t+|\t+ |\t+)/g, ' ')

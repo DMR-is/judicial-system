@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import Cookie from 'js-cookie'
 
-import { CSRF_COOKIE_NAME } from '@island.is/judicial-system/consts'
-import { type Lawyer } from '@island.is/judicial-system/types'
-import { errors as errorMessages } from '@island.is/judicial-system-web/messages'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { CSRF_COOKIE_NAME } from '@judicial/judicial-system/consts'
+import { type Lawyer } from '@judicial/judicial-system/types'
+import { errors as errorMessages } from '@judicial/judicial-system-web/messages'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 export const useGetLawyers = (shouldFetch?: boolean): Lawyer[] => {
   const [lawyers, setLawyers] = useState<Lawyer[]>([])

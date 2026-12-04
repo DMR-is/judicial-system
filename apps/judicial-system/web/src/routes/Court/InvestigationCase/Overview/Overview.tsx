@@ -9,18 +9,18 @@ import {
   Box,
   Button,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INVESTIGATION_CASE_COURT_HEARING_ARRANGEMENTS_ROUTE,
   DISTRICT_COURT_INVESTIGATION_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   core,
   icCourtOverview,
   titles,
-} from '@island.is/judicial-system-web/messages'
-import { lawsBrokenAccordion } from '@island.is/judicial-system-web/messages/Core/lawsBrokenAccordion'
+} from '@judicial/judicial-system-web/messages'
+import { lawsBrokenAccordion } from '@judicial/judicial-system-web/messages/Core/lawsBrokenAccordion'
 import {
   AccordionListItem,
   CaseFilesAccordionItem,
@@ -39,19 +39,19 @@ import {
   PoliceDigitalCaseFilesAccordionItem,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+} from '@judicial/judicial-system-web/src/components'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
 import {
   CaseOrigin,
   CaseState,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { DraftConclusionModal } from '@island.is/judicial-system-web/src/routes/Court/components'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { DraftConclusionModal } from '@judicial/judicial-system-web/src/routes/Court/components'
 import {
   UploadState,
   useCourtUpload,
   usePoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 const Overview = () => {
   const { workingCase, setWorkingCase, isLoadingWorkingCase, caseNotFound } =

@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing'
 
-import { LoggingModule } from '@island.is/logging'
+import { LoggingModule } from '@judicial/logging'
 
 import { smsModuleConfig } from './sms.config'
 import { NovaError, SmsService } from './sms.service'
@@ -9,7 +9,7 @@ import type { DeliveryStatus, NovaV1Response } from './sms.types'
 // Mock EnhancedFetch
 const mockFetch = jest.fn()
 
-jest.mock('@island.is/clients/middlewares', () => ({
+jest.mock('@judicial/clients/middlewares', () => ({
   createEnhancedFetch: jest.fn(() => mockFetch),
 }))
 

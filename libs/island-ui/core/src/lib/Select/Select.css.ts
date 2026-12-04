@@ -1,5 +1,5 @@
 import { style, globalStyle, styleVariants } from '@vanilla-extract/css'
-import { theme, themeUtils } from '@island.is/island-ui/theme'
+import { theme, themeUtils } from '@judicial/island-ui/theme'
 import * as inputMixins from '../Input/Input.mixins'
 import { wrapMedia } from '../../utils/wrapMedia'
 

@@ -15,7 +15,7 @@ import {
   publicProsecutionOfficeRoles,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { ViewCaseFileGuard } from '../viewCaseFile.guard'
 

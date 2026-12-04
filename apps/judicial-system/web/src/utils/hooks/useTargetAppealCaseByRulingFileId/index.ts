@@ -1,10 +1,10 @@
 import { useContext } from 'react'
 import { useRouter } from 'next/router'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
-import { rulingOrderAppealCase } from '@island.is/judicial-system-web/src/utils/utils'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
+import { rulingOrderAppealCase } from '@judicial/judicial-system-web/src/utils/utils'
 
 // Resolves which AppealCase the current page should operate on when the URL
 // identifies it indirectly via the ruling-order file id (`?rulingFileId=…` —

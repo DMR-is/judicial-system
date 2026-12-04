@@ -1,8 +1,8 @@
 import { CacheModule as NestCacheModule } from '@nestjs/cache-manager'
 import { Module } from '@nestjs/common'
 
-import { createRedisCacheStores } from '@island.is/cache'
-import { type ConfigType } from '@island.is/nest/config'
+import { createRedisCacheStores } from '@judicial/cache'
+import { type ConfigType } from '@judicial/nest/config'
 
 import { BackendModule } from '../backend/backend.module'
 import { authModuleConfig } from './auth.config'

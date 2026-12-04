@@ -8,27 +8,27 @@ import {
   Button,
   Checkbox,
   Text,
-} from '@island.is/island-ui/core'
-import { capitalize } from '@island.is/judicial-system/formatters'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/island-ui/core'
+import { capitalize } from '@judicial/judicial-system/formatters'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   FormContext,
   IconButton,
   InputAdvocate,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   DefenderChoice,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isAdvocateContactValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isAdvocateContactValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { strings } from './Advocates.strings'
 

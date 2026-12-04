@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
 
-import { TrackedNotificationType } from '@island.is/judicial-system/types'
+import { TrackedNotificationType } from '@judicial/judicial-system/types'
 
 registerEnumType(TrackedNotificationType, { name: 'TrackedNotificationType' })
 

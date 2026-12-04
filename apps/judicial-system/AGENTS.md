@@ -5,8 +5,8 @@
 **Code used across services must live in the shared libs**
 (`libs/judicial-system/*`), never be duplicated per app. If a function is
 needed by more than one project — e.g. both `web` and `backend` — put it in
-the appropriate lib (`@island.is/judicial-system/formatters`,
-`@island.is/judicial-system/types`, ...) and import it from there. When you
+the appropriate lib (`@judicial/judicial-system/formatters`,
+`@judicial/judicial-system/types`, ...) and import it from there. When you
 find yourself copying an existing function into another project, move it to a
 lib instead.
 
@@ -87,7 +87,7 @@ never runs:
 
 - register every model exported from `../repository`, not just the two in
   question, or association resolution fails on an unrelated model;
-- pass `getOptions().define` from `@island.is/nest/sequelize`. Without
+- pass `getOptions().define` from `@judicial/nest/sequelize`. Without
   `underscored`, attributes render as `"appealType"` where production emits
   `"appeal_type"`, and a passing assertion means nothing.
 
@@ -221,7 +221,7 @@ context and the commit interceptor, which controller specs do not run.
 ## Codegen
 
 Regenerate after changing GraphQL schema/resolvers, REST controllers/DTOs, or
-shared types in `@island.is/judicial-system/types`.
+shared types in `@judicial/judicial-system/types`.
 
 | Project | Command                                                      | Output                                          |
 | ------- | ------------------------------------------------------------ | ----------------------------------------------- |

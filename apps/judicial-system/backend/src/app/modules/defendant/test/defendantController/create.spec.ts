@@ -1,8 +1,8 @@
 import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
-import { Message, MessageType } from '@island.is/judicial-system/message'
-import { CaseType, Gender, User } from '@island.is/judicial-system/types'
+import { Message, MessageType } from '@judicial/judicial-system/message'
+import { CaseType, Gender, User } from '@judicial/judicial-system/types'
 
 import { createTestingDefendantModule } from '../createTestingDefendantModule'
 

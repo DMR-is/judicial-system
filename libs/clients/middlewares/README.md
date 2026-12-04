@@ -49,7 +49,7 @@ The EnhancedFetch function works generally the same as standard fetch, except fo
 ### Examples
 
 ```typescript
-import { createEnhancedFetch } from '@island.is/clients/middlewares'
+import { createEnhancedFetch } from '@judicial/clients/middlewares'
 
 // Manual usage:
 const fetch = createEnhancedFetch({
@@ -100,7 +100,7 @@ Token mode is ideal for cron jobs or workers where no user token is involved. As
 Enhanced Fetch handles the client credential grant and caches the token in-memory until it expires.
 
 ```ts
-import { createEnhancedFetch } from '@island.is/clients/middlewares'
+import { createEnhancedFetch } from '@judicial/clients/middlewares'
 
 const enhancedFetch = createEnhancedFetch({
   name: 'my-fetch',
@@ -128,7 +128,7 @@ For token exchange to work, you need to pass an `Auth` object to `enhancedFetch`
 
 ```ts
 import { caching } from 'cache-manager'
-import { createEnhancedFetch } from '@island.is/clients/middlewares'
+import { createEnhancedFetch } from '@judicial/clients/middlewares'
 
 const enhancedFetch = createEnhancedFetch({
   name: 'my-fetch',
@@ -158,7 +158,7 @@ This behaviour can be configured along with a couple of other options:
 - `useCache: boolean` - Enables private caching for token exchange tokens. Requires [`cacheManager`](#caching) to be configured. This involves storing user-tokens between requests, so "Keep it secret. Keep it safe." Defaults to false.
 
 ```ts
-import { createEnhancedFetch } from '@island.is/clients/middlewares'
+import { createEnhancedFetch } from '@judicial/clients/middlewares'
 
 const enhancedFetch = createEnhancedFetch({
   name: 'my-fetch',
@@ -186,7 +186,7 @@ Enhanced Fetch includes built-in response cache functionality based on standard 
 
 ```ts
 import { caching } from 'cache-manager'
-import { createEnhancedFetch } from '@island.is/clients/middlewares'
+import { createEnhancedFetch } from '@judicial/clients/middlewares'
 
 const enhancedFetch = createEnhancedFetch({
   name: 'my-fetch',

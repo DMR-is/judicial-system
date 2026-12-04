@@ -14,7 +14,7 @@ import {
   InstitutionType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { transitionAppealCase } from '../../../appeal-case/state/appealCase.state'
 import { AppealCase, Case, CaseRepositoryService } from '../../../repository'

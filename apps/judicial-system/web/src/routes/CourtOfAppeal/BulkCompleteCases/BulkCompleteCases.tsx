@@ -2,25 +2,25 @@ import type { FC } from 'react'
 import { useContext, useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { AlertMessage, Button } from '@island.is/island-ui/core'
-import { CASE_TABLE_GROUPS_ROUTE } from '@island.is/judicial-system/consts'
+import { AlertMessage, Button } from '@judicial/island-ui/core'
+import { CASE_TABLE_GROUPS_ROUTE } from '@judicial/judicial-system/consts'
 import {
   caseTables,
   CaseTableType,
   getCaseTableType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   CasesLayout,
   Logo,
   PageHeader,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { TableSkeleton } from '@island.is/judicial-system-web/src/components/Table'
-import type { CaseTableRow } from '@island.is/judicial-system-web/src/graphql/schema'
-import * as caseTableStyles from '@island.is/judicial-system-web/src/routes/Shared/CaseTable/CaseTable.css'
-import { useCaseTableQuery } from '@island.is/judicial-system-web/src/routes/Shared/CaseTable/caseTable.generated'
-import { useCompleteVerdictAppealsMutation } from '@island.is/judicial-system-web/src/utils/hooks/useAppealCase/completeVerdictAppeals.generated'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import { TableSkeleton } from '@judicial/judicial-system-web/src/components/Table'
+import type { CaseTableRow } from '@judicial/judicial-system-web/src/graphql/schema'
+import * as caseTableStyles from '@judicial/judicial-system-web/src/routes/Shared/CaseTable/CaseTable.css'
+import { useCaseTableQuery } from '@judicial/judicial-system-web/src/routes/Shared/CaseTable/caseTable.generated'
+import { useCompleteVerdictAppealsMutation } from '@judicial/judicial-system-web/src/utils/hooks/useAppealCase/completeVerdictAppeals.generated'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import BulkCompleteCaseLists from './BulkCompleteCaseLists'
 import {

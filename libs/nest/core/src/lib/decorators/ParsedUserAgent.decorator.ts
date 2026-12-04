@@ -1,4 +1,4 @@
-import { getRequest } from '@island.is/auth-nest-tools'
+import { getRequest } from '@judicial/auth-nest-tools'
 import { createParamDecorator, ExecutionContext } from '@nestjs/common'
 
 // Old iOS app user agents:

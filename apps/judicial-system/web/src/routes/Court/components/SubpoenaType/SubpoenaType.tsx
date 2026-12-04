@@ -6,22 +6,22 @@ import {
   Input,
   RadioButton,
   Text,
-} from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   SubpoenaType as SubpoenaTypeEnum,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import * as styles from '@island.is/judicial-system-web/src/routes/Court/Indictments/Subpoena/Subpoena.css'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import * as styles from '@judicial/judicial-system-web/src/routes/Court/Indictments/Subpoena/Subpoena.css'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 interface SubpoenaTypeProps {
   subpoenaItems: {

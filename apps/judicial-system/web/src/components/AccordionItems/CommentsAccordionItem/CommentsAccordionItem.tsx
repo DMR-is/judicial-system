@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 import { useIntl } from 'react-intl'
 
-import { AccordionItem, Box, Text } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import ExplanationText from '@island.is/judicial-system-web/src/components/ExplanationText/ExplanationText'
+import { AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import ExplanationText from '@judicial/judicial-system-web/src/components/ExplanationText/ExplanationText'
 
 import { strings } from './CommentsAccordionItem.strings'
 

@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { TrackedNotificationType } from '@island.is/judicial-system/types'
+import { TrackedNotificationType } from '@judicial/judicial-system/types'
 
 import { Notification, Recipient } from '../models/notification.model'
 

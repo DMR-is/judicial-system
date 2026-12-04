@@ -1,7 +1,7 @@
 import {
   AuthDelegationType,
   AuthDelegationProvider,
-} from '@island.is/shared/types'
+} from '@judicial/shared/types'
 
 export interface JwtAct {
   client_id: string

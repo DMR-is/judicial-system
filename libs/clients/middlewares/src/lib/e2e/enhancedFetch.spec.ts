@@ -11,7 +11,7 @@ import { AddressInfo } from 'net'
 import { join } from 'path'
 import { TLSSocket } from 'tls'
 
-import { sleep } from '@island.is/shared/utils'
+import { sleep } from '@judicial/shared/utils'
 
 import { createEnhancedFetch } from '../createEnhancedFetch'
 

@@ -3,14 +3,14 @@ import { Fragment, useCallback, useContext, useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import router from 'next/router'
 
-import { Box, Button, Checkbox } from '@island.is/island-ui/core'
+import { Box, Button, Checkbox } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_CASE_DEFENDER_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { core, titles } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { core, titles } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   CourtArrangements,
@@ -24,25 +24,25 @@ import {
   PageTitle,
   PdfButton,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   CourtSessionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { SubpoenaType } from '@island.is/judicial-system-web/src/routes/Court/components'
-import type { stepValidationsType } from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { SubpoenaType } from '@judicial/judicial-system-web/src/routes/Court/components'
+import type { stepValidationsType } from '@judicial/judicial-system-web/src/utils/formHelper'
 import {
   useCase,
   useCreateSubpoenas,
   useDefendants,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { canSkipArraignmentSummons as isArraignmentSummonsSkippable } from '@island.is/judicial-system-web/src/utils/utils'
-import { isSubpoenaStepValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { canSkipArraignmentSummons as isArraignmentSummonsSkippable } from '@judicial/judicial-system-web/src/utils/utils'
+import { isSubpoenaStepValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { subpoena as strings } from './Subpoena.strings'
 import { pdfButtonGrid } from './Subpoena.css'

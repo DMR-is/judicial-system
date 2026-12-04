@@ -14,33 +14,33 @@ import {
   LinkV2,
   Section,
   Text,
-} from '@island.is/island-ui/core'
-import { getStandardUserDashboardRoute } from '@island.is/judicial-system/consts'
+} from '@judicial/island-ui/core'
+import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   isDefenceUser,
   isDistrictCourtUser,
   isIndictmentCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   pageLayout,
   sections as formStepperSections,
-} from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import BreadCrumbs from '@island.is/judicial-system-web/src/components/BreadCrumbs/BreadCrumbs'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import Logo from '@island.is/judicial-system-web/src/components/Logo/Logo'
-import Skeleton from '@island.is/judicial-system-web/src/components/Skeleton/Skeleton'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import BreadCrumbs from '@judicial/judicial-system-web/src/components/BreadCrumbs/BreadCrumbs'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import Logo from '@judicial/judicial-system-web/src/components/Logo/Logo'
+import Skeleton from '@judicial/judicial-system-web/src/components/Skeleton/Skeleton'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseType,
   InstitutionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { stepValidationsType } from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { stepValidationsType } from '@judicial/judicial-system-web/src/utils/formHelper'
 import {
   useSections,
   useTargetAppealCaseByAppealCaseId,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 import * as styles from './PageLayout.css'
 

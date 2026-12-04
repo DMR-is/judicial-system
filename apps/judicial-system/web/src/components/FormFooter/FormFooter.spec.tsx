@@ -3,7 +3,7 @@ import router from 'next/router'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import FormFooter from './FormFooter'
 

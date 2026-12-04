@@ -1,6 +1,6 @@
-import { OrganizationSlugType } from '@island.is/shared/constants'
+import { OrganizationSlugType } from '@judicial/shared/constants'
 import { BodyInit, Headers, Response, ResponseInit } from 'node-fetch'
-import { UnknownProblem } from '@island.is/shared/problem'
+import { UnknownProblem } from '@judicial/shared/problem'
 
 export class FetchError extends Error {
   name = 'FetchError'

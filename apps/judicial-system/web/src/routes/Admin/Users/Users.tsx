@@ -8,7 +8,7 @@ import {
   Button,
   Select,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   ADMIN_CASE_LIFETIME_ROUTE,
   ADMIN_CHANGE_USER_ROUTE,
@@ -16,26 +16,26 @@ import {
   ADMIN_MESSAGE_SUSPENSION_ROUTE,
   ADMIN_SERVICE_INTERRUPTION_BANNER_ROUTE,
   ADMIN_STATISTICS_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   formatDate,
   formatNationalId,
-} from '@island.is/judicial-system/formatters'
-import { getAdminUserInstitutionScope } from '@island.is/judicial-system/types'
-import { errors, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/formatters'
+import { getAdminUserInstitutionScope } from '@judicial/judicial-system/types'
+import { errors, titles } from '@judicial/judicial-system-web/messages'
 import {
   LoadingDots,
   PageHeader,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { SortButton } from '@island.is/judicial-system-web/src/components/Table'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { userRoleToString } from '@island.is/judicial-system-web/src/routes/Admin/userRoleToString'
+} from '@judicial/judicial-system-web/src/components'
+import { SortButton } from '@judicial/judicial-system-web/src/components/Table'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { userRoleToString } from '@judicial/judicial-system-web/src/routes/Admin/userRoleToString'
 import {
   useInstitution,
   useSort,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { useUsersQuery } from './users.generated'
 import { UsersCsvButton } from './UsersCsvButton'

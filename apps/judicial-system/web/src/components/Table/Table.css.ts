@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 // Lets the table scroll horizontally instead of overflowing the viewport
 // once it gets wider than the available space (e.g. on smaller screens).

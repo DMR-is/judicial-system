@@ -2,7 +2,7 @@ import { IsIn, IsOptional, IsUUID } from 'class-validator'
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { AppealEventType } from '@island.is/judicial-system/types'
+import { AppealEventType } from '@judicial/judicial-system/types'
 
 // The events a user may record directly. The completion of a verdict appeal
 // is recorded only by completing it, never written on its own.

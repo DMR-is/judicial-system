@@ -1,7 +1,7 @@
 import {
   CaseIndictmentRulingDecision,
   IndictmentCaseReviewDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { getPublicProsecutorOverviewAssignMode } from './Overview.logic'
 

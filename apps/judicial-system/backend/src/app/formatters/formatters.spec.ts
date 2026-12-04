@@ -1,4 +1,4 @@
-import { formatCaseType } from '@island.is/judicial-system/formatters'
+import { formatCaseType } from '@judicial/judicial-system/formatters'
 import {
   CaseCustodyRestrictions,
   CaseLegalProvisions,
@@ -10,7 +10,7 @@ import {
   SessionArrangements,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { DateLog } from '../modules/repository'
 import {

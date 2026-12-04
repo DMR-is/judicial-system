@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
 
 import BaseSelect from './BaseSelect'
 

@@ -2,9 +2,9 @@ import type { FC, PropsWithChildren } from 'react'
 import { useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import * as styles from '@island.is/judicial-system-web/src/components/Cards/IconCard/IconCard.css'
-import FadeSwap from '@island.is/judicial-system-web/src/components/Motion/FadeSwap'
+import { Box, Text } from '@judicial/island-ui/core'
+import * as styles from '@judicial/judicial-system-web/src/components/Cards/IconCard/IconCard.css'
+import FadeSwap from '@judicial/judicial-system-web/src/components/Motion/FadeSwap'
 
 import {
   getEnteringItemStaggerIndices,

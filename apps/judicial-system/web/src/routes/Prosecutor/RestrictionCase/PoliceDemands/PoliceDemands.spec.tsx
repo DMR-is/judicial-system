@@ -1,10 +1,10 @@
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseCustodyRestrictions,
   CaseDecision,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { createFormatMessage } from '@island.is/judicial-system-web/src/utils/testHelpers.logic'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { createFormatMessage } from '@judicial/judicial-system-web/src/utils/testHelpers.logic'
 
 import type { DemandsAutofillProps } from './PoliceDemands'
 import { getDemandsAutofill } from './PoliceDemands'

@@ -3,22 +3,22 @@ import { useCallback, useMemo, useRef } from 'react'
 import { useLocalStorage } from 'react-use'
 import { Reorder } from 'motion/react'
 
-import { Accordion, Box, Button } from '@island.is/island-ui/core'
+import { Accordion, Box, Button } from '@judicial/island-ui/core'
 import {
   getIndictmentCountCompare,
   sortIndictmentCounts,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
 import type {
   IndictmentCount as TIndictmentCount,
   Offense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import type {
   UpdateIndictmentCount,
   UpdateIndictmentCountState,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { useIndictmentCounts } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { useIndictmentCounts } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { IndictmentCount } from './IndictmentCount'
 import { IndictmentCountAccordionItem } from './IndictmentCountAccordionItem'

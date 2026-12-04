@@ -8,7 +8,7 @@ Import ProblemModule in your root NestJS module.
 
 ```typescript
 import { Module } from '@nestjs/common'
-import { ProblemModule } from '@island.is/nest/problem'
+import { ProblemModule } from '@judicial/nest/problem'
 
 @Module({
   imports: [ProblemModule],
@@ -37,8 +37,8 @@ For expected problems, consider following GraphQL best practices and model them 
 The easiest way to manually return a problem response is to throw `ProblemError` or one of its subclasses like this:
 
 ```typescript
-import { ProblemError } from '@island.is/nest/problem'
-import { ProblemType } from '@island.is/shared/problem'
+import { ProblemError } from '@judicial/nest/problem'
+import { ProblemType } from '@judicial/shared/problem'
 
 throw new ProblemError({
   type: ProblemType.HTTP_NOT_FOUND,
@@ -57,8 +57,8 @@ If none of the existing problem types suits your needs, consider [creating a new
 When you've defined the problem type, you can return it like this:
 
 ```typescript
-import { ProblemError } from '@island.is/nest/problem'
-import { ProblemType } from '@island.is/shared/problem'
+import { ProblemError } from '@judicial/nest/problem'
+import { ProblemType } from '@judicial/shared/problem'
 
 throw new ProblemError({
   type: ProblemType.NEW_PROBLEM,
@@ -70,7 +70,7 @@ throw new ProblemError({
 Optionally, you can create a ProblemError subclass like this:
 
 ```typescript
-import { ProblemType } from '@island.is/shared/problem'
+import { ProblemType } from '@judicial/shared/problem'
 import { ProblemError } from './ProblemError'
 
 export class NewProblem extends ProblemError {

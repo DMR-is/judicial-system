@@ -1,7 +1,7 @@
 import { ZodError } from 'zod'
 
-import { ServerSideFeatureClient } from '@island.is/feature-flags'
-import { logger } from '@island.is/logging'
+import { ServerSideFeatureClient } from '@judicial/feature-flags'
+import { logger } from '@judicial/logging'
 
 import {
   ConfigurationError,

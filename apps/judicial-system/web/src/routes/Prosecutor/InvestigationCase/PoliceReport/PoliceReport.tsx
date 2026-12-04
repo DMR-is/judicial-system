@@ -1,16 +1,16 @@
 import { useCallback, useContext, useEffect } from 'react'
 import router from 'next/router'
 
-import { Box, Checkbox, Input, Text } from '@island.is/island-ui/core'
+import { Box, Checkbox, Input, Text } from '@judicial/island-ui/core'
 import {
   PROSECUTION_INVESTIGATION_CASE_CASE_FILES_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_POLICE_DEMANDS_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   core,
   icReportForm,
   titles,
-} from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   CommentsInput,
@@ -22,13 +22,13 @@ import {
   PageTitle,
   ProsecutorCaseInfo,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   useCase,
   useDebouncedInput,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isPoliceReportStepValidIC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isPoliceReportStepValidIC } from '@judicial/judicial-system-web/src/utils/validate'
 
 const PoliceReport = () => {
   const { workingCase, setWorkingCase, isLoadingWorkingCase, caseNotFound } =

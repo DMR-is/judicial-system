@@ -1,9 +1,9 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import {
   getOrganizationPageUrlPrefix,
   getProjectPageUrlPrefix,
-} from '@island.is/shared/utils'
+} from '@judicial/shared/utils'
 import {
   ILink,
   ILinkGroup,

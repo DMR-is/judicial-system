@@ -1,6 +1,6 @@
 import { forwardRef, Module } from '@nestjs/common'
 
-import { SigningModule } from '@island.is/dokobit-signing'
+import { SigningModule } from '@judicial/dokobit-signing'
 
 import {
   AppealCaseModule,

@@ -8,13 +8,13 @@ import {
   lowercase,
   stripPdfExtension,
   Word,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   CourtDocumentType,
   CourtSessionRulingType,
   CourtSessionStringType,
   indictmentAdditionalCaseFileCategories,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { Case, CaseFile, CourtDocument } from '../../modules/repository'

@@ -1,7 +1,7 @@
-import type { Logger } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
-import { CaseType } from '@island.is/judicial-system/types'
+import { CaseType } from '@judicial/judicial-system/types'
 
 import { awsS3ModuleConfig } from './awsS3.config'
 import { AwsS3Service } from './awsS3.service'

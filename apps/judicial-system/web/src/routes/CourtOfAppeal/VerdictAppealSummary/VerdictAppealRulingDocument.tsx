@@ -1,14 +1,14 @@
 import type { FC } from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import { Box } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   RenderFiles,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import FileNotFoundModal from '@island.is/judicial-system-web/src/components/Modals/FileNotFoundModal/FileNotFoundModal'
-import useFileList from '@island.is/judicial-system-web/src/utils/hooks/useFileList'
+} from '@judicial/judicial-system-web/src/components'
+import FileNotFoundModal from '@judicial/judicial-system-web/src/components/Modals/FileNotFoundModal/FileNotFoundModal'
+import useFileList from '@judicial/judicial-system-web/src/utils/hooks/useFileList'
 
 import { getAppealRulingTypeWording } from '../VerdictAppealStatus/RegisterConclusion.logic'
 import {

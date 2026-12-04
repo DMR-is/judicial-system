@@ -1,9 +1,9 @@
-import { sortAppealCourtSessionsByDate } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
+import { sortAppealCourtSessionsByDate } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 import type {
   AppealCourtSession,
   AppealCourtSessionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 // A booked session with everything the card needs, which the generated type
 // cannot promise.

@@ -4,22 +4,22 @@ import type { IntlShape } from 'react-intl'
 import { useIntl } from 'react-intl'
 import router from 'next/router'
 
-import { Box, Input, Text } from '@island.is/island-ui/core'
+import { Box, Input, Text } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INVESTIGATION_CASE_CONFIRMATION_ROUTE,
   DISTRICT_COURT_INVESTIGATION_CASE_RULING_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   applyDativeCaseToCourtName,
   lowercase,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   closedCourt,
   core,
   icCourtRecord as m,
   titles,
-} from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   CourtCaseInfo,
@@ -34,25 +34,25 @@ import {
   PageTitle,
   PdfButton,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { getRequestCaseDefenderNames } from '@island.is/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
+} from '@judicial/judicial-system-web/src/components'
+import { getRequestCaseDefenderNames } from '@judicial/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
 import {
   CaseType,
   SessionArrangements,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import AppealSections from '@island.is/judicial-system-web/src/routes/Court/components/AppealSections/AppealSections'
-import { populateEndOfCourtSessionBookingsIntro } from '@island.is/judicial-system-web/src/routes/Court/shared/populateEndOfCourtSessionBookingsIntro'
-import useAppealEndOfSessionBookings from '@island.is/judicial-system-web/src/routes/Court/shared/useAppealEndOfSessionBookings'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import AppealSections from '@judicial/judicial-system-web/src/routes/Court/components/AppealSections/AppealSections'
+import { populateEndOfCourtSessionBookingsIntro } from '@judicial/judicial-system-web/src/routes/Court/shared/populateEndOfCourtSessionBookingsIntro'
+import useAppealEndOfSessionBookings from '@judicial/judicial-system-web/src/routes/Court/shared/useAppealEndOfSessionBookings'
 import {
   formatDateForServer,
   useCase,
   useDebouncedInput,
   useOnceOn,
   useSerializedSave,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import type { Validation } from '@island.is/judicial-system-web/src/utils/validate'
-import { isCourtRecordStepValidIC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import type { Validation } from '@judicial/judicial-system-web/src/utils/validate'
+import { isCourtRecordStepValidIC } from '@judicial/judicial-system-web/src/utils/validate'
 
 const getSessionBookingsAutofill = (
   formatMessage: IntlShape['formatMessage'],

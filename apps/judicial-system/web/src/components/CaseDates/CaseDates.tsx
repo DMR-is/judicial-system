@@ -1,16 +1,16 @@
 import type { FC } from 'react'
 import { useIntl } from 'react-intl'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { Box, Button, Text } from '@island.is/island-ui/core'
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { caseDates } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { Box, Button, Text } from '@judicial/island-ui/core'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { caseDates } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   CaseDecision,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import * as styles from './CaseDates.css'
 

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 
-import { RadioButton } from '@island.is/island-ui/core'
+import { RadioButton } from '@judicial/island-ui/core'
 
 import RadioGroup from './RadioGroup'
 

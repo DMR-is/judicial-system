@@ -1,5 +1,5 @@
 import { FC, useState } from 'react'
-import { Colors } from '@island.is/island-ui/theme'
+import { Colors } from '@judicial/island-ui/theme'
 
 import { Box } from '../Box/Box'
 import * as styles from './AlertBanner.css'

@@ -15,7 +15,7 @@ This configuration system should replace NX's environment files as the primary w
 First you define a configuration and a load function.
 
 ```tsx
-import { defineConfig } from '@island.is/nest/config'
+import { defineConfig } from '@judicial/nest/config'
 
 export const someModuleConfig = defineConfig({
   name: 'SomeModule',
@@ -57,7 +57,7 @@ After defining the config, you can inject it into services using its key. By usi
 
 ```tsx
 import { Inject } from '@nestjs/common'
-import { ConfigType } from '@island.is/nest/config'
+import { ConfigType } from '@judicial/nest/config'
 import { someModuleConfig } from './someModule.config'
 
 export class SomeModuleService {
@@ -78,7 +78,7 @@ export class SomeModuleService {
 Loading configuration happens through the root module like in NestJS's Config module.
 
 ```tsx
-import { ConfigModule } from '@island.is/nest/config'
+import { ConfigModule } from '@judicial/nest/config'
 import { SomeModuleModule, someModuleConfig } from '@island.is/some/module'
 
 @Module({
@@ -107,7 +107,7 @@ If someone accidentally imports a module which is not configured, then NestJS st
 Beside validating missing environment variables with the `env.required` helpers, you can provide a Zod schema which validates the final object.
 
 ```tsx
-import { defineConfig } from '@island.is/nest/config'
+import { defineConfig } from '@judicial/nest/config'
 import { z } from 'zod'
 
 const SomeModuleConfig = z.shape({
@@ -155,7 +155,7 @@ Checking if config is provided:
 
 ```ts
 import { Inject } from '@nestjs/common'
-import { ConfigType, OtherConfig } from '@island.is/nest/config'
+import { ConfigType, OtherConfig } from '@judicial/nest/config'
 import { SomeModuleConfig } from './someModule.config'
 
 export class SomeClientService {
@@ -175,7 +175,7 @@ export class SomeClientService {
 Add the config as optional in the module.
 
 ```ts
-import { ConfigModule } from '@island.is/nest/config'
+import { ConfigModule } from '@judicial/nest/config'
 import { SomeModuleConfig } from './someModule.config'
 import { SomeClientService } from './someClient.service'
 
@@ -195,7 +195,7 @@ If you're working on server-side functionality or integrations which needs to be
 To handle this, you can define a configuration to depend on a specific server side feature:
 
 ```tsx
-import { defineConfig } from '@island.is/nest/config'
+import { defineConfig } from '@judicial/nest/config'
 
 const EXTERNAL_CLIENT_FEATURE = 'EXTERNAL_CLIENT'
 
@@ -227,7 +227,7 @@ export const SomeModuleConfigKey = 'SomeModuleConfigKey'
 
 ```tsx
 import { Inject } from '@nestjs/common'
-import { ConfigType } from '@island.is/nest/config'
+import { ConfigType } from '@judicial/nest/config'
 import { someModuleConfig, SomeModuleConfigKey } from './someModule.config'
 
 export class SomeModuleService {
@@ -261,7 +261,7 @@ export class SomeModuleModule {
 To import a module with dynamic configuration, just call the register static function:
 
 ```tsx
-import { ConfigModule } from '@island.is/nest/config'
+import { ConfigModule } from '@judicial/nest/config'
 import { SomeModuleModule, someModuleConfig } from '@island.is/some/module'
 
 @Module({

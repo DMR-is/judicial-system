@@ -13,8 +13,8 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { POLICE_CASE_NUMBER_REGEX } from '@island.is/judicial-system/consts'
-import { CaseType } from '@island.is/judicial-system/types'
+import { POLICE_CASE_NUMBER_REGEX } from '@judicial/judicial-system/consts'
+import { CaseType } from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

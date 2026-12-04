@@ -1,8 +1,8 @@
 import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator'
 import { Field, InputType, Int } from '@nestjs/graphql'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
-import { SortField } from '@island.is/content-search-toolkit'
-import { CacheField } from '@island.is/nest/graphql'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
+import { SortField } from '@judicial/content-search-toolkit'
+import { CacheField } from '@judicial/nest/graphql'
 
 @InputType()
 export class GetArticlesInput {

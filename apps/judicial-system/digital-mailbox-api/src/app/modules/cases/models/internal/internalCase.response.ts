@@ -12,7 +12,7 @@ import {
   User,
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 export class InternalCaseResponse {
   id!: string

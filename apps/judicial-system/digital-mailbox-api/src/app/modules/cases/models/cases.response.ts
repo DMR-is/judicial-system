@@ -2,7 +2,7 @@ import { IsEnum } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { isCompletedCase } from '@island.is/judicial-system/types'
+import { isCompletedCase } from '@judicial/judicial-system/types'
 
 import { InternalCasesResponse } from './internal/internalCases.response'
 import { getTranslations } from './utils/translations.strings'

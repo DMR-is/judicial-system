@@ -2,16 +2,16 @@ import { Transaction } from 'sequelize'
 
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   EventNotificationType,
   EventType,
   User,
   UserDescriptor,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../middleware'
 import { EventLogRepositoryService } from '../repository'

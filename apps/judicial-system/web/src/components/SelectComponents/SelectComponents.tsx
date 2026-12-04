@@ -7,8 +7,8 @@ import type {
 } from 'react-select'
 import { components } from 'react-select'
 
-import { Icon, Text } from '@island.is/island-ui/core'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
+import { Icon, Text } from '@judicial/island-ui/core'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
 
 export const ClearIndicator = <T extends ReactSelectOption>(
   props: ClearIndicatorProps<T>,

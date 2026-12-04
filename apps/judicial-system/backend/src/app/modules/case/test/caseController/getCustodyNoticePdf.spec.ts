@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException } from '@nestjs/common/exceptions'
 
-import { CaseState, CaseType } from '@island.is/judicial-system/types'
+import { CaseState, CaseType } from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

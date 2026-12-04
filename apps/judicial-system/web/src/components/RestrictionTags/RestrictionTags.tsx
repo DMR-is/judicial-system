@@ -1,14 +1,14 @@
 import type { FC } from 'react'
 
-import { Box, Tag } from '@island.is/island-ui/core'
-import { getShortRestrictionByValue } from '@island.is/judicial-system/formatters'
-import { isAcceptingCaseDecision } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box, Tag } from '@judicial/island-ui/core'
+import { getShortRestrictionByValue } from '@judicial/judicial-system/formatters'
+import { isAcceptingCaseDecision } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   CaseCustodyRestrictions,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { getRestrictionTagVariant } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { getRestrictionTagVariant } from '@judicial/judicial-system-web/src/utils/utils'
 
 interface Props {
   workingCase: WorkingCase

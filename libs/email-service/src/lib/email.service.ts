@@ -3,10 +3,10 @@ import * as aws from '@aws-sdk/client-ses'
 
 import { Inject } from '@nestjs/common'
 
-import { DogStatsD } from '@island.is/infra-metrics'
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import { DogStatsD } from '@judicial/infra-metrics'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
 import { AdapterService } from '../tools/adapter.service'
 import { Message } from '../types'
