@@ -11,33 +11,33 @@ import {
   Input,
   Select,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   isIndictmentCase,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { BlueBox } from '@island.is/judicial-system-web/src/components'
-import InputName from '@island.is/judicial-system-web/src/components/Inputs/InputName'
-import InputNationalId from '@island.is/judicial-system-web/src/components/Inputs/InputNationalId'
+} from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { BlueBox } from '@judicial/judicial-system-web/src/components'
+import InputName from '@judicial/judicial-system-web/src/components/Inputs/InputName'
+import InputNationalId from '@judicial/judicial-system-web/src/components/Inputs/InputNationalId'
 import type {
   Defendant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { Gender } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
-import { formatNationalRegistryAddress } from '@island.is/judicial-system-web/src/utils/formatNationalRegistryAddress'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { Gender } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
+import { formatNationalRegistryAddress } from '@judicial/judicial-system-web/src/utils/formatNationalRegistryAddress'
 import {
   removeErrorMessageIfValid,
   validateAndSetErrorMessage,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
-import { useNationalRegistry } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
+import { useNationalRegistry } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   isBusiness,
   mapStringToGender,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 interface Props {
   defendant: Defendant

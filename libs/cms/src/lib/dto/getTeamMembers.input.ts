@@ -7,8 +7,8 @@ import {
 } from '@nestjs/graphql'
 import { IsInt, IsOptional, IsString } from 'class-validator'
 import GraphQLJSON from 'graphql-type-json'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
-import { CacheField } from '@island.is/nest/graphql'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
+import { CacheField } from '@judicial/nest/graphql'
 
 export enum GetTeamMembersInputOrderBy {
   Name = 'Name',

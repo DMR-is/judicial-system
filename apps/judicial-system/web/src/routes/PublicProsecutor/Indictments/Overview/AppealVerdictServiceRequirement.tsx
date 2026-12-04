@@ -1,29 +1,29 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { Box, RadioButton } from '@island.is/island-ui/core'
-import { getDefendantVerdictAppealDecisionLabel } from '@island.is/judicial-system/formatters'
-import { getCourtOfAppealsInformationForDefendantEntries } from '@island.is/judicial-system/types'
+import { Box, RadioButton } from '@judicial/island-ui/core'
+import { getDefendantVerdictAppealDecisionLabel } from '@judicial/judicial-system/formatters'
+import { getCourtOfAppealsInformationForDefendantEntries } from '@judicial/judicial-system/types'
 import {
   BlueBox,
   CheckboxList,
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import RadioGroup from '@island.is/judicial-system-web/src/components/RadioGroup/RadioGroup'
-import { gridRow } from '@island.is/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice.css'
+} from '@judicial/judicial-system-web/src/components'
+import RadioGroup from '@judicial/judicial-system-web/src/components/RadioGroup/RadioGroup'
+import { gridRow } from '@judicial/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice.css'
 import type {
   AppealVerdict,
   Defendant,
   InformationForDefendant,
   UpdateAppealVerdictInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   ServiceRequirement,
   VerdictAppealDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { UpdateAppealVerdictResult } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { UpdateAppealVerdictResult } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import {
   applyAppealVerdictUpdate,

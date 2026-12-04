@@ -7,8 +7,8 @@ import { getDefaultNormalizer, render, screen } from '@testing-library/react'
 import {
   CaseCustodyRestrictions,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { LocaleProvider } from '@island.is/localization'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { LocaleProvider } from '@judicial/localization'
 
 import {
   formatCustodyRestrictions,

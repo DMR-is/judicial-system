@@ -2,20 +2,20 @@ import type { ChangeEvent, FC } from 'react'
 import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 
-import { Box, Checkbox, Text } from '@island.is/island-ui/core'
-import { capitalize } from '@island.is/judicial-system/formatters'
+import { Box, Checkbox, Text } from '@judicial/island-ui/core'
+import { capitalize } from '@judicial/judicial-system/formatters'
 import {
   isAcceptingCaseDecision,
   isCourtOfAppealsUser,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
-import DateTime from '@island.is/judicial-system-web/src/components/DateTime/DateTime'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
+import DateTime from '@judicial/judicial-system-web/src/components/DateTime/DateTime'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import {
   CaseDecision,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { restrictionLength as strings } from './RestrictionLength.strings'
 

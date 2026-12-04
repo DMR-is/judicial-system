@@ -3,13 +3,13 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException } from '@nestjs/common'
 
-import { Message, MessageType } from '@island.is/judicial-system/message'
+import { Message, MessageType } from '@judicial/judicial-system/message'
 import {
   CaseFileCategory,
   CaseOrigin,
   CaseType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingFileModule } from '../createTestingFileModule'
 

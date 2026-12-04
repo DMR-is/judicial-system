@@ -4,12 +4,12 @@ import { motion } from 'motion/react'
 import { useRouter } from 'next/router'
 import { Tooltip, TooltipAnchor, TooltipProvider } from '@ariakit/react'
 
-import { Box, Icon, Text } from '@island.is/island-ui/core'
+import { Box, Icon, Text } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_CASE_COURT_RECORD_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_SUBPOENA_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   CourtCaseInfo,
   FormContentContainer,
@@ -19,9 +19,9 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isDefenderStepValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/components'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isDefenderStepValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import SelectCivilClaimantAdvocate from './SelectCivilClaimantAdvocate'
 import SelectDefender from './SelectDefender'

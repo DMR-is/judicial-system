@@ -3,7 +3,7 @@ import { Op, Transaction } from 'sequelize'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { Case } from '../models/case.model'
 import { CaseDefendantPoliceCaseNumber } from '../models/caseDefendantPoliceCaseNumber.model'

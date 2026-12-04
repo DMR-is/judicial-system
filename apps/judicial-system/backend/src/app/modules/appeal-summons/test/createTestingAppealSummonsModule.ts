@@ -2,13 +2,13 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 
 import { AwsS3Service } from '../../aws-s3'
 import { CaseService, PdfService } from '../../case'

@@ -1,5 +1,5 @@
-import { MappedData } from '@island.is/content-search-indexer/types'
-import { logger } from '@island.is/logging'
+import { MappedData } from '@judicial/content-search-indexer/types'
+import { logger } from '@judicial/logging'
 import { Injectable } from '@nestjs/common'
 import { documentToPlainTextString } from '@contentful/rich-text-plain-text-renderer'
 import { IGenericListItem } from '../../generated/contentfulTypes'

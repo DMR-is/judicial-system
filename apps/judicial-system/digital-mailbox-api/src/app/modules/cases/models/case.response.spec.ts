@@ -3,7 +3,7 @@ import {
   User,
   UserRole,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { InternalCaseResponse } from './internal/internalCase.response'
 import { AppealSummonsRecipientRole } from './appealSummons.response'

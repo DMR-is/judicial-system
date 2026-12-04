@@ -13,7 +13,7 @@ import {
   isIndictmentCase,
   isRequestCase,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case, CaseFile, CivilClaimant, Defendant } from '../../repository'
 

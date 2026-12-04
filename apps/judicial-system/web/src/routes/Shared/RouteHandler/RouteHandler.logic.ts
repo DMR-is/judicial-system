@@ -6,7 +6,7 @@ import {
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isCompletedCase,
   isDefenceUser,
@@ -14,13 +14,13 @@ import {
   isPrisonSystemUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 type UserType =
   | 'prosecution'

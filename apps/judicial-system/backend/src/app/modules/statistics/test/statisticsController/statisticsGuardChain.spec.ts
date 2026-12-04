@@ -2,8 +2,8 @@ import { v4 as uuid } from 'uuid'
 
 import { Reflector } from '@nestjs/core'
 
-import { JwtAuthUserGuard, RolesGuard } from '@island.is/judicial-system/auth'
-import { User, UserRole } from '@island.is/judicial-system/types'
+import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
+import { User, UserRole } from '@judicial/judicial-system/types'
 
 import { runGuardChain } from '../../../../test'
 import { StatisticsController } from '../../statistics.controller'

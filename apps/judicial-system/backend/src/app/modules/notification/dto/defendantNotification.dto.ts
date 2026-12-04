@@ -2,8 +2,8 @@ import { IsEnum, IsNotEmpty, IsObject, IsOptional } from 'class-validator'
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import type { User } from '@island.is/judicial-system/types'
-import { DefendantNotificationType } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
+import { DefendantNotificationType } from '@judicial/judicial-system/types'
 
 export class DefendantNotificationDto {
   @IsNotEmpty()

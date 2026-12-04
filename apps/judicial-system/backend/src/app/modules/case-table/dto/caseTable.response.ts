@@ -7,7 +7,7 @@ import {
 import {
   CaseActionType,
   ContextMenuCaseActionType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 export class StringValue {
   @ApiProperty({ type: String, description: 'The string value' })

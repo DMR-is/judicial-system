@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common'
-import { CodeOwners } from '@island.is/shared/constants'
+import { CodeOwners } from '@judicial/shared/constants'
 
 export const CODE_OWNER_KEY = 'codeOwner'
 

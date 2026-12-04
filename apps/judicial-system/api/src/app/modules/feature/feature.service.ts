@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { ConfigType } from '@island.is/nest/config'
+import type { ConfigType } from '@judicial/nest/config'
 
-import type { Feature } from '@island.is/judicial-system/types'
+import type { Feature } from '@judicial/judicial-system/types'
 
 import { featureModuleConfig } from './feature.config'
 

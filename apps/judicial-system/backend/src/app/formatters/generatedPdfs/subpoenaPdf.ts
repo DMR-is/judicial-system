@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit'
 
-import { getIntro } from '@island.is/judicial-system/consts'
+import { getIntro } from '@judicial/judicial-system/consts'
 import {
   capitalize,
   formatDate,
@@ -8,8 +8,8 @@ import {
   getWordByGender,
   lowercase,
   Word,
-} from '@island.is/judicial-system/formatters'
-import { SubpoenaType } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { SubpoenaType } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories/date.factory'
 import { formatIcuMessage, subpoena as strings } from '../../messages'

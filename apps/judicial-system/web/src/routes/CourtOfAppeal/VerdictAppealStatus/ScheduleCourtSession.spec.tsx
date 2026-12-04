@@ -3,9 +3,9 @@ import addDays from 'date-fns/addDays'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import type { AppealCourtSession } from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealCourtSessionType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+import type { AppealCourtSession } from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealCourtSessionType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import ScheduleCourtSession from './ScheduleCourtSession'
 import type { AppealCourtSessionDraft } from './VerdictAppealStatus.logic'

@@ -3,7 +3,7 @@ import { IsDate, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator'
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { AppealCaseType } from '@island.is/judicial-system/types'
+import { AppealCaseType } from '@judicial/judicial-system/types'
 
 export class CreateAppealCaseDto {
   /**********

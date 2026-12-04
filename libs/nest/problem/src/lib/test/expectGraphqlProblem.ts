@@ -1,5 +1,5 @@
 import { Response } from 'supertest'
-import { Problem } from '@island.is/shared/problem'
+import { Problem } from '@judicial/shared/problem'
 
 export const expectGraphqlProblem = (
   response: Response,

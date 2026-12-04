@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import BreadCrumbs from './BreadCrumbs'
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useCaseTableMembership/caseTableMembership.generated',
+  '@judicial/judicial-system-web/src/utils/hooks/useCaseTableMembership/caseTableMembership.generated',
   () => ({
     useCaseTableMembershipQuery: () => ({
       data: undefined,

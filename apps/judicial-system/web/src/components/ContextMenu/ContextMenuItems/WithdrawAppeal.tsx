@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components'
-import { Modal } from '@island.is/judicial-system-web/src/components'
-import { AppealCaseTransition } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useAppealCase } from '@island.is/judicial-system-web/src/utils/hooks'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
+import { AppealCaseTransition } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useAppealCase } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface WithdrawAppealIds {
   caseId: string

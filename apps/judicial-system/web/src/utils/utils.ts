@@ -1,10 +1,10 @@
 import type { KeyboardEvent } from 'react'
 
-import type { TagVariant } from '@island.is/island-ui/core'
+import type { TagVariant } from '@judicial/island-ui/core'
 import {
   formatDate,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   findAppealStatementDeadline,
   hasAllAppealJudges,
@@ -15,9 +15,9 @@ import {
   isProsecutionUser,
   isRequestCase,
   isRulingOrderWithoutDocument,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { getRequestCaseDefenderNames } from '@island.is/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { getRequestCaseDefenderNames } from '@judicial/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
 import type {
   AppealCase,
   CaseFile,
@@ -27,7 +27,7 @@ import type {
   Notification,
   TrackedNotificationType,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealDecisionPartyRole,
@@ -38,7 +38,7 @@ import {
   DefendantPlea,
   Gender,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const mapStringToGender = (
   gender?: string | null,

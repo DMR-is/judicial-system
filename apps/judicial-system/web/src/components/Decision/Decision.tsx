@@ -1,15 +1,15 @@
 import type { FC } from 'react'
 import { useState } from 'react'
 
-import { RadioButton } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { BlueBox } from '@island.is/judicial-system-web/src/components'
-import RadioGroup from '@island.is/judicial-system-web/src/components/RadioGroup/RadioGroup'
+import { RadioButton } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { BlueBox } from '@judicial/judicial-system-web/src/components'
+import RadioGroup from '@judicial/judicial-system-web/src/components/RadioGroup/RadioGroup'
 import {
   CaseDecision,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 interface Props {
   workingCase: WorkingCase

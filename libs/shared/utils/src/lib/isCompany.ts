@@ -1,4 +1,4 @@
-import type { BffUser } from '@island.is/shared/types'
+import type { BffUser } from '@judicial/shared/types'
 
 interface BackendUser {
   subjectType?: string

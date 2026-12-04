@@ -1,4 +1,4 @@
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 export const escapeGrid = (gutter: number = theme.grid.gutter.mobile) => ({
   marginLeft: -gutter * 2,

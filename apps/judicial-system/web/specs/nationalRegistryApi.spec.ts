@@ -10,7 +10,7 @@
 import { sign } from 'jsonwebtoken'
 import type { NextApiRequest, NextApiResponse } from 'next'
 
-import { ACCESS_TOKEN_COOKIE_NAME } from '@island.is/judicial-system/consts'
+import { ACCESS_TOKEN_COOKIE_NAME } from '@judicial/judicial-system/consts'
 
 import getBusinessesByNationalId from '../pages/api/nationalRegistry/getBusinessesByNationalId'
 import getPersonByNationalId from '../pages/api/nationalRegistry/getPersonByNationalId'

@@ -15,7 +15,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger'
 import {
   CourtSessionClosedLegalBasis,
   CourtSessionRulingType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 export class UpdateCourtSessionDto {
   @IsOptional()

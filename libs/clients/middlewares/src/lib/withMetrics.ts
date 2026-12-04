@@ -1,4 +1,4 @@
-import { DogStatsD } from '@island.is/infra-metrics'
+import { DogStatsD } from '@judicial/infra-metrics'
 
 import { MiddlewareAPI, Response } from './nodeFetch'
 import { parseCacheStatusHeader } from './withCache/CacheStatus'

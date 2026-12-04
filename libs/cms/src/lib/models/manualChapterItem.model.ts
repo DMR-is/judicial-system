@@ -1,4 +1,4 @@
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { ObjectType, Field, ID } from '@nestjs/graphql'
 import {
   IOneColumnText,
@@ -6,7 +6,7 @@ import {
   IManualChapter,
 } from '../generated/contentfulTypes'
 import { SliceUnion, mapDocument } from '../unions/slice.union'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 
 @ObjectType()
 class ManualPageData {

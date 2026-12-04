@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
 
-import { InstitutionType } from '@island.is/judicial-system/types'
+import { InstitutionType } from '@judicial/judicial-system/types'
 
 registerEnumType(InstitutionType, { name: 'InstitutionType' })
 

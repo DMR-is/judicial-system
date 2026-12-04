@@ -2,13 +2,13 @@ import {
   JwtAuthUserGuard,
   RolesGuard,
   RouteRolesGuard,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 import {
   CaseType,
   indictmentCases,
   investigationCases,
   restrictionCases,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { verifyGuards } from '../../../../test'
 import { DefendantExistsGuard } from '../../../defendant'

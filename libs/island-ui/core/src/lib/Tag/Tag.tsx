@@ -3,7 +3,7 @@ import cn from 'classnames'
 
 import { Text } from '../Text/Text'
 import { Hyphen } from '../Hyphen/Hyphen'
-import { shouldLinkOpenInNewWindow } from '@island.is/shared/utils'
+import { shouldLinkOpenInNewWindow } from '@judicial/shared/utils'
 
 import * as styles from './Tag.css'
 import { TagProps } from './types'

@@ -1,17 +1,17 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useContext, useMemo } from 'react'
 
-import { errors } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { UserContext } from '@island.is/judicial-system-web/src/components'
+import { errors } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { UserContext } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseIndictmentRulingDecision,
   CaseTransition,
   IndictmentDecision,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { applyUpdateToCase } from '@island.is/judicial-system-web/src/utils/formHelper'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { applyUpdateToCase } from '@judicial/judicial-system-web/src/utils/formHelper'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { normalizeBlankStrings } from '../../formatters'
 import { useCreateCaseMutation } from './createCase.generated'

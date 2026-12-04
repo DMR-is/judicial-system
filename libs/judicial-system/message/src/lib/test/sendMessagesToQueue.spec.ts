@@ -2,7 +2,7 @@ import each from 'jest-each'
 import { v4 as uuid } from 'uuid'
 import { SQSClient } from '@aws-sdk/client-sqs'
 
-import { User } from '@island.is/judicial-system/types'
+import { User } from '@judicial/judicial-system/types'
 
 import { Message, MessageType } from '../message'
 import { createTestingMessageModule } from './createTestingMessageModule'

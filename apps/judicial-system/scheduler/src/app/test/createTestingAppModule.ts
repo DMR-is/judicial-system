@@ -2,15 +2,15 @@ import { mock } from 'jest-mock-extended'
 
 import { Test } from '@nestjs/testing'
 
-import { Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
-import { MessageService } from '@island.is/judicial-system/message'
+import { MessageService } from '@judicial/judicial-system/message'
 
 import { appModuleConfig } from '../app.config'
 import { AppService } from '../app.service'
 
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 
 export const createTestingAppModule = async () => {
   const appModule = await Test.createTestingModule({

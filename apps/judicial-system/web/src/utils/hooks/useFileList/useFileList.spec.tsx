@@ -4,13 +4,13 @@ import type { MockedResponse } from '@apollo/client/testing'
 import { MockedProvider } from '@apollo/client/testing'
 import { act, renderHook, waitFor } from '@testing-library/react'
 
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { GetSignedUrlDocument } from './getSignedUrl.generated'
 import useFileList, {
@@ -18,7 +18,7 @@ import useFileList, {
   resolveLocalFilePreview,
 } from './index'
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: { error: jest.fn(), success: jest.fn(), warning: jest.fn() },
 }))
 

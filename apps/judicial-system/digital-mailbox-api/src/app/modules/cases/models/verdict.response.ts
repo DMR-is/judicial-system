@@ -4,14 +4,14 @@ import {
   formatDate,
   getRulingInstructionItems,
   getVerdictAppealDecision,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   CaseAppealDecision,
   CaseIndictmentRulingDecision,
   getDefendantServiceDate,
   getIndictmentAppealDeadline,
   VerdictAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { InternalCaseResponse } from './internal/internalCase.response'
 import { Groups } from './shared/groups.model'

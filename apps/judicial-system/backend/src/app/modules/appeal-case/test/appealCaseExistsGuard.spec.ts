@@ -1,7 +1,7 @@
 import { ExecutionContext } from '@nestjs/common'
 import { BadRequestException, NotFoundException } from '@nestjs/common'
 
-import { AppealCaseType } from '@island.is/judicial-system/types'
+import { AppealCaseType } from '@judicial/judicial-system/types'
 
 import { AppealCase, Case } from '../../repository'
 import { AppealCaseExistsGuard } from '../guards/appealCaseExists.guard'

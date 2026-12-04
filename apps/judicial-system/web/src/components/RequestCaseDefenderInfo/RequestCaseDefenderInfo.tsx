@@ -1,20 +1,20 @@
 import type { Dispatch, FC, SetStateAction } from 'react'
 import { useContext } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
 import {
   isDistrictCourtUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   InputAdvocate,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { SessionArrangements } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { SessionArrangements } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { getDefendantRequestSharingUpdate } from './RequestCaseDefenderInfo.logic'
 import RequestCaseDefenderSharing from './RequestCaseDefenderSharing'

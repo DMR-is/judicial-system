@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type PropsWithChildren } from 'react'
 
-import { Box, Button, Text } from '@island.is/island-ui/core'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+import { Box, Button, Text } from '@judicial/island-ui/core'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 interface State {
   hasError: boolean

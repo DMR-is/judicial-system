@@ -8,9 +8,9 @@ jest.advanceTimersByTime(10)
 import { createCache } from 'cache-manager'
 import { Headers } from 'node-fetch'
 
-import { Auth } from '@island.is/auth-nest-tools'
+import { Auth } from '@judicial/auth-nest-tools'
 import { buildCacheControl, CacheControlOptions } from './buildCacheControl'
-import { sleep } from '@island.is/shared/utils'
+import { sleep } from '@judicial/shared/utils'
 
 import {
   EnhancedFetchTestEnv,

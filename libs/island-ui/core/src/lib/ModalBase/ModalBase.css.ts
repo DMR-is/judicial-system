@@ -1,6 +1,6 @@
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 import { style, styleVariants } from '@vanilla-extract/css'
-import { hexToRgba } from '@island.is/island-ui/utils'
+import { hexToRgba } from '@judicial/island-ui/utils'
 
 export const backdrop = style({
   position: 'fixed',

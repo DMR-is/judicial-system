@@ -6,21 +6,21 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
 import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   ROUTE_HANDLER_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { applyDativeCaseToCourtName } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { applyDativeCaseToCourtName } from '@judicial/judicial-system/formatters'
 import {
   IndictmentCaseNotificationType,
   TrackedNotificationType,
   UserDescriptor,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   formatDefenderRoute,

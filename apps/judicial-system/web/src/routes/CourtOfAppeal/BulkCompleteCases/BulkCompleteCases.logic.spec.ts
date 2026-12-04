@@ -5,12 +5,12 @@ import {
   caseTables,
   CaseTableType,
   MAX_COMPLETED_VERDICT_APPEALS,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import type {
   CaseTableCell,
   CaseTableRow,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseActionType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseActionType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   formatCaseCountDative,

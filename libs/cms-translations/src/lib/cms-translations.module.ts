@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
 
-import { CmsModule } from '@island.is/cms'
+import { CmsModule } from '@judicial/cms'
 
 import { CmsTranslationsService } from './cms-translations.service'
 import { CmsTranslationsResolver } from './cms-translations.resolver'

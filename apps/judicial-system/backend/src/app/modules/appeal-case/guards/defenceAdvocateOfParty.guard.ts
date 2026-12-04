@@ -6,7 +6,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { isDefenceUser } from '@island.is/judicial-system/types'
+import { isDefenceUser } from '@judicial/judicial-system/types'
 
 import { CivilClaimant, Defendant } from '../../repository'
 

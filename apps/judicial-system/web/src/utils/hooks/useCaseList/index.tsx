@@ -2,7 +2,7 @@ import { useCallback, useContext, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import { useRouter } from 'next/router'
 
-import { LoadingDots } from '@island.is/island-ui/core'
+import { LoadingDots } from '@judicial/island-ui/core'
 import {
   courtInvestigationCasesRoutes,
   courtRestrictionCasesRoutes,
@@ -19,7 +19,7 @@ import {
   prosecutorRestrictionCasesRoutes,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isCompletedCase,
   isCourtOfAppealsUser,
@@ -32,19 +32,19 @@ import {
   isPublicProsecutionUser,
   isRequestCase,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
-import { errors } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import { errors } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { FeatureContext } from '@island.is/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
-import { CaseState } from '@island.is/judicial-system-web/src/graphql/schema'
-import { compareArrays } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import { findFirstInvalidStep } from '@island.is/judicial-system-web/src/utils/formHelper'
-import useCase from '@island.is/judicial-system-web/src/utils/hooks/useCase'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/components'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import { CaseState } from '@judicial/judicial-system-web/src/graphql/schema'
+import { compareArrays } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import { findFirstInvalidStep } from '@judicial/judicial-system-web/src/utils/formHelper'
+import useCase from '@judicial/judicial-system-web/src/utils/hooks/useCase'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import {
   getCourtOfAppealsRouteForRow,

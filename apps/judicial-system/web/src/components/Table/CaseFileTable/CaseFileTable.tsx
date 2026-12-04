@@ -2,37 +2,37 @@ import type { FC } from 'react'
 import { useContext } from 'react'
 import { motion } from 'motion/react'
 
-import { Box, Icon, Text, Tooltip } from '@island.is/island-ui/core'
+import { Box, Icon, Text, Tooltip } from '@judicial/island-ui/core'
 import {
   capitalize,
   formatDate,
   getInitials,
   getRoleTitleFromCaseFileCategory,
-} from '@island.is/judicial-system/formatters'
-import { tables } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/formatters'
+import { tables } from '@judicial/judicial-system-web/messages'
 import {
   FormContext,
   InfoBox,
   useRejectCaseFile,
-} from '@island.is/judicial-system-web/src/components'
-import ContextMenu from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
+} from '@judicial/judicial-system-web/src/components'
+import ContextMenu from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
 import {
   SortButton,
   TableContainer,
   TableDate,
   TableHeaderText,
-} from '@island.is/judicial-system-web/src/components/Table'
-import * as tableStyles from '@island.is/judicial-system-web/src/components/Table/Table.css'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components/Table'
+import * as tableStyles from '@judicial/judicial-system-web/src/components/Table/Table.css'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFileCategory,
   CaseFileState,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useFiledCourtDocuments,
   useSort,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { onEnterOrSpace } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { onEnterOrSpace } from '@judicial/judicial-system-web/src/utils/utils'
 
 import * as styles from './CaseFileTable.css'
 

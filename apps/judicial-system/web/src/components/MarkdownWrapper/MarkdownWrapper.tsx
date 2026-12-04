@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import Markdown from 'markdown-to-jsx'
 
-import type { TextProps } from '@island.is/island-ui/core'
+import type { TextProps } from '@judicial/island-ui/core'
 import {
   Box,
   Bullet,
   BulletList,
   LinkV2,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 
 import * as styles from './MarkdownWrapper.css'
 

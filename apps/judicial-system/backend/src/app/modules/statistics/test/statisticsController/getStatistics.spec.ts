@@ -5,7 +5,7 @@ import {
   CaseType,
   EventType,
   ServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingStatisticsModule } from '../createTestingStatisticsModule'
 

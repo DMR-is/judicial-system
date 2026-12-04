@@ -9,7 +9,7 @@ import {
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { AppealCourtSessionType } from '@island.is/judicial-system/types'
+import { AppealCourtSessionType } from '@judicial/judicial-system/types'
 
 export class UpdateAppealCourtSessionDto {
   @IsOptional()

@@ -1,8 +1,8 @@
 import graphqlTypeJson from 'graphql-type-json'
 import { Field, ObjectType, ID } from '@nestjs/graphql'
-import { CacheControl, CacheField } from '@island.is/nest/graphql'
-import { type SitemapTree, SitemapTreeNodeType } from '@island.is/shared/types'
-import { getOrganizationPageUrlPrefix } from '@island.is/shared/utils'
+import { CacheControl, CacheField } from '@judicial/nest/graphql'
+import { type SitemapTree, SitemapTreeNodeType } from '@judicial/shared/types'
+import { getOrganizationPageUrlPrefix } from '@judicial/shared/utils'
 
 import { IOrganizationPage } from '../generated/contentfulTypes'
 import { mapOrganization, Organization } from './organization.model'

@@ -12,7 +12,7 @@ import {
   getCaseTableGroups,
   isCourtOfAppealsUser,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   AppealCase,

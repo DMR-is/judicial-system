@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
 
-import { RequestSharedWhen } from '@island.is/judicial-system/types'
+import { RequestSharedWhen } from '@judicial/judicial-system/types'
 
 registerEnumType(RequestSharedWhen, {
   name: 'RequestSharedWhen',

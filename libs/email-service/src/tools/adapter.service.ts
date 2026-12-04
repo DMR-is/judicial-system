@@ -7,8 +7,8 @@ import { basename, extname } from 'path'
 
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { ImageComponent, Template } from '../types'
 import registerHelpers from './helpers'

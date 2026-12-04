@@ -2,7 +2,7 @@ import { plainToInstance } from 'class-transformer'
 import { validateSync } from 'class-validator'
 import { v4 as uuid } from 'uuid'
 
-import { MAX_COMPLETED_VERDICT_APPEALS } from '@island.is/judicial-system/types'
+import { MAX_COMPLETED_VERDICT_APPEALS } from '@judicial/judicial-system/types'
 
 import { CompleteVerdictAppealsDto } from '../../dto/completeVerdictAppeals.dto'
 

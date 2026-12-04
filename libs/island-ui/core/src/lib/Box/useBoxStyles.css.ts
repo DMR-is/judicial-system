@@ -1,6 +1,6 @@
 import { style, styleVariants } from '@vanilla-extract/css'
 import { Properties } from 'csstype'
-import { theme, themeUtils } from '@island.is/island-ui/theme'
+import { theme, themeUtils } from '@judicial/island-ui/theme'
 
 import { mapToStyleProperty } from '../../utils/mapToStyleProperty'
 

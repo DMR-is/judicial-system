@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 
-import { Text } from '@island.is/island-ui/core'
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { Text } from '@judicial/island-ui/core'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 
 interface Props {
   date: string | Date

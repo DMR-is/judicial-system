@@ -25,9 +25,9 @@ import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import {
   DokobitError,
   SigningServiceResponse,
-} from '@island.is/dokobit-signing'
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+} from '@judicial/dokobit-signing'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
@@ -35,13 +35,13 @@ import {
   RolesGuard,
   RolesRules,
   RouteRolesGuard,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 import {
   capitalize,
   formatDate,
   lowercase,
-} from '@island.is/judicial-system/formatters'
-import type { User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import type { User } from '@judicial/judicial-system/types'
 import {
   CaseIndictmentRulingDecision,
   CaseOrigin,
@@ -59,7 +59,7 @@ import {
   isRequestCase,
   restrictionCases,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import {

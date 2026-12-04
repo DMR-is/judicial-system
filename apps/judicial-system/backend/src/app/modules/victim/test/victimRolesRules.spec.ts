@@ -1,4 +1,4 @@
-import { RolesRule } from '@island.is/judicial-system/auth'
+import { RolesRule } from '@judicial/judicial-system/auth'
 
 import { VictimController } from '../victim.controller'
 

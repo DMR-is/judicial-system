@@ -1,15 +1,15 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealVerdict,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealEventType,
   InformationForDefendant,
   ServiceRequirement,
   UserRole,
   VerdictServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   applyAppealVerdictUpdate,

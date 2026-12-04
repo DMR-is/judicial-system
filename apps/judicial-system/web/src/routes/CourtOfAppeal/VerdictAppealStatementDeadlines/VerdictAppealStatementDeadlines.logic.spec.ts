@@ -1,8 +1,8 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealEventType,
   type AppealStatementDeadline,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   applyStatementDeadline,

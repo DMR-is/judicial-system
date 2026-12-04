@@ -1,4 +1,4 @@
-import { SessionArrangements } from '@island.is/judicial-system/types'
+import { SessionArrangements } from '@judicial/judicial-system/types'
 
 import { Case } from '../../modules/repository'
 import { formatCustodyNoticeDefender } from './custodyNoticePdf'

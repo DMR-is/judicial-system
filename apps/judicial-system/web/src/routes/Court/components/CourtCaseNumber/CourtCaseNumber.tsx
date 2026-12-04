@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import { CaseState } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Box, Text } from '@judicial/island-ui/core'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import { CaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import CourtCaseNumberCurrentCaseInput from './CourtCaseNumberInput'
 import { strings } from './CourtCaseNumber.strings'

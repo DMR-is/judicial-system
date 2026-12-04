@@ -1,5 +1,5 @@
-import type { CaseTableGroup } from '@island.is/judicial-system/types'
-import { CaseTableType, Feature } from '@island.is/judicial-system/types'
+import type { CaseTableGroup } from '@judicial/judicial-system/types'
+import { CaseTableType, Feature } from '@judicial/judicial-system/types'
 
 import { getVisibleCaseTableGroups } from './index'
 

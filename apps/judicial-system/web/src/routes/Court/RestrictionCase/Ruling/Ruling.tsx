@@ -10,14 +10,14 @@ import {
   Input,
   Text,
   Tooltip,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_RESTRICTION_CASE_COURT_HEARING_ARRANGEMENTS_ROUTE,
   DISTRICT_COURT_RESTRICTION_CASE_COURT_RECORD_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { isAcceptingCaseDecision } from '@island.is/judicial-system/types'
-import { core, ruling, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { isAcceptingCaseDecision } from '@judicial/judicial-system/types'
+import { core, ruling, titles } from '@judicial/judicial-system-web/messages'
 import {
   CaseFileList,
   CourtCaseInfo,
@@ -32,14 +32,14 @@ import {
   PoliceRequestAccordionItem,
   RestrictionLength,
   RulingInput,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseDecision } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseDecision } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCase,
   useDebouncedInput,
   useOnceOn,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { isRulingValidRC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { isRulingValidRC } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { getConclusionAutofill } from './Ruling.logic'
 import { strings } from './Ruling.strings'

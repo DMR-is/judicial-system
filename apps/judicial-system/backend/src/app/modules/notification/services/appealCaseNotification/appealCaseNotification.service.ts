@@ -4,10 +4,10 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
-import { SmsService } from '@island.is/nova-sms'
+import { EmailService } from '@judicial/email-service'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
+import { SmsService } from '@judicial/nova-sms'
 
 import {
   COURT_OF_APPEAL_OVERVIEW_ROUTE,
@@ -15,12 +15,12 @@ import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   ROUTE_HANDLER_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   applyDativeCaseToCourtName,
   formatDate,
   getAppealResultTextByValue,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   AppealCaseNotificationType,
   AppealCaseRulingDecision,
@@ -39,7 +39,7 @@ import {
   isRestrictionCase,
   TrackedNotificationType,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   formatCourtOfAppealJudgeAssignedEmailNotification,

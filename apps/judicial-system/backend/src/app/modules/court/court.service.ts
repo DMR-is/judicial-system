@@ -9,18 +9,18 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
-import { CourtClientService } from '@island.is/judicial-system/court-client'
-import { sanitize } from '@island.is/judicial-system/formatters'
+import { CourtClientService } from '@judicial/judicial-system/court-client'
+import { sanitize } from '@judicial/judicial-system/formatters'
 import type {
   Subtype,
   User,
   UserDescriptor,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   AppealCaseRulingDecision,
   CaseDecision,
@@ -31,7 +31,7 @@ import {
   IndictmentSubtypeMap,
   isIndictmentCase,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { EventService } from '../event'
 import {

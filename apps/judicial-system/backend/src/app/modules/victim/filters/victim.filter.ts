@@ -1,9 +1,9 @@
-import { User } from '@island.is/judicial-system/types'
+import { User } from '@judicial/judicial-system/types'
 import {
   CaseState,
   isDistrictCourtUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { MinimalCase } from '../../case/models/case.types'
 

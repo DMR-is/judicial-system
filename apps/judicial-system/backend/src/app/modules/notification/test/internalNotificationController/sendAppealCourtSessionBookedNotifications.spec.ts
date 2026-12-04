@@ -1,17 +1,17 @@
 import { v4 as uuid } from 'uuid'
 
-import { EmailService } from '@island.is/email-service'
+import { EmailService } from '@judicial/email-service'
 
 import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   ROUTE_HANDLER_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   AppealCaseNotificationType,
   AppealCourtSessionType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   createTestingNotificationModule,

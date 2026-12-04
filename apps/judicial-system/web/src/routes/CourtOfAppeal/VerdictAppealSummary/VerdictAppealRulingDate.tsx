@@ -1,17 +1,17 @@
 import type { FC } from 'react'
 import { useContext, useRef, useState } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { isCourtOfAppealsUser } from '@island.is/judicial-system/types'
+import { Box, Text } from '@judicial/island-ui/core'
+import { isCourtOfAppealsUser } from '@judicial/judicial-system/types'
 import {
   DateTime,
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import useAppealCase from '@island.is/judicial-system-web/src/utils/hooks/useAppealCase'
-import { formatDateForServer } from '@island.is/judicial-system-web/src/utils/hooks/useCase/useCase.logic'
-import { applyAppealCaseUpdate } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/components'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import useAppealCase from '@judicial/judicial-system-web/src/utils/hooks/useAppealCase'
+import { formatDateForServer } from '@judicial/judicial-system-web/src/utils/hooks/useCase/useCase.logic'
+import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { withReturnedAppealState } from '../VerdictAppealStatus/VerdictAppealStatus.logic'
 import {

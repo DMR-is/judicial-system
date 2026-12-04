@@ -1,7 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
-import { getRequest } from '@island.is/auth-nest-tools'
-import { Features } from '@island.is/feature-flags'
+import { getRequest } from '@judicial/auth-nest-tools'
+import { Features } from '@judicial/feature-flags'
 
 import { FeatureFlagService } from './feature-flag.service'
 import { FEATURE_FLAG_KEY } from './feature-flag.decorator'

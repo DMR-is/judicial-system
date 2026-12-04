@@ -1,23 +1,23 @@
 import { useContext } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box } from '@island.is/island-ui/core'
-import { ADMIN_USERS_ROUTE } from '@island.is/judicial-system/consts'
-import { titles } from '@island.is/judicial-system-web/messages'
+import { Box } from '@judicial/island-ui/core'
+import { ADMIN_USERS_ROUTE } from '@judicial/judicial-system/consts'
+import { titles } from '@judicial/judicial-system-web/messages'
 import {
   PageHeader,
   Skeleton,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CreateUserInput,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import UserForm from '@island.is/judicial-system-web/src/routes/Admin/UserForm/UserForm'
-import * as styles from '@island.is/judicial-system-web/src/routes/Admin/Users/Users.css'
-import { useInstitution } from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import UserForm from '@judicial/judicial-system-web/src/routes/Admin/UserForm/UserForm'
+import * as styles from '@judicial/judicial-system-web/src/routes/Admin/Users/Users.css'
+import { useInstitution } from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useCreateUserMutation } from './createUser.generated'
 import { strings } from './NewUser.strings'

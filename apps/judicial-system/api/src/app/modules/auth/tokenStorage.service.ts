@@ -5,11 +5,11 @@ import { v4 as uuid } from 'uuid'
 import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
-import { REFRESH_TOKEN_EXPIRES_IN_MILLISECONDS } from '@island.is/judicial-system/consts'
+import { REFRESH_TOKEN_EXPIRES_IN_MILLISECONDS } from '@judicial/judicial-system/consts'
 
 import { authModuleConfig } from './auth.config'
 

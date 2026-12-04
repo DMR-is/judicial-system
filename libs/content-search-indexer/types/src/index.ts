@@ -1,4 +1,4 @@
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
 
 type tag = {
   key: string

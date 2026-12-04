@@ -1,7 +1,7 @@
 import { ExecutionContext } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
-import { User, UserRole } from '@island.is/judicial-system/types'
+import { User, UserRole } from '@judicial/judicial-system/types'
 
 import { RolesRule, RulesType } from '../auth.types'
 import { RouteRolesGuard } from './route.roles.guard'

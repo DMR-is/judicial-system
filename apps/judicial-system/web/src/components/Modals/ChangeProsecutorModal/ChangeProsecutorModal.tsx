@@ -2,15 +2,15 @@ import type { FC } from 'react'
 import React, { useContext, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { getStandardUserDashboardRoute } from '@island.is/judicial-system/consts'
-import { isRequestCase } from '@island.is/judicial-system/types'
+import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
+import { isRequestCase } from '@judicial/judicial-system/types'
 import {
   FormContext,
   Modal,
   ProsecutorSelection,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface Props {
   onClose: () => void

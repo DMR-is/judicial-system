@@ -1,7 +1,7 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common'
 import { ApiCreatedResponse, ApiTags } from '@nestjs/swagger'
 
-import { TokenGuard } from '@island.is/judicial-system/auth'
+import { TokenGuard } from '@judicial/judicial-system/auth'
 
 import { CreateEventLogDto } from './dto/createEventLog.dto'
 import { EventLogService } from './eventLog.service'

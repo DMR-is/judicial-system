@@ -4,17 +4,17 @@ import { useIntl } from 'react-intl'
 import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
-import { AlertMessage, Box, Button, Text } from '@island.is/island-ui/core'
+import { AlertMessage, Box, Button, Text } from '@judicial/island-ui/core'
 import {
   DEFENDER_INDICTMENT_CASE_ADD_FILES_ROUTE,
   DEFENDER_INDICTMENT_CASE_APPEAL_ROUTE,
   DEFENDER_INDICTMENT_CASE_STATEMENT_ROUTE,
   getStandardUserDashboardRoute,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   formatDate,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   Feature,
   findAppealStatementDeadline,
@@ -22,9 +22,9 @@ import {
   isCompletedCase,
   isRulingOrDismissalCase,
   isSuccessfulServiceStatus,
-} from '@island.is/judicial-system/types'
-import { titles } from '@island.is/judicial-system-web/messages'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import { titles } from '@judicial/judicial-system-web/messages'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components'
 import {
   AllIndictmentCaseFiles,
   AlternativeServiceAnnouncement,
@@ -50,13 +50,13 @@ import {
   VerdictAppealConclusion,
   VerdictAppealFiles,
   ZipButton,
-} from '@island.is/judicial-system-web/src/components'
-import { hasVerdictServiceDecision } from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/DefenderVerdictTimelineCard.logic'
-import VerdictStatusAlert from '@island.is/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
+} from '@judicial/judicial-system-web/src/components'
+import { hasVerdictServiceDecision } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/DefenderVerdictTimelineCard.logic'
+import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import type {
   Defendant,
   Subpoena,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseTransition,
@@ -64,19 +64,19 @@ import {
   CaseState,
   IndictmentDecision,
   ServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useAppealCase,
   useAppealCaseBanner,
   useAppealCaseModals,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   isCaseCivilClaimantSpokesperson,
   isCaseDefendantDefender,
   shouldDisplayGeneratedPdfFiles,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import type { VerdictAppealAction } from './verdictAppealActions.logic'
 import {

@@ -1,15 +1,15 @@
 import fetch from 'node-fetch'
 
-import { Logger } from '@island.is/logging'
+import { Logger } from '@judicial/logging'
 
-import { MessageService } from '@island.is/judicial-system/message'
+import { MessageService } from '@judicial/judicial-system/message'
 
 import { appModuleConfig } from '../app.config'
 import { now } from '../date.factory'
 import { createTestingAppModule } from './createTestingAppModule'
 
 jest.mock('node-fetch')
-jest.mock('@island.is/logging')
+jest.mock('@judicial/logging')
 jest.mock('../date.factory')
 
 interface Then {

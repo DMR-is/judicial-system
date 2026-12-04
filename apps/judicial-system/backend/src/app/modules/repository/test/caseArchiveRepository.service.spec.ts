@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { CaseArchive } from '../models/caseArchive.model'
 import { repositoryModuleConfig } from '../repository.config'

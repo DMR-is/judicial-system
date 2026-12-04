@@ -1,11 +1,11 @@
 import { useCallback, useContext, useEffect } from 'react'
 
-import { CaseOrigin } from '@island.is/judicial-system/types'
+import { CaseOrigin } from '@judicial/judicial-system/types'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/components'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useDeletePoliceDigitalCaseFileMutation } from './deletePoliceDigitalCaseFile.generated'
 import { usePoliceDigitalCaseFilesQuery } from './policeDigitalCaseFiles.generated'

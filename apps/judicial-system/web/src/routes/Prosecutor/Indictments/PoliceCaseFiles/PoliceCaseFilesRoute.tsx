@@ -4,16 +4,16 @@ import { useIntl } from 'react-intl'
 import _isEqual from 'lodash/isEqual'
 import router from 'next/router'
 
-import { Box } from '@island.is/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import {
   PROSECUTION_INDICTMENT_CASE_CASE_FILE_ROUTE,
   PROSECUTION_INDICTMENT_CASE_DEFENDANT_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import type {
   CrimeSceneMap,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -25,18 +25,18 @@ import {
   PageTitle,
   ProsecutorCaseInfo,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
   Defendant,
   PoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { PoliceCaseFilesData } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import type { PoliceDigitalCaseFilesData } from '@island.is/judicial-system-web/src/routes/Prosecutor/components/PoliceCaseFiles/PoliceDigitalCaseFiles'
-import { PoliceDigitalCaseFilesList } from '@island.is/judicial-system-web/src/routes/Prosecutor/components/PoliceCaseFiles/PoliceDigitalCaseFiles'
-import { usePoliceDigitalCaseFile } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { PoliceCaseFilesData } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import type { PoliceDigitalCaseFilesData } from '@judicial/judicial-system-web/src/routes/Prosecutor/components/PoliceCaseFiles/PoliceDigitalCaseFiles'
+import { PoliceDigitalCaseFilesList } from '@judicial/judicial-system-web/src/routes/Prosecutor/components/PoliceCaseFiles/PoliceDigitalCaseFiles'
+import { usePoliceDigitalCaseFile } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { useIndictmentPoliceCaseFilesQuery } from './indictmentPoliceCaseFiles.generated'
 import UploadFilesToPoliceCase from './UploadFilesToPoliceCase'

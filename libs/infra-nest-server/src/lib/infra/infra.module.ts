@@ -1,7 +1,7 @@
 import { DynamicModule, Module, Type } from '@nestjs/common'
 import { APP_INTERCEPTOR } from '@nestjs/core'
 
-import { LoggingModule } from '@island.is/logging'
+import { LoggingModule } from '@judicial/logging'
 
 import { ApmInterceptor } from './apm.interceptor'
 import { InfraController } from './infra.controller'

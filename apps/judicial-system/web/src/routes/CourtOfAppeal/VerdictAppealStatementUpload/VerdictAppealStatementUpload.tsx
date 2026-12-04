@@ -8,9 +8,9 @@ import {
   InputFileUpload,
   Text,
   type UploadFile,
-} from '@island.is/island-ui/core'
-import { COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_DEADLINES_ROUTE } from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/island-ui/core'
+import { COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_DEADLINES_ROUTE } from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -19,16 +19,16 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useFileList,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useAppealStatementDeadline from '@island.is/judicial-system-web/src/utils/hooks/useAppealStatementDeadline'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { appendAppealCaseIdQuery } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useAppealStatementDeadline from '@judicial/judicial-system-web/src/utils/hooks/useAppealStatementDeadline'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { appendAppealCaseIdQuery } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { getVerdictAppealDefenderCaseNumber } from '../VerdictAppealDefender/VerdictAppealDefender.logic'
 import {

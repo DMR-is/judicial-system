@@ -1,6 +1,6 @@
 import fetchMock from 'fetch-mock'
 
-import * as cookies from '@island.is/judicial-system-web/src/utils/cookies'
+import * as cookies from '@judicial/judicial-system-web/src/utils/cookies'
 
 import { api } from './'
 

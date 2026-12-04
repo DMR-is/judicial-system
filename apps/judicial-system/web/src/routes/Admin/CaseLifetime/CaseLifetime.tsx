@@ -6,16 +6,16 @@ import {
   Box,
   Input,
   Text,
-} from '@island.is/island-ui/core'
-import { ADMIN_USERS_ROUTE } from '@island.is/judicial-system/consts'
+} from '@judicial/island-ui/core'
+import { ADMIN_USERS_ROUTE } from '@judicial/judicial-system/consts'
 import {
   FormContentContainer,
   FormFooter,
   PageHeader,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import {
   describeError,

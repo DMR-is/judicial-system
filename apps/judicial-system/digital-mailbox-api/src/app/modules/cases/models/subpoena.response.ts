@@ -2,17 +2,17 @@ import { IsEnum } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { getIntro } from '@island.is/judicial-system/consts'
+import { getIntro } from '@judicial/judicial-system/consts'
 import {
   formatDate,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   DateType,
   DefenderChoice,
   isSuccessfulServiceStatus,
   SubpoenaType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { InternalCaseResponse } from './internal/internalCase.response'
 import { Groups } from './shared/groups.model'

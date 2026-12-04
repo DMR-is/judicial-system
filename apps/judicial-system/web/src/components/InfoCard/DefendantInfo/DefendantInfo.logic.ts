@@ -1,19 +1,19 @@
 import type { IntlShape } from 'react-intl'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { InstitutionUser } from '@island.is/judicial-system/types'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { InstitutionUser } from '@judicial/judicial-system/types'
 import {
   isCourtOfAppealsUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
-} from '@island.is/judicial-system/types'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseIndictmentRulingDecision,
   ServiceRequirement,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { Advocate } from '@island.is/judicial-system-web/src/utils/appealAdvocate'
-import { getAppealDefender } from '@island.is/judicial-system-web/src/utils/appealAdvocate'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { Advocate } from '@judicial/judicial-system-web/src/utils/appealAdvocate'
+import { getAppealDefender } from '@judicial/judicial-system-web/src/utils/appealAdvocate'
 
 import { strings } from './DefendantInfo.strings'
 

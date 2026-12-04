@@ -3,12 +3,12 @@ import { useContext, useMemo } from 'react'
 import {
   isPrisonAdminUser,
   isPublicProsecutionOfficeUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { CourtDocumentType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { CourtDocumentType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 const useFiledCourtDocuments = () => {
   const { workingCase } = useContext(FormContext)

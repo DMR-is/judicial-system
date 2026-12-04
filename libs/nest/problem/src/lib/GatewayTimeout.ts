@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common'
-import { ProblemType } from '@island.is/shared/problem'
+import { ProblemType } from '@judicial/shared/problem'
 import { ProblemError, ProblemOptions } from './ProblemError'
 
 export class GatewayTimeout extends ProblemError {

@@ -3,16 +3,16 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { Accordion, AccordionItem, Box, Text } from '@island.is/island-ui/core'
-import { getStandardUserDashboardRoute } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { Accordion, AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   Feature,
   isCompletedCase,
   isProsecutionUser,
   isRulingOrDismissalCase,
-} from '@island.is/judicial-system/types'
-import { titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { titles } from '@judicial/judicial-system-web/messages'
 import {
   AllIndictmentCaseFiles,
   AppealCaseFilesOverview,
@@ -37,32 +37,32 @@ import {
   UserContext,
   VerdictAppealConclusion,
   VerdictAppealFiles,
-} from '@island.is/judicial-system-web/src/components'
-import { isVerdictAppealPastReview } from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppeal.logic'
-import ReviewerVerdictTimelineCard from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
-import VerdictTimelineBody from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
-import InputPenalties from '@island.is/judicial-system-web/src/components/Inputs/InputPenalties'
-import VerdictStatusAlert from '@island.is/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
+} from '@judicial/judicial-system-web/src/components'
+import { isVerdictAppealPastReview } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppeal.logic'
+import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
+import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
+import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
+import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import {
   AppealCaseState,
   CaseIndictmentRulingDecision,
   CaseState,
   IndictmentDecision,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { ReviewDecision } from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision'
-import type { ReviewDecisions } from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
-import { getChangedReviewDecisions } from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
-import { ReviewDecisionModal } from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecisionModal'
-import type { ModalId } from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { ReviewDecision } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision'
+import type { ReviewDecisions } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
+import { getChangedReviewDecisions } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
+import { ReviewDecisionModal } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecisionModal'
+import type { ModalId } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
 import {
   CONFIRM_PROSECUTOR_DECISION,
   DUPLICATE_INDICTMENT,
   isConfirmProsecutorDecisionModal,
   isDuplicateIndictmentModal,
-} from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/utils'
-import { useAppealCaseBanner } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
+import { useAppealCaseBanner } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import type { AppealVerdictReviewDecisions } from './AppealVerdictReview.logic'
 import {

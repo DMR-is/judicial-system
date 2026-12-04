@@ -15,12 +15,12 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { POLICE_CASE_NUMBER_REGEX } from '@island.is/judicial-system/consts'
+import { POLICE_CASE_NUMBER_REGEX } from '@judicial/judicial-system/consts'
 import type {
   CrimeSceneMap,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
-import { CaseType } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
+import { CaseType } from '@judicial/judicial-system/types'
 
 import { CreateCaseDefendantDto } from './createCaseDefendant.dto'
 

@@ -3,7 +3,7 @@ import { Op } from 'sequelize'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { RobotLog } from '../models/robotLog.model'
 import { RobotLogRepositoryService } from '../services/robotLogRepository.service'

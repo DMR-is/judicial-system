@@ -6,7 +6,7 @@ import {
   CaseAppealDecision,
   CaseIndictmentRulingDecision,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase, Case } from '../../repository'
 import {

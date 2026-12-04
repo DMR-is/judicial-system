@@ -3,8 +3,8 @@ import type {
   CreateAppealCourtSessionInput,
   DeleteAppealCourtSessionInput,
   UpdateAppealCourtSessionInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useCreateAppealCourtSessionMutation } from './createAppealCourtSession.generated'
 import { useDeleteAppealCourtSessionMutation } from './deleteAppealCourtSession.generated'

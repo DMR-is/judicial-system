@@ -1,4 +1,4 @@
-import { ProblemType, ValidationFailedFields } from '@island.is/shared/problem'
+import { ProblemType, ValidationFailedFields } from '@judicial/shared/problem'
 
 import { ProblemError, ProblemOptions } from './ProblemError'
 

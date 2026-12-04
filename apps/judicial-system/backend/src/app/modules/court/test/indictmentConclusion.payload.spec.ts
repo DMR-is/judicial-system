@@ -1,4 +1,4 @@
-import { CaseIndictmentRulingDecision } from '@island.is/judicial-system/types'
+import { CaseIndictmentRulingDecision } from '@judicial/judicial-system/types'
 
 import { buildIndictmentConclusionContent } from '../court.service'
 

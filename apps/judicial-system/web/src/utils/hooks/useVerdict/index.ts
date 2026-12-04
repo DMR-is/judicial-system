@@ -1,14 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback, useMemo } from 'react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CreateVerdictsInput,
   Defendant,
   UpdateVerdictInput,
   Verdict,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useCreateVerdictsMutation } from './createVerdicts.generated'
 import { useDeliverCaseVerdictMutation } from './deliverCaseVerdict.generated'

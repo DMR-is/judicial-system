@@ -1,7 +1,7 @@
 import type {
   CivilClaimant,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const getAvailableDefendantsForCivilClaimant = (
   civilClaimant: Pick<CivilClaimant, 'policeCaseNumbers'>,

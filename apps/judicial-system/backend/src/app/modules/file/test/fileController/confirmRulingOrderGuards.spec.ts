@@ -1,5 +1,5 @@
-import { RolesGuard, RouteRolesGuard } from '@island.is/judicial-system/auth'
-import { indictmentCases } from '@island.is/judicial-system/types'
+import { RolesGuard, RouteRolesGuard } from '@judicial/judicial-system/auth'
+import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { verifyGuards } from '../../../../test'
 import { CaseExistsForUpdateGuard, CaseWriteGuard } from '../../../case'

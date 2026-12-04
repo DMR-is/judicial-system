@@ -3,24 +3,24 @@ import { useIntl } from 'react-intl'
 import { AnimatePresence, motion } from 'motion/react'
 import { v4 as uuid } from 'uuid'
 
-import { Box, Button, LoadingDots } from '@island.is/island-ui/core'
+import { Box, Button, LoadingDots } from '@judicial/island-ui/core'
 import {
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
-import { DefendantInfo } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import { getIndictmentIntroductionAutofill } from '@island.is/judicial-system-web/src/routes/Prosecutor/Indictments/Indictment/Indictment'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
+import { DefendantInfo } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import { getIndictmentIntroductionAutofill } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/Indictment/Indictment'
 import {
   useCase,
   useDefendants,
   useSyncDefendantsFromPolice,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { strings } from './DefendantList.strings'
 

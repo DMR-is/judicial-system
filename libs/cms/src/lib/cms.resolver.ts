@@ -1,6 +1,6 @@
-import { CacheControl, CacheControlOptions } from '@island.is/nest/graphql'
-import { CACHE_CONTROL_MAX_AGE } from '@island.is/shared/constants'
-import { FeatureFlagService, Features } from '@island.is/nest/feature-flags'
+import { CacheControl, CacheControlOptions } from '@judicial/nest/graphql'
+import { CACHE_CONTROL_MAX_AGE } from '@judicial/shared/constants'
+import { FeatureFlagService, Features } from '@judicial/nest/feature-flags'
 import {
   Args,
   Query,
@@ -57,7 +57,7 @@ import {
   GetOrganizationSubpageByIdInput,
   GetOrganizationSubpageInput,
 } from './dto/getOrganizationSubpage.input'
-import { getElasticsearchIndex } from '@island.is/content-search-index-manager'
+import { getElasticsearchIndex } from '@judicial/content-search-index-manager'
 import { OrganizationPage } from './models/organizationPage.model'
 import { GetOrganizationPageInput } from './dto/getOrganizationPage.input'
 import { GetAuctionsInput } from './dto/getAuctions.input'
@@ -82,7 +82,7 @@ import { GetPublishedMaterialInput } from './dto/getPublishedMaterial.input'
 import { EnhancedAssetSearchResult } from './models/enhancedAssetSearchResult.model'
 import { GetSingleSupportQNAInput } from './dto/getSingleSupportQNA.input'
 import { GetFeaturedSupportQNAsInput } from './dto/getFeaturedSupportQNAs.input'
-import { Locale } from '@island.is/shared/types'
+import { Locale } from '@judicial/shared/types'
 import { FeaturedArticles } from './models/featuredArticles.model'
 import { GetServicePortalAlertBannersInput } from './dto/getServicePortalAlertBanners.input'
 import { GetApplicationTypeSettingsInput } from './dto/getApplicationTypeSettings.input'
@@ -149,7 +149,7 @@ import {
 } from './dto/getOrganizationPageStandaloneSitemap.input'
 import { GetOrganizationByNationalIdInput } from './dto/getOrganizationByNationalId.input'
 import { GrantCardsList } from './models/grantCardsList.model'
-import { sortAlpha } from '@island.is/shared/utils'
+import { sortAlpha } from '@judicial/shared/utils'
 import { GetTeamMembersInputOrderBy } from './dto/getTeamMembers.input'
 import { IntroLinkImage } from './models/introLinkImage.model'
 import {

@@ -1,5 +1,5 @@
 import { Field, ObjectType, ID, Int } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { ITimelineEvent } from '../generated/contentfulTypes'
 import { Html, mapHtml } from './html.model'
 

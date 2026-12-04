@@ -1,6 +1,6 @@
-import type { RolesRule } from '@island.is/judicial-system/auth'
-import { RulesType } from '@island.is/judicial-system/auth'
-import { UserRole } from '@island.is/judicial-system/types'
+import type { RolesRule } from '@judicial/judicial-system/auth'
+import { RulesType } from '@judicial/judicial-system/auth'
+import { UserRole } from '@judicial/judicial-system/types'
 
 import {
   courtOfAppealsAssistantUpdateCivilClaimantRule,

@@ -1,26 +1,26 @@
 import type { FC } from 'react'
 import { useIntl } from 'react-intl'
 
-import { AccordionItem, Box, Text } from '@island.is/island-ui/core'
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
+import { AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import {
   capitalize,
   formatDate,
   formatNationalId,
   formatRequestCaseType,
-} from '@island.is/judicial-system/formatters'
-import { isRestrictionCase } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
 import {
   core,
   requestCourtDate,
   restrictionsV2,
-} from '@island.is/judicial-system-web/messages'
-import { lawsBrokenAccordion } from '@island.is/judicial-system-web/messages/Core/lawsBrokenAccordion'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import AccordionListItem from '@island.is/judicial-system-web/src/components/AccordionListItem/AccordionListItem'
-import type { CaseLegalProvisions } from '@island.is/judicial-system-web/src/graphql/schema'
-import { getLegalProvisionTitle } from '@island.is/judicial-system-web/src/utils/laws'
-import { formatRequestedCustodyRestrictions } from '@island.is/judicial-system-web/src/utils/restrictions'
+} from '@judicial/judicial-system-web/messages'
+import { lawsBrokenAccordion } from '@judicial/judicial-system-web/messages/Core/lawsBrokenAccordion'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import AccordionListItem from '@judicial/judicial-system-web/src/components/AccordionListItem/AccordionListItem'
+import type { CaseLegalProvisions } from '@judicial/judicial-system-web/src/graphql/schema'
+import { getLegalProvisionTitle } from '@judicial/judicial-system-web/src/utils/laws'
+import { formatRequestedCustodyRestrictions } from '@judicial/judicial-system-web/src/utils/restrictions'
 
 import * as styles from './PoliceRequestAccordionItem.css'
 

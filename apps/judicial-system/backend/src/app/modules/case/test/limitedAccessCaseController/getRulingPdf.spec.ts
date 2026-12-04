@@ -1,9 +1,9 @@
 import { Response } from 'express'
 import { v4 as uuid } from 'uuid'
 
-import { Logger } from '@island.is/logging'
+import { Logger } from '@judicial/logging'
 
-import { CaseState, CaseType } from '@island.is/judicial-system/types'
+import { CaseState, CaseType } from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

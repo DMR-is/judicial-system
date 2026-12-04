@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
 
-import type { SubstanceMap } from '@island.is/judicial-system/types'
-import { errors } from '@island.is/judicial-system-web/messages'
+import type { SubstanceMap } from '@judicial/judicial-system/types'
+import { errors } from '@judicial/judicial-system-web/messages'
 import type {
   IndictmentCountOffense,
   UpdateOffenseInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { normalizeBlankStrings } from '../../formatters'
 import { useCreateOffenseMutation } from './createOffense.generated'

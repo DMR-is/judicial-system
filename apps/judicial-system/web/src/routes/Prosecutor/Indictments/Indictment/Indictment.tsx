@@ -5,17 +5,17 @@ import { applyCase as applyCaseToAddress } from 'beygla/addresses'
 import { applyCase } from 'beygla/strict'
 import router from 'next/router'
 
-import { Box, Button, Checkbox, Input } from '@island.is/island-ui/core'
+import { Box, Button, Checkbox, Input } from '@judicial/island-ui/core'
 import {
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_PROCESSING_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   applyDativeCaseToCourtName,
   formatNationalId,
-} from '@island.is/judicial-system/formatters'
-import { isTrafficViolationIndictmentCount } from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/formatters'
+import { isTrafficViolationIndictmentCount } from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   FormContentContainer,
@@ -27,8 +27,8 @@ import {
   PdfButton,
   ProsecutorCaseInfo,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import InputPenalties from '@island.is/judicial-system-web/src/components/Inputs/InputPenalties'
+} from '@judicial/judicial-system-web/src/components'
+import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
 import type {
   Defendant,
   IndictmentCount as TIndictmentCount,
@@ -36,21 +36,21 @@ import type {
   Maybe,
   Offense,
   PoliceCaseInfo,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseOrigin,
   IndictmentCountOffense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { usePoliceCaseInfoQuery } from '@island.is/judicial-system-web/src/routes/Prosecutor/Indictments/Defendant/PoliceCaseList/PoliceCaseInfo/policeCaseInfo.generated'
-import type { UpdateIndictmentCount } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { usePoliceCaseInfoQuery } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/Defendant/PoliceCaseList/PoliceCaseInfo/policeCaseInfo.generated'
+import type { UpdateIndictmentCount } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useCase,
   useDebouncedInput,
   useIndictmentCounts,
   useOnceOn,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { getDefaultDefendantGender } from '@island.is/judicial-system-web/src/utils/utils'
-import { isIndictmentStepValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { getDefaultDefendantGender } from '@judicial/judicial-system-web/src/utils/utils'
+import { isIndictmentStepValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { IndictmentCountsList } from './IndictmentCountsList'
 import { strings } from './Indictment.strings'

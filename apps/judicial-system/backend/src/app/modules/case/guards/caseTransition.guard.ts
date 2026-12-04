@@ -7,7 +7,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { CaseTransition, User } from '@island.is/judicial-system/types'
+import { CaseTransition, User } from '@judicial/judicial-system/types'
 
 import { getTransitionRule } from './caseTransitionRules'
 

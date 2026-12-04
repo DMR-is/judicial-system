@@ -1,17 +1,17 @@
 import { v4 as uuid } from 'uuid'
 
-import { EmailService } from '@island.is/email-service'
-import { ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import { ConfigType } from '@judicial/nest/config'
 
 import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   ROUTE_HANDLER_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   CaseType,
   DefendantEventType,
   DefendantNotificationType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingNotificationModule } from '../../createTestingNotificationModule'
 

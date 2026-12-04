@@ -1,19 +1,19 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { IndictmentCount } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { IndictmentCount } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseType,
   IndictmentSubtype,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useIndictmentCounts } from '@island.is/judicial-system-web/src/utils/hooks'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useIndictmentCounts } from '@judicial/judicial-system-web/src/utils/hooks'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 import {
   getIndictmentCountWarningMessage,
   isIndictmentCountComplete,
-} from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/validate'
 
 import { IndictmentCountsList } from './IndictmentCountsList'
 
@@ -22,15 +22,15 @@ jest.mock('./IndictmentCount', () => ({
 }))
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useIndictmentCounts',
+  '@judicial/judicial-system-web/src/utils/hooks/useIndictmentCounts',
   () => ({
     __esModule: true,
     default: jest.fn(),
   }),
 )
 
-jest.mock('@island.is/judicial-system-web/src/utils/validate', () => ({
-  ...jest.requireActual('@island.is/judicial-system-web/src/utils/validate'),
+jest.mock('@judicial/judicial-system-web/src/utils/validate', () => ({
+  ...jest.requireActual('@judicial/judicial-system-web/src/utils/validate'),
   isIndictmentCountComplete: jest.fn(),
   getIndictmentCountWarningMessage: jest.fn(),
 }))

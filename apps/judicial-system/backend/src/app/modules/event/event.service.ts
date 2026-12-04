@@ -3,21 +3,21 @@ import partition from 'lodash/partition'
 
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
 import {
   capitalize,
   formatCaseType,
   formatDate,
   readableIndictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   AppealCaseTransition,
   CaseTransition,
   isIndictmentCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { type Case, DateLog } from '../repository'
 import { eventModuleConfig } from './event.config'

@@ -1,15 +1,15 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useContext, useMemo } from 'react'
 
-import type { Option } from '@island.is/island-ui/core'
-import { Select } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { Option } from '@judicial/island-ui/core'
+import { Select } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { useProsecutorSelectionUsersQuery } from '@island.is/judicial-system-web/src/components/ProsecutorSelection/prosecutorSelectionUsers.generated'
+} from '@judicial/judicial-system-web/src/components'
+import { useProsecutorSelectionUsersQuery } from '@judicial/judicial-system-web/src/components/ProsecutorSelection/prosecutorSelectionUsers.generated'
 
 export const AppealProsecutorSelector = ({
   workingCase,

@@ -2,17 +2,17 @@ import { type JSX, useCallback, useContext, useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import type { Option } from '@island.is/island-ui/core'
-import { AlertMessage, Box } from '@island.is/island-ui/core'
-import { getStandardUserDashboardRoute } from '@island.is/judicial-system/consts'
+import type { Option } from '@judicial/island-ui/core'
+import { AlertMessage, Box } from '@judicial/island-ui/core'
+import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   canDefendantAppealVerdict,
   Feature,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isRulingOrDismissalCase,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   AllIndictmentCaseFiles,
   AppealCourtSessionScheduledCard,
@@ -35,28 +35,28 @@ import {
   VerdictAppealConclusion,
   VerdictAppealFiles,
   VerdictTimelineCard,
-} from '@island.is/judicial-system-web/src/components'
-import type { FormFooterAction } from '@island.is/judicial-system-web/src/components/FormFooter/FormFooter'
-import { getAppealSummonsServiceBanners } from '@island.is/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
-import VerdictStatusAlert from '@island.is/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
-import { mayShowVerdictStatusAlert } from '@island.is/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert.logic'
+} from '@judicial/judicial-system-web/src/components'
+import type { FormFooterAction } from '@judicial/judicial-system-web/src/components/FormFooter/FormFooter'
+import { getAppealSummonsServiceBanners } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
+import { mayShowVerdictStatusAlert } from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert.logic'
 import {
   AppealCaseState,
   CaseIndictmentRulingDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ModalId } from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ModalId } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
 import {
   APPEAL_PROSECUTOR_ASSIGNED,
   isAppealProsecutorAssignedModal,
   isReviewerAssignedModal,
   REVIEWER_ASSIGNED,
-} from '@island.is/judicial-system-web/src/routes/PublicProsecutor/components/utils'
+} from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
 import {
   useAppealSummons,
   useAppealVerdict,
   useCase,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { AppealProsecutorSelector } from './AppealProsecutorSelector'
 import AppealVerdictServiceRequirement from './AppealVerdictServiceRequirement'

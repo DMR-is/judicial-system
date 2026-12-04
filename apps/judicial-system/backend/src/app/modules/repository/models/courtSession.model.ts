@@ -15,7 +15,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   CourtSessionClosedLegalBasis,
   CourtSessionRulingType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from './case.model'
 import { CaseFile } from './caseFile.model'

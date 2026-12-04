@@ -4,9 +4,9 @@ import { useRouter } from 'next/router'
 import {
   CasesLayout,
   PageHeader,
-} from '@island.is/judicial-system-web/src/components'
-import StatisticsCard from '@island.is/judicial-system-web/src/components/Cards/StatisticsCard/StatisticsCard'
-import CasesDashboardLayout from '@island.is/judicial-system-web/src/components/Layouts/CasesDashboardLayout'
+} from '@judicial/judicial-system-web/src/components'
+import StatisticsCard from '@judicial/judicial-system-web/src/components/Cards/StatisticsCard/StatisticsCard'
+import CasesDashboardLayout from '@judicial/judicial-system-web/src/components/Layouts/CasesDashboardLayout'
 
 const StatisticsOverview: FC = () => {
   const router = useRouter()

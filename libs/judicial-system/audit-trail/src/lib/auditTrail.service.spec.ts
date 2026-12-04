@@ -2,14 +2,14 @@ import { mock } from 'jest-mock-extended'
 
 import { Test, TestingModule } from '@nestjs/testing'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import { auditTrailModuleConfig } from './auditTrail.config'
 import { AuditedAction, AuditTrailService } from './auditTrail.service'
 
-jest.mock('@island.is/logging', () => {
+jest.mock('@judicial/logging', () => {
   return {
     Logger: {},
     LOGGER_PROVIDER: 'Logger',

@@ -1,11 +1,11 @@
 import type { FC } from 'react'
 import { useState } from 'react'
 
-import { Text } from '@island.is/island-ui/core'
-import { Modal } from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+import { Text } from '@judicial/island-ui/core'
+import { Modal } from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { getAppealVerdictReviewDecisionLabel } from './AppealVerdictReview.logic'
 

@@ -1,12 +1,12 @@
 import { v4 as uuid } from 'uuid'
 
-import { type ConfigType } from '@island.is/nest/config'
+import { type ConfigType } from '@judicial/nest/config'
 
 import {
   CaseFileCategory,
   CaseType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingFileModule } from '../createTestingFileModule'
 

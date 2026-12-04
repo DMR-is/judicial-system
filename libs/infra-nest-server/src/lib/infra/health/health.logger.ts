@@ -1,6 +1,6 @@
 import { ConsoleLogger, Inject, Injectable, Scope } from '@nestjs/common'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 /**
  * Creating a new logger used for health checks to use our winston

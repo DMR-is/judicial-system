@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer'
 import { validateSync } from 'class-validator'
 
-import { AppealEventType } from '@island.is/judicial-system/types'
+import { AppealEventType } from '@judicial/judicial-system/types'
 
 import { CreateAppealEventLogDto } from '../../dto/createAppealEventLog.dto'
 

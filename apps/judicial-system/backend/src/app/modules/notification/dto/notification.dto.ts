@@ -2,7 +2,7 @@ import { IsEnum, IsNotEmpty } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { RequestCaseNotificationType } from '@island.is/judicial-system/types'
+import { RequestCaseNotificationType } from '@judicial/judicial-system/types'
 
 export enum UserInitiatedNotificationType {
   ADVOCATE_ASSIGNED = RequestCaseNotificationType.ADVOCATE_ASSIGNED,

@@ -1,6 +1,6 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 
 // What the district court decided and what it recorded - the verdict itself,
 // and the court record of the sessions that produced it. DEFENDANT_RULING is a

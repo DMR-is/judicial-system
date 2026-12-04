@@ -9,7 +9,7 @@ import {
 
 import { Field, ID, InputType, Int } from '@nestjs/graphql'
 
-import { IndictmentSubtype } from '@island.is/judicial-system/types'
+import { IndictmentSubtype } from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateIndictmentCountInput {

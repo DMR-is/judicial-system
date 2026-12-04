@@ -1,4 +1,4 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealCase,
   CivilClaimant,
@@ -8,7 +8,7 @@ import type {
   IndictmentCount,
   User,
   Victim,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
@@ -35,7 +35,7 @@ import {
   SubpoenaType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   areAppealDecisionsComplete,

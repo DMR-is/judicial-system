@@ -9,9 +9,9 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
   AppealEventType,
@@ -24,7 +24,7 @@ import {
   PoliceFileTypeCode,
   type User,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { getCaseFileHash } from '../../formatters'
 import { queueMessagesAfterCommit } from '../../middleware'

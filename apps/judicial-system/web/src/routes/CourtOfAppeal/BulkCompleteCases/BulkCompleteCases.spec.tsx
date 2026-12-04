@@ -1,13 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event'
 
-import { UserContext } from '@island.is/judicial-system-web/src/components'
-import type { CaseTableRow } from '@island.is/judicial-system-web/src/graphql/schema'
+import { UserContext } from '@judicial/judicial-system-web/src/components'
+import type { CaseTableRow } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseActionType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockUser } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockUser } from '@judicial/judicial-system-web/src/utils/mocks'
 
 import BulkCompleteCases from './BulkCompleteCases'
 
@@ -24,21 +24,21 @@ jest.mock('next/router', () => ({
 }))
 
 jest.mock(
-  '@island.is/judicial-system-web/src/routes/Shared/CaseTable/caseTable.generated',
+  '@judicial/judicial-system-web/src/routes/Shared/CaseTable/caseTable.generated',
   () => ({
     useCaseTableQuery: (options: unknown) => mockUseCaseTableQuery(options),
   }),
 )
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useAppealCase/completeVerdictAppeals.generated',
+  '@judicial/judicial-system-web/src/utils/hooks/useAppealCase/completeVerdictAppeals.generated',
   () => ({
     useCompleteVerdictAppealsMutation: () => [mockCompleteVerdictAppeals],
   }),
 )
 
 jest.mock(
-  '@island.is/judicial-system-web/src/components/Table/TableSkeleton/TableSkeleton',
+  '@judicial/judicial-system-web/src/components/Table/TableSkeleton/TableSkeleton',
   () => ({
     __esModule: true,
     default: () => <div>Sæki málalista</div>,
@@ -50,7 +50,7 @@ jest.mock('motion/react', () => ({
   useReducedMotion: () => true,
 }))
 
-jest.mock('@island.is/judicial-system-web/src/utils/hooks/useCaseList', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/hooks/useCaseList', () => ({
   __esModule: true,
   default: () => ({
     isOpeningCaseId: null,
@@ -63,7 +63,7 @@ jest.mock('@island.is/judicial-system-web/src/utils/hooks/useCaseList', () => ({
 }))
 
 jest.mock(
-  '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenuItems/OpenCaseInNewTab',
+  '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenuItems/OpenCaseInNewTab',
   () => ({
     useOpenCaseInNewTab: () => ({
       openCaseInNewTab: () => ({
@@ -74,7 +74,7 @@ jest.mock(
   }),
 )
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: {
     error: (message: string) => mockToastError(message),
     warning: jest.fn(),

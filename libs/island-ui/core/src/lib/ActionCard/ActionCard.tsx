@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-import type { Colors } from '@island.is/island-ui/theme'
+import type { Colors } from '@judicial/island-ui/theme'
 
 import { Box } from '../Box/Box'
 import { Button } from '../Button/Button'

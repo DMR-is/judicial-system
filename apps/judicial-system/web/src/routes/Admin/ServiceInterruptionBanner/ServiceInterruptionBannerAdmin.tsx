@@ -1,17 +1,17 @@
 import { useContext, useEffect, useState } from 'react'
 
-import { AlertBanner, Box, Input, Text } from '@island.is/island-ui/core'
-import { ADMIN_USERS_ROUTE } from '@island.is/judicial-system/consts'
+import { AlertBanner, Box, Input, Text } from '@judicial/island-ui/core'
+import { ADMIN_USERS_ROUTE } from '@judicial/judicial-system/consts'
 import {
   FormContentContainer,
   FormFooter,
   PageHeader,
   Skeleton,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/components'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import {
   ServiceInterruptionBannerDocument,

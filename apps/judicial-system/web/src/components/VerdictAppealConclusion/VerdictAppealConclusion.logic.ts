@@ -1,6 +1,6 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { AppealCaseState } from '@island.is/judicial-system-web/src/graphql/schema'
-import { getAppealRulingTypeWording } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatus/RegisterConclusion.logic'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { AppealCaseState } from '@judicial/judicial-system-web/src/graphql/schema'
+import { getAppealRulingTypeWording } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatus/RegisterConclusion.logic'
 
 export interface VerdictAppealConclusionContent {
   title: string

@@ -6,7 +6,7 @@ import {
   SortDirection,
   SortField,
   sortRule,
-} from '@island.is/content-search-toolkit'
+} from '@judicial/content-search-toolkit'
 import { ArticleCategory } from './models/articleCategory.model'
 import { Article } from './models/article.model'
 import { News } from './models/news.model'
@@ -22,8 +22,8 @@ import { OrganizationSubpage } from './models/organizationSubpage.model'
 import { GetPublishedMaterialInput } from './dto/getPublishedMaterial.input'
 import { EnhancedAssetSearchResult } from './models/enhancedAssetSearchResult.model'
 import { ApiResponse } from '@elastic/elasticsearch'
-import { SearchResponse } from '@island.is/shared/types'
-import { MappedData } from '@island.is/content-search-indexer/types'
+import { SearchResponse } from '@judicial/shared/types'
+import { MappedData } from '@judicial/content-search-indexer/types'
 import { SupportQNA } from './models/supportQNA.model'
 import { GetFeaturedSupportQNAsInput } from './dto/getFeaturedSupportQNAs.input'
 import { Vacancy } from './models/vacancy.model'
@@ -37,7 +37,7 @@ import { GetCustomPageInput } from './dto/getCustomPage.input'
 import {
   ElasticsearchIndexLocale,
   getElasticsearchIndex,
-} from '@island.is/content-search-index-manager'
+} from '@judicial/content-search-index-manager'
 import { CustomPage } from './models/customPage.model'
 import {
   GetGenericListItemsInput,
@@ -60,7 +60,7 @@ import {
 import { getAutomaticGrantStatus, Grant } from './models/grant.model'
 import { GrantList } from './models/grantList.model'
 import { BloodDonationRestrictionGenericTagList } from './models/bloodDonationRestriction.model'
-import { sortAlpha } from '@island.is/shared/utils'
+import { sortAlpha } from '@judicial/shared/utils'
 import { GetBloodDonationRestrictionsInput } from './dto/getBloodDonationRestrictions.input'
 import {
   GetCourseCategoriesInput,

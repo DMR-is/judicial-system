@@ -11,18 +11,18 @@ import {
   Checkbox,
   RadioButton,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   getStandardUserDashboardRoute,
   PROSECUTION_INDICTMENT_CASE_ADD_FILES_ROUTE,
   PROSECUTION_INDICTMENT_CASE_INDICTMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isCompletedCase,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
-import type { FormFooterAction } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
+import type { FormFooterAction } from '@judicial/judicial-system-web/src/components'
 import {
   AllIndictmentCaseFiles,
   AppealRulingModifiedAlert,
@@ -44,15 +44,15 @@ import {
   SectionHeading,
   ServiceAnnouncements,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import InputPenalties from '@island.is/judicial-system-web/src/components/Inputs/InputPenalties'
+} from '@judicial/judicial-system-web/src/components'
+import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
 import {
   CaseState,
   CaseTransition,
   IndictmentDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import DenyIndictmentCaseModal from './DenyIndictmentCaseModal/DenyIndictmentCaseModal'
 import ReturnIndictmentModal from './ReturnIndictmentModal/ReturnIndictmentModal'

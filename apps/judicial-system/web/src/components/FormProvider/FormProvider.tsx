@@ -14,14 +14,14 @@ import {
   PROSECUTION_CREATE_INDICTMENT_ROUTE,
   PROSECUTION_CREATE_INVESTIGATION_CASE_ROUTE,
   PROSECUTION_CREATE_TRAVEL_BAN_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+} from '@judicial/judicial-system/consts'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import {
   CaseOrigin,
   CaseState,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { api } from '@island.is/judicial-system-web/src/services'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { api } from '@judicial/judicial-system-web/src/services'
 
 import type { CaseQuery } from './case.generated'
 import { useCaseLazyQuery } from './case.generated'

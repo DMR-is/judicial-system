@@ -1,14 +1,14 @@
 import faker from 'faker'
 
-import { courtOfAppealsRoles } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { ProsecutorSelectionUsersDocument } from '@island.is/judicial-system-web/src/components/ProsecutorSelection/prosecutorSelectionUsers.generated'
-import { CurrentUserDocument } from '@island.is/judicial-system-web/src/components/UserProvider/currentUser.generated'
+import { courtOfAppealsRoles } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { ProsecutorSelectionUsersDocument } from '@judicial/judicial-system-web/src/components/ProsecutorSelection/prosecutorSelectionUsers.generated'
+import { CurrentUserDocument } from '@judicial/judicial-system-web/src/components/UserProvider/currentUser.generated'
 import type {
   CaseFile,
   CaseType,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseTransition,
@@ -19,7 +19,7 @@ import {
   Gender,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { TransitionAppealCaseDocument } from './hooks/useAppealCase/transitionAppealCase.generated'
 import { CaseTableMembershipDocument } from './hooks/useCaseTableMembership/caseTableMembership.generated'

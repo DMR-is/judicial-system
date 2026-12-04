@@ -2,17 +2,17 @@ import { useCallback, useContext } from 'react'
 import { useIntl } from 'react-intl'
 import router from 'next/router'
 
-import { Box, Input } from '@island.is/island-ui/core'
+import { Box, Input } from '@judicial/island-ui/core'
 import {
   PROSECUTION_INVESTIGATION_CASE_HEARING_ARRANGEMENTS_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_POLICE_REPORT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { enumerate, formatDOB } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { enumerate, formatDOB } from '@judicial/judicial-system/formatters'
 import {
   core,
   icDemands,
   titles,
-} from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -22,15 +22,15 @@ import {
   PageTitle,
   ProsecutorCaseInfo,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCase,
   useDebouncedInput,
   useOnceOn,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isPoliceDemandsStepValidIC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isPoliceDemandsStepValidIC } from '@judicial/judicial-system-web/src/utils/validate'
 
 export const formatInstitutionName = (name?: string | null) => {
   if (!name) return ''

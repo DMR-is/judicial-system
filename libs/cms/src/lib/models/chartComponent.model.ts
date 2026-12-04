@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
 import pick from 'lodash/pick'
 
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 
 import { IChartComponent } from '../generated/contentfulTypes'
 

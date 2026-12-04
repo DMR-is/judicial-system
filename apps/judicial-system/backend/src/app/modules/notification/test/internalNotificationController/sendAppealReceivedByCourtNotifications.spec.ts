@@ -1,14 +1,14 @@
 import { v4 as uuid } from 'uuid'
 
-import { EmailService } from '@island.is/email-service'
-import { SmsService } from '@island.is/nova-sms'
+import { EmailService } from '@judicial/email-service'
+import { SmsService } from '@judicial/nova-sms'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   AppealCaseNotificationType,
   getStatementDeadline,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   createTestingNotificationModule,

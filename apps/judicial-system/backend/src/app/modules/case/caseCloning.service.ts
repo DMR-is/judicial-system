@@ -4,9 +4,9 @@ import { v4 as uuid } from 'uuid'
 
 import { Inject, Injectable } from '@nestjs/common'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { type Message, MessageType } from '@island.is/judicial-system/message'
+import { type Message, MessageType } from '@judicial/judicial-system/message'
 import {
   CaseFileCategory,
   CaseState,
@@ -14,7 +14,7 @@ import {
   EventType,
   IndictmentDecision,
   StringType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../middleware'
 import {

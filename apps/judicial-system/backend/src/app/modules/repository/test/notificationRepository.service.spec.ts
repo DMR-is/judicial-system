@@ -1,9 +1,9 @@
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { TrackedNotificationType } from '@island.is/judicial-system/types'
+import { TrackedNotificationType } from '@judicial/judicial-system/types'
 
 import { Notification } from '../models/notification.model'
 import { NotificationRepositoryService } from '../services/notificationRepository.service'

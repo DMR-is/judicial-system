@@ -1,7 +1,7 @@
 import type { FC, PropsWithChildren } from 'react'
 import cn from 'classnames'
 
-import { Box } from '@island.is/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 
 import * as styles from './RadioGroup.css'
 

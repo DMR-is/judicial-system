@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { AccordionItem, Box, Icon, Text } from '@island.is/island-ui/core'
-import LoadingDots from '@island.is/judicial-system-web/src/components/LoadingDots/LoadingDots'
-import type { PoliceDigitalCaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
+import { AccordionItem, Box, Icon, Text } from '@judicial/island-ui/core'
+import LoadingDots from '@judicial/judicial-system-web/src/components/LoadingDots/LoadingDots'
+import type { PoliceDigitalCaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 
 interface Props {
   digitalCaseFiles: PoliceDigitalCaseFile[] | null | undefined

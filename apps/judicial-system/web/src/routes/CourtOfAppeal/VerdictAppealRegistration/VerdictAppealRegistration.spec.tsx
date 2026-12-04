@@ -11,22 +11,22 @@ import userEvent from '@testing-library/user-event'
 import {
   COURT_OF_APPEAL_VERDICT_APPEAL_DEFENDER_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   AppealCaseType,
   CaseState,
   CaseType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   ApolloProviderWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import VerdictAppealRegistration from './VerdictAppealRegistration'
 
@@ -35,7 +35,7 @@ const mockUpdateAppealCase = jest.fn()
 const mockSetWorkingCase = jest.fn()
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useAppealCase',
+  '@judicial/judicial-system-web/src/utils/hooks/useAppealCase',
   () => ({
     __esModule: true,
     default: () => ({
@@ -46,7 +46,7 @@ jest.mock(
 )
 
 jest.mock(
-  '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components/AppealRoles/appealCaseUsers.generated',
+  '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components/AppealRoles/appealCaseUsers.generated',
   () => ({
     useAppealCaseUsersQuery: () => ({
       data: {

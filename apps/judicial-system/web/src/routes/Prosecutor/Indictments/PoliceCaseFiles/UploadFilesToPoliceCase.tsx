@@ -1,26 +1,26 @@
 import type { FC } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 
-import { FileUploadStatus, InputFileUpload } from '@island.is/island-ui/core'
-import { errors as errorMessages } from '@island.is/judicial-system-web/messages'
-import type { Item } from '@island.is/judicial-system-web/src/components'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
+import { FileUploadStatus, InputFileUpload } from '@judicial/island-ui/core'
+import { errors as errorMessages } from '@judicial/judicial-system-web/messages'
+import type { Item } from '@judicial/judicial-system-web/src/components'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 import type {
   PoliceCaseFileCheck,
   PoliceCaseFilesData,
-} from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
+} from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
 import {
   mapPoliceCaseFileToPoliceCaseFileCheck,
   PoliceCaseFiles,
-} from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useFileList,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { strings } from './PoliceCaseFilesRoute.strings'
 

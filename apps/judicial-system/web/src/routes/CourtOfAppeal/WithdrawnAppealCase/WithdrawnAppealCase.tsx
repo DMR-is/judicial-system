@@ -2,12 +2,12 @@ import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { Box, InputFileUpload, Text } from '@island.is/island-ui/core'
+import { Box, InputFileUpload, Text } from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_OVERVIEW_ROUTE,
   COURT_OF_APPEAL_SUMMARY_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -16,19 +16,19 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseNumberInput } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseNumberInput } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
 import {
   useFileList,
   useS3Upload,
   useTargetAppealCaseByAppealCaseId,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   appendAppealCaseIdQuery,
   isMatchingAppealCourtFile,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import { strings } from './WithdrawnAppealCase.strings'
 

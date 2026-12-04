@@ -2,13 +2,13 @@ import type { FC } from 'react'
 import { useContext, useState } from 'react'
 import router from 'next/router'
 
-import { Box } from '@island.is/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_CASE_WITHDRAWN_ROUTE,
   COURT_OF_APPEAL_RESULT_ROUTE,
   COURT_OF_APPEAL_RULING_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   AlertBanner,
   AppealCaseFilesOverview,
@@ -21,23 +21,23 @@ import {
   PageHeader,
   PageLayout,
   PageTitle,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseTransition,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseNumbers } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseNumbers } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
 import {
   getAppealDecision,
   useAppealCase,
   useTargetAppealCaseByAppealCaseId,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   appendAppealCaseIdQuery,
   isReopenedCOACase,
   shouldUseAppealWithdrawnRoutes,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import RulingModifiedModal from './RulingModifiedModal/RulingModifiedModal'
 import { strings } from './Summary.strings'

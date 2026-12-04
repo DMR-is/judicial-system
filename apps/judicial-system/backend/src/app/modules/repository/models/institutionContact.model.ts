@@ -13,7 +13,7 @@ import { ApiProperty } from '@nestjs/swagger'
 import {
   DefendantNotificationType,
   IndictmentCaseNotificationType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Institution } from './institution.model'
 

@@ -2,17 +2,17 @@ import type { Dispatch, FC, SetStateAction } from 'react'
 import { useContext } from 'react'
 import type { SingleValue } from 'react-select'
 
-import { Box, Button, Select } from '@island.is/island-ui/core'
-import { signedVerdictOverview as m } from '@island.is/judicial-system-web/messages'
+import { Box, Button, Select } from '@judicial/island-ui/core'
+import { signedVerdictOverview as m } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   FormContext,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { Institution } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
-import { useInstitution } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import type { Institution } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
+import { useInstitution } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface InstitutionSelectOption extends ReactSelectOption {
   institution: Institution

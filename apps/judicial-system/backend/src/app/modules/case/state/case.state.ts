@@ -20,7 +20,7 @@ import {
   RequestCaseState,
   RequestCaseTransition,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../../factories'
 import { Case, UpdateCase } from '../../repository'

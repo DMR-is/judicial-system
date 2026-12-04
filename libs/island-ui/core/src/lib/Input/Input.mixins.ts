@@ -1,4 +1,4 @@
-import { theme, themeUtils } from '@island.is/island-ui/theme'
+import { theme, themeUtils } from '@judicial/island-ui/theme'
 import type { StyleRule } from '@vanilla-extract/css'
 import omit from 'lodash/omit'
 

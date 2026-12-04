@@ -2,13 +2,13 @@ import nodeFetch from 'node-fetch'
 import CircuitBreaker from 'opossum'
 import { Logger } from 'winston'
 
-import { DogStatsD } from '@island.is/infra-metrics'
-import { logger as defaultLogger } from '@island.is/logging'
+import { DogStatsD } from '@judicial/infra-metrics'
+import { logger as defaultLogger } from '@judicial/logging'
 import {
   AGENT_DEFAULT_FREE_SOCKET_TIMEOUT,
   AGENT_DEFAULTS,
   OrganizationSlugType,
-} from '@island.is/shared/constants'
+} from '@judicial/shared/constants'
 
 import { buildFetch } from './buildFetch'
 import { FetchAPI as NodeFetchAPI } from './nodeFetch'

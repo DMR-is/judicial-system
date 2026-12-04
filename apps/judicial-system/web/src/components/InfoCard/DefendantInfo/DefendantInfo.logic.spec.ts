@@ -1,12 +1,12 @@
 import faker from 'faker'
 
-import type { InstitutionUser } from '@island.is/judicial-system/types'
-import { InstitutionType, UserRole } from '@island.is/judicial-system/types'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { InstitutionUser } from '@judicial/judicial-system/types'
+import { InstitutionType, UserRole } from '@judicial/judicial-system/types'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseIndictmentRulingDecision,
   ServiceRequirement,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getAppealExpirationInfo,

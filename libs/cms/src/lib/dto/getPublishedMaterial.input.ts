@@ -1,5 +1,5 @@
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
-import { SortDirection } from '@island.is/content-search-toolkit'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
+import { SortDirection } from '@judicial/content-search-toolkit'
 import { Field, InputType, Int } from '@nestjs/graphql'
 import { IsInt, IsOptional, IsString } from 'class-validator'
 import GraphQLJSON from 'graphql-type-json'

@@ -12,14 +12,14 @@ import {
 import { InjectConnection } from '@nestjs/sequelize'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   JwtAuthUserGuard,
   RolesGuard,
   RolesRules,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 
 import { adminRule } from '../../guards'
 import { ExtendCaseLifetimeDto } from './dto/extendCaseLifetime.dto'

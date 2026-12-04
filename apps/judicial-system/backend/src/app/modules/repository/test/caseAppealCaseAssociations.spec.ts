@@ -1,7 +1,7 @@
 import { Op } from 'sequelize'
 import { Model, Sequelize } from 'sequelize-typescript'
 
-import { AppealCaseType } from '@island.is/judicial-system/types'
+import { AppealCaseType } from '@judicial/judicial-system/types'
 
 import * as repository from '../index'
 

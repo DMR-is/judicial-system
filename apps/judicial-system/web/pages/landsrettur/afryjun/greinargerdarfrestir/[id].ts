@@ -1,3 +1,3 @@
-import VerdictAppealStatementDeadlines from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatementDeadlines/VerdictAppealStatementDeadlines'
+import VerdictAppealStatementDeadlines from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatementDeadlines/VerdictAppealStatementDeadlines'
 
 export default VerdictAppealStatementDeadlines

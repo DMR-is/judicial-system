@@ -12,15 +12,15 @@ import {
 } from '@nestjs/common'
 import { ApiOkResponse, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
 
-import { JudicialSystemScope } from '@island.is/auth/scopes'
-import type { User } from '@island.is/auth-nest-tools'
+import { JudicialSystemScope } from '@judicial/auth/scopes'
+import type { User } from '@judicial/auth-nest-tools'
 import {
   CurrentUser,
   IdsUserGuard,
   Scopes,
   ScopesGuard,
-} from '@island.is/auth-nest-tools'
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+} from '@judicial/auth-nest-tools'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import { UpdateAppealSummonsDto } from './dto/appealSummons.dto'
 import { UpdateSubpoenaDto } from './dto/subpoena.dto'

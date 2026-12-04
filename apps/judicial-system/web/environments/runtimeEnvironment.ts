@@ -1,4 +1,4 @@
-import { getClientRuntimeEnv, isServerSide } from '@island.is/next/utils'
+import { getClientRuntimeEnv, isServerSide } from '@judicial/next/utils'
 
 const apiPath = '/api'
 const graphqlPath = '/api/graphql'

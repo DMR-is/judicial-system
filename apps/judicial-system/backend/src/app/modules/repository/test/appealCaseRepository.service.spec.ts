@@ -1,9 +1,9 @@
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { AppealCaseType } from '@island.is/judicial-system/types'
+import { AppealCaseType } from '@judicial/judicial-system/types'
 
 import { AppealCase } from '../models/appealCase.model'
 import { AppealCaseRepositoryService } from '../services/appealCaseRepository.service'

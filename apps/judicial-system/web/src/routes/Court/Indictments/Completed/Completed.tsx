@@ -2,10 +2,10 @@ import type { FC } from 'react'
 import { useCallback, useContext, useState } from 'react'
 import router from 'next/router'
 
-import { Box } from '@island.is/island-ui/core'
-import { getStandardUserDashboardRoute } from '@island.is/judicial-system/consts'
-import { isRulingOrDismissalCase } from '@island.is/judicial-system/types'
-import { titles } from '@island.is/judicial-system-web/messages'
+import { Box } from '@judicial/island-ui/core'
+import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
+import { isRulingOrDismissalCase } from '@judicial/judicial-system/types'
+import { titles } from '@judicial/judicial-system-web/messages'
 import {
   AllIndictmentCaseFiles,
   AppealRulingModifiedAlert,
@@ -26,23 +26,23 @@ import {
   SectionHeading,
   UserContext,
   VerdictAppealConclusion,
-} from '@island.is/judicial-system-web/src/components'
-import VerdictStatusAlert from '@island.is/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
+} from '@judicial/judicial-system-web/src/components'
+import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import {
   AppealCaseState,
   CaseIndictmentRulingDecision,
   EventType,
   ServiceRequirement,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useAppealCaseBanner,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useEventLog from '@island.is/judicial-system-web/src/utils/hooks/useEventLog'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isSentToPublicProsecutor } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useEventLog from '@judicial/judicial-system-web/src/utils/hooks/useEventLog'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isSentToPublicProsecutor } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { ConfirmationInformation } from './ConfirmationInformation'
 import { CriminalRecordUpdate } from './CriminalRecordUpdate'

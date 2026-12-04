@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from 'react'
 
-import type { ResponsiveProp, Space } from '@island.is/island-ui/core'
-import { Box, Text, Tooltip } from '@island.is/island-ui/core'
-import RequiredStar from '@island.is/judicial-system-web/src/components/RequiredStar/RequiredStar'
+import type { ResponsiveProp, Space } from '@judicial/island-ui/core'
+import { Box, Text, Tooltip } from '@judicial/island-ui/core'
+import RequiredStar from '@judicial/judicial-system-web/src/components/RequiredStar/RequiredStar'
 
 type Heading = 'h1' | 'h2' | 'h3' | 'h4' | 'h5'
 

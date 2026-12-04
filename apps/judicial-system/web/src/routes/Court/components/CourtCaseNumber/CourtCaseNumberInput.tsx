@@ -1,19 +1,19 @@
 import type { FC } from 'react'
 import { useContext, useRef, useState } from 'react'
 
-import { Button, Input } from '@island.is/island-ui/core'
-import { isIndictmentCase } from '@island.is/judicial-system/types'
+import { Button, Input } from '@judicial/island-ui/core'
+import { isIndictmentCase } from '@judicial/judicial-system/types'
 import {
   BlueBox,
   FormContext,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseState } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   removeErrorMessageIfValid,
   validateAndSetErrorMessage,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import type { Validation } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import type { Validation } from '@judicial/judicial-system-web/src/utils/validate'
 
 import * as styles from './CourtCaseNumber.css'
 

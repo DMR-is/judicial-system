@@ -1,8 +1,8 @@
 import type {
   AppealCase,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   addBenchSeat,

@@ -1,16 +1,16 @@
 import { useContext, useEffect, useState } from 'react'
 
-import { AlertMessage, Box, LoadingDots, Text } from '@island.is/island-ui/core'
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { Lawyer } from '@island.is/judicial-system/types'
-import { LawyerRegistryContext } from '@island.is/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
+import { AlertMessage, Box, LoadingDots, Text } from '@judicial/island-ui/core'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { Lawyer } from '@judicial/judicial-system/types'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
 import type {
   Defendant,
   Verdict,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { VerdictServiceStatus } from '@island.is/judicial-system-web/src/graphql/schema'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { VerdictServiceStatus } from '@judicial/judicial-system-web/src/graphql/schema'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
 
 import {
   getVerdictStatusAlertKind,

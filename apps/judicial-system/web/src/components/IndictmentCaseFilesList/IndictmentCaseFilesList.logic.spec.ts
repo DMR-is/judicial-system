@@ -1,5 +1,5 @@
-import { InstitutionType, UserRole } from '@island.is/judicial-system/types'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+import { InstitutionType, UserRole } from '@judicial/judicial-system/types'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {

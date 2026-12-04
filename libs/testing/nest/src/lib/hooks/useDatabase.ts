@@ -4,7 +4,7 @@ import { Sequelize } from 'sequelize-typescript'
 import { Dialect } from 'sequelize'
 import { TestingModuleBuilder } from '@nestjs/testing/testing-module.builder'
 
-import { getOptions } from '@island.is/nest/sequelize'
+import { getOptions } from '@judicial/nest/sequelize'
 
 import { TestApp } from '../testServer'
 

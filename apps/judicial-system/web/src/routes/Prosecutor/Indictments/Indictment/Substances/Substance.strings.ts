@@ -1,4 +1,4 @@
-import { Substance } from '@island.is/judicial-system/types'
+import { Substance } from '@judicial/judicial-system/types'
 
 export const strings = {
   [Substance.AMPHETAMINE]: 'Amfetamín',

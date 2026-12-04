@@ -1,17 +1,17 @@
 import { useContext } from 'react'
 
-import { Select, Tooltip } from '@island.is/island-ui/core'
+import { Select, Tooltip } from '@judicial/island-ui/core'
 import {
   BlueBox,
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseState } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCase,
   useUsers,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { strings } from './SelectCourtOfficials.strings'
 

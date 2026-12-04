@@ -1,16 +1,16 @@
 import type { FC } from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import type { IconMapIcon, StatusColor } from '@island.is/island-ui/core'
-import { Box, Text } from '@island.is/island-ui/core'
-import type { Colors } from '@island.is/island-ui/theme'
-import { caseFiles as m } from '@island.is/judicial-system-web/messages'
+import type { IconMapIcon, StatusColor } from '@judicial/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
+import type { Colors } from '@judicial/island-ui/theme'
+import { caseFiles as m } from '@judicial/judicial-system-web/messages'
 import {
   CaseFile,
   FileNotFoundModal,
-} from '@island.is/judicial-system-web/src/components'
-import type { CaseFileWithStatus } from '@island.is/judicial-system-web/src/utils/hooks'
-import { useFileList } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import type { CaseFileWithStatus } from '@judicial/judicial-system-web/src/utils/hooks'
+import { useFileList } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface Props {
   caseId: string

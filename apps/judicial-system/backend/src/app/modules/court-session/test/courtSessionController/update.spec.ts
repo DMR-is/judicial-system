@@ -3,14 +3,14 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException, NotFoundException } from '@nestjs/common'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
   CaseFileCategory,
   CourtSessionRulingType,
   IndictmentCaseNotificationType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCourtSessionModule } from '../createTestingCourtSessionModule'
 

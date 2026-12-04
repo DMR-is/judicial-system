@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
-import { CacheField } from '@island.is/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
 import { IGenericList, IGenericListFields } from '../generated/contentfulTypes'
 import { GenericTag, mapGenericTag } from './genericTag.model'
 import { GetGenericListItemsInputOrderBy } from '../dto/getGenericListItems.input'

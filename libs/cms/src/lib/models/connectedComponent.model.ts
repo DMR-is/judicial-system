@@ -4,8 +4,8 @@ import {
   ISliceConnectedComponent,
   ISliceConnectedComponentFields,
 } from '../generated/contentfulTypes'
-import { SystemMetadata } from '@island.is/shared/types'
-import { CacheField } from '@island.is/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
 
 @ObjectType()
 export class ConnectedComponent {

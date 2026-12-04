@@ -5,7 +5,7 @@ import NextLink, { LinkProps as NextLinkProps } from 'next/link'
 import {
   shouldLinkBeAnAnchorTag,
   shouldLinkOpenInNewWindow,
-} from '@island.is/shared/utils'
+} from '@judicial/shared/utils'
 
 import * as styles from './Link.css'
 

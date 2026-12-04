@@ -1,4 +1,4 @@
-import { Gender } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Gender } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const strings = {
   heading: 'Ákæra',

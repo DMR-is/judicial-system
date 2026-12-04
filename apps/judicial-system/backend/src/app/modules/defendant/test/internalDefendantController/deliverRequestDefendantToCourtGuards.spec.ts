@@ -1,7 +1,7 @@
 import {
   investigationCases,
   restrictionCases,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { verifyGuards } from '../../../../test'
 import { CaseExistsGuard, CaseTypeGuard } from '../../../case'

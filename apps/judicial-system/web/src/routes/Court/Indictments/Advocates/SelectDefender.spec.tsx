@@ -1,27 +1,27 @@
 import { render, screen } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   CaseType,
   DefenderChoice,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   ApolloProviderWrapper,
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import SelectDefender from './SelectDefender'
 
 // The barrel re-exports this hook, so mocking the module behind it is enough
 // and avoids pulling the whole barrel through requireActual.
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useDefendants',
+  '@judicial/judicial-system-web/src/utils/hooks/useDefendants',
   () => ({
     __esModule: true,
     default: () => ({

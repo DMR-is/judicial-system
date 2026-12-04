@@ -5,12 +5,12 @@ import { v4 as uuid } from 'uuid'
 import {
   formatDate,
   getVerdictServiceStatusText,
-} from '@island.is/judicial-system/formatters'
-import { MessageType } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/formatters'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   IndictmentCaseNotificationType,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingVerdictModule } from '../createTestingVerdictModule'
 

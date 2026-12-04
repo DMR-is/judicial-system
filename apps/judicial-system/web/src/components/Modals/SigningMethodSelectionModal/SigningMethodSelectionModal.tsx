@@ -1,12 +1,12 @@
 import type { FC } from 'react'
 import { useState } from 'react'
 
-import { errors as errorMessages } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { Modal } from '@island.is/judicial-system-web/src/components'
-import type { RequestSignatureResponse } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useRequestCourtRecordSignatureMutation } from '@island.is/judicial-system-web/src/routes/Shared/SignedVerdictOverview/requestCourtRecordSignature.generated'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { errors as errorMessages } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
+import type { RequestSignatureResponse } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useRequestCourtRecordSignatureMutation } from '@judicial/judicial-system-web/src/routes/Shared/SignedVerdictOverview/requestCourtRecordSignature.generated'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useRequestRulingSignatureMutation } from './requestRulingSignature.generated'
 

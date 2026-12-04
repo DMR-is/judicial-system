@@ -1,19 +1,19 @@
 import { useCallback, useContext, useState } from 'react'
 
-import { Box } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FormContext,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseIndictmentRulingDecision,
   CaseTransition,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CourtCaseNumberInput } from '@island.is/judicial-system-web/src/routes/Court/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CourtCaseNumberInput } from '@judicial/judicial-system-web/src/routes/Court/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 export const useCancelCase = (
   onComplete: (caseId: string) => void,

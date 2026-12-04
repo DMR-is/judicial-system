@@ -7,23 +7,23 @@ import {
   Button,
   RadioButton,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   BlueBox,
   FormContext,
   IconButton,
   InputAdvocate,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CivilClaimant,
   UpdateCivilClaimantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCivilClaimants } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCivilClaimants } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   stack,
   twoColumn,
-} from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import {
   getAppealSpokesperson,

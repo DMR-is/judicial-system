@@ -3,10 +3,10 @@ import cn from 'classnames'
 import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
-import { Box, PdfViewer, Text } from '@island.is/island-ui/core'
-import { COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { titles } from '@island.is/judicial-system-web/messages'
+import { Box, PdfViewer, Text } from '@judicial/island-ui/core'
+import { COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { titles } from '@judicial/judicial-system-web/messages'
 import {
   AlertBanner,
   FormContentContainer,
@@ -18,18 +18,18 @@ import {
   PageLayout,
   PageTitle,
   VerdictAppealFiles,
-} from '@island.is/judicial-system-web/src/components'
-import FileNotFoundModal from '@island.is/judicial-system-web/src/components/Modals/FileNotFoundModal/FileNotFoundModal'
+} from '@judicial/judicial-system-web/src/components'
+import FileNotFoundModal from '@judicial/judicial-system-web/src/components/Modals/FileNotFoundModal/FileNotFoundModal'
 import {
   AppealCaseTransition,
   AppealRulingType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import useAppealCase from '@island.is/judicial-system-web/src/utils/hooks/useAppealCase'
-import useFileList from '@island.is/judicial-system-web/src/utils/hooks/useFileList'
-import * as styles from '@island.is/judicial-system-web/src/utils/styles/modalPdfPreview.css'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
-import { appendAppealCaseIdQuery } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import useAppealCase from '@judicial/judicial-system-web/src/utils/hooks/useAppealCase'
+import useFileList from '@judicial/judicial-system-web/src/utils/hooks/useFileList'
+import * as styles from '@judicial/judicial-system-web/src/utils/styles/modalPdfPreview.css'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
+import { appendAppealCaseIdQuery } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { getVerdictAppealDefenderCaseNumber } from '../VerdictAppealDefender/VerdictAppealDefender.logic'
 import { getVerdictAppealStatusHeaderLines } from '../VerdictAppealStatus/VerdictAppealStatus.logic'

@@ -1,12 +1,12 @@
 import { useCallback, useContext, useMemo, useState } from 'react'
 import router from 'next/router'
 
-import { Box, Text, Tooltip } from '@island.is/island-ui/core'
+import { Box, Text, Tooltip } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_RESTRICTION_CASE_COURT_OVERVIEW_ROUTE,
   DISTRICT_COURT_RESTRICTION_CASE_RULING_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { errors, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { errors, titles } from '@judicial/judicial-system-web/messages'
 import {
   ArraignmentAlert,
   BlueBox,
@@ -22,21 +22,21 @@ import {
   RequestCaseDefenderInfo,
   SectionHeading,
   useCourtArrangements,
-} from '@island.is/judicial-system-web/src/components'
-import { defenderInfo } from '@island.is/judicial-system-web/src/components/DefenderInfo/DefenderInfo.strings'
+} from '@judicial/judicial-system-web/src/components'
+import { defenderInfo } from '@judicial/judicial-system-web/src/components/DefenderInfo/DefenderInfo.strings'
 import {
   CaseCustodyRestrictions,
   CaseType,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { stepValidationsType } from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { stepValidationsType } from '@judicial/judicial-system-web/src/utils/formHelper'
 import {
   useCase,
   useOnceOn,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { hasSentNotification } from '@island.is/judicial-system-web/src/utils/utils'
-import { isCourtHearingArrangemenstStepValidRC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { hasSentNotification } from '@judicial/judicial-system-web/src/utils/utils'
+import { isCourtHearingArrangemenstStepValidRC } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { rcHearingArrangements as m } from './HearingArrangements.strings'
 

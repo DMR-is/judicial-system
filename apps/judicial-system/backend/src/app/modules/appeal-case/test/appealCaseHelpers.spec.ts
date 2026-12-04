@@ -10,7 +10,7 @@ import {
   User,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase, AppealEventLog, Case, CaseFile } from '../../repository'
 import {

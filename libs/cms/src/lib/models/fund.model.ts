@@ -1,7 +1,7 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
 
 import { IFund } from '../generated/contentfulTypes'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { ReferenceLink, mapReferenceLink } from './referenceLink.model'
 import { Image, mapImage } from './image.model'
 import { Organization, mapOrganization } from './organization.model'

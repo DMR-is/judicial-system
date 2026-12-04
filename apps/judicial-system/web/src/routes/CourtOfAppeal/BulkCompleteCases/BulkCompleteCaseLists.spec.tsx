@@ -11,9 +11,9 @@ import {
 } from '@testing-library/react'
 import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event'
 
-import * as tableStyles from '@island.is/judicial-system-web/src/components/Table/Table.css'
-import type { CaseTableRow } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseActionType } from '@island.is/judicial-system-web/src/graphql/schema'
+import * as tableStyles from '@judicial/judicial-system-web/src/components/Table/Table.css'
+import type { CaseTableRow } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseActionType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import BulkCompleteCaseLists from './BulkCompleteCaseLists'
 
@@ -24,8 +24,8 @@ const mockToastWarning = jest.fn()
 // hundred rows.
 let mockMaxCompletedVerdictAppeals = 100
 
-jest.mock('@island.is/judicial-system/types', () => {
-  const mocked = { ...jest.requireActual('@island.is/judicial-system/types') }
+jest.mock('@judicial/judicial-system/types', () => {
+  const mocked = { ...jest.requireActual('@judicial/judicial-system/types') }
 
   Object.defineProperty(mocked, 'MAX_COMPLETED_VERDICT_APPEALS', {
     get: () => mockMaxCompletedVerdictAppeals,
@@ -39,7 +39,7 @@ jest.mock('motion/react', () => ({
   useReducedMotion: () => true,
 }))
 
-jest.mock('@island.is/judicial-system-web/src/utils/hooks/useCaseList', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/hooks/useCaseList', () => ({
   __esModule: true,
   default: () => ({
     isOpeningCaseId: null,
@@ -52,7 +52,7 @@ jest.mock('@island.is/judicial-system-web/src/utils/hooks/useCaseList', () => ({
 }))
 
 jest.mock(
-  '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenuItems/OpenCaseInNewTab',
+  '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenuItems/OpenCaseInNewTab',
   () => ({
     useOpenCaseInNewTab: () => ({
       openCaseInNewTab: () => ({
@@ -63,7 +63,7 @@ jest.mock(
   }),
 )
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: {
     error: (message: string) => mockToastError(message),
     warning: (message: string) => mockToastWarning(message),

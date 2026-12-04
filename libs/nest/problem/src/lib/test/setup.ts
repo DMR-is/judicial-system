@@ -3,8 +3,8 @@ import { Controller, Get, Module } from '@nestjs/common'
 import { GraphQLModule, Query, Resolver } from '@nestjs/graphql'
 import request, { Test } from 'supertest'
 
-import { testServer } from '@island.is/testing/nest'
-import { Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { testServer } from '@judicial/testing/nest'
+import { Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import { ProblemModule } from '../problem.module'
 import { ProblemOptions } from '../problem.options'

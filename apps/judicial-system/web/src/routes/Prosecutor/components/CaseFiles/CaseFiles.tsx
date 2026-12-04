@@ -2,16 +2,16 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
 import { validate as validateUuid } from 'uuid'
 
-import { FileUploadStatus, Input } from '@island.is/island-ui/core'
+import { FileUploadStatus, Input } from '@judicial/island-ui/core'
 import {
   PROSECUTION_INVESTIGATION_CASE_POLICE_CONFIRMATION_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_POLICE_REPORT_ROUTE,
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_REPORT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { isRestrictionCase } from '@island.is/judicial-system/types'
-import { core, errors } from '@island.is/judicial-system-web/messages'
-import type { Item } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/consts'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
+import { core, errors } from '@judicial/judicial-system-web/messages'
+import type { Item } from '@judicial/judicial-system-web/src/components'
 import {
   FormContentContainer,
   FormContext,
@@ -23,26 +23,26 @@ import {
   ProsecutorCaseInfo,
   ReorderableFileUpload,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { useUpdateFilesReorderableMutation } from '@island.is/judicial-system-web/src/components/ReorderableFileUpload/updateFiles.generated'
-import type { PoliceDigitalCaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { PoliceCaseFilesData } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
+} from '@judicial/judicial-system-web/src/components'
+import { useUpdateFilesReorderableMutation } from '@judicial/judicial-system-web/src/components/ReorderableFileUpload/updateFiles.generated'
+import type { PoliceDigitalCaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { PoliceCaseFilesData } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
 import {
   mapPoliceCaseFileToPoliceCaseFileCheck,
   PoliceCaseFiles,
-} from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import { PoliceDigitalCaseFilesList } from '@island.is/judicial-system-web/src/routes/Prosecutor/components/PoliceCaseFiles/PoliceDigitalCaseFiles'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import { PoliceDigitalCaseFilesList } from '@judicial/judicial-system-web/src/routes/Prosecutor/components/PoliceCaseFiles/PoliceDigitalCaseFiles'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useDebouncedInput,
   useFileList,
   usePoliceDigitalCaseFile,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { usePoliceCaseFilesQuery } from './policeCaseFiles.generated'
 import { caseFiles as strings } from './CaseFiles.strings'

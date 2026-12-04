@@ -4,13 +4,13 @@ import { pipeline } from 'stream/promises'
 
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { ConfigType } from '@island.is/nest/config'
-import { ProblemError } from '@island.is/nest/problem'
+import type { ConfigType } from '@judicial/nest/config'
+import { ProblemError } from '@judicial/nest/problem'
 
 import {
   AuditedAction,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 
 import { fileModuleConfig } from './file.config'
 import { FileExeption } from './file.exception'

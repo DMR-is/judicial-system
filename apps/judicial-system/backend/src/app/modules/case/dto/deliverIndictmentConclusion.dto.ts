@@ -8,7 +8,7 @@ import {
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { CaseIndictmentRulingDecision } from '@island.is/judicial-system/types'
+import { CaseIndictmentRulingDecision } from '@judicial/judicial-system/types'
 
 import { DeliverDto } from './deliver.dto'
 

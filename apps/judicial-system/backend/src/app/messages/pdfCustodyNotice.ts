@@ -1,4 +1,4 @@
-import { CaseCustodyRestrictions } from '@island.is/judicial-system/types'
+import { CaseCustodyRestrictions } from '@judicial/judicial-system/types'
 
 export const custodyNotice = {
   isolationDisclaimer: 'Varnaraðili skal sæta einangrun til {isolationPeriod}.',

@@ -1,14 +1,14 @@
 import { IntlProvider } from 'react-intl'
 import { render, screen } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   CaseType,
   Gender,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { createFormatMessage } from '@island.is/judicial-system-web/src/utils/testHelpers.logic'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { createFormatMessage } from '@judicial/judicial-system-web/src/utils/testHelpers.logic'
 
 import { CourtCaseInfo, getDefendantLabel } from './CaseInfo'
 

@@ -3,9 +3,9 @@ import { Op, Transaction } from 'sequelize'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { InstitutionType, UserRole } from '@island.is/judicial-system/types'
+import { InstitutionType, UserRole } from '@judicial/judicial-system/types'
 
 import { Institution } from '../models/institution.model'
 import { User } from '../models/user.model'

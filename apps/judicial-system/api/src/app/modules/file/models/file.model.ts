@@ -3,7 +3,7 @@ import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql'
 import {
   CaseFileCategory,
   CaseFileState,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 registerEnumType(CaseFileCategory, { name: 'CaseFileCategory' })
 registerEnumType(CaseFileState, { name: 'CaseFileState' })

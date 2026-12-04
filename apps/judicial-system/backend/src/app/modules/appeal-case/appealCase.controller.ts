@@ -19,8 +19,8 @@ import {
 import { InjectConnection } from '@nestjs/sequelize'
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
@@ -28,13 +28,13 @@ import {
   RolesGuard,
   RolesRules,
   RouteRolesGuard,
-} from '@island.is/judicial-system/auth'
-import type { User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseTransition,
   AppealCaseType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   courtOfAppealsAssistantRule,

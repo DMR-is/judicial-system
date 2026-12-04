@@ -4,7 +4,7 @@ import {
   CaseIndictmentRulingDecision,
   getDefendantServiceDate,
   getIndictmentAppealDeadline,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Verdict } from '../repository'
 

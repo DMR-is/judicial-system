@@ -1,14 +1,14 @@
-import type { Option } from '@island.is/island-ui/core'
-import { Box, Icon, Select, Text } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { BlueBox } from '@island.is/judicial-system-web/src/components'
-import ContextMenuCard from '@island.is/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { Option } from '@judicial/island-ui/core'
+import { Box, Icon, Select, Text } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { BlueBox } from '@judicial/judicial-system-web/src/components'
+import ContextMenuCard from '@judicial/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   PunishmentType,
   ServiceRequirement,
   VerdictAppealDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 const getDefendantExplanation = (defendant: Defendant): string => {
   if (

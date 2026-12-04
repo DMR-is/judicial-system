@@ -1,7 +1,7 @@
 import { MESSAGE } from 'triple-beam'
 import { format } from 'winston'
 
-import { maskNationalId } from '@island.is/shared/pii'
+import { maskNationalId } from '@judicial/shared/pii'
 
 const messageSymbol = MESSAGE as unknown as string
 

@@ -6,7 +6,7 @@ import {
   InformationForDefendant,
   ServiceRequirement,
   VerdictAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 export class UpdateAppealVerdictDto {
   // Reject explicit null; omit the field to leave the stored value alone.

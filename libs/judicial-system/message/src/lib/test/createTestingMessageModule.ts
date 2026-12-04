@@ -3,8 +3,8 @@ import { SQSClient } from '@aws-sdk/client-sqs'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import { messageModuleConfig } from '../message.config'
 import { MessageService } from '../message.service'

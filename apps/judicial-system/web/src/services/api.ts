@@ -1,7 +1,7 @@
 import Cookie from 'js-cookie'
 
-import { CSRF_COOKIE_NAME } from '@island.is/judicial-system/consts'
-import { deleteCookie } from '@island.is/judicial-system-web/src/utils/cookies'
+import { CSRF_COOKIE_NAME } from '@judicial/judicial-system/consts'
+import { deleteCookie } from '@judicial/judicial-system-web/src/utils/cookies'
 
 import 'isomorphic-fetch'
 

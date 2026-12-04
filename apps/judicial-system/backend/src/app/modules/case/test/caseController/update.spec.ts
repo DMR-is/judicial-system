@@ -8,8 +8,8 @@ import {
   capitalize,
   formatDate,
   lowercase,
-} from '@island.is/judicial-system/formatters'
-import { Message, MessageType } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/formatters'
+import { Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   CaseDecision,
@@ -35,7 +35,7 @@ import {
   StringType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

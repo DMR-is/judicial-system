@@ -1,4 +1,4 @@
-import { theme, themeUtils } from '@island.is/island-ui/theme'
+import { theme, themeUtils } from '@judicial/island-ui/theme'
 import { globalStyle, style } from '@vanilla-extract/css'
 
 const gridContainerBase = {

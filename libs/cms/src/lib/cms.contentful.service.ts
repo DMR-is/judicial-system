@@ -1,4 +1,4 @@
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 import { GraphQLError } from 'graphql'
 import { Injectable } from '@nestjs/common'
 import sortBy from 'lodash/sortBy'
@@ -113,11 +113,11 @@ import {
   SitemapTree,
   SitemapTreeNode,
   SitemapTreeNodeType,
-} from '@island.is/shared/types'
+} from '@judicial/shared/types'
 import {
   getOrganizationPageUrlPrefix,
   sortAlpha,
-} from '@island.is/shared/utils'
+} from '@judicial/shared/utils'
 import { NewsList } from './models/newsList.model'
 import { GetCmsNewsInput } from './dto/getNews.input'
 import {

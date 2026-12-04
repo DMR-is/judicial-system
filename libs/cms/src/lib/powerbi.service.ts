@@ -1,11 +1,11 @@
 import { Configuration, ConfidentialClientApplication } from '@azure/msal-node'
 import { Inject, Injectable } from '@nestjs/common'
-import { LazyDuringDevScope } from '@island.is/nest/config'
-import type { ConfigType } from '@island.is/nest/config'
+import { LazyDuringDevScope } from '@judicial/nest/config'
+import type { ConfigType } from '@judicial/nest/config'
 import {
   createEnhancedFetch,
   EnhancedFetchAPI,
-} from '@island.is/clients/middlewares'
+} from '@judicial/clients/middlewares'
 import { PowerBiConfig } from './powerbi.config'
 import { GetPowerBiEmbedPropsFromServerResponse } from './dto/getPowerBiEmbedPropsFromServer.response'
 

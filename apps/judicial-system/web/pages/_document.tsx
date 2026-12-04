@@ -1,7 +1,7 @@
 import Document, { Head, Html, Main, NextScript } from 'next/document'
 
-import { buildPublicRuntimeEnv } from '@island.is/judicial-system-web/environments/runtimeEnvironment'
-import { RuntimeEnv } from '@island.is/next/utils'
+import { buildPublicRuntimeEnv } from '@judicial/judicial-system-web/environments/runtimeEnvironment'
+import { RuntimeEnv } from '@judicial/next/utils'
 
 export default class MyDocument extends Document {
   render() {

@@ -1,24 +1,24 @@
 import React, { useCallback, useContext } from 'react'
 import { useIntl } from 'react-intl'
 
-import type { UploadFile } from '@island.is/island-ui/core'
-import { FileUploadStatus, InputFileUpload } from '@island.is/island-ui/core'
-import { core } from '@island.is/judicial-system-web/messages'
+import type { UploadFile } from '@judicial/island-ui/core'
+import { FileUploadStatus, InputFileUpload } from '@judicial/island-ui/core'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { FileWithPreviewURL } from '@island.is/judicial-system-web/src/components/UploadFiles/UploadFiles'
+} from '@judicial/judicial-system-web/src/components'
+import type { FileWithPreviewURL } from '@judicial/judicial-system-web/src/components/UploadFiles/UploadFiles'
 import {
   CaseFileCategory,
   EventType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useFileList,
   useS3Upload,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useEventLog from '@island.is/judicial-system-web/src/utils/hooks/useEventLog'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useEventLog from '@judicial/judicial-system-web/src/utils/hooks/useEventLog'
 
 export const CriminalRecordUpdate = ({
   uploadFiles,

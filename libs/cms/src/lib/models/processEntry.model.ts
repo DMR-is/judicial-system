@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
 import { IProcessEntry } from '../generated/contentfulTypes'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 import { getRelativeUrl } from './utils'
 
 const AIR_DISCOUNT_SCHEME_FRONTEND_HOSTNAME =

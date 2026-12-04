@@ -1,7 +1,7 @@
 import {
   AppealCaseState,
   AppealEventType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealAppointmentKind } from '../../../formatters/generatedPdfs/appealAppointmentLetterPdf'
 import {

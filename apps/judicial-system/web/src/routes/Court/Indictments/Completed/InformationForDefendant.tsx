@@ -1,15 +1,15 @@
 import React, { useContext } from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import { Box } from '@island.is/island-ui/core'
-import { getDistrictCourtInformationForDefendantEntries } from '@island.is/judicial-system/types'
+import { Box } from '@judicial/island-ui/core'
+import { getDistrictCourtInformationForDefendantEntries } from '@judicial/judicial-system/types'
 import {
   CheckboxList,
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
+} from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
 
 export const InformationForDefendant = ({
   defendant,

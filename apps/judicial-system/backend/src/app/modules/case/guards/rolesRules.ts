@@ -1,11 +1,11 @@
-import { RolesRule, RulesType } from '@island.is/judicial-system/auth'
+import { RolesRule, RulesType } from '@judicial/judicial-system/auth'
 import {
   CaseTransition,
   CaseType,
   isPrisonAdminUser,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case, CivilClaimant, Defendant } from '../../repository'
 import { TransitionCaseDto } from '../dto/transitionCase.dto'

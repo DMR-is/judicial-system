@@ -1,18 +1,18 @@
 import type { FC, MouseEvent } from 'react'
 import { useContext, useState } from 'react'
 
-import { Box, Button, Text } from '@island.is/island-ui/core'
+import { Box, Button, Text } from '@judicial/island-ui/core'
 import {
   isDistrictCourtUser,
   isRulingOrderWithoutDocument,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   FormContext,
   Modal,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/components'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useConfirmRulingOrderMutation } from './confirmRulingOrder.generated'
 

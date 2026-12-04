@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react'
 import { useContext, useState } from 'react'
 
-import { core } from '@island.is/judicial-system-web/messages'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import Modal from '@island.is/judicial-system-web/src/components/Modals/Modal/Modal'
+import { core } from '@judicial/judicial-system-web/messages'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import Modal from '@judicial/judicial-system-web/src/components/Modals/Modal/Modal'
 import {
   CaseIndictmentRulingDecision,
   type Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useAppealVerdict,
   useDefendants,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
 
 import {
   isAcquittedByPublicProsecutionOffice,

@@ -4,17 +4,17 @@ import { Controller, Inject, Param, Post, UseGuards } from '@nestjs/common'
 import { InjectConnection } from '@nestjs/sequelize'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
   JwtAuthUserGuard,
   RolesGuard,
   RolesRules,
-} from '@island.is/judicial-system/auth'
-import { indictmentCases } from '@island.is/judicial-system/types'
-import { type User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import { indictmentCases } from '@judicial/judicial-system/types'
+import { type User } from '@judicial/judicial-system/types'
 
 import { defenderRule } from '../../guards'
 import { getOrCreateTransaction } from '../../middleware'

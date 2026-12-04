@@ -6,12 +6,12 @@ import {
   formatDate,
   formatRequestCaseType,
   lowercase,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   completedRequestCaseStates,
   isRestrictionCase,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { courtRecord, formatIcuMessage } from '../../messages'

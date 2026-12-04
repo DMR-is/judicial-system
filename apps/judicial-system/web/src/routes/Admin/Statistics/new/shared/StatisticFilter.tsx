@@ -1,8 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react'
 
-import { Box, DatePicker, Select } from '@island.is/island-ui/core'
-import type { DateFilter } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useInstitution } from '@island.is/judicial-system-web/src/utils/hooks'
+import { Box, DatePicker, Select } from '@judicial/island-ui/core'
+import type { DateFilter } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useInstitution } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { FilterLayout } from './StatisticFilterLayout'
 

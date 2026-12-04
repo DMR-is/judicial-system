@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { useContext, useEffect, useRef, useState } from 'react'
 
-import { Box, Button, Text } from '@island.is/island-ui/core'
+import { Box, Button, Text } from '@judicial/island-ui/core'
 import {
   isAcceptingCaseDecision,
   isDistrictCourtUser,
@@ -10,12 +10,12 @@ import {
   isPrisonStaffUser,
   isPrisonSystemUser,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   core,
   signedVerdictOverview as m,
-} from '@island.is/judicial-system-web/messages'
-import type { SignatureType } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/messages'
+import type { SignatureType } from '@judicial/judicial-system-web/src/components'
 import {
   FormContext,
   PdfButton,
@@ -23,15 +23,15 @@ import {
   SignedDocument,
   SigningMethodSelectionModal,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CaseDecision,
   RequestSignatureResponse,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 const showCustodyNotice = (
   type?: CaseType | null,

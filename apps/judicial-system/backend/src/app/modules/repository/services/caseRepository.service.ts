@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CaseIndictmentRulingDecision,
@@ -25,7 +25,7 @@ import {
   completedIndictmentCaseStates,
   DateType,
   isIndictmentCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../models/case.model'
 import { DateLog } from '../models/dateLog.model'

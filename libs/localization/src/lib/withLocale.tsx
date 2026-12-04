@@ -1,7 +1,7 @@
 import React, { useContext, useEffect } from 'react'
 import { NextComponentType } from 'next'
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
-import { defaultLanguage, supportedLocales } from '@island.is/shared/constants'
+import { defaultLanguage, supportedLocales } from '@judicial/shared/constants'
 import gql from 'graphql-tag'
 
 import { LocaleContext } from './LocaleContext'

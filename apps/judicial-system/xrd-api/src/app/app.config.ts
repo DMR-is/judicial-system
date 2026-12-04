@@ -1,4 +1,4 @@
-import { defineConfig } from '@island.is/nest/config'
+import { defineConfig } from '@judicial/nest/config'
 
 export default defineConfig({
   name: 'AppModule',

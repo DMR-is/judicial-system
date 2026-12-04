@@ -7,16 +7,16 @@ import { MockedProvider } from '@apollo/client/testing'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { Feature } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { Feature } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FeatureContext,
   FormContext,
-} from '@island.is/judicial-system-web/src/components'
-import { container as skeleton } from '@island.is/judicial-system-web/src/components/Skeleton/Skeleton.css'
-import { gridRow } from '@island.is/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice.css'
-import type { Verdict } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { container as skeleton } from '@judicial/judicial-system-web/src/components/Skeleton/Skeleton.css'
+import { gridRow } from '@judicial/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice.css'
+import type { Verdict } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCourtSessionType,
@@ -30,22 +30,22 @@ import {
   UserRole,
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { ClearAppealVerdictServiceDecisionConfirmationDocument } from '@island.is/judicial-system-web/src/utils/hooks/useAppealVerdict/clearAppealVerdictServiceDecisionConfirmation.generated'
-import { ConfirmAppealVerdictServiceDecisionDocument } from '@island.is/judicial-system-web/src/utils/hooks/useAppealVerdict/confirmAppealVerdictServiceDecision.generated'
-import { SyncAppealVerdictServiceStatusesDocument } from '@island.is/judicial-system-web/src/utils/hooks/useAppealVerdict/syncAppealVerdictServiceStatuses.generated'
-import { UpdateAppealVerdictDocument } from '@island.is/judicial-system-web/src/utils/hooks/useAppealVerdict/updateAppealVerdict.generated'
-import { UpdateAppealVerdictAcquittalDocument } from '@island.is/judicial-system-web/src/utils/hooks/useAppealVerdict/updateAppealVerdictAcquittal.generated'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { ClearAppealVerdictServiceDecisionConfirmationDocument } from '@judicial/judicial-system-web/src/utils/hooks/useAppealVerdict/clearAppealVerdictServiceDecisionConfirmation.generated'
+import { ConfirmAppealVerdictServiceDecisionDocument } from '@judicial/judicial-system-web/src/utils/hooks/useAppealVerdict/confirmAppealVerdictServiceDecision.generated'
+import { SyncAppealVerdictServiceStatusesDocument } from '@judicial/judicial-system-web/src/utils/hooks/useAppealVerdict/syncAppealVerdictServiceStatuses.generated'
+import { UpdateAppealVerdictDocument } from '@judicial/judicial-system-web/src/utils/hooks/useAppealVerdict/updateAppealVerdict.generated'
+import { UpdateAppealVerdictAcquittalDocument } from '@judicial/judicial-system-web/src/utils/hooks/useAppealVerdict/updateAppealVerdictAcquittal.generated'
 import {
   mockCase,
   mockCaseTableMembershipQuery,
   mockProsecutorSelectionUsersQuery,
-} from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import Overview from './Overview'
 

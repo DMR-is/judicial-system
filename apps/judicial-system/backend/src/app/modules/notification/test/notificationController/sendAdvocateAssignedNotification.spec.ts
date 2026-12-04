@@ -1,7 +1,7 @@
 import { v4 as uuid } from 'uuid'
 
-import { Message, MessageType } from '@island.is/judicial-system/message'
-import { User } from '@island.is/judicial-system/types'
+import { Message, MessageType } from '@judicial/judicial-system/message'
+import { User } from '@judicial/judicial-system/types'
 
 import { createTestingNotificationModule } from '../createTestingNotificationModule'
 

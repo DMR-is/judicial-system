@@ -10,10 +10,10 @@ import {
 } from '@nestjs/common'
 import { InjectConnection } from '@nestjs/sequelize'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   CaseFileCategory,
@@ -25,7 +25,7 @@ import {
   ServiceRequirement,
   type User,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { getCaseFileHash } from '../../formatters'
 import { queueMessagesAfterCommit } from '../../middleware'

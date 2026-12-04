@@ -1,18 +1,18 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useContext, useMemo } from 'react'
 
-import { errors } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { UserContext } from '@island.is/judicial-system-web/src/components'
+import { errors } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { UserContext } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealCase,
   AppealCaseTransition,
   AppealEventType,
   UpdateAppealCaseInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealCaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
-import { applyAppealCaseUpdate } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealCaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
+import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/utils'
 
 import type { CreateAppealCaseMutation } from './createAppealCase.generated'
 import { useCreateAppealCaseMutation } from './createAppealCase.generated'

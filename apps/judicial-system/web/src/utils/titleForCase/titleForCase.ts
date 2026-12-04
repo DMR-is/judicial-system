@@ -3,13 +3,13 @@ import type { IntlShape } from 'react-intl'
 import {
   isIndictmentCase,
   isInvestigationCase,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   CaseDecision,
   CaseState,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { strings } from './titleForCase.strings'
 

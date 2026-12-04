@@ -5,8 +5,8 @@ import { z } from 'zod'
 import {
   ServerSideFeatureClient,
   ServerSideFeature,
-} from '@island.is/feature-flags'
-import { logger } from '@island.is/logging'
+} from '@judicial/feature-flags'
+import { logger } from '@judicial/logging'
 
 import { ConfigFactory, ConfigModule, ConfigType, defineConfig } from '../..'
 

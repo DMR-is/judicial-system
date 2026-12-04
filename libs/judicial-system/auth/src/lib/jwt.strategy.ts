@@ -4,7 +4,7 @@ import { Strategy } from 'passport-jwt'
 import { Inject, Injectable } from '@nestjs/common'
 import { PassportStrategy } from '@nestjs/passport'
 
-import { type ConfigType } from '@island.is/nest/config'
+import { type ConfigType } from '@judicial/nest/config'
 
 import { sharedAuthModuleConfig } from './auth.config'
 import { AuthUser, Credentials } from './auth.types'

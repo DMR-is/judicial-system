@@ -1,7 +1,7 @@
 import {
   CaseFileCategory,
   CourtDocumentType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { getFiledBy, groupFiledDocuments } from './indictmentCourtRecordPdf'
 

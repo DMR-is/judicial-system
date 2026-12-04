@@ -7,14 +7,14 @@ import {
   FileUploadStatus,
   InputFileUpload,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   DEFENDER_REQUEST_CASE_ROUTE,
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   findAppealStatementDeadline,
   hasFiledAppealStatement,
@@ -23,8 +23,8 @@ import {
   isDefenceUser,
   isIndictmentCase,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -39,26 +39,26 @@ import {
   SectionHeading,
   UserContext,
   type WorkingCase,
-} from '@island.is/judicial-system-web/src/components'
-import DateLabel from '@island.is/judicial-system-web/src/components/DateLabel/DateLabel'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealEventType,
   CaseFileCategory,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   canDefenderFileVerdictStatementOf,
   isVerdictAppealOpen,
-} from '@island.is/judicial-system-web/src/routes/Defender/IndictmentCase/verdictAppealActions.logic'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/routes/Defender/IndictmentCase/verdictAppealActions.logic'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useAppealCase,
   useFileList,
   useS3Upload,
   useTargetAppealCaseByRulingFileId,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 import {
   type DefenceUserPartyIds,
   getAppealActorText,
@@ -66,7 +66,7 @@ import {
   getDefenceUserPartyIds,
   getVerdictAppealStatementParty,
   isMatchingAppealCaseFile,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 interface Props {
   /**

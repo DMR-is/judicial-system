@@ -2,12 +2,12 @@ import type { FC, PropsWithChildren, ReactNode } from 'react'
 import { IntlProvider } from 'react-intl'
 import { ApolloClient, ApolloProvider, InMemoryCache } from '@apollo/client'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { mockUser } from './mocks'
 

@@ -3,8 +3,8 @@ import PDFDocument from 'pdfkit'
 import {
   formatDate,
   formatNationalId,
-} from '@island.is/judicial-system/formatters'
-import { DefendantEventType } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { DefendantEventType } from '@judicial/judicial-system/types'
 
 import { Case, DefendantEventLog } from '../../modules/repository'
 import {

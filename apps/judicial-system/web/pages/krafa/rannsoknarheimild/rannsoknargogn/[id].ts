@@ -1,3 +1,3 @@
-import CaseFiles from '@island.is/judicial-system-web/src/routes/Prosecutor/components/CaseFiles/CaseFiles'
+import CaseFiles from '@judicial/judicial-system-web/src/routes/Prosecutor/components/CaseFiles/CaseFiles'
 
 export default CaseFiles

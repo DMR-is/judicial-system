@@ -1,5 +1,5 @@
-import { ProblemType, ProviderErrorReason } from '@island.is/shared/problem'
-import { StaticText } from '@island.is/shared/types'
+import { ProblemType, ProviderErrorReason } from '@judicial/shared/problem'
+import { StaticText } from '@judicial/shared/types'
 import { ProblemError, ProblemOptions } from './ProblemError'
 
 export class TemplateApiError extends ProblemError {

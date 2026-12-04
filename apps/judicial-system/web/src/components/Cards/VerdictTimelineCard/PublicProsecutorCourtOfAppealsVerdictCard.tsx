@@ -4,11 +4,11 @@ import { useContext } from 'react'
 import {
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
-} from '@island.is/judicial-system/types'
-import ContextMenuCard from '@island.is/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import ContextMenuCard from '@judicial/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import DefendantVerdictCardTitle from './DefendantVerdictCardTitle'
 import { getPublicProsecutorCourtOfAppealsVerdictItems } from './PublicProsecutorCourtOfAppealsVerdictCard.logic'

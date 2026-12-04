@@ -3,12 +3,12 @@ import { Transaction } from 'sequelize'
 import { Inject, Injectable } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   IndictmentCountOffense,
   type SubstanceMap,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Offense } from '../models/offense.model'
 

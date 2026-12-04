@@ -5,8 +5,8 @@ import {
   IntlShape,
   MessageDescriptor,
 } from '@formatjs/intl'
-import { logger } from '@island.is/logging'
-import { Locale } from '@island.is/shared/types'
+import { logger } from '@judicial/logging'
+import { Locale } from '@judicial/shared/types'
 
 import { CmsTranslationsService } from './cms-translations.service'
 import type { FormatMessage } from '../types'

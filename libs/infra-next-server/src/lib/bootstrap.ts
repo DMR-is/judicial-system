@@ -1,12 +1,12 @@
-import '@island.is/infra-tracing'
+import '@judicial/infra-tracing'
 
 import { randomBytes } from 'crypto'
 import createExpressApp, { Express } from 'express'
 
 import next from 'next'
 
-import { startMetricServer } from '@island.is/infra-metrics'
-import { logger, monkeyPatchServerLogging } from '@island.is/logging'
+import { startMetricServer } from '@judicial/infra-metrics'
+import { logger, monkeyPatchServerLogging } from '@judicial/logging'
 
 import { getNextConfig } from './config'
 import { ExternalEndpointDependencies, setupHealthchecks } from './health'

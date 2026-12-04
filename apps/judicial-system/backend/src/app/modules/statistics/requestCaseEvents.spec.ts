@@ -2,7 +2,7 @@ import {
   CaseLegalProvisions,
   CaseOrigin,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../repository'
 import { requestCaseEventFunctions } from './requestCaseEvents'
