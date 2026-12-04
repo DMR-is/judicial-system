@@ -212,8 +212,12 @@ export class AwsS3Service {
 
     const confirmedKey = formatConfirmedIndictmentCaseKey(key)
 
-    if (!force && (await this.objectExists(caseType, confirmedKey))) {
-      return sign(confirmedKey)
+    if (!force) {
+      const isConfirmed = await this.objectExists(caseType, confirmedKey)
+
+      if (isConfirmed) {
+        return sign(confirmedKey)
+      }
     }
 
     const content = await this.getObject(caseType, key)
