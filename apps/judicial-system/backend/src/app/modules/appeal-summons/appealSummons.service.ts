@@ -855,7 +855,9 @@ export class AppealSummonsService {
       // upload can have failed. Getting the PDF regenerates it, checked
       // against the frozen hash, and it is stored before the robot is sent a
       // link to it.
-      if (!(await this.awsS3Service.objectExists(theCase.type, key))) {
+      const isStored = await this.awsS3Service.objectExists(theCase.type, key)
+
+      if (!isStored) {
         const pdf = await this.pdfService.getAppealSummonsPdf(
           theCase,
           user,
