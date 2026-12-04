@@ -161,7 +161,12 @@ describe('InternalNotificationController - Send appeal judges assigned notificat
     let then: Then
 
     beforeEach(async () => {
-      then = await givenWhenThen([judge4.id], [judge1, judge2, judge3, judge4])
+      then = await givenWhenThen(
+        [judge4.id],
+        [judge1, judge2, judge3, judge4],
+        AppealCaseType.VERDICT,
+        CaseType.INDICTMENT,
+      )
     })
 
     it('should notify the fourth judge and name the presiding judge', () => {
@@ -170,7 +175,7 @@ describe('InternalNotificationController - Send appeal judges assigned notificat
         expect.objectContaining({
           to: [{ name: judge4.name, address: judge4.email }],
           subject: `Úthlutun máls nr. ${appealCaseNumber}`,
-          html: `Landsréttur hefur skráð þig sem dómara í máli nr. ${appealCaseNumber}. Dómsformaður er ${judge1.name}. Þú getur nálgast yfirlit málsins á <a href="http://localhost:4200/landsrettur/yfirlit/${caseId}">yfirlitssíðu málsins í Réttarvörslugátt.</a>`,
+          html: `Landsréttur hefur skráð þig sem dómara í máli nr. ${appealCaseNumber}. Dómsformaður er ${judge1.name}. Þú getur nálgast yfirlit málsins á <a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}">yfirlitssíðu málsins í Réttarvörslugátt.</a>`,
         }),
       )
       expect(then.result).toEqual({ delivered: true })
