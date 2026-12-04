@@ -71,7 +71,7 @@ export class AppController {
 
     // TEMP: revert after the create-case kennitala test.
     // Ids are one character per entry so the log masker cannot match them.
-    this.logger.info('TEMP create case request', {
+    this.logger.warn('TEMP create case request', {
       kennitala: body.prosecutorNationalId,
       prosecutorSsn: body.prosecutorNationalId,
       prosecutorsOfficeNationalId: body.prosecutorsOfficeNationalId,
