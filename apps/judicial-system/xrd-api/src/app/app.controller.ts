@@ -36,6 +36,31 @@ import { SubpoenaResponse } from './models/subpoena.response'
 import { EventInterceptor } from './app.interceptor'
 import { AppService } from './app.service'
 
+// TEMP: revert with the create-case debug log below.
+// A kennitala logged as a string is replaced with --MASKED--. One character
+// per array entry never matches that pattern.
+const spellForLog = (value: unknown): unknown => {
+  if (typeof value === 'string') {
+    if (/^\d{6}-?\d{4}$/.test(value)) {
+      return [...value.replace(/-/g, '')]
+    }
+
+    return value
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(spellForLog)
+  }
+
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, spellForLog(entry)]),
+    )
+  }
+
+  return value
+}
+
 @Controller('api/v1')
 export class AppController {
   constructor(
@@ -209,29 +234,4 @@ export class AppController {
       policeDocumentId,
     )
   }
-}
-
-// TEMP: revert with the create-case debug log above.
-// A kennitala logged as a string is replaced with --MASKED--. One character
-// per array entry never matches that pattern.
-function spellForLog(value: unknown): unknown {
-  if (typeof value === 'string') {
-    if (/^\d{6}-?\d{4}$/.test(value)) {
-      return [...value.replace(/-/g, '')]
-    }
-
-    return value
-  }
-
-  if (Array.isArray(value)) {
-    return value.map(spellForLog)
-  }
-
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, spellForLog(entry)]),
-    )
-  }
-
-  return value
 }

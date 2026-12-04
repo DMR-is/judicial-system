@@ -52,6 +52,31 @@ import { CasePoliceStateResponse } from './models/casePoliceState.response'
 import { DeliverResponse } from './models/deliver.response'
 import { InternalCaseService } from './internalCase.service'
 
+// TEMP: revert with the create-case debug log below.
+// A kennitala logged as a string is replaced with --MASKED--. One character
+// per array entry never matches that pattern.
+const spellForLog = (value: unknown): unknown => {
+  if (typeof value === 'string') {
+    if (/^\d{6}-?\d{4}$/.test(value)) {
+      return [...value.replace(/-/g, '')]
+    }
+
+    return value
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(spellForLog)
+  }
+
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, spellForLog(entry)]),
+    )
+  }
+
+  return value
+}
+
 @Controller('api/internal')
 @ApiTags('internal cases')
 @UseGuards(TokenGuard)
@@ -1002,29 +1027,4 @@ export class InternalCaseController {
       deliverDto.user,
     )
   }
-}
-
-// TEMP: revert with the create-case debug log above.
-// A kennitala logged as a string is replaced with --MASKED--. One character
-// per array entry never matches that pattern.
-function spellForLog(value: unknown): unknown {
-  if (typeof value === 'string') {
-    if (/^\d{6}-?\d{4}$/.test(value)) {
-      return [...value.replace(/-/g, '')]
-    }
-
-    return value
-  }
-
-  if (Array.isArray(value)) {
-    return value.map(spellForLog)
-  }
-
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, spellForLog(entry)]),
-    )
-  }
-
-  return value
 }
