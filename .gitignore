@@ -5,9 +5,7 @@ dist/
 tmp/
 out-tsc/
 **/tsconfig.tsbuildinfo
-infra/mountebank-imposter-config.json
 mountebank-imposter-config.json
-infra/helm/**/*.tgz
 
 # dependencies
 node_modules/
@@ -64,7 +62,6 @@ Thumbs.db
 .env.secret
 .env.secret.*
 .env
-helm/**/*.tgz
 /cache*
 
 # Extracted strings for localization
@@ -185,7 +182,6 @@ apps/judicial-system/web/public/tinymce/
 
 # testing
 /coverage
-charts/bootstrap
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 

@@ -116,14 +116,6 @@ export default [
     },
   },
   {
-    // nx runs eslint from the workspace root, so this must not be cwd-relative
-    files: ['**/infra/**'],
-    rules: {
-      'import/no-relative-parent-imports': 'off',
-      '@typescript-eslint/consistent-type-imports': 'off',
-    },
-  },
-  {
     files: ['**/*.spec.ts', '**/*.spec.tsx'],
     rules: {
       '@typescript-eslint/no-var-requires': 'off',

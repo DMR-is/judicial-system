@@ -21,7 +21,7 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: ['infra/src/dsl/', 'libs/shared/webpack/', 'scripts/ts-node'],
+          allow: ['libs/shared/webpack/', 'scripts/ts-node'],
           depConstraints: [
             {
               sourceTag: '*',
