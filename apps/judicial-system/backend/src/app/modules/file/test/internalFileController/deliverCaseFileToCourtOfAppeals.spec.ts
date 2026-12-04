@@ -1,10 +1,9 @@
 import { v4 as uuid } from 'uuid'
 
-import { type ConfigType } from '@judicial/nest/config'
-
 import {
   AppealCaseType,
   CaseFileCategory,
+  CaseState,
   CaseType,
   User,
 } from '@judicial/judicial-system/types'
@@ -15,7 +14,6 @@ import { nowFactory } from '../../../../factories'
 import { AwsS3Service } from '../../../aws-s3'
 import { CourtService } from '../../../court'
 import { AppealCase, Case, CaseFile } from '../../../repository'
-import { fileModuleConfig } from '../../file.config'
 import { DeliverResponse } from '../../models/deliver.response'
 
 interface Then {
@@ -57,20 +55,34 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
 
   let mockAwsS3Service: AwsS3Service
   let mockCourtService: CourtService
-  let mockFileConfig: ConfigType<typeof fileModuleConfig>
+  let deliver: (
+    deliveredCase: Case,
+    deliveredFile: CaseFile,
+    deliveredAppealCase: AppealCase,
+  ) => Promise<DeliverResponse>
   let givenWhenThen: (deliveredAppealCase?: AppealCase) => Promise<Then>
 
   beforeEach(async () => {
-    const { awsS3Service, courtService, fileConfig, internalFileController } =
+    const { awsS3Service, courtService, internalFileController } =
       await createTestingFileModule()
+
+    deliver = (deliveredCase, deliveredFile, deliveredAppealCase) =>
+      internalFileController.deliverCaseFileToCourtOfAppeals(
+        deliveredCase.id,
+        deliveredAppealCase.id,
+        deliveredFile.id,
+        deliveredCase,
+        deliveredAppealCase,
+        deliveredFile,
+        { user },
+      )
 
     mockAwsS3Service = awsS3Service
     mockCourtService = courtService
-    mockFileConfig = fileConfig
 
     const mockObjectExists = mockAwsS3Service.objectExists as jest.Mock
     mockObjectExists.mockResolvedValueOnce(true)
-    const mockGetSignedUrl = mockAwsS3Service.getSignedUrl as jest.Mock
+    const mockGetSignedUrl = mockAwsS3Service.getSignedUrlForRobot as jest.Mock
     mockGetSignedUrl.mockResolvedValue(url)
     const mockUpdateAppealCaseWithFile =
       mockCourtService.updateAppealCaseWithFile as jest.Mock
@@ -108,13 +120,12 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
         theCase.type,
         key,
       )
-      expect(mockAwsS3Service.getSignedUrl).toHaveBeenCalledWith(
+      expect(mockAwsS3Service.getSignedUrlForRobot).toHaveBeenCalledWith(
         theCase.type,
         key,
-        mockFileConfig.robotS3TimeToLiveGet,
-        true,
         name,
       )
+      expect(mockAwsS3Service.getSignedUrl).not.toHaveBeenCalled()
       expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
         user,
         caseId,
@@ -172,6 +183,65 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
     it('should return failure', () => {
       expect(then.error).toBeUndefined()
       expect(then.result).toEqual({ delivered: false })
+    })
+  })
+
+  // The verdict of a completed indictment case is served as its confirmed
+  // (stamped) copy, with a link the robot can still open later.
+  describe('confirmed verdict of an indictment case delivered', () => {
+    const verdict = {
+      id: uuid(),
+      caseId,
+      created,
+      category: CaseFileCategory.RULING,
+      name: 'domur.pdf',
+      key: uuid(),
+      hash: 'frozen-hash',
+      isKeyAccessible: true,
+    } as CaseFile
+    const indictmentCase = {
+      id: caseId,
+      type: CaseType.INDICTMENT,
+      state: CaseState.COMPLETED,
+      caseFiles: [verdict],
+    } as Case
+    let result: DeliverResponse
+
+    beforeEach(async () => {
+      ;(
+        mockAwsS3Service.getConfirmedIndictmentCaseSignedUrl as jest.Mock
+      ).mockResolvedValueOnce(url)
+
+      result = await deliver(indictmentCase, verdict, {
+        ...appealCase,
+        appealType: AppealCaseType.VERDICT,
+      } as AppealCase)
+    })
+
+    it('should ask for the confirmed copy signed for the robot', () => {
+      expect(
+        mockAwsS3Service.getConfirmedIndictmentCaseSignedUrl,
+      ).toHaveBeenCalledWith(
+        CaseType.INDICTMENT,
+        verdict.key,
+        false,
+        expect.any(Function),
+        'domur.pdf',
+        true,
+      )
+      expect(mockAwsS3Service.getSignedUrlForRobot).not.toHaveBeenCalled()
+      expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
+        user,
+        caseId,
+        verdict.id,
+        AppealCaseType.VERDICT,
+        appealCaseNumber,
+        CaseFileCategory.RULING,
+        'domur.pdf',
+        url,
+        created,
+      )
+      expect(result).toEqual({ delivered: true })
     })
   })
 })

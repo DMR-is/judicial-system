@@ -70,7 +70,7 @@ describe('AppealSummonsService - Deliver to court of appeals', () => {
     // otherwise be counted in the next.
     jest.clearAllMocks()
     ;(mockAwsS3Service.objectExists as jest.Mock).mockResolvedValue(true)
-    ;(mockAwsS3Service.getSignedUrl as jest.Mock).mockResolvedValue(url)
+    ;(mockAwsS3Service.getSignedUrlForRobot as jest.Mock).mockResolvedValue(url)
     ;(mockCourtService.updateAppealCaseWithFile as jest.Mock).mockResolvedValue(
       {},
     )
@@ -90,12 +90,9 @@ describe('AppealSummonsService - Deliver to court of appeals', () => {
   it('sends the robot a link to the frozen PDF', async () => {
     const result = await deliver()
 
-    // Twenty-four hours, the default the robot gets for a case file.
-    expect(mockAwsS3Service.getSignedUrl).toHaveBeenCalledWith(
+    expect(mockAwsS3Service.getSignedUrlForRobot).toHaveBeenCalledWith(
       CaseType.INDICTMENT,
       key,
-      86400,
-      true,
       name,
     )
     expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
@@ -144,7 +141,7 @@ describe('AppealSummonsService - Deliver to court of appeals', () => {
       hash: undefined,
     } as AppealSummons)
 
-    expect(mockAwsS3Service.getSignedUrl).not.toHaveBeenCalled()
+    expect(mockAwsS3Service.getSignedUrlForRobot).not.toHaveBeenCalled()
     expect(mockCourtService.updateAppealCaseWithFile).not.toHaveBeenCalled()
     expect(result).toEqual({ delivered: false })
   })

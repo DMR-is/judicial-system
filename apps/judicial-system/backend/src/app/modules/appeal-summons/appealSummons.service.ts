@@ -10,7 +10,6 @@ import {
 } from '@nestjs/common'
 
 import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
-import { type ConfigType } from '@judicial/nest/config'
 
 import { sanitizeZipEntryName } from '@judicial/judicial-system/formatters'
 import { MessageType } from '@judicial/judicial-system/message'
@@ -34,7 +33,6 @@ import { standingVerdictAppellants } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import { PdfService } from '../case'
 import { APPEAL_SUMMONS_ROBOT_CATEGORY, CourtService } from '../court'
-import { fileModuleConfig } from '../file/file.config'
 import { PoliceService } from '../police'
 import {
   AppealCase,
@@ -63,11 +61,6 @@ export class AppealSummonsService {
     private readonly awsS3Service: AwsS3Service,
     private readonly policeService: PoliceService,
     private readonly courtService: CourtService,
-    // The robot is given the same time to fetch the summons as it is a case
-    // file. Read from the file module's config, which is loaded app-wide, so
-    // this module does not depend on the file module.
-    @Inject(fileModuleConfig.KEY)
-    private readonly fileConfig: ConfigType<typeof fileModuleConfig>,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
@@ -879,11 +872,9 @@ export class AppealSummonsService {
           : 'Áfrýjunarstefna.pdf',
       )
 
-      const url = await this.awsS3Service.getSignedUrl(
+      const url = await this.awsS3Service.getSignedUrlForRobot(
         theCase.type,
         key,
-        this.fileConfig.robotS3TimeToLiveGet,
-        true,
         name,
       )
 

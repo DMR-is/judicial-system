@@ -13,7 +13,6 @@ import {
 import { AwsS3Service } from '../../aws-s3'
 import { CaseService, PdfService } from '../../case'
 import { CourtService } from '../../court'
-import { fileModuleConfig } from '../../file/file.config'
 import { PoliceService } from '../../police'
 import {
   AppealCaseRepositoryService,
@@ -38,7 +37,7 @@ export const createTestingAppealSummonsModule = async () => {
   const appealSummonsModule = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({
-        load: [sharedAuthModuleConfig, fileModuleConfig],
+        load: [sharedAuthModuleConfig],
       }),
     ],
     controllers: [AppealSummonsController],

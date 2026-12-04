@@ -168,53 +168,64 @@ export class AwsS3Service {
     )
   }
 
+  // A link sent to the court robot, which fetches the document some time after
+  // the email arrives: it lives for the robot's lifetime, and it is signed with
+  // a fresh session so it does not expire with the service's own credentials.
+  getSignedUrlForRobot(
+    caseType: CaseType,
+    key: string,
+    downloadFilename?: string,
+  ): Promise<string> {
+    return this.getSignedUrl(
+      caseType,
+      key,
+      this.config.robotTimeToLiveGet,
+      true,
+      downloadFilename,
+    )
+  }
+
+  // forRobot signs the link as getSignedUrlForRobot does; otherwise it is an
+  // ordinary download link.
   async getConfirmedIndictmentCaseSignedUrl(
     caseType: CaseType,
     key: string,
     force: boolean,
     confirmContent: (content: Buffer) => Promise<string | undefined>,
-    timeToLive?: number,
-    useFreshSession = false,
     downloadFilename?: string,
+    forRobot = false,
   ): Promise<string> {
     if (!isIndictmentCase(caseType)) {
       throw new Error('Only indictment case objects can be confirmed')
     }
 
+    const sign = (objectKey: string) =>
+      forRobot
+        ? this.getSignedUrlForRobot(caseType, objectKey, downloadFilename)
+        : this.getSignedUrl(
+            caseType,
+            objectKey,
+            undefined,
+            false,
+            downloadFilename,
+          )
+
     const confirmedKey = formatConfirmedIndictmentCaseKey(key)
 
     if (!force && (await this.objectExists(caseType, confirmedKey))) {
-      return this.getSignedUrl(
-        caseType,
-        confirmedKey,
-        timeToLive,
-        useFreshSession,
-        downloadFilename,
-      )
+      return sign(confirmedKey)
     }
 
     const content = await this.getObject(caseType, key)
     const confirmedContent = await confirmContent(content)
 
     if (!confirmedContent) {
-      return this.getSignedUrl(
-        caseType,
-        key,
-        timeToLive,
-        useFreshSession,
-        downloadFilename,
-      )
+      return sign(key)
     }
 
     await this.putObject(caseType, confirmedKey, confirmedContent)
 
-    return this.getSignedUrl(
-      caseType,
-      confirmedKey,
-      timeToLive,
-      useFreshSession,
-      downloadFilename,
-    )
+    return sign(confirmedKey)
   }
 
   private async getObjectFromS3(key: string): Promise<Buffer> {

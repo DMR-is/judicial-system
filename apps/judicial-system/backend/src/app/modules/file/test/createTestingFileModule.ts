@@ -4,7 +4,7 @@ import { Sequelize } from 'sequelize-typescript'
 import { Test } from '@nestjs/testing'
 
 import { LOGGER_PROVIDER } from '@judicial/logging'
-import { ConfigModule, ConfigType } from '@judicial/nest/config'
+import { ConfigModule } from '@judicial/nest/config'
 
 import {
   SharedAuthModule,
@@ -21,7 +21,6 @@ import {
   CaseFileRepositoryService,
   CourtDocumentRepositoryService,
 } from '../../repository'
-import { fileModuleConfig } from '../file.config'
 import { FileController } from '../file.controller'
 import { FileService } from '../file.service'
 import { InternalFileController } from '../internalFile.controller'
@@ -43,6 +42,7 @@ const createMockAwsS3Service = () =>
     objectExists: jest.fn(),
     putObject: jest.fn(),
     getSignedUrl: jest.fn(),
+    getSignedUrlForRobot: jest.fn(),
     getConfirmedIndictmentCaseSignedUrl: jest.fn(),
     getObject: jest.fn(),
     getConfirmedIndictmentCaseObject: jest.fn(),
@@ -56,7 +56,7 @@ export const createTestingFileModule = async () => {
   const fileModule = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({
-        load: [sharedAuthModuleConfig, fileModuleConfig],
+        load: [sharedAuthModuleConfig],
       }),
     ],
     controllers: [
@@ -125,10 +125,6 @@ export const createTestingFileModule = async () => {
       CourtDocumentRepositoryService,
     )
 
-  const fileConfig = fileModule.get<ConfigType<typeof fileModuleConfig>>(
-    fileModuleConfig.KEY,
-  )
-
   const fileService = fileModule.get<FileService>(FileService)
 
   // Guard against Nest useMocker handing FileService a different AwsS3 instance
@@ -175,7 +171,6 @@ export const createTestingFileModule = async () => {
     caseFileRepositoryService,
     appealCaseRepositoryService,
     courtDocumentRepositoryService,
-    fileConfig,
     fileService,
     policeDigitalCaseFileService,
     fileController,
