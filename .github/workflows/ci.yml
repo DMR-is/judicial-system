@@ -244,3 +244,19 @@ jobs:
       environment: dev
       tag: ${{ needs.prepare.outputs.tag }}
       images: ${{ needs.prepare.outputs.images }}
+
+  # Single required check for the main ruleset (matrix names vary).
+  ci-ok:
+    needs: [prepare, lint, test, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All required jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || { echo "::error::A required job did not pass ($r)"; exit 1; }
+          done
