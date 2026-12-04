@@ -1,6 +1,6 @@
 # Judicial system (Réttarvörslugátt)
 
-DMR's judicial system. Started as a pruned fork of [island-is/island.is](https://github.com/island-is/island.is); judicial commits are still synced from upstream (`docs/dmr/upstream-sync.md`).
+DMR's judicial system. Started as a pruned copy of [island-is/island.is](https://github.com/island-is/island.is). This repo is now the source of truth; there is no upstream sync.
 
 ## DMR judicial system (dev)
 
@@ -33,9 +33,8 @@ Paths:
 | `.github/workflows/ci.yml` | Lint, test, build, Docker images, `terraform apply` on push to `main` |
 | `.github/workflows/terraform.yml` | Terraform plan on PRs |
 | `scripts/dmr/docker-build.sh` | Shared Docker build for all services |
-| `scripts/dmr/upstream-sync.sh` | Pull judicial commits from upstream `island-is/island.is` |
 | [`docs/`](docs/README.md) | Docs index, incl. [release flow](docs/release.md) |
-| `docs/dmr/` | Workplan, decisions, CI, X-Road, upstream sync, prod todo |
+| `docs/dmr/` | Workplan, decisions, CI, X-Road, prod todo |
 
 Network, ALB, database and X-Road security server live in the separate `DMR-is/infrastructure` repo (`judicial/` and `xroad/`).
 
