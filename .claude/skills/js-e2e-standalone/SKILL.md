@@ -97,7 +97,7 @@ user already has running alone - it is on other ports and you do not need it.
 **Pick the ports.** From the repo root:
 
 ```bash
-PORT_ASSIGNMENTS=$(node apps/judicial-system/.claude/skills/js-e2e-standalone/pick-ports.mjs) || exit 1
+PORT_ASSIGNMENTS=$(node .claude/skills/js-e2e-standalone/pick-ports.mjs) || exit 1
 eval "$PORT_ASSIGNMENTS"
 QUEUE=e2e-message-queue-$BACKEND_PORT
 RUN_ID=e2e-$(uuidgen)
