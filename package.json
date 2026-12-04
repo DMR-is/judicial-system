@@ -53,8 +53,6 @@
     "codegen": "node scripts/codegen.js",
     "schemas": "echo 'The `schemas` script is deprecated. Please run `yarn codegen` instead.' && node scripts/codegen.js",
     "check-tags": "yarn ts scripts/check-tags.ts",
-    "charts": "cd infra/ && yarn charts",
-    "infra": "cd infra/ && yarn infra",
     "mock": "nx mock"
   },
   "dependencies": {

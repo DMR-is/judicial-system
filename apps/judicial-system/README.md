@@ -266,13 +266,7 @@ export enum Feature {
 }
 ```
 
-Then you need to update the Helm charts. Add `SECRET_FEATURE` to `HIDDEN_FEATURES` in `./apps/judicial-system/api/infra/judicial-system-api.ts`.
-
-Then run the script
-
-```
-yarn charts
-```
+Then add `SECRET_FEATURE` to `HIDDEN_FEATURES` in `terraform/<env>/judicial_api.tf` for each env where it should be hidden.
 
 You can now use the `FeatureContext` to hide `SECRET_FEATURE` in the UI.
 
