@@ -36,31 +36,6 @@ import { SubpoenaResponse } from './models/subpoena.response'
 import { EventInterceptor } from './app.interceptor'
 import { AppService } from './app.service'
 
-// TEMP: revert with the create-case debug log below.
-// A kennitala logged as a string is replaced with --MASKED--. One character
-// per array entry never matches that pattern.
-const spellForLog = (value: unknown): unknown => {
-  if (typeof value === 'string') {
-    if (/^\d{6}-?\d{4}$/.test(value)) {
-      return [...value.replace(/-/g, '')]
-    }
-
-    return value
-  }
-
-  if (Array.isArray(value)) {
-    return value.map(spellForLog)
-  }
-
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, spellForLog(entry)]),
-    )
-  }
-
-  return value
-}
-
 @Controller('api/v1')
 export class AppController {
   constructor(
@@ -92,17 +67,6 @@ export class AppController {
     description: 'Creates a new case (accused fetched separately)',
   })
   async create(@Body() caseToCreate: CreateCaseDto): Promise<Case> {
-    const body = spellForLog({ ...caseToCreate }) as Record<string, unknown>
-
-    // TEMP: revert after the create-case kennitala test.
-    // Ids are one character per entry so the log masker cannot match them.
-    this.logger.warn('TEMP create case request', {
-      kennitala: body.prosecutorNationalId,
-      prosecutorSsn: body.prosecutorNationalId,
-      prosecutorsOfficeNationalId: body.prosecutorsOfficeNationalId,
-      body,
-    })
-
     this.logger.debug('Creating a case')
 
     return this.appService.create(caseToCreate).then((createdCase) => {
