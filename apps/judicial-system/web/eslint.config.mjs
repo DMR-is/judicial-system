@@ -99,7 +99,7 @@ export default [
         'error',
         {
           groups: [
-            ['^react', '^\\w', '^@(?!island).+'],
+            ['^react', '^\\w', '^@(?!judicial).+'],
             ['^(@judicial).*'],
             [
               '^\\.\\.(?!/?$)',
