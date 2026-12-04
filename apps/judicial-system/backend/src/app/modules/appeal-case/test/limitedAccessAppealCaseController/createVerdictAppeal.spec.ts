@@ -8,6 +8,8 @@ import {
   AppealCaseType,
   AppealEventType,
   AppealOrigin,
+  CaseFileCategory,
+  CaseFileState,
   CaseIndictmentRulingDecision,
   CaseState,
   CaseType,
@@ -30,6 +32,7 @@ import {
   AppealCaseRepositoryService,
   AppealEventLogRepositoryService,
   Case,
+  CaseFile,
   CaseRepositoryService,
   VerdictRepositoryService,
 } from '../../../repository'
@@ -319,6 +322,129 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
 
     it('should leave the appeal case state alone', () => {
       expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+    })
+
+    // The court of appeals has no case number yet, so the declaration goes
+    // with the number when it is registered.
+    it('should queue no delivery to the court of appeals', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+        }),
+      )
+    })
+  })
+
+  // A defendant joining after the court of appeals registered its case number
+  // missed the delivery that came with the number. The declaration files were
+  // uploaded before the appeal was filed and count as filed now.
+  describe('a later defendant joining an appeal the court of appeals has numbered', () => {
+    const otherDefendantId = uuid()
+    const declaration = (
+      category: CaseFileCategory,
+      fields: Partial<CaseFile> = {},
+    ) =>
+      ({
+        id: uuid(),
+        category,
+        state: CaseFileState.STORED_IN_RVG,
+        isKeyAccessible: true,
+        defendantId,
+        ...fields,
+      } as CaseFile)
+
+    const ownDeclaration = declaration(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+    )
+    const ownDeclarationCaseFile = declaration(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION_CASE_FILE,
+    )
+    const caseFiles = [
+      ownDeclaration,
+      ownDeclarationCaseFile,
+      // Already delivered with the number.
+      declaration(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+        defendantId: otherDefendantId,
+      }),
+      declaration(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+        isKeyAccessible: false,
+      }),
+      declaration(CaseFileCategory.DEFENDANT_CASE_FILE),
+    ]
+
+    const numberedAppealCase = (appealState: AppealCaseState) =>
+      ({
+        id: appealCaseId,
+        caseId,
+        appealType: AppealCaseType.VERDICT,
+        appealState,
+        appealCaseNumber: '100/2026',
+        appealDate: new Date('2026-06-02T09:00:00Z'),
+      } as AppealCase)
+
+    beforeEach(() => {
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          defendantId: otherDefendantId,
+          eventType: AppealEventType.APPEALED,
+          created: new Date('2026-06-02T09:00:00Z'),
+        },
+      ])
+    })
+
+    it("should queue delivery of the defendant's declaration files", async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(numberedAppealCase(AppealCaseState.RECEIVED))
+
+      const then = await givenWhenThen(buildCase({ caseFiles }), dto)
+
+      expect(then.error).toBeUndefined()
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, ownDeclaration.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, ownDeclarationCaseFile.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.NOTIFICATION,
+            user: defender,
+            caseId,
+            body: {
+              type: IndictmentCaseNotificationType.INDICTMENT_VERDICT_APPEALED,
+            },
+          },
+        ],
+      ])
+    })
+
+    // An appeal that is over takes no more documents.
+    it('should queue no delivery to a completed appeal', async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(numberedAppealCase(AppealCaseState.COMPLETED))
+
+      await givenWhenThen(buildCase({ caseFiles }), dto)
+
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+        }),
+      )
     })
   })
 
