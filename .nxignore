@@ -1,0 +1,18 @@
+# Readmes in parent folders
+**/README.md
+
+# Unignore graphql schemas.
+!api.graphql
+
+# judicial-system
+apps/judicial-system/codegen.yml
+apps/judicial-system/api.graphql
+
+# Shared
+libs/shared/webpack
+
+# Ignoring tsconfig.base.json so changes to `paths` don't affect all projects
+tsconfig.base.json
+
+#ignore node_modules
+node_modules

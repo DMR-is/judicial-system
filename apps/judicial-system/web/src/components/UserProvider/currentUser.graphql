@@ -1,0 +1,10 @@
+query CurrentUser {
+  currentUser {
+    user {
+      ...CurrentUserFields
+    }
+    eligibleUsers {
+      ...CurrentUserFields
+    }
+  }
+}

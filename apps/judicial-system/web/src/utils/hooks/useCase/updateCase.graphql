@@ -1,0 +1,20 @@
+mutation UpdateCase($input: UpdateCaseInput!) {
+  updateCase(input: $input) {
+    id
+    court {
+      ...InstitutionFields
+    }
+    prosecutor {
+      ...UserFields
+    }
+    judge {
+      ...UserFields
+    }
+    registrar {
+      ...UserFields
+    }
+    civilClaimants {
+      ...CivilClaimantFields
+    }
+  }
+}
