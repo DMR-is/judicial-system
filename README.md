@@ -8,7 +8,7 @@ Runs only the judicial system, on DMR's own AWS (ECS/Fargate) instead of island.
 
 | What                   | Where                                                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Web                    | [judicial-system.rettarvorslugatt.dev.dmr-dev.cloud](https://judicial-system.rettarvorslugatt.dev.dmr-dev.cloud) |
+| Web                    | [rettarvorslugatt.dev.dmr-dev.cloud](https://rettarvorslugatt.dev.dmr-dev.cloud) |
 | API                    | same host, `/api/*`                                                                                              |
 | AWS                    | account profile `dmr-judev`, `eu-west-1`, ECS cluster `dev-dmr-judicial`                                         |
 | Internal names         | `<service>.judicial-dmr.local:3333` (CloudMap)                                                                   |
