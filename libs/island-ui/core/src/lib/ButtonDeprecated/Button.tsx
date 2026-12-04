@@ -8,7 +8,7 @@ import { ColorSchemeContext } from '../context'
 
 import * as styles from './Button.css'
 import { useDeprecatedComponent } from '../private/useDeprecatedComponent'
-import { shouldLinkOpenInNewWindow } from '@island.is/shared/utils'
+import { shouldLinkOpenInNewWindow } from '@judicial/shared/utils'
 
 export type ButtonSize = 'small' | 'medium' | 'large'
 export type ButtonVariant = 'normal' | 'ghost' | 'redGhost' | 'text' | 'menu'

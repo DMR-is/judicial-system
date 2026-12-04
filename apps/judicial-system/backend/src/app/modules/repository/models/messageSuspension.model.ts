@@ -9,7 +9,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 @Table({
   tableName: 'message_suspension',

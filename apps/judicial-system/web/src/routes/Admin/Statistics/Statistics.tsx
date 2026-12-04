@@ -9,15 +9,15 @@ import {
   Text,
   ToggleSwitchCheckbox,
   Tooltip,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   InfoCard,
   LabelValue,
   PageHeader,
-} from '@island.is/judicial-system-web/src/components'
-import type { CaseStatistics } from '@island.is/judicial-system-web/src/graphql/schema'
-import { ServiceStatus } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useInstitution } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import type { CaseStatistics } from '@judicial/judicial-system-web/src/graphql/schema'
+import { ServiceStatus } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useInstitution } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import CountAndDays from './components/CountAndDays'
 import { FiltersPanel } from './components/FiltersPanel'

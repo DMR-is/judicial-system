@@ -3,12 +3,12 @@ import { useContext, useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
-import { Box, Select } from '@island.is/island-ui/core'
+import { Box, Select } from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_OVERVIEW_ROUTE,
   COURT_OF_APPEAL_RULING_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   FormContentContainer,
@@ -19,10 +19,10 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseNumberInput } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components'
-import { useAppealCaseUsersQuery } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components/AppealRoles/appealCaseUsers.generated'
+} from '@judicial/judicial-system-web/src/components'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseNumberInput } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
+import { useAppealCaseUsersQuery } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components/AppealRoles/appealCaseUsers.generated'
 import {
   type AssistantSelectOption,
   type BenchSlot,
@@ -36,18 +36,18 @@ import {
   type JudgeSelectOption,
   setBenchSeat,
   toPreviewAppealCase,
-} from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components/AppealRoles/appealRoles.logic'
-import type { stepValidationsType } from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components/AppealRoles/appealRoles.logic'
+import type { stepValidationsType } from '@judicial/judicial-system-web/src/utils/formHelper'
 import {
   useAppealCase,
   useTargetAppealCaseByAppealCaseId,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   appendAppealCaseIdQuery,
   applyAppealCaseUpdate,
-} from '@island.is/judicial-system-web/src/utils/utils'
-import { isCourtOfAppealCaseStepValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/utils'
+import { isCourtOfAppealCaseStepValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { appealCase as strings } from './AppealCase.strings'
 

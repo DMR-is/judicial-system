@@ -15,7 +15,7 @@ import {
   CaseFileCategory,
   CaseFileState,
   HashAlgorithm,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from './case.model'
 import { CivilClaimant } from './civilClaimant.model'

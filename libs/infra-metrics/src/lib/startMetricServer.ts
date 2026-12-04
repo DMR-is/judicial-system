@@ -1,6 +1,6 @@
 import express from 'express'
 import { collectDefaultMetrics, register } from 'prom-client'
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 import { getServerPort } from './getServerPort'
 
 // a separate express app to serve the metrics listening on a different port

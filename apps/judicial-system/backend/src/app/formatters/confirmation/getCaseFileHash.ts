@@ -1,6 +1,6 @@
 import CryptoJS from 'crypto-js'
 
-import { HashAlgorithm } from '@island.is/judicial-system/types'
+import { HashAlgorithm } from '@judicial/judicial-system/types'
 
 const HASH_ALGORITHM = HashAlgorithm.SHA256
 

@@ -6,7 +6,7 @@ import {
   CaseIndictmentRulingDecision,
   CaseTransition,
   IndictmentDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 registerEnumType(CaseTransition, { name: 'CaseTransition' })
 

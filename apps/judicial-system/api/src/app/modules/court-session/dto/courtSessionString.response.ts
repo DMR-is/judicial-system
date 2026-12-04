@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
 
-import { CourtSessionStringType } from '@island.is/judicial-system/types'
+import { CourtSessionStringType } from '@judicial/judicial-system/types'
 
 registerEnumType(CourtSessionStringType, {
   name: 'CourtSessionStringType',

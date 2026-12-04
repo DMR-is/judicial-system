@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger'
 
-import { CaseTableType, CaseType } from '@island.is/judicial-system/types'
+import { CaseTableType, CaseType } from '@judicial/judicial-system/types'
 
 class SearchCasesRow {
   @ApiProperty({ type: String, description: 'The case id' })

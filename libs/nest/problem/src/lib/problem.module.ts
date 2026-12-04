@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
-import { LoggingModule } from '@island.is/logging'
+import { LoggingModule } from '@judicial/logging'
 import { HttpExceptionFilter } from './httpException.filter'
 import { ProblemFilter } from './problem.filter'
 import { ErrorFilter } from './error.filter'

@@ -1,10 +1,10 @@
 import { useContext, useMemo } from 'react'
 
-import { AlertMessage, Box, Text } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import { TrackedNotificationType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { hasSentNotification } from '@island.is/judicial-system-web/src/utils/utils'
+import { AlertMessage, Box, Text } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import { TrackedNotificationType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { hasSentNotification } from '@judicial/judicial-system-web/src/utils/utils'
 
 const ArraignmentAlert = () => {
   const { workingCase } = useContext(FormContext)

@@ -8,7 +8,7 @@ import {
   investigationCases,
   restrictionCases,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../../../repository'
 import { verifyFullAccess, verifyNoAccess } from './verify'

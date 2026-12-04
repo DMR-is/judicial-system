@@ -2,20 +2,20 @@ import type { FC, SetStateAction } from 'react'
 import { useEffect, useState } from 'react'
 import compareAsc from 'date-fns/compareAsc'
 
-import { Box, Input } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box, Input } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   DateTime,
-} from '@island.is/judicial-system-web/src/components'
-import type { DateLog } from '@island.is/judicial-system-web/src/graphql/schema'
-import { TrackedNotificationType } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { UpdateCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import type { DateLog } from '@judicial/judicial-system-web/src/graphql/schema'
+import { TrackedNotificationType } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { UpdateCase } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   formatDateForServer,
   useCase,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { hasSentNotification } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { hasSentNotification } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { strings } from './CourtArrangements.string'
 

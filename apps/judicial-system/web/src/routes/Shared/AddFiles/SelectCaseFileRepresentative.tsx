@@ -3,20 +3,20 @@ import { useContext, useMemo, useState } from 'react'
 import type { MultiValue, SingleValue } from 'react-select'
 import isEmpty from 'lodash/isEmpty'
 
-import { Box, Select } from '@island.is/island-ui/core'
-import { getRoleTitleFromCaseFileCategory } from '@island.is/judicial-system/formatters'
+import { Box, Select } from '@judicial/island-ui/core'
+import { getRoleTitleFromCaseFileCategory } from '@judicial/judicial-system/formatters'
 import {
   BaseSelect,
   BlueBox,
   DateTime,
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseFileCategory,
   type CaseRepresentative,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
 
 import { strings } from './AddFiles.strings'
 

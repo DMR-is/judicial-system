@@ -4,12 +4,12 @@ import { ConflictException, InternalServerErrorException } from '@nestjs/common'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   AppealSummonsAppellantSide,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealSummons } from '../models/appealSummons.model'
 import { AppealSummonsDefendant } from '../models/appealSummonsDefendant.model'

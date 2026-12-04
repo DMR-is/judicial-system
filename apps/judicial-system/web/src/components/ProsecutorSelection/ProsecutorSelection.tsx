@@ -3,18 +3,18 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 import type { SingleValue } from 'react-select'
 
-import type { Option } from '@island.is/island-ui/core'
-import { Select } from '@island.is/island-ui/core'
-import { isIndictmentCase } from '@island.is/judicial-system/types'
+import type { Option } from '@judicial/island-ui/core'
+import { Select } from '@judicial/island-ui/core'
+import { isIndictmentCase } from '@judicial/judicial-system/types'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseState,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useOnceOn } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useOnceOn } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { useProsecutorSelectionUsersQuery } from './prosecutorSelectionUsers.generated'
 import { strings } from './ProsecutorSelection.strings'

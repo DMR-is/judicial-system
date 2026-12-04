@@ -2,10 +2,10 @@ import {
   formatDate,
   getServiceRequirementText,
   getVerdictAppealDecision,
-} from '@island.is/judicial-system/formatters'
-import { isSuccessfulVerdictServiceStatus } from '@island.is/judicial-system/types'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { ServiceRequirement } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/formatters'
+import { isSuccessfulVerdictServiceStatus } from '@judicial/judicial-system/types'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 

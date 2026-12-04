@@ -1,7 +1,7 @@
 import {
   Message,
   pushMessagesToRequestStore,
-} from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/message'
 
 import { registerAfterCommit } from './transactionContext.middleware'
 

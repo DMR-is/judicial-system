@@ -4,13 +4,13 @@ import {
   isAppealVerdictInEffect,
   isCompletedCase,
   isPublicProsecutionOfficeUser,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseIndictmentRulingDecision } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseIndictmentRulingDecision } from '@judicial/judicial-system-web/src/graphql/schema'
 
 // Whether the public prosecution office may register a verdict appeal for this
 // defendant - one that reached it outside the system, by letter or email. The

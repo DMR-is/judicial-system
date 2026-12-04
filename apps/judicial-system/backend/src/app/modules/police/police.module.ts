@@ -1,6 +1,6 @@
 import { forwardRef, Module } from '@nestjs/common'
 
-import { EmailModule } from '@island.is/email-service'
+import { EmailModule } from '@judicial/email-service'
 
 import { RepositoryModule } from '../repository/repository.module'
 import {

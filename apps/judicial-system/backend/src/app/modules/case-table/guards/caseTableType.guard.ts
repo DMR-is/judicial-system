@@ -10,7 +10,7 @@ import {
   CaseTableType,
   getCaseTableGroups,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 @Injectable()
 // Used for more complex cases than just whether a role can perform a

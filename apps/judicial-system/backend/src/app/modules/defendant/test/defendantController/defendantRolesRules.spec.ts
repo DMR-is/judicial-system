@@ -1,9 +1,9 @@
-import { RolesRule } from '@island.is/judicial-system/auth'
+import { RolesRule } from '@judicial/judicial-system/auth'
 import {
   InstitutionType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { DefendantController } from '../../defendant.controller'
 import { publicProsecutionProsecutorUpdateDefendantsRule } from '../../guards/rolesRules'

@@ -1,12 +1,12 @@
 import { ConfigModule } from '@nestjs/config'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   auditTrailModuleConfig,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 
 import appConfigModule from '../app.config'
 import { AppController } from '../app.controller'

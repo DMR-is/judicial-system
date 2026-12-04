@@ -6,7 +6,7 @@ import {
   RequestInit as NodeFetchRequestInit,
   Response,
 } from 'node-fetch'
-import { Auth, getAuthContext } from '@island.is/auth-nest-tools'
+import { Auth, getAuthContext } from '@judicial/auth-nest-tools'
 import { AuthSource } from './types'
 
 class Request extends NodeFetchRequest {

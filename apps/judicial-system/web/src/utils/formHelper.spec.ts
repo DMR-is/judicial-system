@@ -5,10 +5,10 @@ import {
   PROSECUTION_INDICTMENT_CASE_POLICE_CASE_FILES_ROUTE,
   PROSECUTION_INDICTMENT_CASE_PROCESSING_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_CASE_FILES_ROUTE,
-} from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { CaseLegalProvisions } from '@island.is/judicial-system-web/src/graphql/schema'
-import { faker } from '@island.is/shared/mocking'
+} from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { CaseLegalProvisions } from '@judicial/judicial-system-web/src/graphql/schema'
+import { faker } from '@judicial/shared/mocking'
 
 import {
   findFirstInvalidStep,

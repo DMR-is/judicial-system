@@ -1,8 +1,8 @@
 import type { ErrorResponse } from '@apollo/client/link/error'
 import { onError } from '@apollo/client/link/error'
 
-import { userRef } from '@island.is/judicial-system-web/src/components'
-import { api } from '@island.is/judicial-system-web/src/services'
+import { userRef } from '@judicial/judicial-system-web/src/components'
+import { api } from '@judicial/judicial-system-web/src/services'
 
 export default onError(
   ({ graphQLErrors, networkError, operation }: ErrorResponse) => {

@@ -2,7 +2,7 @@ import { Allow } from 'class-validator'
 
 import { Field, ID, InputType, registerEnumType } from '@nestjs/graphql'
 
-import { AppealEventType } from '@island.is/judicial-system/types'
+import { AppealEventType } from '@judicial/judicial-system/types'
 
 registerEnumType(AppealEventType, { name: 'AppealEventType' })
 

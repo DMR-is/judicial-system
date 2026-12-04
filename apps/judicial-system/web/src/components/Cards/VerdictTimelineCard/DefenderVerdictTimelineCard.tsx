@@ -1,14 +1,14 @@
 import type { FC } from 'react'
 import { useIntl } from 'react-intl'
 
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
-import ContextMenuCard from '@island.is/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import SectionHeading from '@island.is/judicial-system-web/src/components/SectionHeading/SectionHeading'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
+import ContextMenuCard from '@judicial/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import SectionHeading from '@judicial/judicial-system-web/src/components/SectionHeading/SectionHeading'
 import type {
   AppealCase,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { getDefenderVerdictTimelineItems } from './DefenderVerdictTimelineCard.logic'
 import VerdictTimelineBody from './VerdictTimelineBody'

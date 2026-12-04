@@ -2,15 +2,15 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import { validate as validateUuid } from 'uuid'
 import type { ApolloError } from '@apollo/client'
 
-import type { UploadFile } from '@island.is/island-ui/core'
-import { errors } from '@island.is/judicial-system-web/messages'
+import type { UploadFile } from '@judicial/island-ui/core'
+import { errors } from '@judicial/judicial-system-web/messages'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseFileState } from '@island.is/judicial-system-web/src/graphql/schema'
-import useIsMobile from '@island.is/judicial-system-web/src/utils/hooks/useIsMobile/useIsMobile'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseFileState } from '@judicial/judicial-system-web/src/graphql/schema'
+import useIsMobile from '@judicial/judicial-system-web/src/utils/hooks/useIsMobile/useIsMobile'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import type { GetSignedUrlQuery } from './getSignedUrl.generated'
 import { useGetSignedUrlLazyQuery } from './getSignedUrl.generated'

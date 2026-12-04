@@ -4,17 +4,17 @@ import { useIntl } from 'react-intl'
 import cn from 'classnames'
 import router from 'next/router'
 
-import { Accordion, Box, PdfViewer, Text } from '@island.is/island-ui/core'
+import { Accordion, Box, PdfViewer, Text } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_CASE_COMPLETED_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_CONCLUSION_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   formatDate,
   getHumanReadableCaseIndictmentRulingDecision,
-} from '@island.is/judicial-system/formatters'
-import { hasGeneratedCourtRecordPdf } from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/formatters'
+import { hasGeneratedCourtRecordPdf } from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   AppealRulingModifiedAlert,
   ConnectedCaseFilesAccordionItem,
@@ -32,24 +32,24 @@ import {
   RulingModifiedModal,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { ProsecutorAndDefendantsEntries } from '@island.is/judicial-system-web/src/components/CaseInfo/CaseInfo'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { ProsecutorAndDefendantsEntries } from '@judicial/judicial-system-web/src/components/CaseInfo/CaseInfo'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFileCategory,
   CaseIndictmentRulingDecision,
   CaseState,
   CaseTransition,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   formatDateForServer,
   useCase,
   useFileList,
   useOnceOn,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import * as styles from '@island.is/judicial-system-web/src/utils/styles/modalPdfPreview.css'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import * as styles from '@judicial/judicial-system-web/src/utils/styles/modalPdfPreview.css'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { strings } from './Summary.strings'
 

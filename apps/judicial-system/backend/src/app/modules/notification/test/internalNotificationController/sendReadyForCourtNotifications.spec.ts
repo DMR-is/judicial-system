@@ -1,14 +1,14 @@
 import { v4 as uuid } from 'uuid'
 
-import { EmailService } from '@island.is/email-service'
-import { ConfigType } from '@island.is/nest/config'
-import { SmsService } from '@island.is/nova-sms'
+import { EmailService } from '@judicial/email-service'
+import { ConfigType } from '@judicial/nest/config'
+import { SmsService } from '@judicial/nova-sms'
 
 import {
   DEFENDER_REQUEST_CASE_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE,
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   CaseState,
   CaseType,
@@ -18,7 +18,7 @@ import {
   RequestSharedWithDefender,
   TrackedNotificationType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   createTestingNotificationModule,

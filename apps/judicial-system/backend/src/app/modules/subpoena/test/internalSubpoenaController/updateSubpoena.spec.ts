@@ -2,13 +2,13 @@ import { Transaction } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
-import { getServiceStatusText } from '@island.is/judicial-system/formatters'
-import { MessageType } from '@island.is/judicial-system/message'
+import { getServiceStatusText } from '@judicial/judicial-system/formatters'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   CourtDocumentType,
   ServiceStatus,
   SubpoenaNotificationType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingSubpoenaModule } from '../createTestingSubpoenaModule'
 

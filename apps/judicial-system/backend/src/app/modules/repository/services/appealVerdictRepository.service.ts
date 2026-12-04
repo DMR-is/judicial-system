@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   HashAlgorithm,
@@ -15,7 +15,7 @@ import {
   ServiceRequirement,
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealVerdict } from '../models/appealVerdict.model'
 

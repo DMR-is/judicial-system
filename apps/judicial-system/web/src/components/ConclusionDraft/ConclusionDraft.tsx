@@ -1,15 +1,15 @@
 import type { Dispatch, FC, SetStateAction } from 'react'
 import { useIntl } from 'react-intl'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { isRestrictionCase } from '@island.is/judicial-system/types'
-import { ruling as m } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box, Text } from '@judicial/island-ui/core'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
+import { ruling as m } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   Decision,
   RulingInput,
-} from '@island.is/judicial-system-web/src/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface Props {
   workingCase: WorkingCase

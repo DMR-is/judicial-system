@@ -4,29 +4,29 @@ import { useDebounce } from 'react-use'
 import cn from 'classnames'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { Box, Input, Tag, Text } from '@island.is/island-ui/core'
+import { Box, Input, Tag, Text } from '@judicial/island-ui/core'
 import {
   capitalize,
   formatCaseType,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import { ModalContainer } from '@island.is/judicial-system-web/src/components/Modals/Modal/Modal'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+} from '@judicial/judicial-system/types'
+import { ModalContainer } from '@judicial/judicial-system-web/src/components/Modals/Modal/Modal'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import type {
   CaseTableType,
   CaseType,
   SearchCasesRow,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCaseList,
   useCaseTableGroups,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { useSearchCasesLazyQuery } from './searchCases.generated'
 import * as styles from './SearchModal.css'

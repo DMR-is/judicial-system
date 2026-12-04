@@ -13,11 +13,11 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseNotificationType,
   AppealCourtSessionType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 // A session as it stood when it was cancelled. The row is gone by the time
 // the message runs, so the mail about it has to be told what it was.

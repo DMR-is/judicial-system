@@ -13,7 +13,7 @@ import {
   startMocking,
   slugify,
   faker,
-} from '@island.is/shared/mocking'
+} from '@judicial/shared/mocking'
 import schema from './schema'
 import { Article, User, Resolvers } from './types'
 
@@ -130,7 +130,7 @@ The return object can be used to add or override requestHandlers with `mocking.u
 #### Usage
 
 ```typescript
-import { startMocking, createGraphqlHandler } from '@island.is/shared/mocking'
+import { startMocking, createGraphqlHandler } from '@judicial/shared/mocking'
 import { rest } from 'msw'
 import resolvers from './resolvers'
 import schema from './schema'
@@ -207,7 +207,7 @@ An object with the following methods:
 #### Usage
 
 ```typescript
-import { createResolvers } from '@island.is/shared/mocking'
+import { createResolvers } from '@judicial/shared/mocking'
 import { Resolvers } from './types'
 
 const resolvers = createResolvers<Resolvers>({
@@ -255,7 +255,7 @@ Long answer: A Proxy object. Most properties are forwarded to the object returne
 #### Usage
 
 ```typescript
-import { createStore } from '@island.is/shared/mocking'
+import { createStore } from '@judicial/shared/mocking'
 import { article } from './factories'
 
 const store = createStore(() => ({
@@ -345,7 +345,7 @@ Create a list of `count` objects. Supports traits and overrides.
 #### Usage
 
 ```typescript
-import { factory, faker } from '@island.is/shared/mocking'
+import { factory, faker } from '@judicial/shared/mocking'
 import { User, Article } from './types'
 
 const user = factory<User>({
@@ -383,7 +383,7 @@ const articles = article.list(3, 'withAuthor') // [Article, Article, Article]
 Returns a title-like string using `faker.lorem.words()`.
 
 ```typescript
-import { factory, title } from '@island.is/shared/mocking'
+import { factory, title } from '@judicial/shared/mocking'
 factory({
   title: () => title(),
 })
@@ -394,7 +394,7 @@ factory({
 A helper to create slugged fields in factories:
 
 ```typescript
-import { factory, title, slugify } from '@island.is/shared/mocking'
+import { factory, title, slugify } from '@judicial/shared/mocking'
 factory({
   title: () => title(),
   slug: slugify('title'),
@@ -406,7 +406,7 @@ factory({
 Wraps a normal factory function and provides a #list helper to run it multiple times. All arguments are passed directly through. Appropriate for factories which create values which don't have a simple object schema (e.g. GraphQL union types).
 
 ```typescript
-import { simpleFactory } from '@island.is/shared/mocking'
+import { simpleFactory } from '@judicial/shared/mocking'
 const slice = simpleFactory(() =>
   Math.random() > 0.5 ? contentSlice() : imageSlice(),
 )

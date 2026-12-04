@@ -1,6 +1,6 @@
 import { writeFileSync } from 'fs'
 import { NestFactory } from '@nestjs/core'
-import { logger, LoggingModule } from '@island.is/logging'
+import { logger, LoggingModule } from '@judicial/logging'
 import { OpenAPIObject, SwaggerModule } from '@nestjs/swagger'
 import { Type } from '@nestjs/common'
 import yaml from 'js-yaml'

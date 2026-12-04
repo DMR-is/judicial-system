@@ -7,15 +7,15 @@ import {
   Injectable,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
 import {
   AuditedAction,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
-import { getRulingInstructionItems } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/audit-trail'
+import { getRulingInstructionItems } from '@judicial/judicial-system/formatters'
 import {
   DefenderChoice,
   DocumentDeliverySupplementCode,
@@ -28,7 +28,7 @@ import {
   ServiceStatus,
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { CreateCaseDto } from './dto/createCase.dto'
 import { DeprecatedCreateCaseDto } from './dto/deprecatedCreateCase.dto'

@@ -1,6 +1,6 @@
-import { hasDatePassed } from '@island.is/judicial-system/types'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { IndictmentCaseReviewDecision } from '@island.is/judicial-system-web/src/graphql/schema'
+import { hasDatePassed } from '@judicial/judicial-system/types'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { IndictmentCaseReviewDecision } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export type ReviewDecisions = Record<
   string,

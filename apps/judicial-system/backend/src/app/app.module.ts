@@ -2,22 +2,22 @@ import { MiddlewareConsumer, Module } from '@nestjs/common'
 import { APP_INTERCEPTOR } from '@nestjs/core'
 import { SequelizeModule } from '@nestjs/sequelize'
 
-import { signingModuleConfig } from '@island.is/dokobit-signing'
-import { emailModuleConfig } from '@island.is/email-service'
-import { ConfigModule } from '@island.is/nest/config'
-import { ProblemModule } from '@island.is/nest/problem'
-import { smsModuleConfig } from '@island.is/nova-sms'
+import { signingModuleConfig } from '@judicial/dokobit-signing'
+import { emailModuleConfig } from '@judicial/email-service'
+import { ConfigModule } from '@judicial/nest/config'
+import { ProblemModule } from '@judicial/nest/problem'
+import { smsModuleConfig } from '@judicial/nova-sms'
 
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
-import { courtClientModuleConfig } from '@island.is/judicial-system/court-client'
+} from '@judicial/judicial-system/auth'
+import { courtClientModuleConfig } from '@judicial/judicial-system/court-client'
 import {
   MessageMiddleware,
   MessageModule,
   messageModuleConfig,
-} from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/message'
 
 import { TransactionCommitInterceptor } from './interceptors'
 import {

@@ -4,18 +4,18 @@ import { MockedProvider } from '@apollo/client/testing'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   Feature,
   getIndictmentAppealDeadline,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { FeatureContext } from '@island.is/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -30,16 +30,16 @@ import {
   UserRole,
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   mockCase,
   mockCaseTableMembershipQuery,
   mockUser,
-} from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import IndictmentOverview from './IndictmentOverview'
 

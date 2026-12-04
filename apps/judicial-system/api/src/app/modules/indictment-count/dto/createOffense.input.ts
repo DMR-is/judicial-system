@@ -2,7 +2,7 @@ import { Allow, IsEnum } from 'class-validator'
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import { IndictmentCountOffense } from '@island.is/judicial-system/types'
+import { IndictmentCountOffense } from '@judicial/judicial-system/types'
 
 @InputType()
 export class CreateOffenseInput {

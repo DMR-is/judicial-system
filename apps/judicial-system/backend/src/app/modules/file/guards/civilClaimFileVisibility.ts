@@ -1,4 +1,4 @@
-import { CaseFileCategory } from '@island.is/judicial-system/types'
+import { CaseFileCategory } from '@judicial/judicial-system/types'
 
 import { CivilClaimant, Defendant } from '../../repository'
 

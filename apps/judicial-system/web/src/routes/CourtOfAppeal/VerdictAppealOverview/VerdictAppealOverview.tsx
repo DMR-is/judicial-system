@@ -1,12 +1,12 @@
 import { useContext } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box, Text } from '@island.is/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_VERDICT_APPEAL_REGISTRATION_ROUTE,
   getStandardUserDashboardRoute,
-} from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -17,10 +17,10 @@ import {
   PageTitle,
   UserContext,
   VerdictAppealFiles,
-} from '@island.is/judicial-system-web/src/components'
-import CourtOfAppealsVerdictTimelineCard from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/CourtOfAppealsVerdictTimelineCard'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { appendAppealCaseIdQuery } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/components'
+import CourtOfAppealsVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/CourtOfAppealsVerdictTimelineCard'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { appendAppealCaseIdQuery } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { getVerdictAppealDefenderCaseNumber } from '../VerdictAppealDefender/VerdictAppealDefender.logic'
 import DistrictCourtCaseFiles from './DistrictCourtCaseFiles'

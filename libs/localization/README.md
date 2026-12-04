@@ -15,7 +15,7 @@ A newly created PAT must also be **authorized for the organization** before it c
 ### Wrap your App with the `appWithLocale` HOC
 
 ```typescript
-import { appWithLocale } from '@island.is/localization'
+import { appWithLocale } from '@judicial/localization'
 
 function MyApp({ Component, pageProps }) {
   return <Component {...pageProps} />
@@ -27,7 +27,7 @@ export default appWithLocale(MyApp)
 ### Fetch namespaces by wrapping your Pages with the `withLocale` HOC
 
 ```typescript
-import { withLocale } from '@island.is/localization'
+import { withLocale } from '@judicial/localization'
 
 const Home = () => {
   const { formatMessage } = useLocale()
@@ -50,7 +50,7 @@ export default withLocale(['global', 'yourNamespace'])(Home)
 ### Wrap your Application with the `<LocaleProvider>`
 
 ```typescript
-import { defaultLanguage, LocaleProvider } from '@island.is/localization'
+import { defaultLanguage, LocaleProvider } from '@judicial/localization'
 
 const App = () => {
   return (

@@ -1,6 +1,6 @@
 import { BadRequestException, HttpException } from '@nestjs/common'
 import { ProblemError } from './ProblemError'
-import { ProblemType, Problem } from '@island.is/shared/problem'
+import { ProblemType, Problem } from '@judicial/shared/problem'
 
 describe('ProblemError', () => {
   it('supports basic problem details', () => {

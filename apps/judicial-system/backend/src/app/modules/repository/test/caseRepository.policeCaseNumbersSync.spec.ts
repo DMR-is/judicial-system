@@ -1,13 +1,13 @@
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CaseOrigin,
   CaseState,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../models/case.model'
 import { CaseDefendantPoliceCaseNumberRepositoryService } from '../services/caseDefendantPoliceCaseNumber.repository.service'

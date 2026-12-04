@@ -4,9 +4,9 @@ import type { ApolloError } from '@apollo/client'
 
 import RouteHandler, {
   policeDigitalCaseFileNotPublishedResult,
-} from '@island.is/judicial-system-web/src/routes/Shared/RouteHandler/RouteHandler'
-import { usePoliceDigitalCaseFileTokenUrlLazyQuery } from '@island.is/judicial-system-web/src/utils/hooks/usePoliceDigitalCaseFile/policeDigitalCaseFileTokenUrl.generated'
-import { findProblemInApolloError } from '@island.is/shared/problem'
+} from '@judicial/judicial-system-web/src/routes/Shared/RouteHandler/RouteHandler'
+import { usePoliceDigitalCaseFileTokenUrlLazyQuery } from '@judicial/judicial-system-web/src/utils/hooks/usePoliceDigitalCaseFile/policeDigitalCaseFileTokenUrl.generated'
+import { findProblemInApolloError } from '@judicial/shared/problem'
 
 const HTTP_STATUS_TOO_EARLY = 425
 

@@ -1,5 +1,5 @@
-import { RolesRule, RulesType } from '@island.is/judicial-system/auth'
-import { UserRole } from '@island.is/judicial-system/types'
+import { RolesRule, RulesType } from '@judicial/judicial-system/auth'
+import { UserRole } from '@judicial/judicial-system/types'
 
 // Allows local admins to manage users, but not to change capability flags —
 // only the super admin may grant message suspension or banner management.

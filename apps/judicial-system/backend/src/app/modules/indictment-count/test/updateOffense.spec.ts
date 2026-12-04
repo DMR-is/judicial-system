@@ -1,7 +1,7 @@
 import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
-import { IndictmentCountOffense } from '@island.is/judicial-system/types'
+import { IndictmentCountOffense } from '@judicial/judicial-system/types'
 
 import { createTestingIndictmentCountModule } from './createTestingIndictmentCountModule'
 

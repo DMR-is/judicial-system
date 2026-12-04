@@ -2,14 +2,14 @@ import faker from 'faker'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { Feature } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FeatureContext } from '@island.is/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+import { Feature } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import type {
   Defendant,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseTransition,
@@ -21,22 +21,22 @@ import {
   ServiceRequirement,
   UserRole,
   VerdictAppealDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   mockCase,
   mockUser,
-} from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   ApolloProviderWrapper,
   FormContextWrapper,
   IntlProviderWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import VerdictTimelineCard from './VerdictTimelineCard'
 
 jest.mock(
-  '@island.is/judicial-system-web/src/components/DateTime/DateTime',
+  '@judicial/judicial-system-web/src/components/DateTime/DateTime',
   () => ({
     __esModule: true,
     default: ({
@@ -73,7 +73,7 @@ const mockVerdictAppealDecisionChoice = jest.fn(
 )
 
 jest.mock(
-  '@island.is/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice',
+  '@judicial/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice',
   () => ({
     __esModule: true,
     default: (props: { disabled: boolean }) =>

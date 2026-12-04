@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { Locale } from '@island.is/shared/types'
+import { Locale } from '@judicial/shared/types'
 
 import Hypher from 'hypher'
 

@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import type { TextProps } from '@island.is/island-ui/core'
-import { Text } from '@island.is/island-ui/core'
+import type { TextProps } from '@judicial/island-ui/core'
+import { Text } from '@judicial/island-ui/core'
 
 import { toExplanationLines } from './ExplanationText.logic'
 

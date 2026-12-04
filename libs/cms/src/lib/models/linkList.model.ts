@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { ILinkList } from '../generated/contentfulTypes'
 import { Link, mapLink } from './link.model'
 

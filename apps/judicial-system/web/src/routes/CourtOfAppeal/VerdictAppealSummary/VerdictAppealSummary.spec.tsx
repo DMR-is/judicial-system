@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event'
 
-import { COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE } from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
+import { COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE } from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
@@ -18,18 +18,18 @@ import {
   CaseType,
   UserRole,
   VerdictAppealStatus as Status,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { formatDateForServer } from '@island.is/judicial-system-web/src/utils/hooks/useCase/useCase.logic'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { formatDateForServer } from '@judicial/judicial-system-web/src/utils/hooks/useCase/useCase.logic'
 import {
   mockCase,
   mockCaseFile,
-} from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   ApolloProviderWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { applyAppealCaseUpdate } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/utils'
 
 import VerdictAppealSummary from './VerdictAppealSummary'
 
@@ -45,7 +45,7 @@ const mockToastError = jest.fn()
 let mockFileIsGone = false
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useAppealCase',
+  '@judicial/judicial-system-web/src/utils/hooks/useAppealCase',
   () => ({
     __esModule: true,
     default: () => ({
@@ -56,7 +56,7 @@ jest.mock(
   }),
 )
 
-jest.mock('@island.is/judicial-system-web/src/utils/hooks/useFileList', () => {
+jest.mock('@judicial/judicial-system-web/src/utils/hooks/useFileList', () => {
   const { useState } = jest.requireActual('react')
 
   const useMockFileList = () => {
@@ -82,7 +82,7 @@ jest.mock('@island.is/judicial-system-web/src/utils/hooks/useFileList', () => {
   return { __esModule: true, default: useMockFileList }
 })
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: {
     error: (message: string) => mockToastError(message),
     success: jest.fn(),

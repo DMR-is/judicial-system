@@ -1,10 +1,10 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 
 import { ITwoColumnText } from '../generated/contentfulTypes'
 
 import { Link, mapLink } from './link.model'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 import { mapDocument, SliceUnion } from '../unions/slice.union'
 
 @ObjectType()

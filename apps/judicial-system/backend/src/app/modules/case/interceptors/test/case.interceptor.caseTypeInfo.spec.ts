@@ -10,7 +10,7 @@ import {
   CaseType,
   ServiceRequirement,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case, CaseRepositoryService, Defendant } from '../../../repository'
 import { CaseInterceptor, getIndictmentInfo } from '../case.interceptor'

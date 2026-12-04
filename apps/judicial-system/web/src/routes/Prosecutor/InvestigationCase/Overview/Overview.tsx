@@ -9,19 +9,19 @@ import {
   AlertMessage,
   Box,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   getStandardUserDashboardRoute,
   PROSECUTION_INVESTIGATION_CASE_CASE_FILES_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   core,
   errors,
   icOverview as m,
   titles,
-} from '@island.is/judicial-system-web/messages'
-import { lawsBrokenAccordion } from '@island.is/judicial-system-web/messages/Core/lawsBrokenAccordion'
+} from '@judicial/judicial-system-web/messages'
+import { lawsBrokenAccordion } from '@judicial/judicial-system-web/messages/Core/lawsBrokenAccordion'
 import {
   AccordionListItem,
   CaseFileList,
@@ -41,20 +41,20 @@ import {
   ProsecutorCaseInfo,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+} from '@judicial/judicial-system-web/src/components'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
 import {
   CaseOrigin,
   CaseState,
   CaseTransition,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCase,
   usePoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { createCaseResentExplanation } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { createCaseResentExplanation } from '@judicial/judicial-system-web/src/utils/utils'
 
 export const Overview = () => {
   const router = useRouter()

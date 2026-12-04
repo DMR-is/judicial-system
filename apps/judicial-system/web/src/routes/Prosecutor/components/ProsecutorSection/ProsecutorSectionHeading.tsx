@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import { Box, Tooltip } from '@island.is/island-ui/core'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
+import { Box, Tooltip } from '@judicial/island-ui/core'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
 
 import { strings } from './ProsecutorSectionHeading.strings'
 

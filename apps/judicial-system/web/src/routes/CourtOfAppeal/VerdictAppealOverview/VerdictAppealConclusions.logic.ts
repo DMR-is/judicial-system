@@ -1,9 +1,9 @@
-import { getAppealJudges } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import { CaseIndictmentRulingDecision } from '@island.is/judicial-system-web/src/graphql/schema'
-import { getAppealRulingTypeWording } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatus/RegisterConclusion.logic'
-import { isVerdictAppealOutcomeShown } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
-import { sortByIcelandicAlphabet } from '@island.is/judicial-system-web/src/utils/sortHelper'
+import { getAppealJudges } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import { CaseIndictmentRulingDecision } from '@judicial/judicial-system-web/src/graphql/schema'
+import { getAppealRulingTypeWording } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatus/RegisterConclusion.logic'
+import { isVerdictAppealOutcomeShown } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
+import { sortByIcelandicAlphabet } from '@judicial/judicial-system-web/src/utils/sortHelper'
 
 export interface VerdictAppealConclusion {
   id: string

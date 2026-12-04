@@ -5,7 +5,7 @@ import { Field, ID, InputType } from '@nestjs/graphql'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateCourtSessionAppealDecisionInput {

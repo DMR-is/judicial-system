@@ -3,7 +3,7 @@ import {
   formatDate,
   formatDOB,
   indictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 
 import { caseFilesRecord, formatIcuMessage } from '../../messages'
 import {

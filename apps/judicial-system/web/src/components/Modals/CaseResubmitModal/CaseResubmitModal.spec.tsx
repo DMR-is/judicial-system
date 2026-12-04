@@ -1,6 +1,6 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { RequestSharedWithDefender } from '@island.is/judicial-system-web/src/graphql/schema'
-import { createFormatMessage } from '@island.is/judicial-system-web/src/utils/testHelpers.logic'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { RequestSharedWithDefender } from '@judicial/judicial-system-web/src/graphql/schema'
+import { createFormatMessage } from '@judicial/judicial-system-web/src/utils/testHelpers.logic'
 
 import { getCaseResubmittedText } from './CaseResubmitModal'
 

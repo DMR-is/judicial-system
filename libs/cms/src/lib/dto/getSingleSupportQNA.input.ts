@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql'
 import { IsString } from 'class-validator'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
 
 @InputType()
 export class GetSingleSupportQNAInput {

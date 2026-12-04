@@ -1,14 +1,14 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CivilClaimant,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { Advocate } from '@island.is/judicial-system-web/src/utils/appealAdvocate'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { Advocate } from '@judicial/judicial-system-web/src/utils/appealAdvocate'
 import {
   getAppealDefender,
   isAppealAdvocateAnswered,
   namesAdvocate,
-} from '@island.is/judicial-system-web/src/utils/appealAdvocate'
+} from '@judicial/judicial-system-web/src/utils/appealAdvocate'
 
 export type { Advocate }
 export { getAppealDefender }

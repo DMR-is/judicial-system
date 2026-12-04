@@ -4,7 +4,7 @@ import type { Sequelize } from 'sequelize-typescript'
 
 import { InternalServerErrorException } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import {
   getOrCreateTransaction,

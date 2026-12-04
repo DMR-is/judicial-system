@@ -1,7 +1,7 @@
 import {
   MessageSuspensionCategory,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingMessageSuspensionModule } from './createTestingMessageSuspensionModule'
 

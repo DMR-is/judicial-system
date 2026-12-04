@@ -4,12 +4,12 @@ import isNumber from 'lodash/isNumber'
 import { useWindowSize } from 'react-use'
 import { useTabState, Tab, TabList, TabPanel } from 'reakit/Tab'
 
-import { Colors, theme } from '@island.is/island-ui/theme'
+import { Colors, theme } from '@judicial/island-ui/theme'
 import { Box } from '../Box/Box'
 import { Select } from '../Select/Select'
 import { FocusableBox } from '../FocusableBox/FocusableBox'
 import { Text } from '../Text/Text'
-import { isDefined } from '@island.is/shared/utils'
+import { isDefined } from '@judicial/shared/utils'
 
 import * as styles from './Tabs.css'
 

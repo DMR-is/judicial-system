@@ -4,8 +4,8 @@ import {
   formatDate,
   formatNationalId,
   resolveAppealCaseName,
-} from '@island.is/judicial-system/formatters'
-import { AppealSummonsAppellantSide } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { AppealSummonsAppellantSide } from '@judicial/judicial-system/types'
 
 export const APPEAL_SUMMONS_TITLE = 'Áfrýjunarstefna'
 

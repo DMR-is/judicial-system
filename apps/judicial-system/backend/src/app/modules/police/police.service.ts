@@ -18,16 +18,16 @@ import {
 } from '@nestjs/common'
 import { InjectConnection } from '@nestjs/sequelize'
 
-import { EmailService } from '@island.is/email-service'
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 import {
   createXRoadAPIPath,
   XRoadMemberClass,
-} from '@island.is/shared/utils/server'
+} from '@judicial/shared/utils/server'
 
-import { normalizePersonAddress } from '@island.is/judicial-system/formatters'
+import { normalizePersonAddress } from '@judicial/judicial-system/formatters'
 import {
   CaseState,
   CaseType,
@@ -40,7 +40,7 @@ import {
   type User,
   type VerdictPoliceDocumentInfo,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { getRequestTransaction } from '../../middleware'

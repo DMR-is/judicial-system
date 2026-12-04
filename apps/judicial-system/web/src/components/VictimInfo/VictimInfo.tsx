@@ -7,22 +7,22 @@ import {
   Checkbox,
   RadioButton,
   Text,
-} from '@island.is/island-ui/core'
-import { normalizeAndFormatNationalId } from '@island.is/judicial-system/formatters'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/island-ui/core'
+import { normalizeAndFormatNationalId } from '@judicial/judicial-system/formatters'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   InputName,
   InputNationalId,
   RequiredStar,
-} from '@island.is/judicial-system-web/src/components'
-import RadioGroup from '@island.is/judicial-system-web/src/components/RadioGroup/RadioGroup'
-import type { Victim } from '@island.is/judicial-system-web/src/graphql/schema'
-import { RequestSharedWhen } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import RadioGroup from '@judicial/judicial-system-web/src/components/RadioGroup/RadioGroup'
+import type { Victim } from '@judicial/judicial-system-web/src/graphql/schema'
+import { RequestSharedWhen } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useNationalRegistry,
   useVictim,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { LegalRightsProtectorInputFields } from './LegalRightsProtectorInputFields'
 

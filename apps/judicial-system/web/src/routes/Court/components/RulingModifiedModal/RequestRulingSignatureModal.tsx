@@ -4,8 +4,8 @@ import { useContext } from 'react'
 import {
   FormContext,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { strings } from './RequestRulingSignatureModal.strings'
 

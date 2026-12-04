@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer'
 import { validateSync } from 'class-validator'
 
-import { CaseType } from '@island.is/judicial-system/types'
+import { CaseType } from '@judicial/judicial-system/types'
 
 import { CreateCaseDto } from '../../dto/createCase.dto'
 import { DeprecatedInternalCreateCaseDto } from '../../dto/deprecatedInternalCreateCase.dto'

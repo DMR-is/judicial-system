@@ -7,7 +7,7 @@ import {
   CaseState,
   CaseType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

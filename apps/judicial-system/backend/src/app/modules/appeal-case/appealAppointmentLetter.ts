@@ -1,5 +1,5 @@
-import { resolveAppealCaseName } from '@island.is/judicial-system/formatters'
-import { AppealCaseState } from '@island.is/judicial-system/types'
+import { resolveAppealCaseName } from '@judicial/judicial-system/formatters'
+import { AppealCaseState } from '@judicial/judicial-system/types'
 
 import {
   AppealAppointmentKind,

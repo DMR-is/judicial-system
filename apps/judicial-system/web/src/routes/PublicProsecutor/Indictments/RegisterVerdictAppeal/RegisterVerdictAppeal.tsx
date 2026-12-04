@@ -2,17 +2,17 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import type { UploadFile } from '@island.is/island-ui/core'
+import type { UploadFile } from '@judicial/island-ui/core'
 import {
   Box,
   FileUploadStatus,
   InputFileUpload,
   Text,
-} from '@island.is/island-ui/core'
-import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { Feature } from '@island.is/judicial-system/types'
-import { core, errors } from '@island.is/judicial-system-web/messages'
+} from '@judicial/island-ui/core'
+import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { Feature } from '@judicial/judicial-system/types'
+import { core, errors } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   DateTime,
@@ -27,24 +27,24 @@ import {
   PageTitle,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   canRegisterVerdictAppeal,
   isAfterVerdictAppealDeadline,
-} from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineCard.logic'
-import DateLabel from '@island.is/judicial-system-web/src/components/DateLabel/DateLabel'
-import { canViewVerdictAppealFile } from '@island.is/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineCard.logic'
+import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
+import { canViewVerdictAppealFile } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   formatDateForServer,
   useAppealCase,
   useFileList,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import type { AppealDefender } from '@island.is/judicial-system-web/src/utils/hooks/useAppealCase'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import type { AppealDefender } from '@judicial/judicial-system-web/src/utils/hooks/useAppealCase'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 /**
  * The public prosecution office registers a verdict appeal that reached it

@@ -1,9 +1,9 @@
-import { RolesGuard } from '@island.is/judicial-system/auth'
+import { RolesGuard } from '@judicial/judicial-system/auth'
 import {
   indictmentCases,
   investigationCases,
   restrictionCases,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { verifyGuards } from '../../../../test'
 import {

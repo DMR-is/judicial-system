@@ -1,4 +1,4 @@
-import { buildOpenApi } from '@island.is/infra-nest-server'
+import { buildOpenApi } from '@judicial/infra-nest-server'
 
 import { AppModule } from './app/app.module'
 import { openApi } from './openApi'

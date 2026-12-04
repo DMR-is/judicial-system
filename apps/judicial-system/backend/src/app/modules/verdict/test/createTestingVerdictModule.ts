@@ -2,18 +2,18 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import {
   auditTrailModuleConfig,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
-import { MessageService } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/auth'
+import { MessageService } from '@judicial/judicial-system/message'
 
 import { CaseService, InternalCaseService, PdfService } from '../../case'
 import { LimitedAccessCaseService } from '../../case/limitedAccessCase.service'
@@ -34,7 +34,7 @@ import { LimitedAccessVerdictController } from '../limitedAccessVerdict.controll
 import { VerdictController } from '../verdict.controller'
 import { VerdictService } from '../verdict.service'
 
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 jest.mock('../../case/case.service')
 jest.mock('../../case/limitedAccessCase.service')

@@ -13,21 +13,21 @@ import {
 import { InjectConnection } from '@nestjs/sequelize'
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
   JwtAuthUserGuard,
   RolesGuard,
   RolesRules,
-} from '@island.is/judicial-system/auth'
-import type { User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import type { User } from '@judicial/judicial-system/types'
 import {
   indictmentCases,
   investigationCases,
   restrictionCases,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { defenderRule, prisonSystemStaffRule } from '../../guards'
 import { getOrCreateTransaction } from '../../middleware'

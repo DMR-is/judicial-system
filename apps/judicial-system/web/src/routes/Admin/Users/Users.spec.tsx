@@ -2,11 +2,11 @@ import { MockedProvider } from '@apollo/client/testing'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import { Users } from './Users'
 import { UsersDocument } from './users.generated'
@@ -22,7 +22,7 @@ jest.mock('next/router', () => ({
 }))
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useInstitution',
+  '@judicial/judicial-system-web/src/utils/hooks/useInstitution',
   () => ({
     __esModule: true,
     default: () => ({

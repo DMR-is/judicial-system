@@ -1,10 +1,10 @@
 import { Controller, Get, Inject, UseGuards } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { TokenGuard } from '@island.is/judicial-system/auth'
+import { TokenGuard } from '@judicial/judicial-system/auth'
 
 import { MessageSuspension } from '../repository'
 import { MessageSuspensionService } from './messageSuspension.service'

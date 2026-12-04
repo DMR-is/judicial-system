@@ -4,7 +4,7 @@ This library has TypeScript enums and types for the [problems](https://datatrack
 
 ## Handling problems with Apollo Client.
 
-If you're using [`@island.is/nest/problem`](../../nest/problem/README.md) in your GraphQL API, the problem will be included as a GraphQL Error extension.
+If you're using [`@judicial/nest/problem`](../../nest/problem/README.md) in your GraphQL API, the problem will be included as a GraphQL Error extension.
 
 This library includes a utility to handle Problems on the client side:
 
@@ -13,7 +13,7 @@ import { useMutation } from '@apollo/client'
 import {
   ProblemType,
   findProblemInApolloError,
-} from '@island.is/shared/problem'
+} from '@judicial/shared/problem'
 
 // In some component:
 const [callApi, { error }] = useMutation(MUTATION)
@@ -52,7 +52,7 @@ Add your problem interface to the [Problem](src/Problem.ts) union type.
 
 Finally, add the new problem type to our [docs](../../../handbook/reference/problems/README.md). Make sure the documentation URL matches your problem type URL.
 
-Check out the [`@island.is/nest/problem`](../../nest/problem/README.md#custom-problems) docs on how to return your new custom problem.
+Check out the [`@judicial/nest/problem`](../../nest/problem/README.md#custom-problems) docs on how to return your new custom problem.
 
 ## Running unit tests
 

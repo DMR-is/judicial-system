@@ -1,4 +1,4 @@
-import { RankEvaluationResponse } from '@island.is/shared/types'
+import { RankEvaluationResponse } from '@judicial/shared/types'
 
 export interface Rating {
   _index: string

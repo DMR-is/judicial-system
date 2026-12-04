@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 const mediumBoxShadow = `inset 0 -2px 0 0 currentColor`
 const smallBoxShadow = `inset 0 -1px 0 0 currentColor`

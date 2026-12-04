@@ -2,11 +2,11 @@ import { Response } from 'express'
 
 import { NotFoundException } from '@nestjs/common'
 
-import { RolesGuard } from '@island.is/judicial-system/auth'
+import { RolesGuard } from '@judicial/judicial-system/auth'
 import {
   AppealEventType,
   indictmentCases,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealCaseModule } from '../createTestingAppealCaseModule'
 

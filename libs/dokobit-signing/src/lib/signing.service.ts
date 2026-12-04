@@ -6,9 +6,9 @@ import fetch from 'node-fetch'
 import { Inject, Injectable } from '@nestjs/common'
 import { ApiProperty } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
 import { signingModuleConfig } from './signing.config'
 

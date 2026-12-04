@@ -1,6 +1,6 @@
-import type { Verdict } from '@island.is/judicial-system-web/src/graphql/schema'
-import { VerdictServiceStatus } from '@island.is/judicial-system-web/src/graphql/schema'
-import { isVerdictServiceStatusFetchedFromPolice } from '@island.is/judicial-system-web/src/utils/hooks/useVerdict/useVerdict.logic'
+import type { Verdict } from '@judicial/judicial-system-web/src/graphql/schema'
+import { VerdictServiceStatus } from '@judicial/judicial-system-web/src/graphql/schema'
+import { isVerdictServiceStatusFetchedFromPolice } from '@judicial/judicial-system-web/src/utils/hooks/useVerdict/useVerdict.logic'
 
 export enum VerdictStatusAlertKind {
   SERVED_IN_LEGAL_PAPER = 'SERVED_IN_LEGAL_PAPER',

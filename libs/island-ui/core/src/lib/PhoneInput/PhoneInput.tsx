@@ -19,7 +19,7 @@ import NumberFormat, { NumberFormatValues } from 'react-number-format'
 import { countryCodesIS, countryCodesEN } from './countryCodes'
 import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import { useEffectOnce } from 'react-use'
-import { Locale } from '@island.is/shared/types'
+import { Locale } from '@judicial/shared/types'
 
 const DEFAULT_COUNTRY_CODE = '+354'
 

@@ -3,7 +3,7 @@ import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
 import {
   CourtSessionClosedLegalBasis,
   CourtSessionRulingType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { CaseFile } from '../../file'
 import { User } from '../../user'

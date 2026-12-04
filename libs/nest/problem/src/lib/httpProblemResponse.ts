@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { HttpProblem, ProblemType } from '@island.is/shared/problem'
+import { HttpProblem, ProblemType } from '@judicial/shared/problem'
 
 export class HttpProblemResponse implements HttpProblem {
   @ApiProperty({

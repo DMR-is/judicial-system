@@ -1,12 +1,12 @@
 import { useContext, useState } from 'react'
 import { useIntl } from 'react-intl'
 
-import { Accordion } from '@island.is/island-ui/core'
-import { getStandardUserDashboardRoute } from '@island.is/judicial-system/consts'
+import { Accordion } from '@judicial/island-ui/core'
+import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   isIndictmentCase,
   isInvestigationCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   AllIndictmentCaseFiles,
   CaseFilesAccordionItem,
@@ -22,20 +22,20 @@ import {
   PoliceDigitalCaseFilesAccordionItem,
   ReopenModal,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFilesOverview,
   CaseOverviewHeader,
-} from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components'
+} from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
 import {
   useAppealCaseBanner,
   usePoliceDigitalCaseFile,
   useTargetAppealCaseByAppealCaseId,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { titleForCase } from '@island.is/judicial-system-web/src/utils/titleForCase/titleForCase'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { titleForCase } from '@judicial/judicial-system-web/src/utils/titleForCase/titleForCase'
 
 import { result as strings } from './Result.strings'
 

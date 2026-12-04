@@ -13,7 +13,7 @@ import {
   AppealEventType,
   AppealOrigin,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase } from './appealCase.model'
 import { Case } from './case.model'

@@ -1,8 +1,8 @@
 import { verify } from 'jsonwebtoken'
 import type { NextApiRequest } from 'next'
 
-import { ACCESS_TOKEN_COOKIE_NAME } from '@island.is/judicial-system/consts'
-import type { AuthUser, Credentials } from '@island.is/judicial-system/types'
+import { ACCESS_TOKEN_COOKIE_NAME } from '@judicial/judicial-system/consts'
+import type { AuthUser, Credentials } from '@judicial/judicial-system/types'
 
 // judicial-system-api signs the access token cookie with AUTH_JWT_SECRET and a
 // deployed web server is given the same secret. Without it a request cannot be

@@ -1,10 +1,10 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   type AppealStatementParty,
   findAppealStatementDeadline,
-} from '@island.is/judicial-system/types'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealCaseState } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealCaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 

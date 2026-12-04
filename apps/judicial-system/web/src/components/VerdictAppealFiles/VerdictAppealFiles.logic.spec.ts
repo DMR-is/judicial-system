@@ -1,9 +1,9 @@
-import { AppealEventType } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { AppealEventType } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -12,8 +12,8 @@ import {
   InstitutionType,
   UserRole,
   VerdictServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockUser } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockUser } from '@judicial/judicial-system-web/src/utils/mocks'
 
 import {
   canConfirmAppealSummonsRow,

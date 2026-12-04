@@ -1,8 +1,8 @@
 import { Controller, Get, Inject, Logger, UseGuards } from '@nestjs/common'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { JwtAuthGuard } from '@island.is/judicial-system/auth'
+import { JwtAuthGuard } from '@judicial/judicial-system/auth'
 
 import { DefenderService } from './defender.service'
 

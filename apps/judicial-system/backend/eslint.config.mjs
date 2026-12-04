@@ -21,10 +21,10 @@ export default [
         'error',
         {
           groups: [
-            ['^\\w', '@(?!nestjs|island\\.is)'],
+            ['^\\w', '@(?!nestjs|judicial)'],
             ['^@nestjs'],
-            ['^@island\\.is/(?!judicial-system)'],
-            ['^@island\\.is/judicial-system'],
+            ['^@judicial/(?!judicial-system)'],
+            ['^@judicial/judicial-system'],
             [
               '^\\.\\.(?!/?$)',
               '^\\.\\./?$',
@@ -50,10 +50,10 @@ export default [
         'error',
         {
           groups: [
-            ['^\\w', '@(?!nestjs|island\\.is)'],
+            ['^\\w', '@(?!nestjs|judicial)'],
             ['^@nestjs'],
-            ['^@island\\.is/(?!judicial-system)'],
-            ['^@island\\.is/judicial-system'],
+            ['^@judicial/(?!judicial-system)'],
+            ['^@judicial/judicial-system'],
             ['^.*createTesting.*Module$'],
             [
               '^\\.\\.(?!/?$)',

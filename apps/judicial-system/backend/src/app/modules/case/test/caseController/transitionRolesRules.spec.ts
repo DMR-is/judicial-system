@@ -1,4 +1,4 @@
-import { CaseType, UserRole } from '@island.is/judicial-system/types'
+import { CaseType, UserRole } from '@judicial/judicial-system/types'
 
 import { Case } from '../../../repository'
 import { prosecutorTransitionRule } from '../../guards/rolesRules'

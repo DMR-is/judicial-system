@@ -5,7 +5,7 @@ import cn from 'classnames'
 import {
   shouldLinkBeAnAnchorTag,
   shouldLinkOpenInNewWindow,
-} from '@island.is/shared/utils'
+} from '@judicial/shared/utils'
 
 import { useDeprecatedComponent } from '../private/useDeprecatedComponent'
 import * as styles from './Link.css'

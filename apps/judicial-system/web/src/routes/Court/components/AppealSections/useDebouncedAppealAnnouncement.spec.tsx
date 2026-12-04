@@ -1,16 +1,16 @@
 import type { FC, PropsWithChildren } from 'react'
 import { act, renderHook } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import { AppealDecisionPartyRole } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import { AppealDecisionPartyRole } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import useDebouncedAppealAnnouncement from './useDebouncedAppealAnnouncement'
 
 const mockUpdateCaseAppealDecision = jest.fn()
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useCaseAppealDecision',
+  '@judicial/judicial-system-web/src/utils/hooks/useCaseAppealDecision',
   () => ({
     __esModule: true,
     default: () => ({

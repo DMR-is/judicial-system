@@ -8,7 +8,7 @@ import React, {
 } from 'react'
 import cn from 'classnames'
 import uniq from 'lodash/uniq'
-import { Colors, theme } from '@island.is/island-ui/theme'
+import { Colors, theme } from '@judicial/island-ui/theme'
 import { Icon, IconTypes } from '../Icon/Icon'
 import { Box } from '../Box/Box'
 import * as styles from './Pagination.css'

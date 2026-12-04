@@ -2,11 +2,11 @@ import type { ComponentProps, FC, PropsWithChildren } from 'react'
 import { useContext } from 'react'
 import cn from 'classnames'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { Box, Button, Icon, Text, Tooltip } from '@island.is/island-ui/core'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import { api } from '@island.is/judicial-system-web/src/services'
-import { onEnterOrSpace } from '@island.is/judicial-system-web/src/utils/utils'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { Box, Button, Icon, Text, Tooltip } from '@judicial/island-ui/core'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import { api } from '@judicial/judicial-system-web/src/services'
+import { onEnterOrSpace } from '@judicial/judicial-system-web/src/utils/utils'
 
 import * as styles from './PdfButton.css'
 

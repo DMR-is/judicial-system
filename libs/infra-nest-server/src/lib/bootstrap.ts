@@ -8,15 +8,15 @@ import cors from 'cors'
 import type { Server } from 'http'
 import qs from 'qs'
 
-import { MAX_QUERY_PARAM_ARRAY_SIZE } from '@island.is/shared/constants'
+import { MAX_QUERY_PARAM_ARRAY_SIZE } from '@judicial/shared/constants'
 
 import {
   logger,
   LoggingModule,
   monkeyPatchServerLogging,
-} from '@island.is/logging'
-import { getServerPort, startMetricServer } from '@island.is/infra-metrics'
-import '@island.is/infra-tracing'
+} from '@judicial/logging'
+import { getServerPort, startMetricServer } from '@judicial/infra-metrics'
+import '@judicial/infra-tracing'
 
 import { httpRequestDurationMiddleware } from './httpRequestDurationMiddleware'
 import { InfraModule } from './infra/infra.module'

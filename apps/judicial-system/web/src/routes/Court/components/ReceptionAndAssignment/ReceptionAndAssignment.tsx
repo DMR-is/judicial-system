@@ -2,20 +2,20 @@ import { useCallback, useContext } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { AlertMessage, Box } from '@island.is/island-ui/core'
+import { AlertMessage, Box } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_SUBPOENA_ROUTE,
   DISTRICT_COURT_INVESTIGATION_CASE_OVERVIEW_ROUTE,
   DISTRICT_COURT_RESTRICTION_CASE_COURT_OVERVIEW_ROUTE,
   getStandardUserDashboardRoute,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isIndictmentCase,
   isInvestigationCase,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -24,14 +24,14 @@ import {
   PageLayout,
   PageTitle,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { ProsecutorAndDefendantsEntries } from '@island.is/judicial-system-web/src/components/CaseInfo/CaseInfo'
-import { Gender } from '@island.is/judicial-system-web/src/graphql/schema'
-import CourtCaseNumber from '@island.is/judicial-system-web/src/routes/Court/components/CourtCaseNumber/CourtCaseNumber'
-import { ProsecutorSection } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { getDefendantPleaText } from '@island.is/judicial-system-web/src/utils/utils'
-import { isReceptionAndAssignmentStepValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/components'
+import { ProsecutorAndDefendantsEntries } from '@judicial/judicial-system-web/src/components/CaseInfo/CaseInfo'
+import { Gender } from '@judicial/judicial-system-web/src/graphql/schema'
+import CourtCaseNumber from '@judicial/judicial-system-web/src/routes/Court/components/CourtCaseNumber/CourtCaseNumber'
+import { ProsecutorSection } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { getDefendantPleaText } from '@judicial/judicial-system-web/src/utils/utils'
+import { isReceptionAndAssignmentStepValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import SelectCourtOfficials from './SelectCourtOfficials/SelectCourtOfficials'
 import { receptionAndAssignment as strings } from './ReceptionAndAssignment.strings'

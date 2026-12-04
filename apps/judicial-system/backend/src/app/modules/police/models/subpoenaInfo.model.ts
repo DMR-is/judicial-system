@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { ServiceStatus } from '@island.is/judicial-system/types'
+import { ServiceStatus } from '@judicial/judicial-system/types'
 
 type SubpoenaUpdate = Pick<
   SubpoenaInfo,

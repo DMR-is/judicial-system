@@ -1,17 +1,17 @@
 import { render, screen } from '@testing-library/react'
 
-import { ROUTE_HANDLER_ROUTE } from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { ROUTE_HANDLER_ROUTE } from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   CaseType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import InfoCardActiveIndictment from './InfoCardActiveIndictment'
 

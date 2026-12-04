@@ -1,4 +1,4 @@
-import { Colors } from '@island.is/island-ui/theme'
+import { Colors } from '@judicial/island-ui/theme'
 import cn from 'classnames'
 import React, { useContext, forwardRef } from 'react'
 import { Box } from '../Box/Box'
@@ -20,7 +20,7 @@ import {
   capitalizeFirstLetter as capitalizeFirstLetterStyle,
   disabledText,
 } from './Text.css'
-import { TestSupport } from '@island.is/island-ui/utils'
+import { TestSupport } from '@judicial/island-ui/utils'
 
 type TextElements =
   | 'h1'

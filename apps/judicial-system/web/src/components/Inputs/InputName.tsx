@@ -1,9 +1,9 @@
 import type { ChangeEvent, FC, FocusEvent } from 'react'
 import { useEffect, useState } from 'react'
 
-import { Input } from '@island.is/island-ui/core'
-import { core } from '@island.is/judicial-system-web/messages'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+import { Input } from '@judicial/island-ui/core'
+import { core } from '@judicial/judicial-system-web/messages'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 import type { InputProps } from './types'
 

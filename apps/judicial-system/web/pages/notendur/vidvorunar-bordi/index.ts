@@ -1,3 +1,3 @@
-import ServiceInterruptionBannerAdmin from '@island.is/judicial-system-web/src/routes/Admin/ServiceInterruptionBanner/ServiceInterruptionBannerAdmin'
+import ServiceInterruptionBannerAdmin from '@judicial/judicial-system-web/src/routes/Admin/ServiceInterruptionBanner/ServiceInterruptionBannerAdmin'
 
 export default ServiceInterruptionBannerAdmin

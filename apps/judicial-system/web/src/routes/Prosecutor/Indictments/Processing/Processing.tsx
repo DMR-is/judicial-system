@@ -12,12 +12,12 @@ import {
   RadioButton,
   Text,
   Tooltip,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   PROSECUTION_INDICTMENT_CASE_CASE_FILES_ROUTE,
   PROSECUTION_INDICTMENT_CASE_INDICTMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   CommentsInput,
@@ -30,18 +30,18 @@ import {
   ProsecutorCaseInfo,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CivilClaimant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseState,
   CaseTransition,
   DefendantPlea,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { SelectCourt } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import { isCivilClaimantDefendantSelectionValid } from '@island.is/judicial-system-web/src/utils/civilClaimantUtils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { SelectCourt } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import { isCivilClaimantDefendantSelectionValid } from '@judicial/judicial-system-web/src/utils/civilClaimantUtils'
 import {
   useCase,
   useCivilClaimants,
@@ -50,8 +50,8 @@ import {
   useOnceOn,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { isProcessingStepValidIndictments } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { isProcessingStepValidIndictments } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { CivilClaimantFields } from './CivilClaimantFields'
 import { strings } from './processing.strings'

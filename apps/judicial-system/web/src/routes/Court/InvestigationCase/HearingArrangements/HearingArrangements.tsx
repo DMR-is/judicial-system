@@ -7,13 +7,13 @@ import {
   Box,
   RadioButton,
   Tooltip,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INVESTIGATION_CASE_OVERVIEW_ROUTE,
   DISTRICT_COURT_INVESTIGATION_CASE_RULING_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { isDistrictCourtUser } from '@island.is/judicial-system/types'
-import { errors, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { isDistrictCourtUser } from '@judicial/judicial-system/types'
+import { errors, titles } from '@judicial/judicial-system-web/messages'
 import {
   ArraignmentAlert,
   BlueBox,
@@ -30,23 +30,23 @@ import {
   SectionHeading,
   useCourtArrangements,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { defenderInfo } from '@island.is/judicial-system-web/src/components/DefenderInfo/DefenderInfo.strings'
-import { anyDefendantHasDefender } from '@island.is/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
-import { LegalRightsProtectorInputFields } from '@island.is/judicial-system-web/src/components/VictimInfo/LegalRightsProtectorInputFields'
+} from '@judicial/judicial-system-web/src/components'
+import { defenderInfo } from '@judicial/judicial-system-web/src/components/DefenderInfo/DefenderInfo.strings'
+import { anyDefendantHasDefender } from '@judicial/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
+import { LegalRightsProtectorInputFields } from '@judicial/judicial-system-web/src/components/VictimInfo/LegalRightsProtectorInputFields'
 import {
   SessionArrangements,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import type { stepValidationsType } from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import type { stepValidationsType } from '@judicial/judicial-system-web/src/utils/formHelper'
 import {
   useCase,
   useOnceOn,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { hasSentNotification } from '@island.is/judicial-system-web/src/utils/utils'
-import { isCourtHearingArrangementsStepValidIC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { hasSentNotification } from '@judicial/judicial-system-web/src/utils/utils'
+import { isCourtHearingArrangementsStepValidIC } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { icHearingArrangements as m } from './HearingArrangements.strings'
 

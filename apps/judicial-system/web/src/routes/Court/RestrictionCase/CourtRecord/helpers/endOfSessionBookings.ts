@@ -1,13 +1,13 @@
 import type { IntlShape } from 'react-intl'
 
-import { isAcceptingCaseDecision } from '@island.is/judicial-system/types'
-import { rcCourtRecord } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { isAcceptingCaseDecision } from '@judicial/judicial-system/types'
+import { rcCourtRecord } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   CaseDecision,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { formatCustodyRestrictions } from '@island.is/judicial-system-web/src/utils/restrictions'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { formatCustodyRestrictions } from '@judicial/judicial-system-web/src/utils/restrictions'
 
 export const populateEndOfCourtSessionForRestrictions = (
   workingCase: WorkingCase,

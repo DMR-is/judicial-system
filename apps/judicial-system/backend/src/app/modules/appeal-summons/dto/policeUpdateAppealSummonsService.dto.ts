@@ -9,7 +9,7 @@ import {
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { VerdictServiceStatus } from '@island.is/judicial-system/types'
+import { VerdictServiceStatus } from '@judicial/judicial-system/types'
 
 export class PoliceUpdateAppealSummonsServiceDto {
   @IsOptional()

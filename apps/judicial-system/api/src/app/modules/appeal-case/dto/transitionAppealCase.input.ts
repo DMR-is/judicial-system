@@ -2,7 +2,7 @@ import { Allow, IsOptional, IsUUID } from 'class-validator'
 
 import { Field, ID, InputType, registerEnumType } from '@nestjs/graphql'
 
-import { AppealCaseTransition } from '@island.is/judicial-system/types'
+import { AppealCaseTransition } from '@judicial/judicial-system/types'
 
 registerEnumType(AppealCaseTransition, { name: 'AppealCaseTransition' })
 

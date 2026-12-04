@@ -10,11 +10,11 @@ import {
   Icon,
   LoadingDots,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   formatDate,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   hasGeneratedCourtRecordPdf,
   isCompletedCase,
@@ -26,32 +26,32 @@ import {
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isSuccessfulServiceStatus,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FileNotFoundModal,
   PdfButton,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseFileTable } from '@island.is/judicial-system-web/src/components/Table'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseFileTable } from '@judicial/judicial-system-web/src/components/Table'
 import type {
   CaseFile,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFileCategory,
   CaseIndictmentRulingDecision,
   CaseState,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { caseFiles } from '@island.is/judicial-system-web/src/routes/Prosecutor/Indictments/CaseFiles/CaseFiles.strings'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { caseFiles } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/CaseFiles/CaseFiles.strings'
 import {
   useFiledCourtDocuments,
   useFileList,
   usePoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isAppealFileCategoryVisible } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isAppealFileCategoryVisible } from '@judicial/judicial-system-web/src/utils/utils'
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {

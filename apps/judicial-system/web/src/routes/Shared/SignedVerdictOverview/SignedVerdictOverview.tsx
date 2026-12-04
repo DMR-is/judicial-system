@@ -5,12 +5,12 @@ import { useIntl } from 'react-intl'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRouter } from 'next/router'
 
-import { Accordion, AlertMessage, Box } from '@island.is/island-ui/core'
+import { Accordion, AlertMessage, Box } from '@judicial/island-ui/core'
 import {
   getStandardUserDashboardRoute,
   PROSECUTION_INVESTIGATION_CASE_DEFENDANT_ROUTE,
   PROSECUTION_RESTRICTION_CASE_DEFENDANT_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   hasAllAppealJudges,
   isDistrictCourtUser,
@@ -19,16 +19,16 @@ import {
   isPrisonSystemUser,
   isProsecutionUser,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   core,
   signedVerdictOverview as m,
   titles,
-} from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system-web/messages'
 import type {
   SignatureType,
   WorkingCase,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseFilesOverview,
   AppealRulingModifiedAlert,
@@ -56,26 +56,26 @@ import {
   RulingModifiedAlert,
   SignatureConfirmationModal,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+} from '@judicial/judicial-system-web/src/components'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
 import type {
   Institution,
   RequestSignatureResponse,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   CaseDecision,
   CaseOrigin,
   CaseState,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { UpdateCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { UpdateCase } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useAppealCaseBanner,
   useCase,
   usePoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import CaseDocuments from './Components/CaseDocuments/CaseDocuments'
 import ModifyDatesModal from './Components/ModifyDatesModal/ModifyDatesModal'

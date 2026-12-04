@@ -2,22 +2,22 @@ import type { FC } from 'react'
 import { useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box, Input, Text } from '@island.is/island-ui/core'
-import { DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE } from '@island.is/judicial-system/consts'
+import { Box, Input, Text } from '@judicial/island-ui/core'
+import { DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
 import {
   isCompletedCase,
   isDistrictCourtUser,
   isIndictmentCase,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { Modal } from '@island.is/judicial-system-web/src/components'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   CaseIndictmentRulingDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { isSentToPublicProsecutor } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { isSentToPublicProsecutor } from '@judicial/judicial-system-web/src/utils/utils'
 
 export const canReopenCase = (workingCase: WorkingCase, user?: User) => {
   if (

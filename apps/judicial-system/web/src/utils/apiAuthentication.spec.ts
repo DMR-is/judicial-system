@@ -1,8 +1,8 @@
 import { sign } from 'jsonwebtoken'
 import type { NextApiRequest } from 'next'
 
-import { ACCESS_TOKEN_COOKIE_NAME } from '@island.is/judicial-system/consts'
-import type { Credentials } from '@island.is/judicial-system/types'
+import { ACCESS_TOKEN_COOKIE_NAME } from '@judicial/judicial-system/consts'
+import type { Credentials } from '@judicial/judicial-system/types'
 
 import { authenticateApiRequest } from './apiAuthentication'
 

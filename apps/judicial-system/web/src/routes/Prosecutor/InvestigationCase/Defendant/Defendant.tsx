@@ -3,17 +3,17 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useRouter } from 'next/router'
 import { v4 as uuid } from 'uuid'
 
-import { Box, Button, LoadingDots } from '@island.is/island-ui/core'
+import { Box, Button, LoadingDots } from '@judicial/island-ui/core'
 import {
   PROSECUTION_INVESTIGATION_CASE_HEARING_ARRANGEMENTS_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_REGISTRATION_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   core,
   defendant as m,
   titles,
-} from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FormContentContainer,
   FormContext,
@@ -25,22 +25,22 @@ import {
   RequestCaseDefenderInfo,
   SectionHeading,
   VictimInfo,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant as TDefendant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
-import { DefendantInfo } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
+import { DefendantInfo } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
 import {
   useDefendants,
   useSyncDefendantsFromPolice,
   useVictim,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
-import { isBusiness } from '@island.is/judicial-system-web/src/utils/utils'
-import { isDefendantStepValidIC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
+import { isBusiness } from '@judicial/judicial-system-web/src/utils/utils'
+import { isDefendantStepValidIC } from '@judicial/judicial-system-web/src/utils/validate'
 
 const isLokeCaseWithId = (origin: CaseOrigin | null | undefined, id: string) =>
   origin === CaseOrigin.LOKE && Boolean(id)

@@ -1,7 +1,7 @@
 import { DynamicModule } from '@nestjs/common'
 import { TerminusModule } from '@nestjs/terminus'
 
-import { LoggingModule } from '@island.is/logging'
+import { LoggingModule } from '@judicial/logging'
 
 import { HealthController } from './health.controller'
 import { HealthCheckOptions, HealthCheckOptionsProviderKey } from './types'

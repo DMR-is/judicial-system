@@ -1,5 +1,5 @@
 import { style, globalStyle } from '@vanilla-extract/css'
-import { themeUtils } from '@island.is/island-ui/theme'
+import { themeUtils } from '@judicial/island-ui/theme'
 
 export const imageContainerHidden = style({
   display: 'none',

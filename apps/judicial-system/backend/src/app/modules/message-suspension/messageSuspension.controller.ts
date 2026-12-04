@@ -10,19 +10,19 @@ import {
 } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
   JwtAuthUserGuard,
   RolesGuard,
   RolesRules,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 import {
   MessageSuspensionCategory,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { adminRule } from '../../guards'
 import { MessageSuspension } from '../repository'

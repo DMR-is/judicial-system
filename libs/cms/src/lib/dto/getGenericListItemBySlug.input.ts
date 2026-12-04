@@ -1,4 +1,4 @@
-import type { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
+import type { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
 import { Field, InputType } from '@nestjs/graphql'
 import { IsString } from 'class-validator'
 

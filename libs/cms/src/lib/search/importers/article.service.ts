@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common'
 import { Entry } from 'contentful'
 import isCircular from 'is-circular'
 
-import { MappedData } from '@island.is/content-search-indexer/types'
-import { logger } from '@island.is/logging'
+import { MappedData } from '@judicial/content-search-indexer/types'
+import { logger } from '@judicial/logging'
 
 import { IArticle, IArticleFields } from '../../generated/contentfulTypes'
 import { mapArticle, Article } from '../../models/article.model'

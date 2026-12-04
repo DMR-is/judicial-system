@@ -5,7 +5,7 @@ import {
   AppealCaseTransition,
   AppealCaseType,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../../factories'
 import { AppealCase, Case } from '../../repository'

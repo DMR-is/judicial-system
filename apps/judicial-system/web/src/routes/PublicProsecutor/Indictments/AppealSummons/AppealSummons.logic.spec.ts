@@ -1,9 +1,9 @@
-import { AppealSummonsAppellantSide } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { AppealSummonsAppellantSide } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealEventType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   appellantSideLabel,

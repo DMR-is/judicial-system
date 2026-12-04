@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { Conclusion } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { Conclusion } from '@judicial/judicial-system-web/src/components'
 
 import {
   getCourtOfAppealsConclusion,

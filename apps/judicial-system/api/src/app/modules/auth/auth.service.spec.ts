@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { UserRole } from '@island.is/judicial-system/types'
+import { UserRole } from '@judicial/judicial-system/types'
 
 import { BackendService } from '../backend'
 import { authModuleConfig } from './auth.config'

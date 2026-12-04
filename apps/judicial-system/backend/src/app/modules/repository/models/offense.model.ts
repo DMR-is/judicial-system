@@ -13,7 +13,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   IndictmentCountOffense,
   type SubstanceMap,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { IndictmentCount } from './indictmentCount.model'
 

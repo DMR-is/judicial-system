@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { ForbiddenException } from '@nestjs/common'
 
-import { DefenderChoice } from '@island.is/judicial-system/types'
+import { DefenderChoice } from '@judicial/judicial-system/types'
 
 import { createTestingDefendantModule } from '../createTestingDefendantModule'
 

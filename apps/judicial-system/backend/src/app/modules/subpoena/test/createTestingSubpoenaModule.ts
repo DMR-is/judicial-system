@@ -3,18 +3,18 @@ import { Sequelize } from 'sequelize-typescript'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import {
   auditTrailModuleConfig,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
-import { Message, MessageService } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/auth'
+import { Message, MessageService } from '@judicial/judicial-system/message'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { CaseService, InternalCaseService, PdfService } from '../../case'
@@ -36,7 +36,7 @@ import { LimitedAccessSubpoenaController } from '../limitedAccessSubpoena.contro
 import { SubpoenaController } from '../subpoena.controller'
 import { SubpoenaService } from '../subpoena.service'
 
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 jest.mock('../../user/user.service')
 jest.mock('../../case/case.service')

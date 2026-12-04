@@ -7,13 +7,13 @@ import {
   FileUploadStatus,
   RadioButton,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_DEADLINES_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { sortAppealCourtSessionsByDate } from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { sortAppealCourtSessionsByDate } from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   ExpandingSection,
@@ -25,27 +25,27 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import RadioGroup from '@island.is/judicial-system-web/src/components/RadioGroup/RadioGroup'
+} from '@judicial/judicial-system-web/src/components'
+import RadioGroup from '@judicial/judicial-system-web/src/components/RadioGroup/RadioGroup'
 import {
   type AppealCourtSession,
   CaseFileCategory,
   VerdictAppealStatus as Status,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useFileList,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useAppealCase from '@island.is/judicial-system-web/src/utils/hooks/useAppealCase'
-import useAppealCourtSession from '@island.is/judicial-system-web/src/utils/hooks/useAppealCourtSession'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useAppealCase from '@judicial/judicial-system-web/src/utils/hooks/useAppealCase'
+import useAppealCourtSession from '@judicial/judicial-system-web/src/utils/hooks/useAppealCourtSession'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   appendAppealCaseIdQuery,
   applyAppealCaseUpdate,
-} from '@island.is/judicial-system-web/src/utils/utils'
-import { isVerdictAppealConclusionFieldsValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/utils'
+import { isVerdictAppealConclusionFieldsValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { getVerdictAppealDefenderCaseNumber } from '../VerdictAppealDefender/VerdictAppealDefender.logic'
 import RegisterConclusion from './RegisterConclusion'

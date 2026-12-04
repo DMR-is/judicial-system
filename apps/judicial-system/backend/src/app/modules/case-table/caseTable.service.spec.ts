@@ -1,14 +1,14 @@
 import { getConnectionToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
   CaseTableType,
   CaseType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { CaseRepositoryService } from '../repository'
 import { CaseTableService } from './caseTable.service'

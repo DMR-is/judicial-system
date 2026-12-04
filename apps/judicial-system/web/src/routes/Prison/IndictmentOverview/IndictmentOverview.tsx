@@ -1,15 +1,15 @@
 import { useCallback, useContext } from 'react'
 import { useIntl } from 'react-intl'
 
-import type { Option } from '@island.is/island-ui/core'
-import { Box, Text } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
+import type { Option } from '@judicial/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   hasGeneratedCourtRecordPdf,
   isCompletedCase,
   isRulingOrDismissalCase,
-} from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   Conclusion,
   FormContentContainer,
@@ -21,26 +21,26 @@ import {
   PdfButton,
   RenderFiles,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   getIdAndTitleForPdfButtonForRulingSentToPrisonPdf,
   useSentToPrisonAdminDate,
-} from '@island.is/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList'
+} from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList'
 import type {
   Defendant,
   PunishmentType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
 import {
   useDefendants,
   useFileList,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { DefendantPrisonAdminCard } from './DefendantPrisonAdminCard'
 

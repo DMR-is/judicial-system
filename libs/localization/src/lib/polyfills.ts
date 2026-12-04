@@ -3,7 +3,7 @@ import { shouldPolyfill as shouldPolyfillNumberFormat } from '@formatjs/intl-num
 import { shouldPolyfill as shouldPolyfillDatetimeFormat } from '@formatjs/intl-datetimeformat/should-polyfill'
 import areIntlLocalesSupported from 'intl-locales-supported'
 
-import { Locale } from '@island.is/shared/types'
+import { Locale } from '@judicial/shared/types'
 
 interface PolyfilledIntl {
   NumberFormat: {

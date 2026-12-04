@@ -6,17 +6,17 @@ import isEqual from 'date-fns/isEqual'
 
 import { Inject, Injectable } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   DataGroups,
   EventType,
   InstitutionType,
   isCompletedCase,
   isIndictmentCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AwsS3Service } from '../aws-s3'
 import {

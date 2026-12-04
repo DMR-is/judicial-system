@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 
-import { Input } from '@island.is/island-ui/core'
-import { ruling as m } from '@island.is/judicial-system-web/messages'
-import { useDebouncedInput } from '@island.is/judicial-system-web/src/utils/hooks'
+import { Input } from '@judicial/island-ui/core'
+import { ruling as m } from '@judicial/judicial-system-web/messages'
+import { useDebouncedInput } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface Props {
   rows?: number

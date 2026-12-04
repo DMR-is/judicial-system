@@ -9,9 +9,9 @@ import {
   RadioButton,
   Select,
   Text,
-} from '@island.is/island-ui/core'
-import { fileExtensionWhitelist } from '@island.is/island-ui/core/types'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/island-ui/core'
+import { fileExtensionWhitelist } from '@judicial/island-ui/core/types'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   CheckboxList,
@@ -20,23 +20,23 @@ import {
   InputName,
   InputNationalId,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { FileWithPreviewURL } from '@island.is/judicial-system-web/src/components/UploadFiles/UploadFiles'
+} from '@judicial/judicial-system-web/src/components'
+import type { FileWithPreviewURL } from '@judicial/judicial-system-web/src/components/UploadFiles/UploadFiles'
 import type {
   CivilClaimant,
   Defendant,
   UpdateCivilClaimantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   getAvailableDefendantsForCivilClaimant,
   isCivilClaimantDefendantSelectionValid,
-} from '@island.is/judicial-system-web/src/utils/civilClaimantUtils'
+} from '@judicial/judicial-system-web/src/utils/civilClaimantUtils'
 import {
   useCivilClaimants,
   useNationalRegistry,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload'
 
 import { strings } from './processing.strings'
 

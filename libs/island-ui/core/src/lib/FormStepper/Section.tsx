@@ -3,7 +3,7 @@ import useComponentSize from '@rehooks/component-size'
 import cn from 'classnames'
 import { useWindowSize } from 'react-use'
 
-import { theme as islandUITheme } from '@island.is/island-ui/theme'
+import { theme as islandUITheme } from '@judicial/island-ui/theme'
 
 import { Box } from '../Box/Box'
 import { Text } from '../Text/Text'

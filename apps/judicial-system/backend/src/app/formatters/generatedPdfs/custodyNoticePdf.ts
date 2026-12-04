@@ -6,8 +6,8 @@ import {
   formatDOB,
   formatGender,
   lowercase,
-} from '@island.is/judicial-system/formatters'
-import { SessionArrangements } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { SessionArrangements } from '@judicial/judicial-system/types'
 
 import { custodyNotice, formatIcuMessage } from '../../messages'
 import { Case } from '../../modules/repository'

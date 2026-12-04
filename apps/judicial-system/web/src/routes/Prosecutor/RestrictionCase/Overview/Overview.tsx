@@ -9,20 +9,20 @@ import {
   AlertMessage,
   Box,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   getStandardUserDashboardRoute,
   PROSECUTION_RESTRICTION_CASE_CASE_FILES_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate, lowercase } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate, lowercase } from '@judicial/judicial-system/formatters'
 import {
   core,
   errors,
   rcOverview as m,
   restrictionsV2,
   titles,
-} from '@island.is/judicial-system-web/messages'
-import { lawsBrokenAccordion } from '@island.is/judicial-system-web/messages/Core/lawsBrokenAccordion'
+} from '@judicial/judicial-system-web/messages'
+import { lawsBrokenAccordion } from '@judicial/judicial-system-web/messages/Core/lawsBrokenAccordion'
 import {
   AccordionListItem,
   CaseFileList,
@@ -42,23 +42,23 @@ import {
   ProsecutorCaseInfo,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
-import type { CaseLegalProvisions } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+import type { CaseLegalProvisions } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseOrigin,
   CaseState,
   CaseTransition,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCase,
   usePoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { getLegalProvisionTitle } from '@island.is/judicial-system-web/src/utils/laws'
-import { formatRequestedCustodyRestrictions } from '@island.is/judicial-system-web/src/utils/restrictions'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { createCaseResentExplanation } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { getLegalProvisionTitle } from '@judicial/judicial-system-web/src/utils/laws'
+import { formatRequestedCustodyRestrictions } from '@judicial/judicial-system-web/src/utils/restrictions'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { createCaseResentExplanation } from '@judicial/judicial-system-web/src/utils/utils'
 
 export const Overview = () => {
   const [modal, setModal] = useState<

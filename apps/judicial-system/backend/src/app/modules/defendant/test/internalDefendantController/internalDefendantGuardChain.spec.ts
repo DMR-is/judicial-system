@@ -8,8 +8,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common'
 
-import { TokenGuard } from '@island.is/judicial-system/auth'
-import { CaseState, CaseType } from '@island.is/judicial-system/types'
+import { TokenGuard } from '@judicial/judicial-system/auth'
+import { CaseState, CaseType } from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../../../case/test/createTestingCaseModule'
 

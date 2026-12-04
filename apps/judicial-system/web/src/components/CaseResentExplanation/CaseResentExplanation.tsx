@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import { AlertMessage } from '@island.is/island-ui/core'
-import ExplanationText from '@island.is/judicial-system-web/src/components/ExplanationText/ExplanationText'
+import { AlertMessage } from '@judicial/island-ui/core'
+import ExplanationText from '@judicial/judicial-system-web/src/components/ExplanationText/ExplanationText'
 
 import { caseResentExplanation as strings } from './CaseResentExplanation.strings'
 

@@ -7,21 +7,21 @@ import {
   Button,
   Checkbox,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   BlueBox,
   FormContext,
   IconButton,
   InputAdvocate,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
   UpdateDefendantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { DefenderChoice } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { DefenderChoice } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { getAppealDefender } from './VerdictAppealDefender.logic'
 

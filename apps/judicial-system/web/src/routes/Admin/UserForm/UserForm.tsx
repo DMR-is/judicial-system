@@ -8,41 +8,41 @@ import {
   Input,
   RadioButton,
   Select,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   ADMIN_USERS_ROUTE,
   PHONE_NUMBER,
   SSN,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   formatNationalId,
   formatPhoneNumber,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   getAdminUserInstitutionScope,
   getAdminUserInstitutionUserRoles,
   isCoreUser,
   isProsecutorsOffice,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   FormContentContainer,
   FormFooter,
   PageTitle,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   Institution,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { userRoleToString } from '@island.is/judicial-system-web/src/routes/Admin/userRoleToString'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
-import { useNationalRegistry } from '@island.is/judicial-system-web/src/utils/hooks'
-import type { Validation } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { userRoleToString } from '@judicial/judicial-system-web/src/routes/Admin/userRoleToString'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
+import { useNationalRegistry } from '@judicial/judicial-system-web/src/utils/hooks'
+import type { Validation } from '@judicial/judicial-system-web/src/utils/validate'
 import {
   isAdminUserFormValid,
   validate,
-} from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/validate'
 
 import * as styles from './UserForm.css'
 

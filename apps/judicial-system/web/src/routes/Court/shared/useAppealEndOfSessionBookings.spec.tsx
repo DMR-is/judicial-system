@@ -8,19 +8,19 @@ import type {
 import { useState } from 'react'
 import { act, renderHook } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import useAppealEndOfSessionBookings from './useAppealEndOfSessionBookings'
 
 const mockUpdateCase = jest.fn()
 
-jest.mock('@island.is/judicial-system-web/src/utils/hooks/useCase', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/hooks/useCase', () => ({
   __esModule: true,
   default: () => ({ updateCase: mockUpdateCase }),
 }))

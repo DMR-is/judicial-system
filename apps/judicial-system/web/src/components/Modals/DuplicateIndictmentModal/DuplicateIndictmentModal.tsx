@@ -2,12 +2,12 @@ import type { FC } from 'react'
 import { useContext, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { PROSECUTION_INDICTMENT_CASE_DEFENDANT_ROUTE } from '@island.is/judicial-system/consts'
+import { PROSECUTION_INDICTMENT_CASE_DEFENDANT_ROUTE } from '@judicial/judicial-system/consts'
 import {
   FormContext,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface Props {
   onClose: () => void

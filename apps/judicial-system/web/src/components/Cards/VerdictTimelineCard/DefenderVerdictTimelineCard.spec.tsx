@@ -3,14 +3,14 @@ import { render, screen } from '@testing-library/react'
 import type {
   AppealCase,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealEventType,
   ServiceRequirement,
   UserRole,
   VerdictAppealDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import DefenderVerdictTimelineCard from './DefenderVerdictTimelineCard'
 

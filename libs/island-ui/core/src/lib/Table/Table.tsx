@@ -1,11 +1,11 @@
 import React, { ReactNode, FC, AllHTMLAttributes } from 'react'
 import cn from 'classnames'
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 import { useBoxStyles, UseBoxStylesProps } from '../Box/useBoxStyles'
 import { getTextStyles, TextProps } from '../Text/Text'
 import * as styles from './Table.css'
-import { TestSupport } from '@island.is/island-ui/utils'
+import { TestSupport } from '@judicial/island-ui/utils'
 
 type DataField = {
   children?: ReactNode

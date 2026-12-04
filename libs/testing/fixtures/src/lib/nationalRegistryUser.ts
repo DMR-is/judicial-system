@@ -1,6 +1,6 @@
 import * as faker from 'faker'
 
-import { NationalRegistryClientPerson } from '@island.is/shared/types'
+import { NationalRegistryClientPerson } from '@judicial/shared/types'
 
 import { createNationalId } from './nationalId'
 

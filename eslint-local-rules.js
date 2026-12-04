@@ -208,7 +208,7 @@ module.exports = {
                     ]
                     if (!hasImport) {
                       const newImport =
-                        "import { CacheField } from '@island.is/nest/graphql';"
+                        "import { CacheField } from '@judicial/nest/graphql';"
                       if (lastImport) {
                         // insert after the last import decl
                         fixes.push(

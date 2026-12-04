@@ -3,14 +3,14 @@ import { createIntl } from 'react-intl'
 import type {
   AppealCase,
   Verdict,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealEventType,
   ServiceRequirement,
   UserRole,
   VerdictAppealDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getDefenderVerdictTimelineItems,

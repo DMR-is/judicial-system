@@ -6,10 +6,10 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
-import { SmsService } from '@island.is/nova-sms'
+import { EmailService } from '@judicial/email-service'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
+import { SmsService } from '@judicial/nova-sms'
 
 import {
   DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE,
@@ -19,14 +19,14 @@ import {
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
   ROUTE_HANDLER_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   applyDativeCaseToCourtName,
   formatDate,
   getHumanReadableCaseIndictmentRulingDecision,
   getVerdictAppealDecision,
   lowercase,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   CaseCustodyRestrictions,
   CaseDecision,
@@ -54,7 +54,7 @@ import {
   UserDescriptor,
   UserRole,
   VerdictAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   formatCourtHeadsUpSmsNotification,

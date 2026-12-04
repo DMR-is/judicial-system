@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileState } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileState } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   ApolloProviderWrapper,
   FormContextWrapper,
   IntlProviderWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import CaseFileTable from './CaseFileTable'
 

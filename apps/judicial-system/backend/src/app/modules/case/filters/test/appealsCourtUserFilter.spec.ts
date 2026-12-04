@@ -6,7 +6,7 @@ import {
   investigationCases,
   restrictionCases,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../../../factories'
 import { AppealSummons, Case } from '../../../repository'

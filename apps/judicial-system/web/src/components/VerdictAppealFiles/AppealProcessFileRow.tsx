@@ -1,13 +1,13 @@
 import type { FC, ReactNode } from 'react'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { Box } from '@island.is/island-ui/core'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import {
   ContextMenu,
   type ContextMenuItem,
   IconButton,
   PdfButton,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 import * as styles from './AppealProcessFileRow.css'
 

@@ -1,6 +1,6 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
-import type { SystemMetadata } from '@island.is/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
+import type { SystemMetadata } from '@judicial/shared/types'
 import type { IAnchorPageList } from '../generated/contentfulTypes'
 import { AnchorPage, mapAnchorPage } from './anchorPage.model'
 

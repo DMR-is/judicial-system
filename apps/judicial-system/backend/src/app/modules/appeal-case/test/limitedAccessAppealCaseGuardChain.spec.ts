@@ -9,7 +9,7 @@ import {
   JwtAuthUserGuard,
   RolesGuard,
   RouteRolesGuard,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 import {
   AppealCaseState,
   AppealCaseTransition,
@@ -21,7 +21,7 @@ import {
   InstitutionType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../../case/test/createTestingCaseModule'
 

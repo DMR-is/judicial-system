@@ -3,13 +3,13 @@ import isNil from 'lodash/isNil'
 import isUndefined from 'lodash/isUndefined'
 import omitBy from 'lodash/omitBy'
 
-import { isIndictmentCase } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { isIndictmentCase } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CreateCaseInput,
   Defendant,
   UpdateCaseInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { normalizeBlankStrings } from '../../formatters'
 

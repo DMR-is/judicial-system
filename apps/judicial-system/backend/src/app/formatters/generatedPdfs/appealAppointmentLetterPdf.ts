@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 
 import {
   addEmptyLines,

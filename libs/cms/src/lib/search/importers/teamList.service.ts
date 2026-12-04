@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
-import { logger } from '@island.is/logging'
-import type { MappedData } from '@island.is/content-search-indexer/types'
+import { logger } from '@judicial/logging'
+import type { MappedData } from '@judicial/content-search-indexer/types'
 import { documentToPlainTextString } from '@contentful/rich-text-plain-text-renderer'
 import type { ITeamList } from '../../generated/contentfulTypes'
 import { mapTeamList } from '../../models/teamList.model'

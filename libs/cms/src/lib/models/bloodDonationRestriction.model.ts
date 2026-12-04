@@ -1,4 +1,4 @@
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql'
 import { GetBloodDonationRestrictionsInput } from '../dto/getBloodDonationRestrictions.input'
 import { IBloodDonationRestriction } from '../generated/contentfulTypes'

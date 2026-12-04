@@ -1,12 +1,12 @@
 import { Reflector } from '@nestjs/core'
 
-import { JwtAuthUserGuard, RolesGuard } from '@island.is/judicial-system/auth'
+import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
 import {
   courtOfAppealsRoles,
   InstitutionType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { runGuardChain, verifyGuards } from '../../../../test'
 import { AppealCaseController } from '../../appealCase.controller'

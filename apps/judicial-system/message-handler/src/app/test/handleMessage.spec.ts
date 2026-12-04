@@ -1,22 +1,22 @@
 import fetch from 'node-fetch'
 import { v4 as uuid } from 'uuid'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import {
   Message,
   messageEndpoint,
   MessageService,
   MessageType,
-} from '@island.is/judicial-system/message'
-import { User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/message'
+import { User } from '@judicial/judicial-system/types'
 
 import { appModuleConfig } from '../app.config'
 import { InternalDeliveryService } from '../internalDelivery.service'
 import { MessageHandlerService } from '../messageHandler.service'
 import { SuspensionSettingsService } from '../suspensionSettings.service'
 
-jest.mock('@island.is/logging')
+jest.mock('@judicial/logging')
 jest.mock('node-fetch')
 
 interface Then {

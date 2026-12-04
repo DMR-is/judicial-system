@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common'
 
-import type { AuditTrailService } from '@island.is/judicial-system/audit-trail'
-import type { Institution, User } from '@island.is/judicial-system/types'
+import type { AuditTrailService } from '@judicial/judicial-system/audit-trail'
+import type { Institution, User } from '@judicial/judicial-system/types'
 
 import type { InternalCaseResponse } from './models/internal/internalCase.response'
 import { CaseService } from './case.service'

@@ -3,20 +3,20 @@ import { v4 as uuid } from 'uuid'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   EventNotificationType,
   EventType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { EventLogRepositoryService } from '../../repository'
 import { CreateEventLogDto } from '../dto/createEventLog.dto'
 import { EventLogService } from '../eventLog.service'
 
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 jest.mock('../../repository/services/eventLogRepository.service')
 

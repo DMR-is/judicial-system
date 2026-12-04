@@ -3,9 +3,9 @@ import { Transaction } from 'sequelize'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { AppealDecisionPartyRole } from '@island.is/judicial-system/types'
+import { AppealDecisionPartyRole } from '@judicial/judicial-system/types'
 
 import { AppealDecision } from '../models/appealDecision.model'
 import { AppealDecisionRepositoryService } from '../services/appealDecisionRepository.service'

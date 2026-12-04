@@ -3,29 +3,29 @@ import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { Box, Icon, LinkV2, Tag, Text } from '@island.is/island-ui/core'
-import { DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE } from '@island.is/judicial-system/consts'
+import { Box, Icon, LinkV2, Tag, Text } from '@judicial/island-ui/core'
+import { DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
 import {
   districtCourtAbbreviation,
   formatDate,
   formatDOB,
-} from '@island.is/judicial-system/formatters'
-import { isPublicProsecutionOfficeUser } from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
-import { isAcquittedByPublicProsecutionOffice } from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineCard.logic'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import RenderPersonalData from '@island.is/judicial-system-web/src/components/InfoCard/RenderPersonalInfo/RenderPersonalInfo'
-import { strings as infoCardStrings } from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems.strings'
-import { link } from '@island.is/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper.css'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/formatters'
+import { isPublicProsecutionOfficeUser } from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
+import { isAcquittedByPublicProsecutionOffice } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineCard.logic'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import RenderPersonalData from '@judicial/judicial-system-web/src/components/InfoCard/RenderPersonalInfo/RenderPersonalInfo'
+import { strings as infoCardStrings } from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems.strings'
+import { link } from '@judicial/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper.css'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseIndictmentRulingDecision,
   ServiceRequirement,
   SessionArrangements,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import {
   getAppealExpirationInfo,

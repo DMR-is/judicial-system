@@ -2,17 +2,17 @@ import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { Accordion } from '@island.is/island-ui/core'
+import { Accordion } from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_CASE_ROUTE,
   COURT_OF_APPEAL_CASE_WITHDRAWN_ROUTE,
   getStandardUserDashboardRoute,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isIndictmentCase,
   isInvestigationCase,
-} from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   AllIndictmentCaseFiles,
   CaseFilesAccordionItem,
@@ -27,24 +27,24 @@ import {
   PageLayout,
   PoliceDigitalCaseFilesAccordionItem,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFilesOverview,
   CaseOverviewHeader,
-} from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/components'
+} from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
 import {
   useAppealCaseBanner,
   usePoliceDigitalCaseFile,
   useTargetAppealCaseByAppealCaseId,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { titleForCase } from '@island.is/judicial-system-web/src/utils/titleForCase/titleForCase'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { titleForCase } from '@judicial/judicial-system-web/src/utils/titleForCase/titleForCase'
 import {
   appendAppealCaseIdQuery,
   shouldUseAppealWithdrawnRoutes,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import { overview as strings } from './Overview.strings'
 

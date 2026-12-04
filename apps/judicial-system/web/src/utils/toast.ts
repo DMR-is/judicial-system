@@ -2,7 +2,7 @@
 // Every other module goes through this wrapper so that user-facing errors
 // leave a trace in Datadog and are not just shown in a toast.
 // eslint-disable-next-line no-restricted-imports
-import { toast as uiToast } from '@island.is/island-ui/core'
+import { toast as uiToast } from '@judicial/island-ui/core'
 
 type ToastOptions = NonNullable<Parameters<typeof uiToast.error>[1]>
 

@@ -4,7 +4,7 @@ import type {
   IOrganizationParentSubpage,
   IOrganizationSubpage,
 } from '../generated/contentfulTypes'
-import { getOrganizationPageUrlPrefix } from '@island.is/shared/utils'
+import { getOrganizationPageUrlPrefix } from '@judicial/shared/utils'
 import { mapLink, Link } from '../models/link.model'
 
 /** Make sure that links are relative in case someone links to production directly */

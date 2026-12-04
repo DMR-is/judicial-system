@@ -5,8 +5,8 @@ import type {
   DeleteCourtDocumentInput,
   FileCourtDocumentInCourtSessionInput,
   UpdateCourtDocumentInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useCreateCourtDocumentMutation } from './createCourtDocument.generated'
 import { useDeleteCourtDocumentMutation } from './deleteCourtDocument.generated'

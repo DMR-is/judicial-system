@@ -1,4 +1,4 @@
-import { CaseCustodyRestrictions } from '@island.is/judicial-system-web/src/graphql/schema'
+import { CaseCustodyRestrictions } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const restrictionsV2 = {
   [CaseCustodyRestrictions.NECESSITIES]: {

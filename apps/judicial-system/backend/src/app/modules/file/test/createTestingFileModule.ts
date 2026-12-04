@@ -3,14 +3,14 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule, ConfigType } from '@island.is/nest/config'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule, ConfigType } from '@judicial/nest/config'
 
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
-import { Message, MessageService } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/auth'
+import { Message, MessageService } from '@judicial/judicial-system/message'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { AwsS3Service } from '../../aws-s3'
@@ -28,7 +28,7 @@ import { InternalFileController } from '../internalFile.controller'
 import { LimitedAccessFileController } from '../limitedAccessFile.controller'
 import { PoliceDigitalCaseFileService } from '../policeDigitalCaseFiles/policeDigitalCaseFile.service'
 
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 jest.mock('../../court/court.service.ts')
 jest.mock('../../case/case.service.ts')

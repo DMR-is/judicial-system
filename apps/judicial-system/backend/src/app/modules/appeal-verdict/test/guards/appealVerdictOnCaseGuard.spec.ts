@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import { VerdictServiceStatus } from '@island.is/judicial-system/types'
+import { VerdictServiceStatus } from '@judicial/judicial-system/types'
 
 import { AppealVerdictOnCaseGuard } from '../../guards/appealVerdictOnCase.guard'
 

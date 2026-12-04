@@ -1,12 +1,12 @@
 import * as kennitala from 'kennitala'
 import { Inject } from '@nestjs/common'
-import type { User } from '@island.is/auth-nest-tools'
-import { FeatureFlagUser, Features } from '@island.is/feature-flags'
+import type { User } from '@judicial/auth-nest-tools'
+import { FeatureFlagUser, Features } from '@judicial/feature-flags'
 import type {
   FeatureFlagClient,
   SettingValue,
   SettingTypeOf,
-} from '@island.is/feature-flags'
+} from '@judicial/feature-flags'
 
 import { FEATURE_FLAG_CLIENT } from './feature-flag.client'
 

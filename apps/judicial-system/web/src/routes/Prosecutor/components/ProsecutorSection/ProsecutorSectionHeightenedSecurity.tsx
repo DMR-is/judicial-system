@@ -1,17 +1,17 @@
 import { useContext, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box, Checkbox } from '@island.is/island-ui/core'
-import { getStandardUserDashboardRoute } from '@island.is/judicial-system/consts'
+import { Box, Checkbox } from '@judicial/island-ui/core'
+import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   BlueBox,
   FormContext,
   Modal,
   ProsecutorSelection,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import ProsecutorSectionHeading from './ProsecutorSectionHeading'
 import { strings } from './ProsecutorSectionHeightenedSecurity.strings'

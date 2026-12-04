@@ -17,19 +17,19 @@ import {
   DokobitError,
   SigningService,
   SigningServiceResponse,
-} from '@island.is/dokobit-signing'
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+} from '@judicial/dokobit-signing'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
 import {
   capitalize,
   formatDate,
   lowercase,
   stripPdfExtension,
-} from '@island.is/judicial-system/formatters'
-import { MessageType } from '@island.is/judicial-system/message'
-import type { User as TUser } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { MessageType } from '@judicial/judicial-system/message'
+import type { User as TUser } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -61,8 +61,8 @@ import {
   ServiceStatus,
   StringType,
   UserRole,
-} from '@island.is/judicial-system/types'
-import { sortCaseFiles } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
+import { sortCaseFiles } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import {

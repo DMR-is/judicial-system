@@ -1,4 +1,4 @@
-import { BypassAuth } from '@island.is/auth-nest-tools'
+import { BypassAuth } from '@judicial/auth-nest-tools'
 import { Controller, Get } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { Liveness } from './entities/liveness.entity'

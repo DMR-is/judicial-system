@@ -9,7 +9,7 @@ import request from 'supertest'
 
 // Intentional circular dependency as this is only tests
 // eslint-disable-next-line @nx/enforce-module-boundaries
-import { testServer, useDatabase } from '@island.is/testing/nest'
+import { testServer, useDatabase } from '@judicial/testing/nest'
 
 @Injectable()
 export class SequelizeConfigService implements SequelizeOptionsFactory {

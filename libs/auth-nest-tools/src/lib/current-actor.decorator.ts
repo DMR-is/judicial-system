@@ -3,7 +3,7 @@ import {
   ExecutionContext,
   UnauthorizedException,
 } from '@nestjs/common'
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 
 import { User } from './user'
 import { getRequest } from './getRequest'

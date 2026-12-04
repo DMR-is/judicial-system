@@ -1,14 +1,14 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box, Button, Input, Text } from '@island.is/island-ui/core'
-import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@island.is/judicial-system/consts'
+import { Box, Button, Input, Text } from '@judicial/island-ui/core'
+import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
 import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
   Feature,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   DateLabel,
   FeatureContext,
@@ -21,10 +21,10 @@ import {
   PdfButton,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { hasStandingVerdictAppeal } from '@island.is/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
-import useAppealSummons from '@island.is/judicial-system-web/src/utils/hooks/useAppealSummons'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import useAppealSummons from '@judicial/judicial-system-web/src/utils/hooks/useAppealSummons'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import {
   type AppealSummonsFormSection,

@@ -1,9 +1,9 @@
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { Field, ID, ObjectType } from '@nestjs/graphql'
 import { EmbeddedVideo, mapEmbeddedVideo } from './embeddedVideo.model'
 import { Html, mapHtml } from './html.model'
 import { ISectionWithVideo } from '../generated/contentfulTypes'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 import { Link, mapLink } from './link.model'
 
 @ObjectType()

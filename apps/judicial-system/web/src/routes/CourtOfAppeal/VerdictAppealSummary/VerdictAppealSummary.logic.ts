@@ -1,18 +1,18 @@
 import {
   isStoredVerdictAppealRulingPdf,
   isVerdictAppealConfirmed,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealCase,
   CaseFile,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   CaseFileCategory,
   VerdictAppealStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { isVerdictAppealConclusionFieldsValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { isVerdictAppealConclusionFieldsValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { appealRulingDecisionOptions } from '../VerdictAppealStatus/RegisterConclusion.logic'
 

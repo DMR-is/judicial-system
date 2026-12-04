@@ -2,26 +2,26 @@ import type { FC } from 'react'
 import { useIntl } from 'react-intl'
 import isSameDay from 'date-fns/isSameDay'
 
-import { AccordionItem, Box, Text } from '@island.is/island-ui/core'
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
+import { AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import {
   capitalize,
   formatAppeal,
   formatDate,
   formatRequestCaseType,
-} from '@island.is/judicial-system/formatters'
-import { isRestrictionCase } from '@island.is/judicial-system/types'
-import { closedCourt, core } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import AccordionListItem from '@island.is/judicial-system-web/src/components/AccordionListItem/AccordionListItem'
+} from '@judicial/judicial-system/formatters'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
+import { closedCourt, core } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import AccordionListItem from '@judicial/judicial-system-web/src/components/AccordionListItem/AccordionListItem'
 import {
   AppealDecisionPartyRole,
   SessionArrangements,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   caseLevelAppealAnnouncement,
   caseLevelAppealDecision,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import { courtRecordAccordion as m } from './CourtRecordAccordion.strings'
 

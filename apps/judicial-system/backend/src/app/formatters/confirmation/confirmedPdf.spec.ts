@@ -1,6 +1,6 @@
 import { PDFDocument, PDFFont } from 'pdf-lib'
 
-import { CaseFileCategory } from '@island.is/judicial-system/types'
+import { CaseFileCategory } from '@judicial/judicial-system/types'
 
 import {
   calculatePt,

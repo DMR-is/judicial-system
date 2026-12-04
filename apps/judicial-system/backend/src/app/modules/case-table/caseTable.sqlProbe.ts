@@ -1,6 +1,6 @@
 import { Sequelize } from 'sequelize-typescript'
 
-import { getOptions } from '@island.is/nest/sequelize'
+import { getOptions } from '@judicial/nest/sequelize'
 
 import * as repository from '../repository'
 import { repositoryModels } from '../repository/repositoryModels'

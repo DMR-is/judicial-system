@@ -1,12 +1,12 @@
 import type { ReactElement } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
 
 import ContextMenuCard from './ContextMenuCard'
 
 jest.mock(
-  '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu',
+  '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu',
   () => {
     const MockContextMenu = ({
       render,

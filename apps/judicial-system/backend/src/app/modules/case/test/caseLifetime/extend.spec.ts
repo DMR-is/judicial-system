@@ -5,9 +5,9 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException, NotFoundException } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
-import { CaseState, CaseType } from '@island.is/judicial-system/types'
+import { CaseState, CaseType } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../../../factories'
 import { DefendantService } from '../../../defendant'

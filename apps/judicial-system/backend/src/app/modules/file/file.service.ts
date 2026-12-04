@@ -12,15 +12,15 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
 import {
   caseFileDownloadName,
   stripPdfExtension,
-} from '@island.is/judicial-system/formatters'
-import { MessageType } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/formatters'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   AppealCaseTransition,
@@ -41,7 +41,7 @@ import {
   isRulingOrderWithoutDocument,
   isVerdictAppealConfirmed,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { createConfirmedPdf, getCaseFileHash } from '../../formatters'

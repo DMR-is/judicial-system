@@ -13,7 +13,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger'
 import {
   Gender,
   RequestSharedWithDefender,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

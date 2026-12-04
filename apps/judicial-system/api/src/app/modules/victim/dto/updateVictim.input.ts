@@ -2,7 +2,7 @@ import { Allow, IsOptional } from 'class-validator'
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import { RequestSharedWhen } from '@island.is/judicial-system/types'
+import { RequestSharedWhen } from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateVictimInput {

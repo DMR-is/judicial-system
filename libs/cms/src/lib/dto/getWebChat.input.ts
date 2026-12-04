@@ -1,5 +1,5 @@
 import { Field, InputType } from '@nestjs/graphql'
-import type { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
+import type { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
 
 @InputType()
 export class GetWebChatInput {

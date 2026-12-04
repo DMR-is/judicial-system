@@ -10,7 +10,7 @@ import {
   RequestSharedWithDefender,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case, CaseRepositoryService, DateLog } from '../../../repository'
 import { CaseInterceptor } from '../case.interceptor'

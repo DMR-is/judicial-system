@@ -3,9 +3,9 @@ import { col, fn, Transaction } from 'sequelize'
 import { Inject, Injectable } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { EventType, UserRole } from '@island.is/judicial-system/types'
+import { EventType, UserRole } from '@judicial/judicial-system/types'
 
 import { EventLog } from '../models/eventLog.model'
 

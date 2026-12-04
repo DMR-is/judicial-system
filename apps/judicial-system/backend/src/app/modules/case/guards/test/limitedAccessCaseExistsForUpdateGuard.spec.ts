@@ -8,7 +8,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import { type User, UserRole } from '@island.is/judicial-system/types'
+import { type User, UserRole } from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../../test/createTestingCaseModule'
 

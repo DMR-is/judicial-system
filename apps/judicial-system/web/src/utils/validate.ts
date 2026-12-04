@@ -1,11 +1,11 @@
-import { POLICE_CASE_NUMBER_REGEX } from '@island.is/judicial-system/consts'
+import { POLICE_CASE_NUMBER_REGEX } from '@judicial/judicial-system/consts'
 import {
   hasAllAppealJudges,
   isIndictmentCase,
   isTrafficViolationIndictmentCount,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { isRequestSharingDecidedForAllDefenders } from '@island.is/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { isRequestSharingDecidedForAllDefenders } from '@judicial/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
 import type {
   AppealCase,
   CourtSessionResponse,
@@ -14,7 +14,7 @@ import type {
   IndictmentCount,
   User,
   Victim,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
@@ -29,7 +29,7 @@ import {
   IndictmentDecision,
   SessionArrangements,
   VerdictAppealStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { isNonEmptyArray } from './arrayHelpers'
 import { isCivilClaimantDefendantSelectionValid } from './civilClaimantUtils'

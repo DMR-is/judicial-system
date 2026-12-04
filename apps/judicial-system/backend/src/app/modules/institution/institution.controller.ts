@@ -1,10 +1,10 @@
 import { Controller, Get, Inject, UseGuards } from '@nestjs/common'
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { JwtAuthUserGuard } from '@island.is/judicial-system/auth'
+import { JwtAuthUserGuard } from '@judicial/judicial-system/auth'
 
 import { Institution } from '../repository/models/institution.model'
 import { InstitutionService } from './institution.service'

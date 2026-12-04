@@ -1,7 +1,7 @@
-import { laws as lawTitles } from '@island.is/judicial-system/formatters'
-import { laws } from '@island.is/judicial-system-web/messages'
-import type { CheckboxInfo } from '@island.is/judicial-system-web/src/components'
-import { CaseLegalProvisions } from '@island.is/judicial-system-web/src/graphql/schema'
+import { laws as lawTitles } from '@judicial/judicial-system/formatters'
+import { laws } from '@judicial/judicial-system-web/messages'
+import type { CheckboxInfo } from '@judicial/judicial-system-web/src/components'
+import { CaseLegalProvisions } from '@judicial/judicial-system-web/src/graphql/schema'
 
 const legalProvisionTooltips: Partial<Record<CaseLegalProvisions, string>> = {
   [CaseLegalProvisions._115_1]:

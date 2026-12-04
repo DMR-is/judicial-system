@@ -1,10 +1,10 @@
 import { withCodeOwner } from './code-owner'
-import { CodeOwners } from '@island.is/shared/constants'
-import { logger, withLoggingContext } from '@island.is/logging'
+import { CodeOwners } from '@judicial/shared/constants'
+import { logger, withLoggingContext } from '@judicial/logging'
 import tracer from 'dd-trace'
 
 jest.mock('dd-trace')
-jest.mock('@island.is/logging')
+jest.mock('@judicial/logging')
 
 describe('withCodeOwner', () => {
   let mockSpan: { setTag: jest.Mock }

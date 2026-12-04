@@ -1,12 +1,12 @@
 import { Sequelize } from 'sequelize-typescript'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import {
   CaseState,
   CaseType,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import * as formatterModule from '../../../../formatters'
 import { AwsS3Service } from '../../../aws-s3'

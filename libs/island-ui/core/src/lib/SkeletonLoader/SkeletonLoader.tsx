@@ -3,7 +3,7 @@ import * as styles from './SkeletonLoader.css'
 import { Stack, StackProps } from '../Stack/Stack'
 import { Box } from '../Box/Box'
 import type { BoxProps } from '../Box/types'
-import { Colors } from '@island.is/island-ui/theme'
+import { Colors } from '@judicial/island-ui/theme'
 
 export interface SkeletonLoaderProps {
   /**

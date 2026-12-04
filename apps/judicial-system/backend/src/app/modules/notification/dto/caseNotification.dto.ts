@@ -2,8 +2,8 @@ import { IsEnum, IsNotEmpty, IsObject, IsOptional } from 'class-validator'
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import type { User, UserDescriptor } from '@island.is/judicial-system/types'
-import { UmbrellaNotificationType } from '@island.is/judicial-system/types'
+import type { User, UserDescriptor } from '@judicial/judicial-system/types'
+import { UmbrellaNotificationType } from '@judicial/judicial-system/types'
 
 export class CaseNotificationDto {
   // Notifications dispatched in response to logged events carry a

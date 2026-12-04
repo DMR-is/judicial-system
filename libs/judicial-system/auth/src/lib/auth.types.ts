@@ -1,8 +1,8 @@
-import type { UserRole } from '@island.is/judicial-system/types'
+import type { UserRole } from '@judicial/judicial-system/types'
 
 // Defined in the types lib so that judicial-system-web, which cannot depend on
 // this nest library, can verify the same access token in its api routes.
-export type { AuthUser, Credentials } from '@island.is/judicial-system/types'
+export type { AuthUser, Credentials } from '@judicial/judicial-system/types'
 
 export enum RulesType {
   BASIC,

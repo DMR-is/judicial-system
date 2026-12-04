@@ -9,21 +9,21 @@ import {
   Sys,
 } from 'contentful'
 import Bottleneck from 'bottleneck'
-import { FeatureFlagService, Features } from '@island.is/nest/feature-flags'
+import { FeatureFlagService, Features } from '@judicial/nest/feature-flags'
 import environment from '../environments/environment'
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 import { Injectable } from '@nestjs/common'
-import { ElasticService } from '@island.is/content-search-toolkit'
+import { ElasticService } from '@judicial/content-search-toolkit'
 import flatten from 'lodash/flatten'
-import { SyncOptions } from '@island.is/content-search-indexer/types'
+import { SyncOptions } from '@judicial/content-search-indexer/types'
 import {
   ElasticsearchIndexLocale,
   getElasticsearchIndex,
-} from '@island.is/content-search-index-manager'
-import { Locale } from '@island.is/shared/types'
+} from '@judicial/content-search-index-manager'
+import { Locale } from '@judicial/shared/types'
 import type { ApiResponse } from '@elastic/elasticsearch'
-import type { SearchResponse } from '@island.is/shared/types'
-import type { MappedData } from '@island.is/content-search-indexer/types'
+import type { SearchResponse } from '@judicial/shared/types'
+import type { MappedData } from '@judicial/content-search-indexer/types'
 import { MappingService } from './mapping.service'
 
 type SyncCollection = ContentfulSyncCollection & {

@@ -1,8 +1,8 @@
 import { useCallback } from 'react'
 
-import { errors } from '@island.is/judicial-system-web/messages'
-import type { CreateEventLogInput } from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { errors } from '@judicial/judicial-system-web/messages'
+import type { CreateEventLogInput } from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useCreateEventLogMutation } from './createEventLog.generated'
 

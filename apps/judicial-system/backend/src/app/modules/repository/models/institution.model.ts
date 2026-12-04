@@ -10,7 +10,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { InstitutionType } from '@island.is/judicial-system/types'
+import { InstitutionType } from '@judicial/judicial-system/types'
 
 @Table({
   tableName: 'institution',

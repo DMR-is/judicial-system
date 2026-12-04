@@ -1,5 +1,5 @@
 import { styleVariants, style, globalStyle } from '@vanilla-extract/css'
-import { theme, themeUtils } from '@island.is/island-ui/theme'
+import { theme, themeUtils } from '@judicial/island-ui/theme'
 
 const speed = '150ms'
 

@@ -13,7 +13,7 @@ export default function (api: ConfigAPI): TransformOptions {
     config.plugins.push([
       'transform-imports',
       {
-        ...transformLib('@island.is/island-ui/core'),
+        ...transformLib('@judicial/island-ui/core'),
         ...transformLib('@island.is/island-ui/contentful'),
         ...transformLib(
           '@island.is/web/components',

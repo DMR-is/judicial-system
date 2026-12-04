@@ -1,6 +1,6 @@
-import { Box, Text } from '@island.is/island-ui/core'
-import { theme } from '@island.is/island-ui/theme'
-import { LabelValue } from '@island.is/judicial-system-web/src/components'
+import { Box, Text } from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
+import { LabelValue } from '@judicial/judicial-system-web/src/components'
 
 interface Props {
   label: string

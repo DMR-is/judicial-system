@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import Decision from './Decision'
 

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 
-import { InstitutionType } from '@island.is/judicial-system/types'
+import { InstitutionType } from '@judicial/judicial-system/types'
 
 import { Institution, InstitutionRepositoryService } from '../repository'
 

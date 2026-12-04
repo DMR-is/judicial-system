@@ -1,37 +1,37 @@
 import type { FC } from 'react'
 import { useContext, useMemo } from 'react'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { AccordionItem, Box, Text } from '@island.is/island-ui/core'
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import {
   formatDate,
   formatFileSubmittedBy,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   isAppealFileDeletionLocked,
   isDefenceUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   ContextMenu,
   FormContext,
   IconButton,
   PdfButton,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   AppealCase,
   CaseFile,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
-import { useS3Upload } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
+import { useS3Upload } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   isAppealFileCategoryVisible,
   isMatchingAppealCaseFile,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import * as styles from './RulingOrderAppealFilesAccordion.css'
 

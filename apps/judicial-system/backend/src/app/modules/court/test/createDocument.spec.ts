@@ -2,10 +2,10 @@ import { v4 as uuid } from 'uuid'
 
 import { PayloadTooLargeException } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
+import { EmailService } from '@judicial/email-service'
 
-import { CourtClientService } from '@island.is/judicial-system/court-client'
-import { User } from '@island.is/judicial-system/types'
+import { CourtClientService } from '@judicial/judicial-system/court-client'
+import { User } from '@judicial/judicial-system/types'
 
 import { createTestingCourtModule } from './createTestingCourtModule'
 

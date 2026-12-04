@@ -3,18 +3,18 @@ import { useCallback, useContext, useMemo, useState } from 'react'
 import type { SingleValue } from 'react-select'
 import { InputMask } from '@react-input/mask'
 
-import { Input, Select } from '@island.is/island-ui/core'
-import { PHONE_NUMBER } from '@island.is/judicial-system/consts'
-import { formatPhoneNumber } from '@island.is/judicial-system/formatters'
-import { type Lawyer } from '@island.is/judicial-system/types'
-import { LawyerRegistryContext } from '@island.is/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
-import { replaceTabs } from '@island.is/judicial-system-web/src/utils/formatters'
+import { Input, Select } from '@judicial/island-ui/core'
+import { PHONE_NUMBER } from '@judicial/judicial-system/consts'
+import { formatPhoneNumber } from '@judicial/judicial-system/formatters'
+import { type Lawyer } from '@judicial/judicial-system/types'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
+import { replaceTabs } from '@judicial/judicial-system-web/src/utils/formatters'
 import {
   removeErrorMessageIfValid,
   validateAndSetErrorMessage,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import {
   emailLabelStrings,

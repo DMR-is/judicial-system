@@ -5,8 +5,8 @@ import cn from 'classnames'
 import type { Transition } from 'motion/react'
 import { motion, useReducedMotion } from 'motion/react'
 
-import { Button } from '@island.is/island-ui/core'
-import { theme } from '@island.is/island-ui/theme'
+import { Button } from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
 
 import * as styles from './Stackable.css'
 

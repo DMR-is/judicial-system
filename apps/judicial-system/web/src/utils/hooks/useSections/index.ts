@@ -62,11 +62,11 @@ import {
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   capitalize,
   getAppealResultTextByValue,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   Feature,
   isCompletedCase,
@@ -80,14 +80,14 @@ import {
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
-import { core, sections } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FeatureContext } from '@island.is/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
-import type { RouteSection } from '@island.is/judicial-system-web/src/components/PageLayout/PageLayout'
-import { formatCaseResult } from '@island.is/judicial-system-web/src/components/PageLayout/utils'
-import { hasStandingVerdictAppeal } from '@island.is/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import { core, sections } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import type { RouteSection } from '@judicial/judicial-system-web/src/components/PageLayout/PageLayout'
+import { formatCaseResult } from '@judicial/judicial-system-web/src/components/PageLayout/utils'
+import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -96,14 +96,14 @@ import {
   Gender,
   IndictmentDecision,
   InstitutionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { stepValidationsType } from '@island.is/judicial-system-web/src/utils/formHelper'
-import { stepValidations } from '@island.is/judicial-system-web/src/utils/formHelper'
-import useTargetAppealCaseByAppealCaseId from '@island.is/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { stepValidationsType } from '@judicial/judicial-system-web/src/utils/formHelper'
+import { stepValidations } from '@judicial/judicial-system-web/src/utils/formHelper'
+import useTargetAppealCaseByAppealCaseId from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
 import {
   appendAppealCaseIdQuery,
   shouldUseAppealWithdrawnRoutes,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 export const showsPublicProsecutorVerdictAppealStep = (
   workingCase: Pick<WorkingCase, 'type' | 'verdictAppealCase'>,

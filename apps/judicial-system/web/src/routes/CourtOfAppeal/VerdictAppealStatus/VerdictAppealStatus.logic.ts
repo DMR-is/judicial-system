@@ -1,14 +1,14 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { appealCourtSessionTypeNames } from '@island.is/judicial-system/types'
-import { getProsecutionVerdictAppealDate } from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppeal.logic'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { appealCourtSessionTypeNames } from '@judicial/judicial-system/types'
+import { getProsecutionVerdictAppealDate } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppeal.logic'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 import {
   AppealCaseState,
   AppealCourtSessionType,
   VerdictAppealStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
-import { applyAppealCaseUpdate } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
+import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/utils'
 
 // Where the Court of Appeals stands with a verdict appeal, as the court words
 // each status on its own page.

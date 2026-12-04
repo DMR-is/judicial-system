@@ -1,6 +1,6 @@
 import { Request } from 'express'
 
-import { ACCESS_TOKEN_COOKIE_NAME } from '@island.is/judicial-system/consts'
+import { ACCESS_TOKEN_COOKIE_NAME } from '@judicial/judicial-system/consts'
 
 export const cookieExtractor = (req: Request) => {
   if (req && req.cookies) {

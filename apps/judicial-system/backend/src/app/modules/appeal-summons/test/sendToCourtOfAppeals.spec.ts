@@ -4,14 +4,14 @@ import { v4 as uuid } from 'uuid'
 
 import { ConflictException, ForbiddenException } from '@nestjs/common'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
   AppealEventType,
   InstitutionType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
 

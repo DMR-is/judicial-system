@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { SequelizeModule } from '@nestjs/sequelize'
 
-import { ConfigModule } from '@island.is/nest/config'
+import { ConfigModule } from '@judicial/nest/config'
 
 import { AppealCaseJudgeRepositoryService } from './services/appealCaseJudgeRepository.service'
 import { AppealCaseRepositoryService } from './services/appealCaseRepository.service'

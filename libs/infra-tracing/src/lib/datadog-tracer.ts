@@ -1,4 +1,4 @@
-import { maskNationalId } from '@island.is/shared/pii'
+import { maskNationalId } from '@judicial/shared/pii'
 
 import tracer from 'dd-trace'
 import { Span } from 'opentracing'

@@ -4,49 +4,49 @@ import { useIntl } from 'react-intl'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRouter } from 'next/router'
 
-import { Box, Button, Text } from '@island.is/island-ui/core'
+import { Box, Button, Text } from '@judicial/island-ui/core'
 import {
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   formatDate,
   getServiceRequirementText,
   getVerdictAppealDecision,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   Feature,
   getIndictmentAppealDeadline,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
-} from '@island.is/judicial-system/types'
-import { core, errors } from '@island.is/judicial-system-web/messages'
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
-import ContextMenuCard from '@island.is/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
-import * as styles from '@island.is/judicial-system-web/src/components/Cards/IconCard/IconCard.css'
-import DateTime from '@island.is/judicial-system-web/src/components/DateTime/DateTime'
-import { FeatureContext } from '@island.is/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import IconButton from '@island.is/judicial-system-web/src/components/IconButton/IconButton'
-import { getAppealExpirationInfo } from '@island.is/judicial-system-web/src/components/InfoCard/DefendantInfo/DefendantInfo.logic'
-import Modal from '@island.is/judicial-system-web/src/components/Modals/Modal/Modal'
-import ExpandingSection from '@island.is/judicial-system-web/src/components/Motion/ExpandingSection'
-import SectionHeading from '@island.is/judicial-system-web/src/components/SectionHeading/SectionHeading'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import VerdictAppealDecisionChoice from '@island.is/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import { core, errors } from '@judicial/judicial-system-web/messages'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
+import ContextMenuCard from '@judicial/judicial-system-web/src/components/Cards/ContextMenuCard/ContextMenuCard'
+import * as styles from '@judicial/judicial-system-web/src/components/Cards/IconCard/IconCard.css'
+import DateTime from '@judicial/judicial-system-web/src/components/DateTime/DateTime'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import IconButton from '@judicial/judicial-system-web/src/components/IconButton/IconButton'
+import { getAppealExpirationInfo } from '@judicial/judicial-system-web/src/components/InfoCard/DefendantInfo/DefendantInfo.logic'
+import Modal from '@judicial/judicial-system-web/src/components/Modals/Modal/Modal'
+import ExpandingSection from '@judicial/judicial-system-web/src/components/Motion/ExpandingSection'
+import SectionHeading from '@judicial/judicial-system-web/src/components/SectionHeading/SectionHeading'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import VerdictAppealDecisionChoice from '@judicial/judicial-system-web/src/components/VerdictAppealDecisionChoice/VerdictAppealDecisionChoice'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseTransition,
   CaseIndictmentRulingDecision,
   ServiceRequirement,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   formatDateForServer,
   useAppealCase,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
 import DefendantVerdictCardTitle from './DefendantVerdictCardTitle'

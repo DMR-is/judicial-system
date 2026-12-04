@@ -11,21 +11,21 @@ import {
   Input,
   Text,
   Tooltip,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_RESTRICTION_CASE_CONFIRMATION_ROUTE,
   DISTRICT_COURT_RESTRICTION_CASE_RULING_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   applyDativeCaseToCourtName,
   lowercase,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   closedCourt,
   core,
   rcCourtRecord as m,
   titles,
-} from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   CourtCaseInfo,
@@ -39,24 +39,24 @@ import {
   PageLayout,
   PageTitle,
   PdfButton,
-} from '@island.is/judicial-system-web/src/components'
-import { getRequestCaseDefenderNames } from '@island.is/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealSections } from '@island.is/judicial-system-web/src/routes/Court/components'
-import { populateEndOfCourtSessionBookingsIntro } from '@island.is/judicial-system-web/src/routes/Court/shared/populateEndOfCourtSessionBookingsIntro'
-import useAppealEndOfSessionBookings from '@island.is/judicial-system-web/src/routes/Court/shared/useAppealEndOfSessionBookings'
+} from '@judicial/judicial-system-web/src/components'
+import { getRequestCaseDefenderNames } from '@judicial/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealSections } from '@judicial/judicial-system-web/src/routes/Court/components'
+import { populateEndOfCourtSessionBookingsIntro } from '@judicial/judicial-system-web/src/routes/Court/shared/populateEndOfCourtSessionBookingsIntro'
+import useAppealEndOfSessionBookings from '@judicial/judicial-system-web/src/routes/Court/shared/useAppealEndOfSessionBookings'
 import {
   removeTabsValidateAndSet,
   validateAndSendToServer,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
 import {
   formatDateForServer,
   useCase,
   useDebouncedInput,
   useOnceOn,
   useSerializedSave,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { isCourtRecordStepValidRC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { isCourtRecordStepValidRC } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { populateEndOfCourtSessionForRestrictions } from './helpers/endOfSessionBookings'
 

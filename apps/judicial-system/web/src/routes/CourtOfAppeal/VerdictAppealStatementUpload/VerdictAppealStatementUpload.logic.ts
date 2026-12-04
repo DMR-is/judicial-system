@@ -1,5 +1,5 @@
-import { isSameAppealStatementParty } from '@island.is/judicial-system/types'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
+import { isSameAppealStatementParty } from '@judicial/judicial-system/types'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { StatementDeadlineParty } from '../VerdictAppealStatementDeadlines/VerdictAppealStatementDeadlines.logic'
 import { getStatementDeadlineParties } from '../VerdictAppealStatementDeadlines/VerdictAppealStatementDeadlines.logic'

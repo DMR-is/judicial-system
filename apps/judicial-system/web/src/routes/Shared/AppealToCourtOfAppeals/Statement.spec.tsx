@@ -8,14 +8,14 @@ import {
   CaseState,
   CaseType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import Statement from '@island.is/judicial-system-web/src/routes/Shared/AppealToCourtOfAppeals/Statement'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import Statement from '@judicial/judicial-system-web/src/routes/Shared/AppealToCourtOfAppeals/Statement'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 jest.mock('next/router', () => ({
   useRouter() {

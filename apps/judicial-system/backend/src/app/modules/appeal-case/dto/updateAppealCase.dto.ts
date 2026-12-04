@@ -18,7 +18,7 @@ import {
   MAX_APPEAL_JUDGE_COUNT,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 export class UpdateAppealCaseDto {
   @IsOptional()
