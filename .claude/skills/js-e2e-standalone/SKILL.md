@@ -1,6 +1,6 @@
 ---
 name: js-e2e-standalone
-description: Run the judicial-system Playwright e2e suite locally against a production build, on its own backend, api and message handler started on free ports, after pulling, installing, migrating, generating and seeding the checkout, and diagnose failures from the traces. Use when the user asks for js-e2e-standalone, or for an e2e run that prepares the checkout itself or leaves a stack they already have running untouched. For a run against the stack the user already runs on the default ports, use js-e2e instead. Takes an optional spec path or filter as argument.
+description: Run the judicial-system Playwright e2e suite locally against production builds of the web app, backend, api and message handler, each started on a free port, after pulling, installing, migrating, generating, seeding and building the checkout, and diagnose failures from the traces. Use when the user asks for js-e2e-standalone, or for an e2e run that prepares the checkout itself or leaves a stack they already have running untouched. For a run against the stack the user already runs on the default ports, use js-e2e instead. Takes an optional spec path or filter as argument.
 ---
 
 # Judicial-system e2e, standalone
@@ -13,8 +13,12 @@ stack of its own on free ports, so it can run beside the user's stack.
 The suite lives in `apps/system-e2e/src/tests/judicial-system` and is timed for a
 production build of the web app. Against a dev server Next compiles every route on
 first visit, which blows the 15s request waits and makes the suite look flaky.
-The Playwright config handles the production build itself - your job is the
-preconditions, an up-to-date checkout, the services, the run, and reading the result honestly.
+The Playwright config handles the web app's production build itself. The
+backend, api and message handler run from production builds too - built once
+in step 2 and started with `node`, the way the deployed image starts them, so
+nothing recompiles or restarts during the run. Your job is the preconditions,
+an up-to-date checkout, the builds, the services, the run, and reading the
+result honestly.
 
 Each run gets its own backend, api, message handler and web app on ports you
 pick, so
@@ -79,6 +83,14 @@ output). A name is free again as soon as its terminal has finished. Never run th
 7. **Seed**: `yarn nx run judicial-system-backend:seed`. It is idempotent.
    It puts the e2e defender `0909090909` in `lawyer_registry`; without it the
    defender login redirects to `/?villa=innskraning-ekki-notandi`.
+8. **Build**: `yarn nx run-many -t build -c production --projects=judicial-system-backend,judicial-system-api,judicial-system-message-handler` -
+   after the codegen steps, which the builds compile against. It is the build
+   the deployed image is made from (`yarn build <app> --prod` in
+   `scripts/ci/Dockerfile`) and writes `dist/apps/judicial-system/<service>/main.cjs`.
+   It type-checks, so a type error anywhere in a service fails this step. A
+   few minutes on a cold nx cache, seconds on a hit. A stack the user runs
+   with `nx serve` builds into the same `dist` folders from the same source;
+   that was already true of this skill and needs nothing from you.
 
 Generate only these judicial-system targets. Never run the repo-wide
 `yarn codegen`, or `codegen/backend-schema` for any other project, as part of
@@ -97,7 +109,7 @@ user already has running alone - it is on other ports and you do not need it.
 **Pick the ports.** From the repo root:
 
 ```bash
-PORT_ASSIGNMENTS=$(node apps/judicial-system/.claude/skills/js-e2e-standalone/pick-ports.mjs) || exit 1
+PORT_ASSIGNMENTS=$(node .claude/skills/js-e2e-standalone/pick-ports.mjs) || exit 1
 eval "$PORT_ASSIGNMENTS"
 QUEUE=e2e-message-queue-$BACKEND_PORT
 RUN_ID=e2e-$(uuidgen)
@@ -117,11 +129,30 @@ calls, so note the six values and write them out literally from here on.
 
 **Wire them together.** These are the only settings that connect the services:
 
-| Service         | Command                                         | Environment                                                                                                                                                                                                               |
-| --------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| backend         | `yarn nx serve judicial-system-backend`         | `E2E_RUN_ID=$RUN_ID AWS_PROFILE=judicial-system-dev PORT=$BACKEND_PORT SQS_QUEUE_NAME=$QUEUE CLIENT_URL=http://localhost:$WEB_PORT`                                                                                       |
-| api             | `yarn nx serve judicial-system-api`             | `E2E_RUN_ID=$RUN_ID PORT=$API_PORT BACKEND_URL=http://localhost:$BACKEND_PORT AUTH_IDS_REDIRECT_URI=http://localhost:$WEB_PORT/api/auth/callback/identity-server AUTH_IDS_LOGOUT_REDIRECT_URI=http://localhost:$WEB_PORT` |
-| message handler | `yarn nx serve judicial-system-message-handler` | `E2E_RUN_ID=$RUN_ID PORT=$MESSAGE_HANDLER_PORT BACKEND_URL=http://localhost:$BACKEND_PORT SQS_QUEUE_NAME=$QUEUE`                                                                                                          |
+| Service         | Command                                                   | Environment                                                                                                                                                                                                               |
+| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| backend         | `node dist/apps/judicial-system/backend/main.cjs`         | `E2E_RUN_ID=$RUN_ID AWS_PROFILE=judicial-system-dev PORT=$BACKEND_PORT SQS_QUEUE_NAME=$QUEUE CLIENT_URL=http://localhost:$WEB_PORT`                                                                                       |
+| api             | `node dist/apps/judicial-system/api/main.cjs`             | `E2E_RUN_ID=$RUN_ID PORT=$API_PORT BACKEND_URL=http://localhost:$BACKEND_PORT AUTH_IDS_REDIRECT_URI=http://localhost:$WEB_PORT/api/auth/callback/identity-server AUTH_IDS_LOGOUT_REDIRECT_URI=http://localhost:$WEB_PORT` |
+| message handler | `node dist/apps/judicial-system/message-handler/main.cjs` | `E2E_RUN_ID=$RUN_ID PORT=$MESSAGE_HANDLER_PORT BACKEND_URL=http://localhost:$BACKEND_PORT SQS_QUEUE_NAME=$QUEUE`                                                                                                          |
+
+Run them from the repo root: the bundles leave npm packages out and find them
+in the root `node_modules`.
+
+**Leave `NODE_ENV` unset** for these three, and start them with `NODE_ENV=`
+in front if the shell has it set. It is the build that is production, not the
+runtime environment. With `NODE_ENV=production` the services drop their local
+defaults: the configuration loader stops falling back to development values
+and requires every variable to be set, the backend takes its database
+connection from `DB_HOST`, `DB_USER`, `DB_PASS` and `DB_NAME` instead of the
+local container, and the message library no longer creates the run's queue
+when it does not exist. The web app is different - the
+Playwright config starts it with `NODE_ENV=production`, which Next needs to
+serve a production build.
+
+`nx serve` also read a `.env` file in the repo root or the project folder;
+`node` does not. If the checkout has one, pass it with `--env-file=<path>`.
+Variables that come from the shell (direnv, `.env.secret`) are inherited as
+before.
 
 The web port appears on the backend and api because they send the browser
 back to the web app: the backend in the links it puts in notifications, the
@@ -143,12 +174,11 @@ created on first use.
   ```bash
   ~/.local/bin/hc run --bg --name e2e-backend --cwd <repo root> \
     --label herdr.space=<space> --label herdr.tab=<tab> \
-    -- zsh -ic 'E2E_RUN_ID=<run id> AWS_PROFILE=judicial-system-dev PORT=<backend port> SQS_QUEUE_NAME=<queue> CLIENT_URL=http://localhost:<web port> yarn nx serve judicial-system-backend'
+    -- zsh -ic 'E2E_RUN_ID=<run id> AWS_PROFILE=judicial-system-dev PORT=<backend port> SQS_QUEUE_NAME=<queue> CLIENT_URL=http://localhost:<web port> node dist/apps/judicial-system/backend/main.cjs'
   ```
 
   The `zsh -ic` wrapper is required: Herdr's own environment has no nvm on its
-  `PATH`, so a bare `yarn` fails with "cannot start yarn: No such file or
-  directory".
+  `PATH`, so a bare `node` or `yarn` fails with "No such file or directory".
 
   Name them `e2e-backend`, `e2e-api` and `e2e-message-handler`. Without the
   two labels the terminal runs but stays hidden. Read a service's log with
@@ -165,13 +195,12 @@ curl -s -o /dev/null -w '%{http_code}' --retry 90 --retry-delay 2 --retry-connre
 ```
 
 All three must return 200 before you run anything - read each result; the
-command exits 0 even when it gives up and prints `000`. The first build of each
-takes a few minutes on a cold nx cache, which can outlast the three-minute
-wait. So after a `000`, read the service's log before calling it failed: if it
-is still compiling, run the same wait again. Any other code (a 404, a 401)
-comes back at once and is not retried - read the log for that too. If one
-never comes up, report the error from its log - do not run the suite against
-a partial stack.
+command exits 0 even when it gives up and prints `000`. The services are
+already built, so each answers within seconds of starting; a `000` after the
+full wait means the process failed or exited, and its log says why. Any other
+code (a 404, a 401) comes back at once and is not retried - read the log for
+that too. If one never comes up, report the error from its log - do not run
+the suite against a partial stack.
 
 Then send one real request through the whole stack, twice:
 
@@ -219,7 +248,7 @@ Both must print nothing. If either lists a listener, run `pick-ports.mjs` again
 and take only its `WEB_PORT`. The backend and api have the old web port in
 `CLIENT_URL` and the `AUTH_IDS_*` urls, so restart those two with the new value.
 Stop them first, and before starting them again check that both ports of
-each are free, as in step 6: a node child left behind by `nx serve` keeps the
+each are free, as in step 6: if the old process is still there it keeps the
 port, the new process then fails to bind, and the old one - still on the old
 web port - goes on answering every check below. Start them with the same run
 id, then repeat the end of step 3 for them: wait for `/liveness`, send the
@@ -305,9 +334,8 @@ commands. Stop only those - never a process you did not start.
 
 Then check every port of the run with `lsof -nP -iTCP:<port> -sTCP:LISTEN`:
 the four you picked and `PORT + 1` of the backend, api and web app (each
-opens a metrics server there). Stopping
-`nx serve` can leave its node child behind, still holding the port. The
-message handler also takes up to ten seconds to let go of its port while it
+opens a metrics server there). The
+message handler takes up to ten seconds to let go of its port while it
 finishes its last queue poll, so check again after that before deciding a
 listener was left behind. If a
 listener remains, run the marker check from step 3 on it. When it prints
