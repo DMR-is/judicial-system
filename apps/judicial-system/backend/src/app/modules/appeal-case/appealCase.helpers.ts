@@ -5,11 +5,14 @@ import {
   AppealOrigin,
   type AppealStatementParty,
   CaseAppealDecision,
+  CaseFileCategory,
+  CaseFileState,
   CaseIndictmentRulingDecision,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
+  hasFiledAppealStatement,
   isCourtOfAppealsUser,
   isDefenceUser,
   isDefenderOfRequestCaseDefendant,
@@ -17,10 +20,13 @@ import {
   isProsecutionUser,
   isRequestCase,
   isSameAppealBench,
+  isSameAppealStatementParty,
   prosecutionRoles,
   type User,
   UserRole,
+  verdictAppealDeclarationFileCategories,
   verdictAppealFileCategories,
+  verdictAppealStatementFileCategories,
   VerdictAppealStatus,
   type VerdictAppellantSide,
 } from '@judicial/judicial-system/types'
@@ -1157,3 +1163,96 @@ export const getCaseLevelAppealInfo = (theCase: Case): CaseLevelAppealInfo => {
     ? getRequestCaseLevelAppealInfo(theCase)
     : getIndictmentCaseLevelAppealInfo(theCase)
 }
+
+// Whether the court of appeals robot can be sent a case file of a verdict
+// appeal: a case-level file with a document in S3. The district court verdict
+// has usually been delivered to the district court when the case was
+// completed, so a file stored in court counts as well as one stored in RVG.
+const isDeliverableVerdictAppealFile = (file: CaseFile): boolean =>
+  file.isKeyAccessible &&
+  !file.rulingFileId &&
+  (file.state === CaseFileState.STORED_IN_RVG ||
+    file.state === CaseFileState.STORED_IN_COURT)
+
+// The party a verdict appeal statement file belongs to. Prosecution files name
+// no party, the same way the prosecution's statement event does.
+const caseFileParty = (file: CaseFile): AppealStatementParty => ({
+  defendantId: file.defendantId,
+  civilClaimantId: file.civilClaimantId,
+})
+
+/**
+ * The documents of a verdict appeal the court of appeals is sent once it has
+ * registered its case number: the áfrýjunaryfirlýsingar and what was filed with
+ * them, the district court verdict, and the statements (greinargerðir) of the
+ * parties that have already filed theirs. A statement still being prepared is
+ * sent when its party files it.
+ */
+export const getVerdictAppealFilesForCourtOfAppeals = (
+  theCase: Case,
+  appealCase: AppealCase,
+): CaseFile[] =>
+  (theCase.caseFiles ?? []).filter((file) => {
+    if (!file.category || !isDeliverableVerdictAppealFile(file)) {
+      return false
+    }
+
+    if (
+      verdictAppealDeclarationFileCategories.includes(file.category) ||
+      file.category === CaseFileCategory.RULING
+    ) {
+      return true
+    }
+
+    return (
+      verdictAppealStatementFileCategories.includes(file.category) &&
+      hasFiledAppealStatement(appealCase.appealEventLogs, caseFileParty(file))
+    )
+  })
+
+/**
+ * The statement (greinargerð) of one party to a verdict appeal and what was
+ * filed with it. The prosecution is the party naming no defendant or civil
+ * claimant, and its files are in the prosecution categories; a defence party's
+ * are in the defence categories and name it.
+ */
+export const getVerdictAppealStatementFilesOfParty = (
+  theCase: Case,
+  party: AppealStatementParty,
+): CaseFile[] => {
+  const categories =
+    party.defendantId || party.civilClaimantId
+      ? [
+          CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+          CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+        ]
+      : [
+          CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+          CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+        ]
+
+  return (theCase.caseFiles ?? []).filter(
+    (file) =>
+      file.category &&
+      categories.includes(file.category) &&
+      isDeliverableVerdictAppealFile(file) &&
+      isSameAppealStatementParty(caseFileParty(file), party),
+  )
+}
+
+/**
+ * The áfrýjunaryfirlýsing of one defendant and what was filed with it. The
+ * files are uploaded before the appeal is registered, so they count as filed
+ * once the defendant's APPEALED event is written.
+ */
+export const getVerdictAppealDeclarationFilesOfDefendant = (
+  theCase: Case,
+  defendantId: string,
+): CaseFile[] =>
+  (theCase.caseFiles ?? []).filter(
+    (file) =>
+      file.category &&
+      verdictAppealDeclarationFileCategories.includes(file.category) &&
+      file.defendantId === defendantId &&
+      isDeliverableVerdictAppealFile(file),
+  )

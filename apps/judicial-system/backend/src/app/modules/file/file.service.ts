@@ -1274,26 +1274,28 @@ export class FileService {
       true,
     )
 
-    return this.courtService
-      .updateAppealCaseWithFile(
+    try {
+      await this.courtService.updateAppealCaseWithFile(
         user,
         theCase.id,
         file.id,
+        appealCase.appealType,
         appealCase.appealCaseNumber,
         file.category,
         file.name,
         url,
         file.created,
       )
-      .then(() => ({ delivered: true }))
-      .catch((reason) => {
-        this.logger.error(
-          `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with file ${file.id}`,
-          { reason },
-        )
 
-        return { delivered: false }
-      })
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with file ${file.id}`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   // Copies the S3 object behind a case file that was created by duplicating an

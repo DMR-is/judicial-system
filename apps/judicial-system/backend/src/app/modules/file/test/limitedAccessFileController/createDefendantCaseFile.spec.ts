@@ -1,7 +1,9 @@
 import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
+import { MessageType } from '@judicial/judicial-system/message'
 import {
+  AppealCaseType,
   CaseFileCategory,
   CaseFileState,
   CaseType,
@@ -10,9 +12,17 @@ import {
 
 import { createTestingFileModule } from '../createTestingFileModule'
 
-import { getOrCreateTransaction } from '../../../../middleware'
+import {
+  getOrCreateTransaction,
+  queueMessagesAfterCommit,
+} from '../../../../middleware'
 import { runInRequestContext } from '../../../../test'
-import { Case, CaseFile, CaseFileRepositoryService } from '../../../repository'
+import {
+  AppealCase,
+  Case,
+  CaseFile,
+  CaseFileRepositoryService,
+} from '../../../repository'
 import { CreateFileDto } from '../../dto/createFile.dto'
 
 describe('limitedAccessFileController - Create defendant case file', () => {
@@ -88,5 +98,61 @@ describe('limitedAccessFileController - Create defendant case file', () => {
       { transaction },
     )
     expect(result).toBe(caseFile)
+  })
+
+  // An áfrýjunaryfirlýsing is uploaded before the appeal is registered, and
+  // counts as filed only once it is. The upload sends nothing to the court of
+  // appeals; registering the appeal does.
+  describe('a declaration uploaded to a verdict appeal with a case number', () => {
+    const declarationKeyId = uuid()
+    const declaration: CreateFileDto = {
+      type: 'application/pdf',
+      key: `${caseId}/${declarationKeyId}/declaration.pdf`,
+      size: 99,
+      category: CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+    }
+
+    beforeEach(async () => {
+      const {
+        sequelize,
+        caseFileRepositoryService,
+        limitedAccessFileController,
+      } = await createTestingFileModule()
+
+      ;(sequelize.transaction as jest.Mock).mockResolvedValue({})
+      ;(caseFileRepositoryService.create as jest.Mock).mockResolvedValueOnce({
+        ...declaration,
+        id: uuid(),
+        defendantId,
+      })
+      ;(queueMessagesAfterCommit as jest.Mock).mockClear()
+
+      await runInRequestContext(async () => {
+        await getOrCreateTransaction(sequelize)
+
+        return limitedAccessFileController.createDefendantCaseFile(
+          caseId,
+          defendantId,
+          user,
+          {
+            ...theCase,
+            verdictAppealCase: {
+              id: uuid(),
+              appealType: AppealCaseType.VERDICT,
+              appealCaseNumber: '100/2026',
+            } as AppealCase,
+          } as Case,
+          declaration,
+        )
+      })
+    })
+
+    it('should queue no delivery to the court of appeals', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+        }),
+      )
+    })
   })
 })

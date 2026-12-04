@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid'
 import { type ConfigType } from '@judicial/nest/config'
 
 import {
+  AppealCaseType,
   CaseFileCategory,
   CaseType,
   User,
@@ -21,8 +22,6 @@ interface Then {
   result: DeliverResponse
   error: Error
 }
-
-type GivenWhenThen = () => Promise<Then>
 
 describe('InternalFileController - Deliver case file to court of appeals', () => {
   const user = { id: uuid() } as User
@@ -52,13 +51,14 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
   } as Case
   const appealCase = {
     id: appealCaseId,
+    appealType: AppealCaseType.RULING,
     appealCaseNumber,
   } as AppealCase
 
   let mockAwsS3Service: AwsS3Service
   let mockCourtService: CourtService
   let mockFileConfig: ConfigType<typeof fileModuleConfig>
-  let givenWhenThen: GivenWhenThen
+  let givenWhenThen: (deliveredAppealCase?: AppealCase) => Promise<Then>
 
   beforeEach(async () => {
     const { awsS3Service, courtService, fileConfig, internalFileController } =
@@ -76,7 +76,7 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
       mockCourtService.updateAppealCaseWithFile as jest.Mock
     mockUpdateAppealCaseWithFile.mockResolvedValue(uuid())
 
-    givenWhenThen = async () => {
+    givenWhenThen = async (deliveredAppealCase = appealCase) => {
       const then = {} as Then
 
       await internalFileController
@@ -85,7 +85,7 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
           appealCaseId,
           caseFileId,
           theCase,
-          appealCase,
+          deliveredAppealCase,
           caseFile,
           { user },
         )
@@ -119,6 +119,7 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
         user,
         caseId,
         caseFileId,
+        AppealCaseType.RULING,
         appealCaseNumber,
         category,
         name,
@@ -126,6 +127,51 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
         created,
       )
       expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  describe('case file of a verdict appeal delivered', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen({
+        ...appealCase,
+        appealType: AppealCaseType.VERDICT,
+      } as AppealCase)
+    })
+
+    it('should tell the robot the file is of a verdict appeal', () => {
+      expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
+        user,
+        caseId,
+        caseFileId,
+        AppealCaseType.VERDICT,
+        appealCaseNumber,
+        category,
+        name,
+        url,
+        created,
+      )
+      expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  describe('robot email fails', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      const mockUpdateAppealCaseWithFile =
+        mockCourtService.updateAppealCaseWithFile as jest.Mock
+      mockUpdateAppealCaseWithFile.mockRejectedValueOnce(
+        new Error('Some error'),
+      )
+
+      then = await givenWhenThen()
+    })
+
+    it('should return failure', () => {
+      expect(then.error).toBeUndefined()
+      expect(then.result).toEqual({ delivered: false })
     })
   })
 })

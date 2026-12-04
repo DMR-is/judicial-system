@@ -11,8 +11,10 @@ import {
   AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseType,
+  AppealEventType,
   AppealRulingType,
   CaseFileCategory,
+  CaseFileState,
   CaseType,
   InstitutionType,
   User,
@@ -36,7 +38,10 @@ import {
   AppealCaseJudge,
   AppealCaseJudgeRepositoryService,
   AppealCaseRepositoryService,
+  AppealEventLog,
+  AppealSummons,
   Case,
+  CaseFile,
 } from '../../../repository'
 import { UserService } from '../../../user'
 import { UpdateAppealCaseDto } from '../../dto/updateAppealCase.dto'
@@ -885,11 +890,36 @@ describe('AppealCaseController - Update', () => {
         },
       ],
     } as unknown as Case
-    const appealCase = { id: appealCaseId, caseId } as AppealCase
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.RULING,
+    } as AppealCase
     const update = { appealCaseNumber: 'LANDSRÉTTUR 1/2024' }
 
     beforeEach(async () => {
       await givenWhenThen(theCase, appealCase, update)
+    })
+
+    it('should queue the statement file and the received date, in that order', () => {
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user,
+            caseId,
+            elementId: [appealCaseId, statementFileId],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
+      ])
     })
 
     it('should queue delivery of the accessible appeal statement file', () => {
@@ -914,6 +944,172 @@ describe('AppealCaseController - Update', () => {
 
     it('should queue nothing else before the roles are assigned', () => {
       expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  // Each document of a verdict appeal is its own email to the court of
+  // appeals robot, sent when the court registers its case number.
+  describe('a verdict appeal is given a case number', () => {
+    const defendantId = uuid()
+    const otherDefendantId = uuid()
+    const civilClaimantId = uuid()
+    const sentSummonsId = uuid()
+    const unsentSummonsId = uuid()
+
+    const file = (
+      category: CaseFileCategory,
+      fields: Partial<CaseFile> = {},
+    ): CaseFile =>
+      ({
+        id: uuid(),
+        category,
+        state: CaseFileState.STORED_IN_RVG,
+        isKeyAccessible: true,
+        ...fields,
+      } as CaseFile)
+
+    const declaration = file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+      defendantId,
+    })
+    const declarationCaseFile = file(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION_CASE_FILE,
+      { defendantId },
+    )
+    // Delivered to the district court when the case was completed.
+    const verdict = file(CaseFileCategory.RULING, {
+      state: CaseFileState.STORED_IN_COURT,
+    })
+    const prosecutionStatement = file(
+      CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+    )
+    const prosecutionStatementCaseFile = file(
+      CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    )
+    const defendantStatement = file(
+      CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+      { defendantId },
+    )
+    const civilClaimantStatement = file(
+      CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+      { civilClaimantId },
+    )
+    // Not filed yet: the party has no APPEAL_STATEMENT_SENT event.
+    const unfiledStatement = file(
+      CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+      { defendantId: otherDefendantId },
+    )
+    const kaeraStatement = file(CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT)
+    const kaeraCaseFile = file(CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE)
+    const inaccessibleDeclaration = file(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+      { defendantId, isKeyAccessible: false },
+    )
+    const otherCaseFile = file(CaseFileCategory.PROSECUTOR_CASE_FILE)
+
+    const theCase = {
+      id: caseId,
+      type: CaseType.INDICTMENT,
+      caseFiles: [
+        declaration,
+        declarationCaseFile,
+        verdict,
+        prosecutionStatement,
+        prosecutionStatementCaseFile,
+        defendantStatement,
+        civilClaimantStatement,
+        unfiledStatement,
+        kaeraStatement,
+        kaeraCaseFile,
+        inaccessibleDeclaration,
+        otherCaseFile,
+      ],
+    } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealEventLogs: [
+        { eventType: AppealEventType.APPEAL_STATEMENT_SENT },
+        { eventType: AppealEventType.APPEAL_STATEMENT_SENT, defendantId },
+        { eventType: AppealEventType.APPEAL_STATEMENT_SENT, civilClaimantId },
+        { eventType: AppealEventType.APPEALED, defendantId: otherDefendantId },
+      ] as AppealEventLog[],
+      appealSummonses: [
+        { id: sentSummonsId, sentToCourtOfAppealsDate: new Date() },
+        { id: unsentSummonsId },
+      ] as AppealSummons[],
+    } as AppealCase
+    const update = { appealCaseNumber: '100/2026' }
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, update)
+    })
+
+    it('should queue each document, and the summonses sent to the court, and nothing else', () => {
+      const fileMessage = (caseFile: CaseFile) => [
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+          user,
+          caseId,
+          elementId: [appealCaseId, caseFile.id],
+        },
+      ]
+
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        fileMessage(declaration),
+        fileMessage(declarationCaseFile),
+        fileMessage(verdict),
+        fileMessage(prosecutionStatement),
+        fileMessage(prosecutionStatementCaseFile),
+        fileMessage(defendantStatement),
+        fileMessage(civilClaimantStatement),
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS,
+            user,
+            caseId,
+            elementId: [appealCaseId, sentSummonsId],
+          },
+        ],
+      ])
+    })
+
+    it('should not queue the received date, which is a kæra message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
+        }),
+      )
+    })
+  })
+
+  describe('a verdict appeal is given a case number with every role assigned', () => {
+    const assistantId = uuid()
+    const judgeIds = [uuid(), uuid(), uuid()]
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealAssistantId: assistantId,
+      appealJudges: bench(judgeIds),
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue delivery of the assigned roles as for a kæra', () => {
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_ASSIGNED_ROLES,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
+      ])
     })
   })
 

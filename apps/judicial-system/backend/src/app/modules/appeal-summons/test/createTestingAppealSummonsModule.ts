@@ -12,6 +12,8 @@ import {
 
 import { AwsS3Service } from '../../aws-s3'
 import { CaseService, PdfService } from '../../case'
+import { CourtService } from '../../court'
+import { fileModuleConfig } from '../../file/file.config'
 import { PoliceService } from '../../police'
 import {
   AppealCaseRepositoryService,
@@ -26,6 +28,7 @@ jest.mock('../../case/pdf.service')
 jest.mock('../../case/case.service')
 jest.mock('../../aws-s3/awsS3.service')
 jest.mock('../../police/police.service')
+jest.mock('../../court/court.service')
 jest.mock('../../repository/services/appealSummonsRepository.service')
 jest.mock('../../repository/services/appealEventLogRepository.service')
 jest.mock('../../repository/services/appealCaseRepository.service')
@@ -35,7 +38,7 @@ export const createTestingAppealSummonsModule = async () => {
   const appealSummonsModule = await Test.createTestingModule({
     imports: [
       ConfigModule.forRoot({
-        load: [sharedAuthModuleConfig],
+        load: [sharedAuthModuleConfig, fileModuleConfig],
       }),
     ],
     controllers: [AppealSummonsController],
@@ -45,6 +48,7 @@ export const createTestingAppealSummonsModule = async () => {
       PdfService,
       AwsS3Service,
       PoliceService,
+      CourtService,
       CaseRepositoryService,
       AppealCaseRepositoryService,
       AppealSummonsRepositoryService,
@@ -84,6 +88,8 @@ export const createTestingAppealSummonsModule = async () => {
 
   const policeService = appealSummonsModule.get<PoliceService>(PoliceService)
 
+  const courtService = appealSummonsModule.get<CourtService>(CourtService)
+
   const caseRepositoryService = appealSummonsModule.get<CaseRepositoryService>(
     CaseRepositoryService,
   )
@@ -105,6 +111,7 @@ export const createTestingAppealSummonsModule = async () => {
     pdfService,
     awsS3Service,
     policeService,
+    courtService,
     caseRepositoryService,
     sequelize,
     appealSummonsController,

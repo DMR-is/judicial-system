@@ -21,6 +21,7 @@ import { queueMessagesAfterCommit } from '../../middleware'
 import {
   buildStatementDeadlineEvent,
   buildStatementFiledEvent,
+  getVerdictAppealStatementFilesOfParty,
 } from '../appeal-case/appealCase.helpers'
 import {
   AppealCase,
@@ -134,7 +135,8 @@ export class AppealStatementDeadlineService {
   // the statement first, through the file routes; this writes the event the
   // party itself would have written, so the deadline locks and the party reads
   // as "skilað" wherever the event is consulted. No mails: the court knows,
-  // and nobody has asked that the parties be told.
+  // and nobody has asked that the parties be told. The statement itself is
+  // delivered to the court of appeals robot.
   async fileStatement(
     theCase: Case,
     appealCase: AppealCase,
@@ -162,10 +164,29 @@ export class AppealStatementDeadlineService {
       `Filing a statement on a party's behalf in appeal case ${appealCase.id} of case ${theCase.id}`,
     )
 
-    return this.appealEventLogRepositoryService.create(
+    const event = await this.appealEventLogRepositoryService.create(
       buildStatementFiledEvent({ theCase, appealCase, party, actor: user }),
       { transaction },
     )
+
+    // The statement is filed now, so it goes to the court of appeals robot as
+    // the party's own filing would. Without a case number it waits, and is
+    // sent when the number is registered.
+    if (appealCase.appealCaseNumber) {
+      for (const caseFile of getVerdictAppealStatementFilesOfParty(
+        theCase,
+        party,
+      )) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+          user,
+          caseId: theCase.id,
+          elementId: [appealCase.id, caseFile.id],
+        })
+      }
+    }
+
+    return event
   }
 
   // A ruling appeal is decided on the papers already filed, so the routes
