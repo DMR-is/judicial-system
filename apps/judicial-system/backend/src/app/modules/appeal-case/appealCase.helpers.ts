@@ -1187,20 +1187,29 @@ const caseFileParty = (file: CaseFile): AppealStatementParty => ({
  * them, the district court verdict, and the statements (greinargerðir) of the
  * parties that have already filed theirs. A statement still being prepared is
  * sent when its party files it.
+ *
+ * A declaration is uploaded before its appeal is registered, so one whose
+ * registration failed is left on the case with no appeal behind it. Only the
+ * declarations of defendants whose own appeal stands are sent.
  */
 export const getVerdictAppealFilesForCourtOfAppeals = (
   theCase: Case,
   appealCase: AppealCase,
-): CaseFile[] =>
-  (theCase.caseFiles ?? []).filter((file) => {
+): CaseFile[] => {
+  const appellantIds = standingVerdictAppellantIds(appealCase)
+
+  return (theCase.caseFiles ?? []).filter((file) => {
     if (!file.category || !isDeliverableVerdictAppealFile(file)) {
       return false
     }
 
-    if (
-      verdictAppealDeclarationFileCategories.includes(file.category) ||
-      file.category === CaseFileCategory.RULING
-    ) {
+    if (verdictAppealDeclarationFileCategories.includes(file.category)) {
+      return Boolean(
+        file.defendantId && appellantIds.includes(file.defendantId),
+      )
+    }
+
+    if (file.category === CaseFileCategory.RULING) {
       return true
     }
 
@@ -1209,6 +1218,7 @@ export const getVerdictAppealFilesForCourtOfAppeals = (
       hasFiledAppealStatement(appealCase.appealEventLogs, caseFileParty(file))
     )
   })
+}
 
 /**
  * The statement (greinargerð) of one party to a verdict appeal and what was

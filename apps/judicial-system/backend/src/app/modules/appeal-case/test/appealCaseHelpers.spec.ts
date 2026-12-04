@@ -5,6 +5,7 @@ import {
   AppealEventType,
   AppealRulingType,
   CaseFileCategory,
+  CaseFileState,
   CaseType,
   InstitutionType,
   User,
@@ -18,6 +19,7 @@ import {
   changesConfirmedVerdictAppealOutcome,
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
+  getVerdictAppealFilesForCourtOfAppeals,
   hasStandingVerdictAppeal,
   isVerdictAppealOver,
   nextAppealCourtSession,
@@ -987,5 +989,122 @@ describe('changesConfirmedVerdictAppealOutcome', () => {
         appealConclusion: null,
       }),
     ).toBe(false)
+  })
+})
+
+describe('getVerdictAppealFilesForCourtOfAppeals', () => {
+  const file = (
+    category: CaseFileCategory,
+    fields: Partial<CaseFile> = {},
+  ): CaseFile =>
+    ({
+      id: `${category}-${fields.defendantId ?? 'none'}`,
+      category,
+      state: CaseFileState.STORED_IN_RVG,
+      isKeyAccessible: true,
+      ...fields,
+    } as CaseFile)
+
+  const event = (
+    defendantId: string,
+    eventType: AppealEventType,
+    created: string,
+    userRole: UserRole = UserRole.DEFENDER,
+  ) =>
+    ({
+      defendantId,
+      eventType,
+      created: new Date(created),
+      userRole,
+    } as AppealEventLog)
+
+  const filesSent = (caseFiles: CaseFile[], events: AppealEventLog[]) =>
+    getVerdictAppealFilesForCourtOfAppeals(
+      { caseFiles } as Case,
+      appealCaseWith(events),
+    ).map((caseFile) => caseFile.id)
+
+  it('sends the declaration files of a defendant whose appeal stands', () => {
+    const declaration = file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+      defendantId: 'a',
+    })
+    const declarationCaseFile = file(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION_CASE_FILE,
+      { defendantId: 'a' },
+    )
+
+    expect(
+      filesSent(
+        [declaration, declarationCaseFile],
+        [event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z')],
+      ),
+    ).toEqual([declaration.id, declarationCaseFile.id])
+  })
+
+  // The file was uploaded and the registration of the appeal failed.
+  it('does not send the declaration of a defendant who never appealed', () => {
+    expect(
+      filesSent(
+        [
+          file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+            defendantId: 'b',
+          }),
+        ],
+        [event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z')],
+      ),
+    ).toEqual([])
+  })
+
+  it('does not send the declaration of a defendant who withdrew', () => {
+    expect(
+      filesSent(
+        [
+          file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+            defendantId: 'a',
+          }),
+        ],
+        [
+          event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z'),
+          event('a', AppealEventType.APPEAL_WITHDRAWN, '2026-06-05T10:00:00Z'),
+        ],
+      ),
+    ).toEqual([])
+  })
+
+  // The prosecution's appeal regarding a defendant is not the defendant's.
+  it('does not send a declaration when only the prosecution appealed', () => {
+    expect(
+      filesSent(
+        [
+          file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+            defendantId: 'a',
+          }),
+        ],
+        [
+          event(
+            'a',
+            AppealEventType.APPEALED,
+            '2026-06-04T10:00:00Z',
+            UserRole.PROSECUTOR,
+          ),
+        ],
+      ),
+    ).toEqual([])
+  })
+
+  it('does not send a declaration that names no defendant', () => {
+    expect(
+      filesSent(
+        [file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION)],
+        [event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z')],
+      ),
+    ).toEqual([])
+  })
+
+  // The district court verdict goes whoever appealed.
+  it('sends the verdict', () => {
+    const verdict = file(CaseFileCategory.RULING)
+
+    expect(filesSent([verdict], [])).toEqual([verdict.id])
   })
 })

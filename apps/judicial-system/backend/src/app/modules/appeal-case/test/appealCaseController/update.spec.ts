@@ -952,6 +952,9 @@ describe('AppealCaseController - Update', () => {
   describe('a verdict appeal is given a case number', () => {
     const defendantId = uuid()
     const otherDefendantId = uuid()
+    // A defendant whose declaration was uploaded but whose appeal was never
+    // registered, e.g. because the registration failed.
+    const unregisteredDefendantId = uuid()
     const civilClaimantId = uuid()
     const sentSummonsId = uuid()
     const unsentSummonsId = uuid()
@@ -998,6 +1001,13 @@ describe('AppealCaseController - Update', () => {
       CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
       { defendantId: otherDefendantId },
     )
+    const unregisteredDeclaration = file(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+      { defendantId: unregisteredDefendantId },
+    )
+    const unscopedDeclaration = file(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION_CASE_FILE,
+    )
     const kaeraStatement = file(CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT)
     const kaeraCaseFile = file(CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE)
     const inaccessibleDeclaration = file(
@@ -1018,6 +1028,8 @@ describe('AppealCaseController - Update', () => {
         defendantStatement,
         civilClaimantStatement,
         unfiledStatement,
+        unregisteredDeclaration,
+        unscopedDeclaration,
         kaeraStatement,
         kaeraCaseFile,
         inaccessibleDeclaration,
@@ -1029,6 +1041,12 @@ describe('AppealCaseController - Update', () => {
       caseId,
       appealType: AppealCaseType.VERDICT,
       appealEventLogs: [
+        // The defendant's own appeal, which its declaration files rest on.
+        {
+          eventType: AppealEventType.APPEALED,
+          defendantId,
+          userRole: UserRole.DEFENDER,
+        },
         { eventType: AppealEventType.APPEAL_STATEMENT_SENT },
         { eventType: AppealEventType.APPEAL_STATEMENT_SENT, defendantId },
         { eventType: AppealEventType.APPEAL_STATEMENT_SENT, civilClaimantId },
