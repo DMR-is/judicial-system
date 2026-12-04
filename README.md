@@ -4,7 +4,7 @@ DMR's judicial system. Started as a pruned fork of [island-is/island.is](https:/
 
 ## DMR judicial system (dev)
 
-This fork runs only the judicial system, on DMR's own AWS (ECS/Fargate) instead of island.is Kubernetes.
+Runs only the judicial system, on DMR's own AWS (ECS/Fargate) instead of island.is Kubernetes. Prod: [rettarvorslugatt.is](https://rettarvorslugatt.is), releases in `docs/release.md`.
 
 | What | Where |
 | --- | --- |

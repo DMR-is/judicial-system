@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # upstream-sync.sh — sync ONLY kept paths from upstream island-is/island.is
-# into the pruned DMR judicial-system fork.
+# into DMR-is/judicial-system (a pruned copy of upstream).
 #
 # A full merge costs ~400 conflicts because upstream edits libs we deleted.
 # This tool looks only at upstream commits that touch paths the fork still

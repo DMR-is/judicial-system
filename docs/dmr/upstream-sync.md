@@ -1,8 +1,8 @@
 # Upstream sync (`scripts/dmr/upstream-sync.sh`)
 
-This fork is pruned to judicial-system. A full merge of `upstream/main` costs
+This repo is a pruned copy of upstream island.is (judicial-system only). A full merge of `upstream/main` costs
 ~400 conflicts because upstream keeps editing libs/apps we deleted. This tool
-syncs **only** the commits that touch paths the fork still keeps.
+syncs **only** the commits that touch paths this repo still keeps.
 ## Kept vs DMR-owned
 
 Kept paths are computed dynamically each run: `apps/judicial-system`,

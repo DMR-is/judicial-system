@@ -1,5 +1,5 @@
 {
-  "name": "island.is",
+  "name": "judicial-system",
   "version": "0.0.6",
   "license": "MIT",
   "engines": {
@@ -9,7 +9,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/island-is/island.is.git"
+    "url": "https://github.com/DMR-is/judicial-system.git"
   },
   "scripts": {
     "nx": "nx",
