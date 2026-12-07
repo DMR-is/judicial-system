@@ -4,6 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { ForbiddenException } from '@nestjs/common'
 
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -323,6 +324,60 @@ describe('AppealCaseController - Prosecution verdict appeal', () => {
         }),
         { transaction },
       )
+    })
+  })
+
+  describe('the prosecution message to the court of appeals', () => {
+    const joinVerdictAppeal = async (appealCaseNumber?: string) => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue({
+        id: appealCaseId,
+        caseId,
+        appealType: AppealCaseType.VERDICT,
+        appealState: AppealCaseState.APPEALED,
+        appealCaseNumber,
+      } as AppealCase)
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        event(
+          AppealEventType.APPEALED,
+          UserRole.DEFENDER,
+          '2026-06-02T09:00:00Z',
+        ),
+      ])
+
+      return givenWhenThen(buildCase())
+    }
+
+    const prosecutionMessages = () =>
+      (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+        ([message]) =>
+          message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      )
+
+    it('should tell the court of appeals once it has registered its number', async () => {
+      const then = await joinVerdictAppeal('100/2026')
+
+      expect(then.error).toBeUndefined()
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+            user: reviewer,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
+      ])
+    })
+
+    it('should send nothing before the court of appeals has registered its number', async () => {
+      const then = await joinVerdictAppeal()
+
+      expect(then.error).toBeUndefined()
+      expect(prosecutionMessages()).toEqual([])
     })
   })
 

@@ -529,6 +529,22 @@ export class AppealCaseService {
       }
     }
 
+    this.addMessagesForVerdictAppealProsecutionToQueue(
+      theCase,
+      appealCase,
+      user,
+    )
+  }
+
+  // The court of appeals robot email on the prosecution party of a verdict
+  // appeal says whether the prosecution appealed, so the court of appeals is
+  // sent it when it registers its case number, and again whenever the
+  // prosecution appeals or withdraws its appeal after that.
+  private addMessagesForVerdictAppealProsecutionToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
     queueMessagesAfterCommit({
       type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
       user,
@@ -1078,6 +1094,16 @@ export class AppealCaseService {
           elementId: [appealCase.id, caseFile.id],
         })
       }
+    }
+
+    // A court of appeals that has registered its case number is told that the
+    // prosecution now appeals. Without a number it learns it with the number.
+    if (side === 'PROSECUTION' && appealCase.appealCaseNumber) {
+      this.addMessagesForVerdictAppealProsecutionToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
     }
 
     // The public prosecution is told when a defender files an appeal through the
@@ -1977,6 +2003,17 @@ export class AppealCaseService {
       for (const file of appealDeclarationFiles) {
         await this.fileService.deleteCaseFile(theCase, file, transaction)
       }
+    }
+
+    // The court of appeals is told the prosecution no longer appeals, also when
+    // this was the last standing appeal and the appeal case is withdrawn. The
+    // number is read from the appeal case as it stands under the lock.
+    if (side === 'PROSECUTION' && lockedAppealCase?.appealCaseNumber) {
+      this.addMessagesForVerdictAppealProsecutionToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
     }
 
     if (remainingAppellants.length === 0) {

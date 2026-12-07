@@ -2452,17 +2452,26 @@ describe('CaseController - Update', () => {
         expect(prosecutionMessages()).toEqual([])
       })
 
-      it('should send nothing when the verdict appeal is over', async () => {
-        await updateAppealProsecutor(
-          uuid(),
-          verdictAppealCase({
-            appealCaseNumber: '100/2026',
-            appealState: AppealCaseState.COMPLETED,
-          }),
-        )
+      // The court of appeals holds the prosecutor of an appeal that is over as
+      // well, the way the district court holds that of a completed case.
+      it.each([AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN])(
+        'should send the new prosecutor when the verdict appeal is %s',
+        async (appealState) => {
+          await updateAppealProsecutor(
+            uuid(),
+            verdictAppealCase({ appealCaseNumber: '100/2026', appealState }),
+          )
 
-        expect(prosecutionMessages()).toEqual([])
-      })
+          expect(prosecutionMessages()).toEqual([
+            {
+              type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+              user,
+              caseId,
+              elementId: verdictAppealCaseId,
+            },
+          ])
+        },
+      )
 
       it('should send nothing when the verdict has not been appealed', async () => {
         await updateAppealProsecutor(undefined, undefined)
@@ -2802,6 +2811,95 @@ describe('CaseController - Update', () => {
       it('should queue nothing', () => {
         expect(mockQueuedMessages).toEqual([])
       })
+    })
+  })
+
+  // Until an appeal prosecutor is assigned the court of appeals holds the
+  // reviewer as the prosecutor of a verdict appeal.
+  describe('the reviewer of a case with a verdict appeal changes', () => {
+    const indictmentReviewerId = uuid()
+    const verdictAppealCaseId = uuid()
+
+    const prosecutionMessages = () =>
+      mockQueuedMessages.filter(
+        (message) =>
+          message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      )
+
+    const changeReviewer = async ({
+      appealCaseNumber = '100/2026',
+      previousAppealProsecutorId,
+      update = { indictmentReviewerId },
+    }: {
+      appealCaseNumber?: string | null
+      previousAppealProsecutorId?: string
+      update?: UpdateCaseDto
+    }) => {
+      const originalCase = {
+        ...theCase,
+        type: CaseType.INDICTMENT,
+        state: CaseState.COMPLETED,
+        indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+        indictmentReviewerId: uuid(),
+        appealProsecutorId: previousAppealProsecutorId,
+        verdictAppealCase: {
+          id: verdictAppealCaseId,
+          appealType: AppealCaseType.VERDICT,
+          appealState: AppealCaseState.APPEALED,
+          appealCaseNumber: appealCaseNumber ?? undefined,
+        } as AppealCase,
+      } as Case
+      const updatedCase = { ...originalCase, ...update } as Case
+
+      if (update.appealProsecutorId) {
+        ;(mockUserService.findById as jest.Mock).mockResolvedValueOnce({
+          id: update.appealProsecutorId,
+          role: UserRole.PROSECUTOR,
+          active: true,
+          institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+        })
+      }
+      ;(
+        mockCaseRepositoryService.findLiveById as jest.Mock
+      ).mockResolvedValueOnce(updatedCase)
+
+      await givenWhenThen(caseId, user, originalCase, update)
+    }
+
+    const prosecutionMessage = {
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      user,
+      caseId,
+      elementId: verdictAppealCaseId,
+    }
+
+    it('should send the new reviewer to the court of appeals while no appeal prosecutor is assigned', async () => {
+      await changeReviewer({})
+
+      expect(prosecutionMessages()).toEqual([prosecutionMessage])
+    })
+
+    it('should send nothing when an appeal prosecutor is assigned', async () => {
+      await changeReviewer({ previousAppealProsecutorId: uuid() })
+
+      expect(prosecutionMessages()).toEqual([])
+    })
+
+    it('should send nothing before the court of appeals has registered its number', async () => {
+      await changeReviewer({ appealCaseNumber: null })
+
+      expect(prosecutionMessages()).toEqual([])
+    })
+
+    it('should send once when the reviewer and the appeal prosecutor change together', async () => {
+      await changeReviewer({
+        update: {
+          indictmentReviewerId,
+          appealProsecutorId: uuid(),
+        } as UpdateCaseDto,
+      })
+
+      expect(prosecutionMessages()).toEqual([prosecutionMessage])
     })
   })
 

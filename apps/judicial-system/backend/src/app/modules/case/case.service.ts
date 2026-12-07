@@ -75,7 +75,6 @@ import {
   hasOutOfCourtAppeal,
   InCourtAppellant,
   isOutOfCourtAppealEvent,
-  isVerdictAppealOver,
 } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import { CourtService } from '../court'
@@ -503,23 +502,14 @@ export class CaseService {
     })
   }
 
-  // The court of appeals was told who the prosecutor is when it registered
-  // its case number for the verdict appeal, so a later change of the appeal
-  // prosecutor has to reach it too. Before the number is registered there is
-  // nothing to send: registering it sends the prosecutor of the moment.
+  // The prosecution party of a verdict appeal, sent to the court of appeals
+  // robot again when its prosecutor changes after the court registered its
+  // case number.
   private addMessagesForVerdictAppealProsecutorChangedToQueue(
     theCase: Case,
+    verdictAppealCase: AppealCase,
     user: TUser,
   ): void {
-    const verdictAppealCase = theCase.verdictAppealCase
-
-    if (
-      !verdictAppealCase?.appealCaseNumber ||
-      isVerdictAppealOver(verdictAppealCase)
-    ) {
-      return
-    }
-
     queueMessagesAfterCommit({
       type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
       user,
@@ -1395,10 +1385,34 @@ export class CaseService {
       isIndictment
     ) {
       this.addMessagesForAppealProsecutorAssignedToQueue(updatedCase, user)
-      this.addMessagesForVerdictAppealProsecutorChangedToQueue(
-        updatedCase,
-        user,
+    }
+
+    // Registering the verdict appeal's case number sends the court of appeals
+    // the prosecutor of the moment, and the number is never set by a case
+    // update, so here only later changes of that prosecutor are sent: the
+    // appeal prosecutor, or the reviewer for as long as no appeal prosecutor
+    // is assigned. As with the district court, the appeal being over does not
+    // stop the update.
+    const verdictAppealCase = updatedCase.verdictAppealCase
+
+    if (isIndictment && verdictAppealCase?.appealCaseNumber) {
+      const appealProsecutorChanged = Boolean(
+        updatedCase.appealProsecutorId &&
+          updatedCase.appealProsecutorId !== theCase.appealProsecutorId,
       )
+      const standInReviewerChanged = Boolean(
+        !updatedCase.appealProsecutorId &&
+          updatedCase.indictmentReviewerId &&
+          updatedCase.indictmentReviewerId !== theCase.indictmentReviewerId,
+      )
+
+      if (appealProsecutorChanged || standInReviewerChanged) {
+        this.addMessagesForVerdictAppealProsecutorChangedToQueue(
+          updatedCase,
+          verdictAppealCase,
+          user,
+        )
+      }
     }
   }
 
