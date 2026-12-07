@@ -31,11 +31,13 @@ import {
   type VerdictAppellantSide,
 } from '@judicial/judicial-system/types'
 
+import type { VerdictAppealStatementDeadline } from '../court'
 import {
   AppealCase,
   AppealCourtSession,
   AppealDecision,
   AppealEventLog,
+  AppealStatementDeadline,
   Case,
   CaseFile,
   CivilClaimant,
@@ -1266,3 +1268,67 @@ export const getVerdictAppealDeclarationFilesOfDefendant = (
       file.defendantId === defendantId &&
       isDeliverableVerdictAppealFile(file),
   )
+
+/**
+ * What the court of appeals robot is told about a statement deadline
+ * (greinargerðarfrestur) granted in a verdict appeal.
+ *
+ * The robot must see every deadline as new first, so only a mail sent for an
+ * extension says it is one. Its grant date is when the party's latest
+ * extension was recorded, or when the row was last changed if no event is
+ * found. Every other mail, including those sent when the case number is
+ * registered after an extension, carries the date the deadline was first
+ * given.
+ *
+ * A party that is no longer on the case is still named as a defendant or a
+ * civil claimant, with no name or national id.
+ */
+export const getVerdictAppealStatementDeadlineForCourtOfAppeals = (
+  theCase: Case,
+  appealCase: AppealCase,
+  statementDeadline: AppealStatementDeadline,
+  extended: boolean,
+): VerdictAppealStatementDeadline => {
+  const party = statementDeadline.defendantId
+    ? {
+        grantedTo: 'Ákærði' as const,
+        person: theCase.defendants?.find(
+          (defendant) => defendant.id === statementDeadline.defendantId,
+        ),
+      }
+    : statementDeadline.civilClaimantId
+    ? {
+        grantedTo: 'Brotaþoli' as const,
+        person: theCase.civilClaimants?.find(
+          (civilClaimant) =>
+            civilClaimant.id === statementDeadline.civilClaimantId,
+        ),
+      }
+    : { grantedTo: 'Ákæruvaldið' as const, person: undefined }
+
+  const latestExtension = extended
+    ? (appealCase.appealEventLogs ?? [])
+        .filter(
+          (eventLog) =>
+            eventLog.eventType ===
+              AppealEventType.STATEMENT_DEADLINE_EXTENDED &&
+            isSameAppealStatementParty(eventLog, statementDeadline),
+        )
+        .sort(
+          (a, b) =>
+            new Date(b.created).getTime() - new Date(a.created).getTime(),
+        )[0]
+    : undefined
+
+  return {
+    id: statementDeadline.id,
+    grantedTo: party.grantedTo,
+    name: party.person?.name,
+    nationalId: party.person?.nationalId,
+    grantedDate: extended
+      ? latestExtension?.created ?? statementDeadline.modified
+      : statementDeadline.created,
+    deadline: statementDeadline.deadline,
+    extended,
+  }
+}

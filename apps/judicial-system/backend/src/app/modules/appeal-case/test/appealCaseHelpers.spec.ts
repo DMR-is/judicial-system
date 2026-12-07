@@ -13,13 +13,22 @@ import {
   VerdictAppealStatus,
 } from '@judicial/judicial-system/types'
 
-import { AppealCase, AppealEventLog, Case, CaseFile } from '../../repository'
+import {
+  AppealCase,
+  AppealEventLog,
+  AppealStatementDeadline,
+  Case,
+  CaseFile,
+  CivilClaimant,
+  Defendant,
+} from '../../repository'
 import {
   appellantRepresentativeNationalIds,
   changesConfirmedVerdictAppealOutcome,
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
   getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealStatementDeadlineForCourtOfAppeals,
   hasStandingVerdictAppeal,
   isVerdictAppealOver,
   nextAppealCourtSession,
@@ -1106,5 +1115,164 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     const verdict = file(CaseFileCategory.RULING)
 
     expect(filesSent([verdict], [])).toEqual([verdict.id])
+  })
+})
+
+describe('getVerdictAppealStatementDeadlineForCourtOfAppeals', () => {
+  const defendantId = 'defendant'
+  const civilClaimantId = 'civil-claimant'
+  const theCase = {
+    defendants: [
+      { id: defendantId, name: 'Jón Prófari', nationalId: '0000000000' },
+    ] as Defendant[],
+    civilClaimants: [
+      { id: civilClaimantId, name: 'Gunna Dæmi', nationalId: '0000000000' },
+    ] as CivilClaimant[],
+  } as Case
+  const created = new Date('2026-06-01T10:00:00.000Z')
+  const modified = new Date('2026-06-08T10:00:00.000Z')
+  const deadline = new Date('2026-06-22T00:00:00.000Z')
+  const olderExtension = new Date('2026-06-03T10:00:00.000Z')
+  const latestExtension = new Date('2026-06-06T10:00:00.000Z')
+
+  const row = (fields: Partial<AppealStatementDeadline> = {}) =>
+    ({
+      id: 'deadline',
+      created,
+      modified,
+      deadline,
+      ...fields,
+    } as AppealStatementDeadline)
+
+  const extended = (createdAt: Date, fields: Partial<AppealEventLog> = {}) =>
+    ({
+      eventType: AppealEventType.STATEMENT_DEADLINE_EXTENDED,
+      created: createdAt,
+      ...fields,
+    } as AppealEventLog)
+
+  const appealCase = {
+    appealEventLogs: [
+      extended(olderExtension, { defendantId }),
+      extended(latestExtension, { defendantId }),
+      // Later than the defendant's, but another party's.
+      extended(new Date('2026-06-07T10:00:00.000Z'), { civilClaimantId }),
+    ],
+  } as AppealCase
+
+  it('grants the prosecution its deadline with no name or national id', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        appealCase,
+        row(),
+        false,
+      ),
+    ).toEqual({
+      id: 'deadline',
+      grantedTo: 'Ákæruvaldið',
+      name: undefined,
+      nationalId: undefined,
+      grantedDate: created,
+      deadline,
+      extended: false,
+    })
+  })
+
+  it('names the defendant', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        appealCase,
+        row({ defendantId }),
+        false,
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        grantedTo: 'Ákærði',
+        name: 'Jón Prófari',
+        nationalId: '0000000000',
+        grantedDate: created,
+      }),
+    )
+  })
+
+  it('names the civil claimant', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        appealCase,
+        row({ civilClaimantId }),
+        false,
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        grantedTo: 'Brotaþoli',
+        name: 'Gunna Dæmi',
+        nationalId: '0000000000',
+      }),
+    )
+  })
+
+  it.each([
+    ['defendant', { defendantId: 'gone' }, 'Ákærði'],
+    ['civil claimant', { civilClaimantId: 'gone' }, 'Brotaþoli'],
+  ])(
+    'leaves out the name of a %s no longer on the case',
+    (_party, fields, grantedTo) => {
+      expect(
+        getVerdictAppealStatementDeadlineForCourtOfAppeals(
+          {} as Case,
+          appealCase,
+          row(fields),
+          false,
+        ),
+      ).toEqual(
+        expect.objectContaining({
+          grantedTo,
+          name: undefined,
+          nationalId: undefined,
+        }),
+      )
+    },
+  )
+
+  it("dates an extension from the party's latest extension event", () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        appealCase,
+        row({ defendantId }),
+        true,
+      ),
+    ).toEqual(
+      expect.objectContaining({ grantedDate: latestExtension, extended: true }),
+    )
+  })
+
+  it('dates an extension from the row when no event is found', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        appealCase,
+        row(),
+        true,
+      ),
+    ).toEqual(
+      expect.objectContaining({ grantedDate: modified, extended: true }),
+    )
+  })
+
+  it('dates a first deadline from the row though it has been extended', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        appealCase,
+        row({ defendantId }),
+        false,
+      ),
+    ).toEqual(
+      expect.objectContaining({ grantedDate: created, extended: false }),
+    )
   })
 })

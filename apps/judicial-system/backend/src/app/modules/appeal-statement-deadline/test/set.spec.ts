@@ -279,6 +279,101 @@ describe('AppealStatementDeadlineController - Set', () => {
     })
   })
 
+  // The court of appeals robot is told of every grant once the appeal has a
+  // case number; before that, registering the number sends them all.
+  describe('delivery to the court of appeals', () => {
+    const appealCaseNumber = '100/2026'
+    const currentId = uuid()
+    const current = {
+      id: currentId,
+      defendantId,
+      deadline: new Date(2026, 9, 13),
+    } as AppealStatementDeadline
+
+    const robotMessages = () =>
+      queuedMessages.filter(
+        (message) =>
+          message.type ===
+          MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+      )
+
+    it('queues a first deadline as not extended', async () => {
+      const result = await set({ defendantId, deadline }, { appealCaseNumber })
+
+      expect(robotMessages()).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+          user,
+          caseId,
+          elementId: [appealCaseId, result.id],
+          body: { extended: false },
+        },
+      ])
+    })
+
+    it('queues an extension as extended', async () => {
+      await set(
+        { defendantId, deadline },
+        { appealCaseNumber, statementDeadlines: [current] },
+      )
+
+      expect(robotMessages()).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+          user,
+          caseId,
+          elementId: [appealCaseId, currentId],
+          body: { extended: true },
+        },
+      ])
+    })
+
+    it('queues it after the mails to the parties', async () => {
+      await set({ deadline }, { appealCaseNumber })
+
+      expect(queuedMessages.map((message) => message.type)).toEqual([
+        MessageType.APPEAL_CASE_NOTIFICATION,
+        MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+      ])
+    })
+
+    it('queues nothing for the robot without a case number', async () => {
+      await set({ defendantId, deadline }, { statementDeadlines: [current] })
+
+      expect(robotMessages()).toEqual([])
+    })
+
+    it('queues nothing when the statement is already in', async () => {
+      await expect(
+        set(
+          { defendantId, deadline },
+          {
+            appealCaseNumber,
+            appealEventLogs: [
+              {
+                eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+                defendantId,
+              } as AppealEventLog,
+            ],
+          },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException)
+
+      expect(queuedMessages).toEqual([])
+    })
+
+    it('queues nothing when an extension does not move the deadline later', async () => {
+      await expect(
+        set(
+          { defendantId, deadline: current.deadline },
+          { appealCaseNumber, statementDeadlines: [current] },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException)
+
+      expect(queuedMessages).toEqual([])
+    })
+  })
+
   describe('refusals', () => {
     // The screen locks the date once the statement is in; the same rule
     // where the screen cannot reach.

@@ -39,6 +39,7 @@ import {
   AppealCaseJudgeRepositoryService,
   AppealCaseRepositoryService,
   AppealEventLog,
+  AppealStatementDeadline,
   AppealSummons,
   Case,
   CaseFile,
@@ -1096,6 +1097,72 @@ describe('AppealCaseController - Update', () => {
       expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
         expect.objectContaining({
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
+        }),
+      )
+    })
+  })
+
+  // The robot is told of every deadline the court gave before it registered
+  // its number, each as a first deadline, so no extended flag is sent.
+  describe('a verdict appeal with statement deadlines is given a case number', () => {
+    const prosecutionDeadlineId = uuid()
+    const defendantDeadlineId = uuid()
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      statementDeadlines: [
+        { id: prosecutionDeadlineId },
+        { id: defendantDeadlineId, defendantId: uuid() },
+      ] as AppealStatementDeadline[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue one delivery per deadline', () => {
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+            user,
+            caseId,
+            elementId: [appealCaseId, prosecutionDeadlineId],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+            user,
+            caseId,
+            elementId: [appealCaseId, defendantDeadlineId],
+          },
+        ],
+      ])
+    })
+  })
+
+  describe('a ruling appeal with statement deadlines is given a case number', () => {
+    const theCase = { id: caseId, type: CaseType.CUSTODY } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.RULING,
+      statementDeadlines: [{ id: uuid() }] as AppealStatementDeadline[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, {
+        appealCaseNumber: 'LANDSRÉTTUR 1/2024',
+      })
+    })
+
+    it('should not queue a statement deadline delivery', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
         }),
       )
     })

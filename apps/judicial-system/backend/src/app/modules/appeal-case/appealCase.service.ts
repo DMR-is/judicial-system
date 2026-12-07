@@ -499,7 +499,8 @@ export class AppealCaseService {
 
   // Each document of a verdict appeal goes to the court of appeals robot as an
   // email of its own: the files the appeal has so far, and every appeal
-  // summons that has been sent to the court of appeals.
+  // summons that has been sent to the court of appeals. So does every
+  // statement deadline the court has already given, each as a first deadline.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -526,6 +527,15 @@ export class AppealCaseService {
           elementId: [appealCase.id, summons.id],
         })
       }
+    }
+
+    for (const statementDeadline of appealCase.statementDeadlines ?? []) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+        user,
+        caseId: theCase.id,
+        elementId: [appealCase.id, statementDeadline.id],
+      })
     }
   }
 

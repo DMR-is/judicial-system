@@ -1,6 +1,11 @@
 import { Transaction } from 'sequelize'
 
-import { BadRequestException, Inject, Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common'
 
 import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
@@ -21,8 +26,11 @@ import { queueMessagesAfterCommit } from '../../middleware'
 import {
   buildStatementDeadlineEvent,
   buildStatementFiledEvent,
+  getVerdictAppealStatementDeadlineForCourtOfAppeals,
   getVerdictAppealStatementFilesOfParty,
 } from '../appeal-case/appealCase.helpers'
+import { DeliverResponse } from '../case/models/deliver.response'
+import { CourtService } from '../court'
 import {
   AppealCase,
   AppealEventLog,
@@ -39,6 +47,7 @@ export class AppealStatementDeadlineService {
   constructor(
     private readonly appealStatementDeadlineRepositoryService: AppealStatementDeadlineRepositoryService,
     private readonly appealEventLogRepositoryService: AppealEventLogRepositoryService,
+    private readonly courtService: CourtService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
@@ -127,7 +136,76 @@ export class AppealStatementDeadlineService {
       },
     })
 
+    // The court of appeals robot is told of each grant, an extension as well
+    // as a first deadline. Without a case number it waits, and every deadline
+    // the appeal has is sent when the number is registered.
+    if (appealCase.appealCaseNumber) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+        user,
+        caseId: theCase.id,
+        elementId: [appealCase.id, deadline.id],
+        body: { extended: Boolean(current) },
+      })
+    }
+
     return deadline
+  }
+
+  // Tells the court of appeals robot of a statement deadline. A ruling appeal
+  // has no statement deadlines for the robot, so there is nothing to deliver
+  // and the message is done with.
+  async deliverStatementDeadlineToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    statementDeadlineId: string,
+    extended: boolean,
+    user: User,
+  ): Promise<DeliverResponse> {
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    const statementDeadline = appealCase.statementDeadlines?.find(
+      (deadline) => deadline.id === statementDeadlineId,
+    )
+
+    if (!statementDeadline) {
+      throw new NotFoundException(
+        `Statement deadline ${statementDeadlineId} not found in appeal case ${appealCase.id} of case ${theCase.id}`,
+      )
+    }
+
+    if (!appealCase.appealCaseNumber) {
+      this.logger.error(
+        `Statement deadline ${statementDeadlineId} of case ${theCase.id} cannot be delivered to the court of appeals: the appeal has no case number`,
+      )
+
+      return { delivered: false }
+    }
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithStatementDeadline(
+        user,
+        theCase.id,
+        appealCase.appealCaseNumber,
+        getVerdictAppealStatementDeadlineForCourtOfAppeals(
+          theCase,
+          appealCase,
+          statementDeadline,
+          extended,
+        ),
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to deliver statement deadline ${statementDeadlineId} of case ${theCase.id} to the court of appeals`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   // Records that a party's statement is in, filed by the court of appeals on
