@@ -25,14 +25,15 @@ interface SpokespersonVerdictTimeline {
 /**
  * Names the civil claimant a line is about. A card names them when the
  * spokesperson represents more than one, or when the line sits beside the
- * defendant's own statement line on a defender's card.
+ * defendant's own statement line on a defender's card. A claimant without a
+ * name is still told apart from the defendant's line.
  */
 export const withCivilClaimantName = (
   text: string,
   civilClaimant: Pick<CivilClaimant, 'name'>,
   shouldName: boolean,
 ): string =>
-  shouldName && civilClaimant.name ? `${text} – ${civilClaimant.name}` : text
+  shouldName ? `${text} – ${civilClaimant.name || 'Kröfuhafi'}` : text
 
 /**
  * Where each civil claimant the appeal spokesperson represents stands with its

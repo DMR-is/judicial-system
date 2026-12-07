@@ -155,6 +155,12 @@ describe('withCivilClaimantName', () => {
     ).toBe('Senda greinargerð')
   })
 
+  it('labels a claimant without a name when asked to name them', () => {
+    expect(
+      withCivilClaimantName('Senda greinargerð', { name: null }, true),
+    ).toBe('Senda greinargerð – Kröfuhafi')
+  })
+
   it('names the claimant when asked to', () => {
     expect(
       withCivilClaimantName('Senda greinargerð', { name: 'A' }, true),
