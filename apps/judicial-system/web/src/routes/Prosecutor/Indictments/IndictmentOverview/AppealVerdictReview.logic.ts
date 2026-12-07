@@ -116,7 +116,7 @@ export const getAppealVerdictReviewCards = (
     .filter(({ items }) => items.length > 0)
 
 // The line under the decision's heading, in the words of the district court
-// round. Nothing before the court of appeals has dated its verdict.
+// round. Without a verdict date there is no deadline, and so no line.
 export const getAppealVerdictReviewDeadlineText = (
   deadline: ProsecutionSupremeCourtAppealDeadline | undefined,
 ): string | undefined =>
