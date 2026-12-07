@@ -60,6 +60,7 @@ enum RobotEmailType {
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
   VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
+  VERDICT_APPEAL_DEFENDANT = 'VERDICT_APPEAL_DEFENDANT',
   NEW_INDICTMENT_INFO = 'INDICTMENT_INFO',
   INDICTMENT_CASE_ASSIGNED_ROLES = 'INDICTMENT_CASE_ASSIGNED_ROLES',
   INDICTMENT_CASE_ARRAIGNMENT_DATE = 'INDICTMENT_CASE_ARRAIGNMENT_DATE',
@@ -86,6 +87,11 @@ const VERDICT_APPEAL_PROSECUTION_TYPE = 'Ákæruvaldið'
 // eslint-disable-next-line local-rules/disallow-kennitalas
 const VERDICT_APPEAL_PROSECUTION_NATIONAL_ID = '5301750229'
 const VERDICT_APPEAL_PROSECUTION_NAME = 'Ríkissaksóknari'
+
+// The defence party of an appealed criminal case is a defendant, and the
+// defender who represents them before the court of appeals is a lawyer.
+const VERDICT_APPEAL_DEFENDANT_TYPE = 'Ákærði'
+const VERDICT_APPEAL_DEFENDER_TITLE = 'lögmaður'
 
 const INDICTMENT_JUDGE_ASSIGNMENT_ROLES = [
   UserRole.DISTRICT_COURT_JUDGE,
@@ -1146,6 +1152,66 @@ export class CourtService {
           prosecutorNationalId: prosecutor?.nationalId,
           prosecutorName: prosecutor?.name,
           prosecutionAppealed,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithDefendant(
+    user: User | undefined,
+    caseId: string,
+    appealCaseNumber: string | undefined,
+    defendant: {
+      id: string
+      nationalId?: string
+      name?: string
+    },
+    defender:
+      | {
+          nationalId?: string
+          name?: string
+          practice?: string
+          phoneNumber?: string
+          email?: string
+        }
+      | undefined,
+    defendantAppealed: boolean,
+  ): Promise<unknown> {
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - verjandi varnaraðila`
+      const content = JSON.stringify({
+        type: VERDICT_APPEAL_DEFENDANT_TYPE,
+        nationalId: defendant.nationalId,
+        name: defendant.name,
+        defenderNationalId: defender?.nationalId,
+        defenderName: defender?.name,
+        defenderTitle: defender ? VERDICT_APPEAL_DEFENDER_TITLE : undefined,
+        defenderPractice: defender?.practice,
+        defenderPhoneNumber: defender?.phoneNumber,
+        defenderEmail: defender?.email,
+        defendantAppealed,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_DEFENDANT,
+        caseId,
+        defendant.id,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with defendant',
+        {
+          caseId,
+          actor: user?.name,
+          institution: user?.institution?.name,
+          appealCaseNumber,
+          defendantId: defendant.id,
+          defendantAppealed,
         },
         error,
       )

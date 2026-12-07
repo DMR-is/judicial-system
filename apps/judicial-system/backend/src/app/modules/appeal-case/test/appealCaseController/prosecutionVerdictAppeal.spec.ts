@@ -327,7 +327,9 @@ describe('AppealCaseController - Prosecution verdict appeal', () => {
     })
   })
 
-  describe('the prosecution message to the court of appeals', () => {
+  // The prosecution's appeal may make the defendant a party to the appeal,
+  // so the court of appeals is sent the defendant along with the prosecution.
+  describe('the prosecution and defendant messages to the court of appeals', () => {
     const joinVerdictAppeal = async (appealCaseNumber?: string) => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
@@ -357,6 +359,12 @@ describe('AppealCaseController - Prosecution verdict appeal', () => {
           message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
       )
 
+    const defendantMessages = () =>
+      (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+        ([message]) =>
+          message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+      )
+
     it('should tell the court of appeals once it has registered its number', async () => {
       const then = await joinVerdictAppeal('100/2026')
 
@@ -370,6 +378,14 @@ describe('AppealCaseController - Prosecution verdict appeal', () => {
             elementId: appealCaseId,
           },
         ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: reviewer,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
       ])
     })
 
@@ -378,6 +394,7 @@ describe('AppealCaseController - Prosecution verdict appeal', () => {
 
       expect(then.error).toBeUndefined()
       expect(prosecutionMessages()).toEqual([])
+      expect(defendantMessages()).toEqual([])
     })
   })
 

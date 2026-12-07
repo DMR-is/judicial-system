@@ -953,6 +953,14 @@ describe('AppealCaseController - Update', () => {
         }),
       )
     })
+
+    it('should not queue a defendant, which is a verdict appeal message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        }),
+      )
+    })
   })
 
   // Each document of a verdict appeal is its own email to the court of
@@ -1071,7 +1079,7 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, update)
     })
 
-    it('should queue each document, the summonses sent to the court and the prosecution, and nothing else', () => {
+    it('should queue each document, the summonses sent to the court, the prosecution and the defendants, and nothing else', () => {
       const fileMessage = (caseFile: CaseFile) => [
         {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
@@ -1105,6 +1113,22 @@ describe('AppealCaseController - Update', () => {
             elementId: appealCaseId,
           },
         ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user,
+            caseId,
+            elementId: [appealCaseId, otherDefendantId],
+          },
+        ],
       ])
     })
 
@@ -1124,6 +1148,92 @@ describe('AppealCaseController - Update', () => {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
         }),
       )
+    })
+  })
+
+  // The court of appeals robot is sent a defendant the appeal concerns: one
+  // with a standing appeal of their own or of the prosecution against them.
+  describe('a verdict appeal concerning some of the defendants is given a case number', () => {
+    const defenceAppellantId = uuid()
+    const prosecutionAppealedId = uuid()
+    const withdrawnAppellantId = uuid()
+    const bothSidesAppellantId = uuid()
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealEvent = (
+      defendantId: string,
+      eventType: AppealEventType,
+      userRole: UserRole,
+      created: string,
+    ) => ({ defendantId, eventType, userRole, created: new Date(created) })
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealEventLogs: [
+        appealEvent(
+          defenceAppellantId,
+          AppealEventType.APPEALED,
+          UserRole.DEFENDER,
+          '2026-06-01T10:00:00Z',
+        ),
+        appealEvent(
+          prosecutionAppealedId,
+          AppealEventType.APPEALED,
+          UserRole.PROSECUTOR,
+          '2026-06-01T11:00:00Z',
+        ),
+        appealEvent(
+          withdrawnAppellantId,
+          AppealEventType.APPEALED,
+          UserRole.DEFENDER,
+          '2026-06-01T12:00:00Z',
+        ),
+        appealEvent(
+          withdrawnAppellantId,
+          AppealEventType.APPEAL_WITHDRAWN,
+          UserRole.DEFENDER,
+          '2026-06-02T12:00:00Z',
+        ),
+        appealEvent(
+          bothSidesAppellantId,
+          AppealEventType.APPEALED,
+          UserRole.DEFENDER,
+          '2026-06-01T13:00:00Z',
+        ),
+        appealEvent(
+          bothSidesAppellantId,
+          AppealEventType.APPEALED,
+          UserRole.PROSECUTOR,
+          '2026-06-01T14:00:00Z',
+        ),
+      ] as AppealEventLog[],
+    } as AppealCase
+
+    const defendantMessages = () =>
+      (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+        ([message]) =>
+          message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+      )
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue each concerned defendant once, and no other', () => {
+      const defendantMessage = (defendantId: string) => [
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+          user,
+          caseId,
+          elementId: [appealCaseId, defendantId],
+        },
+      ]
+
+      expect(defendantMessages()).toEqual([
+        defendantMessage(defenceAppellantId),
+        defendantMessage(prosecutionAppealedId),
+        defendantMessage(bothSidesAppellantId),
+      ])
     })
   })
 

@@ -490,6 +490,18 @@ export const hasStandingVerdictAppeal = (
       appellant.defendantId === defendantId && appellant.side === side,
   )
 
+// The defendants a verdict appeal concerns: those with a standing appeal on
+// either side, their own or the prosecution's against them. Each once.
+export const verdictAppealConcernedDefendantIds = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+): string[] => [
+  ...new Set(
+    standingVerdictAppellants(appealCase).map(
+      (appellant) => appellant.defendantId,
+    ),
+  ),
+]
+
 // The defendants whose own (defence-side) verdict appeal stands.
 export const standingVerdictAppellantIds = (
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
@@ -830,6 +842,106 @@ export const namesADifferentAdvocate = (
 ): boolean =>
   (update.name !== undefined && update.name !== current.name) ||
   (update.nationalId !== undefined && update.nationalId !== current.nationalId)
+
+export interface VerdictAppealDefender {
+  name?: string
+  nationalId?: string
+  email?: string
+  phoneNumber?: string
+}
+
+type VerdictAppealDefenderSource = Pick<
+  Defendant,
+  | 'defenderName'
+  | 'defenderNationalId'
+  | 'defenderEmail'
+  | 'defenderPhoneNumber'
+  | 'appealDefenderName'
+  | 'appealDefenderNationalId'
+  | 'appealDefenderEmail'
+  | 'appealDefenderPhoneNumber'
+  | 'isAppealDefenderWaived'
+>
+
+type VerdictAppealDefendantMailSource = VerdictAppealDefenderSource &
+  Pick<Defendant, 'nationalId' | 'name'>
+
+// A column read from the database is null when it is empty, and a cleared
+// form field may be saved as an empty string. Either is left out of what is
+// sent, so both are read as undefined.
+const presentValue = (value?: string | null): string | undefined =>
+  value || undefined
+
+const namesVerdictAppealDefender = (defender: VerdictAppealDefender): boolean =>
+  Boolean(
+    defender.name ||
+      defender.nationalId ||
+      defender.email ||
+      defender.phoneNumber,
+  )
+
+/**
+ * The defender who represents a defendant on their verdict appeal, by the rule
+ * the web shows the appeal defender by (`getAppealDefender`): the appeal
+ * columns once the appeal has recorded a stance of its own - named someone, or
+ * answered the question of counsel either way - and the district court's
+ * defender until then. A waived appeal defender means there is none, and so
+ * does a defendant with no defender named anywhere. No confirmation by the
+ * court of appeals is needed.
+ */
+export const getVerdictAppealDefender = (
+  defendant: VerdictAppealDefenderSource,
+): VerdictAppealDefender | undefined => {
+  if (defendant.isAppealDefenderWaived) {
+    return undefined
+  }
+
+  const appealDefender = {
+    name: presentValue(defendant.appealDefenderName),
+    nationalId: presentValue(defendant.appealDefenderNationalId),
+    email: presentValue(defendant.appealDefenderEmail),
+    phoneNumber: presentValue(defendant.appealDefenderPhoneNumber),
+  }
+
+  const defender =
+    namesVerdictAppealDefender(appealDefender) ||
+    (defendant.isAppealDefenderWaived !== null &&
+      defendant.isAppealDefenderWaived !== undefined)
+      ? appealDefender
+      : {
+          name: presentValue(defendant.defenderName),
+          nationalId: presentValue(defendant.defenderNationalId),
+          email: presentValue(defendant.defenderEmail),
+          phoneNumber: presentValue(defendant.defenderPhoneNumber),
+        }
+
+  return namesVerdictAppealDefender(defender) ? defender : undefined
+}
+
+// Whether an update changes what the court of appeals robot email on a
+// defendant of a verdict appeal says about them: the defendant's own national
+// id or name, or the defender who represents them on the appeal being someone
+// else or reached differently - a changed name, national id, email or phone
+// number, or a waiver given or taken back.
+export const isVerdictAppealDefendantMailChanged = (
+  oldDefendant: VerdictAppealDefendantMailSource,
+  updatedDefendant: VerdictAppealDefendantMailSource,
+): boolean => {
+  const oldDefender = getVerdictAppealDefender(oldDefendant)
+  const updatedDefender = getVerdictAppealDefender(updatedDefendant)
+
+  return (
+    presentValue(oldDefendant.nationalId) !==
+      presentValue(updatedDefendant.nationalId) ||
+    presentValue(oldDefendant.name) !== presentValue(updatedDefendant.name) ||
+    Boolean(oldDefendant.isAppealDefenderWaived) !==
+      Boolean(updatedDefendant.isAppealDefenderWaived) ||
+    oldDefender?.name !== updatedDefender?.name ||
+    oldDefender?.nationalId !== updatedDefender?.nationalId ||
+    oldDefender?.email !== updatedDefender?.email ||
+    oldDefender?.phoneNumber !== updatedDefender?.phoneNumber
+  )
+}
 
 /**
  * The confirmation that currently stands for one party, which is what the

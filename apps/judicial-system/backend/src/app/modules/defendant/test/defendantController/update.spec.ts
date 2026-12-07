@@ -773,6 +773,152 @@ describe('DefendantController - Update', () => {
     })
   })
 
+  // The court of appeals robot was told who the defendant is and who defends
+  // them on the verdict appeal when the court registered its case number, so a
+  // later change of either is sent again, for a defendant the appeal concerns.
+  describe('the defendant or defender on a verdict appeal changes', () => {
+    const appealCaseId = uuid()
+    const districtDefender = {
+      defenderName: 'Héraðsverjandi Prófsson',
+      defenderNationalId: '0000000001',
+      defenderEmail: 'heradsverjandi@dummy.dd',
+      defenderPhoneNumber: '0000001',
+    }
+    const existingDefendant = { ...defendant, ...districtDefender } as Defendant
+    const prosecutionAppealed = {
+      defendantId,
+      eventType: AppealEventType.APPEALED,
+      userRole: UserRole.PROSECUTOR,
+      created: new Date('2026-06-01T10:00:00Z'),
+    }
+    const verdictAppealCase = (
+      appealCaseNumber?: string,
+      appealEventLogs: unknown[] = [prosecutionAppealed],
+    ) =>
+      ({
+        id: appealCaseId,
+        appealCaseNumber,
+        appealState: AppealCaseState.COMPLETED,
+        appealEventLogs,
+      } as unknown as AppealCase)
+
+    const defendantMessages = () =>
+      mockQueuedMessages.filter(
+        (message) =>
+          message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+      )
+
+    const update = async (
+      defendantUpdate: UpdateDefendantDto,
+      appealCaseNumber?: string,
+      appealEventLogs?: unknown[],
+    ) => {
+      const mockUpdate = mockDefendantRepositoryService.update as jest.Mock
+      mockUpdate.mockResolvedValueOnce({
+        ...existingDefendant,
+        ...defendantUpdate,
+      })
+
+      return givenWhenThen(
+        defendantUpdate,
+        CaseType.INDICTMENT,
+        uuid(),
+        existingDefendant,
+        {
+          verdictAppealCase: verdictAppealCase(
+            appealCaseNumber,
+            appealEventLogs,
+          ),
+        },
+      )
+    }
+
+    // As with the district court, the appeal being over does not stop the
+    // update.
+    it('should send the defendant when the court of appeals has a number', async () => {
+      const then = await update(
+        { appealDefenderName: 'Áfrýjunarverjandi Prófsson' },
+        '100/2026',
+      )
+
+      expect(then.error).toBeUndefined()
+      expect(defendantMessages()).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+          user,
+          caseId,
+          elementId: [appealCaseId, defendantId],
+        },
+      ])
+    })
+
+    it('should send the defendant when the district court defender it reads through changes', async () => {
+      await update({ defenderEmail: 'annar@dummy.dd' }, '100/2026')
+
+      expect(defendantMessages()).toHaveLength(1)
+    })
+
+    it('should send the defendant when the appeal defender is waived', async () => {
+      await update({ isAppealDefenderWaived: true }, '100/2026')
+
+      expect(defendantMessages()).toHaveLength(1)
+    })
+
+    it("should send the defendant when the defendant's own name changes", async () => {
+      await update({ name: 'Ákærði Annarsson' }, '100/2026')
+
+      expect(defendantMessages()).toHaveLength(1)
+    })
+
+    // The court of appeals was never told about a co-defendant the appeal
+    // does not concern.
+    it('should send nothing for a defendant with no standing appeal on either side', async () => {
+      const then = await update(
+        { appealDefenderName: 'Áfrýjunarverjandi Prófsson' },
+        '100/2026',
+        [{ ...prosecutionAppealed, defendantId: uuid() }],
+      )
+
+      expect(then.error).toBeUndefined()
+      expect(defendantMessages()).toEqual([])
+    })
+
+    // Registering the number sends the defender of the moment.
+    it('should send nothing before the court of appeals has a number', async () => {
+      const then = await update({
+        appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+      })
+
+      expect(then.error).toBeUndefined()
+      expect(defendantMessages()).toEqual([])
+    })
+
+    it('should send nothing when the defender stays the same', async () => {
+      await update({ isAppealDefenderConfirmed: true }, '100/2026')
+
+      expect(defendantMessages()).toEqual([])
+    })
+
+    // The district court is still told a confirmed defender, alongside.
+    it('should not stop the messages to the district court', async () => {
+      await update(
+        { isDefenderChoiceConfirmed: true, defenderName: 'Annar Prófsson' },
+        '100/2026',
+      )
+
+      expect(mockQueuedMessages).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: MessageType.DELIVERY_TO_COURT_INDICTMENT_DEFENDANT,
+          }),
+          expect.objectContaining({
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+          }),
+        ]),
+      )
+    })
+  })
+
   describe('defendant update fails', () => {
     let then: Then
 

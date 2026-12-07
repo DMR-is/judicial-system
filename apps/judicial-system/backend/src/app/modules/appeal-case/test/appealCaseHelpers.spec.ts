@@ -13,19 +13,28 @@ import {
   VerdictAppealStatus,
 } from '@judicial/judicial-system/types'
 
-import { AppealCase, AppealEventLog, Case, CaseFile } from '../../repository'
+import {
+  AppealCase,
+  AppealEventLog,
+  Case,
+  CaseFile,
+  Defendant,
+} from '../../repository'
 import {
   appellantRepresentativeNationalIds,
   changesConfirmedVerdictAppealOutcome,
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
+  getVerdictAppealDefender,
   getVerdictAppealFilesForCourtOfAppeals,
   hasStandingVerdictAppeal,
+  isVerdictAppealDefendantMailChanged,
   isVerdictAppealOver,
   nextAppealCourtSession,
   standingVerdictAppellantIds,
   standingVerdictAppellants,
   userIsAppellant,
+  verdictAppealConcernedDefendantIds,
   verdictAppealProgress,
 } from '../appealCase.helpers'
 
@@ -1106,5 +1115,247 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     const verdict = file(CaseFileCategory.RULING)
 
     expect(filesSent([verdict], [])).toEqual([verdict.id])
+  })
+})
+
+describe('getVerdictAppealDefender', () => {
+  const districtDefender = {
+    defenderName: 'Héraðsverjandi Prófsson',
+    defenderNationalId: '0000000001',
+    defenderEmail: 'heradsverjandi@dummy.dd',
+    defenderPhoneNumber: '0000001',
+  }
+  const appealDefender = {
+    appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+    appealDefenderNationalId: '0000000002',
+    appealDefenderEmail: 'afryjunarverjandi@dummy.dd',
+    appealDefenderPhoneNumber: '0000002',
+  }
+  const defendant = (fields: Partial<Defendant>) => fields as Defendant
+
+  it('should be the district court defender while the appeal records none', () => {
+    expect(getVerdictAppealDefender(defendant(districtDefender))).toEqual({
+      name: districtDefender.defenderName,
+      nationalId: districtDefender.defenderNationalId,
+      email: districtDefender.defenderEmail,
+      phoneNumber: districtDefender.defenderPhoneNumber,
+    })
+  })
+
+  it('should be the appeal defender once the appeal names one', () => {
+    expect(
+      getVerdictAppealDefender(
+        defendant({ ...districtDefender, ...appealDefender }),
+      ),
+    ).toEqual({
+      name: appealDefender.appealDefenderName,
+      nationalId: appealDefender.appealDefenderNationalId,
+      email: appealDefender.appealDefenderEmail,
+      phoneNumber: appealDefender.appealDefenderPhoneNumber,
+    })
+  })
+
+  it('should be the appeal defender when the appeal names only some of them', () => {
+    expect(
+      getVerdictAppealDefender(
+        defendant({
+          ...districtDefender,
+          appealDefenderEmail: appealDefender.appealDefenderEmail,
+        }),
+      ),
+    ).toEqual({ email: appealDefender.appealDefenderEmail })
+  })
+
+  it('should be no one when the appeal defender is waived', () => {
+    expect(
+      getVerdictAppealDefender(
+        defendant({
+          ...districtDefender,
+          ...appealDefender,
+          isAppealDefenderWaived: true,
+        }),
+      ),
+    ).toBeUndefined()
+  })
+
+  // Answering the question of counsel either way is a stance of the appeal,
+  // so the district court defender is no longer read through.
+  it('should be no one when the appeal answered not waived without naming anyone', () => {
+    expect(
+      getVerdictAppealDefender(
+        defendant({ ...districtDefender, isAppealDefenderWaived: false }),
+      ),
+    ).toBeUndefined()
+  })
+
+  it('should be no one when no defender is named anywhere', () => {
+    expect(getVerdictAppealDefender(defendant({}))).toBeUndefined()
+  })
+
+  it('should read empty strings as missing', () => {
+    expect(
+      getVerdictAppealDefender(
+        defendant({
+          defenderName: districtDefender.defenderName,
+          defenderNationalId: '',
+          defenderEmail: '',
+          defenderPhoneNumber: '',
+        }),
+      ),
+    ).toEqual({ name: districtDefender.defenderName })
+  })
+
+  it('should be no one when every column is an empty string', () => {
+    expect(
+      getVerdictAppealDefender(
+        defendant({ defenderName: '', appealDefenderName: '' }),
+      ),
+    ).toBeUndefined()
+  })
+
+  it('should read empty columns as missing', () => {
+    expect(
+      getVerdictAppealDefender(
+        defendant({
+          defenderName: districtDefender.defenderName,
+          defenderNationalId: null,
+          appealDefenderName: null,
+          isAppealDefenderWaived: null,
+        } as unknown as Partial<Defendant>),
+      ),
+    ).toEqual({ name: districtDefender.defenderName })
+  })
+})
+
+describe('isVerdictAppealDefendantMailChanged', () => {
+  const defendant = (fields: Partial<Defendant>) => fields as Defendant
+  const districtDefender = {
+    defenderName: 'Héraðsverjandi Prófsson',
+    defenderNationalId: '0000000001',
+    defenderEmail: 'heradsverjandi@dummy.dd',
+    defenderPhoneNumber: '0000001',
+  }
+
+  it('should not see a change when the defender stays the same', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        defendant(districtDefender),
+        defendant({ ...districtDefender, isDefenderChoiceConfirmed: true }),
+      ),
+    ).toBe(false)
+  })
+
+  it.each([
+    ['name', { defenderName: 'Annar Prófsson' }],
+    ['national id', { defenderNationalId: '0000000003' }],
+    ['email', { defenderEmail: 'annar@dummy.dd' }],
+    ['phone number', { defenderPhoneNumber: '0000003' }],
+  ])('should see a changed %s', (_, change) => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        defendant(districtDefender),
+        defendant({ ...districtDefender, ...change }),
+      ),
+    ).toBe(true)
+  })
+
+  it.each([
+    ['national id', { nationalId: '0000000004' }],
+    ['name', { name: 'Ákærði Annarsson' }],
+  ])("should see a change of the defendant's own %s", (_, change) => {
+    const ownDetails = { nationalId: '0000000000', name: 'Ákærði Prófsson' }
+
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        defendant({ ...districtDefender, ...ownDetails }),
+        defendant({ ...districtDefender, ...ownDetails, ...change }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should not see a change from an empty column to an empty string', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        defendant({ ...districtDefender, name: undefined }),
+        defendant({ ...districtDefender, name: '' }),
+      ),
+    ).toBe(false)
+  })
+
+  it('should see an appeal defender taking over', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        defendant(districtDefender),
+        defendant({
+          ...districtDefender,
+          appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should see a waiver given', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        defendant({}),
+        defendant({ isAppealDefenderWaived: true }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should not see a change of a district court defender the appeal has replaced', () => {
+    const appealDefender = { appealDefenderName: 'Áfrýjunarverjandi Prófsson' }
+
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        defendant({ ...districtDefender, ...appealDefender }),
+        defendant({
+          ...districtDefender,
+          ...appealDefender,
+          defenderName: 'Annar Prófsson',
+        }),
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('verdictAppealConcernedDefendantIds', () => {
+  it('should name each defendant with a standing appeal on either side once', () => {
+    const defenceAppellantId = 'defence-appellant'
+    const prosecutionAppealedId = 'prosecution-appealed'
+    const withdrawnId = 'withdrawn'
+
+    expect(
+      verdictAppealConcernedDefendantIds(
+        appealCaseWith([
+          appealed({
+            defendantId: defenceAppellantId,
+            userRole: UserRole.DEFENDER,
+            created: new Date('2026-06-01T10:00:00Z'),
+          }),
+          appealed({
+            defendantId: defenceAppellantId,
+            userRole: UserRole.PROSECUTOR,
+            created: new Date('2026-06-01T11:00:00Z'),
+          }),
+          appealed({
+            defendantId: prosecutionAppealedId,
+            userRole: UserRole.PROSECUTOR,
+            created: new Date('2026-06-01T12:00:00Z'),
+          }),
+          appealed({
+            defendantId: withdrawnId,
+            userRole: UserRole.DEFENDER,
+            created: new Date('2026-06-01T13:00:00Z'),
+          }),
+          {
+            defendantId: withdrawnId,
+            eventType: AppealEventType.APPEAL_WITHDRAWN,
+            userRole: UserRole.DEFENDER,
+            created: new Date('2026-06-02T13:00:00Z'),
+          } as AppealEventLog,
+        ]),
+      ),
+    ).toEqual([defenceAppellantId, prosecutionAppealedId])
   })
 })

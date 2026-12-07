@@ -410,6 +410,48 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
       expect(prosecutionMessages()).toEqual([[prosecutionMessage]])
     })
 
+    // The defendant's own appeal still stands, so what the court of appeals
+    // is told about the defendant, their defender included, is unchanged.
+    it('should not send the defendant while their own appeal stands', async () => {
+      await withdraw(numberedAppealCase, defenceAndProsecutionAppealed)
+
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        }),
+      )
+    })
+
+    // Nothing is left standing for the defendant, which clears their appeal
+    // defender, so the court of appeals is sent the defendant once.
+    it('should send the defendant when the withdrawal leaves them no appeal', async () => {
+      const then = await withdraw(numberedAppealCase, [
+        event(
+          defendantId,
+          AppealEventType.APPEALED,
+          UserRole.PROSECUTOR,
+          '2026-06-05T09:00:00Z',
+        ),
+      ])
+
+      expect(then.error).toBeUndefined()
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        ),
+      ).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: reviewer,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+      ])
+    })
+
     // The court would otherwise go on holding that the prosecution appealed.
     it('should tell the court of appeals when the withdrawal ends the appeal', async () => {
       const then = await withdraw(numberedAppealCase, [

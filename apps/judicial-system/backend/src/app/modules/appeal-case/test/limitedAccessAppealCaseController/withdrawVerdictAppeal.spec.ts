@@ -310,6 +310,62 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
     it('should notify that the appeal was withdrawn', () => {
       expect(queueMessagesAfterCommit).toHaveBeenCalled()
     })
+
+    // The court of appeals has no case number yet, so it learns who appeals
+    // with the number.
+    it('should not send the defendant to the court of appeals', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        }),
+      )
+    })
+  })
+
+  // The court would otherwise go on holding that the defendant appealed.
+  describe('the last appellant withdraws from an appeal the court of appeals has numbered', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      const numberedAppealCase = {
+        ...appealCase,
+        appealCaseNumber: '100/2026',
+      } as AppealCase
+
+      ;(
+        mockAppealCaseRepositoryService.findById as jest.Mock
+      ).mockResolvedValue(numberedAppealCase)
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([appealedEvent(defendantId, '2026-06-04T13:34:00Z')])
+
+      then = await givenWhenThen(theCase, numberedAppealCase, dto)
+    })
+
+    it('should withdraw the appeal case and send the defendant to the court of appeals', () => {
+      expect(then.error).toBeUndefined()
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        { appealState: AppealCaseState.WITHDRAWN },
+        { transaction },
+      )
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        user: defender,
+        caseId,
+        elementId: [appealCaseId, defendantId],
+      })
+    })
+
+    // Withdrawing their own appeal and being left with none are one change.
+    it('should send the defendant once', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        ),
+      ).toHaveLength(1)
+    })
   })
 
   // The prosecution may appeal the same defendant's verdict; that appeal is the
@@ -353,7 +409,7 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
   })
 
   // Only the prosecution's own appeal or withdrawal changes what the court of
-  // appeals is told about the prosecution.
+  // appeals is told about the prosecution, while the defendant is told again.
   describe('the defence withdraws from an appeal the court of appeals has numbered', () => {
     beforeEach(async () => {
       const numberedAppealCase = {
@@ -385,6 +441,24 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
         }),
       )
+    })
+
+    it('should send the defendant to the court of appeals once', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        ),
+      ).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+      ])
     })
   })
 

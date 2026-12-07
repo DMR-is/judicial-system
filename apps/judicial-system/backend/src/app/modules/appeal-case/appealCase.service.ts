@@ -92,6 +92,7 @@ import {
   resolveDefenceParties,
   standingVerdictAppellants,
   userRulingOrderAppealDecisions,
+  verdictAppealConcernedDefendantIds,
   type VerdictAppellantSide,
 } from './appealCase.helpers'
 
@@ -498,9 +499,10 @@ export class AppealCaseService {
   }
 
   // The court of appeals robot gets one email describing the prosecution
-  // party of a verdict appeal, and each document of the appeal as an email of
-  // its own: the files the appeal has so far, and every appeal summons that
-  // has been sent to the court of appeals.
+  // party of a verdict appeal, one for each defendant the appeal concerns, and
+  // each document of the appeal as an email of its own: the files the appeal
+  // has so far, and every appeal summons that has been sent to the court of
+  // appeals.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -534,6 +536,33 @@ export class AppealCaseService {
       appealCase,
       user,
     )
+
+    for (const defendantId of verdictAppealConcernedDefendantIds(appealCase)) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
+        user,
+      )
+    }
+  }
+
+  // The court of appeals robot email on a defendant of a verdict appeal names
+  // their defender and says whether they appealed, so the court of appeals is
+  // sent it when it registers its case number, and again whenever the
+  // defendant becomes a party, appeals or withdraws their appeal after that.
+  private addMessagesForVerdictAppealDefendantToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    defendantId: string,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+      user,
+      caseId: theCase.id,
+      elementId: [appealCase.id, defendantId],
+    })
   }
 
   // The court of appeals robot email on the prosecution party of a verdict
@@ -1102,6 +1131,19 @@ export class AppealCaseService {
       this.addMessagesForVerdictAppealProsecutionToQueue(
         theCase,
         appealCase,
+        user,
+      )
+    }
+
+    // An appeal on either side concerns the defendant, so a court of appeals
+    // that has registered its case number is sent the defendant again: the
+    // prosecution's appeal may make them a party, and their own says they
+    // appealed and may name the defender the office registered with it.
+    if (appealCase.appealCaseNumber) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
         user,
       )
     }
@@ -2012,6 +2054,22 @@ export class AppealCaseService {
       this.addMessagesForVerdictAppealProsecutionToQueue(
         theCase,
         appealCase,
+        user,
+      )
+    }
+
+    // Likewise the court of appeals is told the defendant no longer appeals,
+    // also when this ends the appeal, and is told the defendant again when any
+    // withdrawal leaves them no standing appeal: that clears their appeal
+    // defender. One message covers both.
+    if (
+      lockedAppealCase?.appealCaseNumber &&
+      (side === 'DEFENCE' || !defendantStillHasStandingAppeal)
+    ) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
         user,
       )
     }

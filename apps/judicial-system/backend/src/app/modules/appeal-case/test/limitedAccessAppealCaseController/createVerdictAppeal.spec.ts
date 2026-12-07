@@ -332,6 +332,11 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
         }),
       )
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        }),
+      )
     })
   })
 
@@ -394,7 +399,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
       ])
     })
 
-    it("should queue delivery of the defendant's declaration files", async () => {
+    it("should queue delivery of the defendant's declaration files and the defendant", async () => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.RECEIVED))
@@ -417,6 +422,14 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
             user: defender,
             caseId,
             elementId: [appealCaseId, ownDeclarationCaseFile.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, defendantId],
           },
         ],
         [
@@ -445,6 +458,23 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
         }),
       )
+    })
+
+    // As with the district court, the appeal being over does not stop the
+    // court of appeals from being told the defendant now appeals.
+    it('should still queue the defendant to a completed appeal', async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(numberedAppealCase(AppealCaseState.COMPLETED))
+
+      await givenWhenThen(buildCase({ caseFiles }), dto)
+
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        user: defender,
+        caseId,
+        elementId: [appealCaseId, defendantId],
+      })
     })
   })
 
