@@ -497,9 +497,10 @@ export class AppealCaseService {
     })
   }
 
-  // Each document of a verdict appeal goes to the court of appeals robot as an
-  // email of its own: the files the appeal has so far, and every appeal
-  // summons that has been sent to the court of appeals.
+  // The court of appeals robot gets one email describing the prosecution
+  // party of a verdict appeal, and each document of the appeal as an email of
+  // its own: the files the appeal has so far, and every appeal summons that
+  // has been sent to the court of appeals.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -527,6 +528,13 @@ export class AppealCaseService {
         })
       }
     }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
   }
 
   // A party's statement in a verdict appeal reaches the court of appeals when

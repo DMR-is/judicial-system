@@ -59,6 +59,7 @@ enum RobotEmailType {
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
+  VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
   NEW_INDICTMENT_INFO = 'INDICTMENT_INFO',
   INDICTMENT_CASE_ASSIGNED_ROLES = 'INDICTMENT_CASE_ASSIGNED_ROLES',
   INDICTMENT_CASE_ARRAIGNMENT_DATE = 'INDICTMENT_CASE_ARRAIGNMENT_DATE',
@@ -78,6 +79,13 @@ export const APPEAL_SUMMONS_ROBOT_CATEGORY = 'APPEAL_SUMMONS'
 export type AppealCaseRobotFileCategory =
   | CaseFileCategory
   | typeof APPEAL_SUMMONS_ROBOT_CATEGORY
+
+// The prosecution party of an appealed criminal case is always the public
+// prosecutor's office (Ríkissaksóknari).
+const VERDICT_APPEAL_PROSECUTION_TYPE = 'Ákæruvaldið'
+// eslint-disable-next-line local-rules/disallow-kennitalas
+const VERDICT_APPEAL_PROSECUTION_NATIONAL_ID = '5301750229'
+const VERDICT_APPEAL_PROSECUTION_NAME = 'Ríkissaksóknari'
 
 const INDICTMENT_JUDGE_ASSIGNMENT_ROLES = [
   UserRole.DISTRICT_COURT_JUDGE,
@@ -1082,6 +1090,62 @@ export class CourtService {
           name,
           url,
           dateSent,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithProsecution(
+    user: User,
+    caseId: string,
+    appealCaseNumber: string | undefined,
+    prosecutor:
+      | {
+          nationalId?: string
+          name?: string
+          title?: string
+          institutionName?: string
+          mobileNumber?: string
+          email?: string
+        }
+      | undefined,
+    prosecutionAppealed: boolean,
+  ): Promise<unknown> {
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - ákæruvald`
+      const content = JSON.stringify({
+        type: VERDICT_APPEAL_PROSECUTION_TYPE,
+        nationalId: VERDICT_APPEAL_PROSECUTION_NATIONAL_ID,
+        name: VERDICT_APPEAL_PROSECUTION_NAME,
+        prosecutorNationalId: prosecutor?.nationalId,
+        prosecutorName: prosecutor?.name,
+        prosecutorTitle: prosecutor?.title,
+        prosecutorInstitution: prosecutor?.institutionName,
+        prosecutorPhoneNumber: prosecutor?.mobileNumber,
+        prosecutorEmail: prosecutor?.email,
+        prosecutionAppealed,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_PROSECUTION,
+        caseId,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with prosecution',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseNumber,
+          prosecutorNationalId: prosecutor?.nationalId,
+          prosecutorName: prosecutor?.name,
+          prosecutionAppealed,
         },
         error,
       )

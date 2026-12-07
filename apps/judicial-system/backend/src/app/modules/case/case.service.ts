@@ -75,6 +75,7 @@ import {
   hasOutOfCourtAppeal,
   InCourtAppellant,
   isOutOfCourtAppealEvent,
+  isVerdictAppealOver,
 } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import { CourtService } from '../court'
@@ -499,6 +500,31 @@ export class CaseService {
       body: {
         type: IndictmentCaseNotificationType.APPEAL_PROSECUTOR_ASSIGNED,
       },
+    })
+  }
+
+  // The court of appeals was told who the prosecutor is when it registered
+  // its case number for the verdict appeal, so a later change of the appeal
+  // prosecutor has to reach it too. Before the number is registered there is
+  // nothing to send: registering it sends the prosecutor of the moment.
+  private addMessagesForVerdictAppealProsecutorChangedToQueue(
+    theCase: Case,
+    user: TUser,
+  ): void {
+    const verdictAppealCase = theCase.verdictAppealCase
+
+    if (
+      !verdictAppealCase?.appealCaseNumber ||
+      isVerdictAppealOver(verdictAppealCase)
+    ) {
+      return
+    }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      user,
+      caseId: theCase.id,
+      elementId: verdictAppealCase.id,
     })
   }
 
@@ -1369,6 +1395,10 @@ export class CaseService {
       isIndictment
     ) {
       this.addMessagesForAppealProsecutorAssignedToQueue(updatedCase, user)
+      this.addMessagesForVerdictAppealProsecutorChangedToQueue(
+        updatedCase,
+        user,
+      )
     }
   }
 

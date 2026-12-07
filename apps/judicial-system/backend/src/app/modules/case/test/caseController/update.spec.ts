@@ -12,6 +12,7 @@ import {
 import { Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
+  AppealCaseType,
   CaseDecision,
   CaseFileCategory,
   CaseFileState,
@@ -2382,6 +2383,100 @@ describe('CaseController - Update', () => {
             }),
           ]),
         )
+      })
+    })
+
+    describe('the prosecution of a verdict appeal', () => {
+      const verdictAppealCaseId = uuid()
+      const verdictAppealCase = (fields: Partial<AppealCase>) =>
+        ({
+          id: verdictAppealCaseId,
+          appealType: AppealCaseType.VERDICT,
+          appealState: AppealCaseState.RECEIVED,
+          ...fields,
+        } as AppealCase)
+
+      const prosecutionMessages = () =>
+        mockQueuedMessages.filter(
+          (message) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+        )
+
+      const updateAppealProsecutor = async (
+        previousAppealProsecutorId: string | undefined,
+        appealCase: AppealCase | undefined,
+      ) => {
+        const originalCase = {
+          ...theCase,
+          type: CaseType.INDICTMENT,
+          appealProsecutorId: previousAppealProsecutorId,
+          verdictAppealCase: appealCase,
+        } as Case
+        const updatedCase = { ...originalCase, appealProsecutorId }
+
+        ;(mockUserService.findById as jest.Mock).mockResolvedValueOnce(
+          validAppealProsecutor,
+        )
+        ;(mockCaseRepositoryService.update as jest.Mock).mockResolvedValueOnce(
+          updatedCase,
+        )
+        ;(
+          mockCaseRepositoryService.findLiveById as jest.Mock
+        ).mockResolvedValueOnce(updatedCase)
+
+        await givenWhenThen(caseId, user, originalCase, {
+          appealProsecutorId,
+        } as UpdateCaseDto)
+      }
+
+      it('should send the new prosecutor to the court of appeals once it has registered its number', async () => {
+        await updateAppealProsecutor(
+          uuid(),
+          verdictAppealCase({ appealCaseNumber: '100/2026' }),
+        )
+
+        expect(prosecutionMessages()).toEqual([
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+            user,
+            caseId,
+            elementId: verdictAppealCaseId,
+          },
+        ])
+      })
+
+      it('should send nothing before the court of appeals has registered its number', async () => {
+        await updateAppealProsecutor(undefined, verdictAppealCase({}))
+
+        expect(prosecutionMessages()).toEqual([])
+      })
+
+      it('should send nothing when the verdict appeal is over', async () => {
+        await updateAppealProsecutor(
+          uuid(),
+          verdictAppealCase({
+            appealCaseNumber: '100/2026',
+            appealState: AppealCaseState.COMPLETED,
+          }),
+        )
+
+        expect(prosecutionMessages()).toEqual([])
+      })
+
+      it('should send nothing when the verdict has not been appealed', async () => {
+        await updateAppealProsecutor(undefined, undefined)
+
+        expect(prosecutionMessages()).toEqual([])
+      })
+
+      it('should send nothing when the appeal prosecutor is unchanged', async () => {
+        await updateAppealProsecutor(
+          appealProsecutorId,
+          verdictAppealCase({ appealCaseNumber: '100/2026' }),
+        )
+
+        expect(prosecutionMessages()).toEqual([])
       })
     })
 

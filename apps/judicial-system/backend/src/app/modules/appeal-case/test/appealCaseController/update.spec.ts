@@ -945,6 +945,14 @@ describe('AppealCaseController - Update', () => {
     it('should queue nothing else before the roles are assigned', () => {
       expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(2)
     })
+
+    it('should not queue the prosecution, which is a verdict appeal message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+        }),
+      )
+    })
   })
 
   // Each document of a verdict appeal is its own email to the court of
@@ -1063,7 +1071,7 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, update)
     })
 
-    it('should queue each document, and the summonses sent to the court, and nothing else', () => {
+    it('should queue each document, the summonses sent to the court and the prosecution, and nothing else', () => {
       const fileMessage = (caseFile: CaseFile) => [
         {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
@@ -1089,7 +1097,25 @@ describe('AppealCaseController - Update', () => {
             elementId: [appealCaseId, sentSummonsId],
           },
         ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
       ])
+    })
+
+    it('should queue the prosecution exactly once', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+        ),
+      ).toHaveLength(1)
     })
 
     it('should not queue the received date, which is a kæra message', () => {
@@ -1117,8 +1143,16 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
     })
 
-    it('should queue delivery of the assigned roles as for a kæra', () => {
+    it('should queue the prosecution, and the assigned roles as for a kæra', () => {
       expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
         [
           {
             type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_ASSIGNED_ROLES,
