@@ -8,6 +8,7 @@ import { Box, Button, Text } from '@judicial/island-ui/core'
 import {
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_STATEMENT_ROUTE,
 } from '@judicial/judicial-system/consts'
 import {
   formatDate,
@@ -16,6 +17,7 @@ import {
 } from '@judicial/judicial-system/formatters'
 import {
   Feature,
+  findAppealStatementDeadline,
   getIndictmentAppealDeadline,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
@@ -43,17 +45,21 @@ import {
 import {
   formatDateForServer,
   useAppealCase,
+  useAppealCaseModals,
 } from '@judicial/judicial-system-web/src/utils/hooks'
 import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
-import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
 import DefendantVerdictCardTitle from './DefendantVerdictCardTitle'
 import {
   defendantHasStandingVerdictAppeal,
   getProsecutionVerdictAppealItem,
 } from './prosecutionVerdictAppeal.logic'
+import {
+  canProsecutorFileVerdictStatement,
+  getProsecutionStatementStatusItem,
+} from './prosecutionVerdictAppealStatement.logic'
 import useVerdictEnforcementActions from './useVerdictEnforcementActions'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import VerdictTimelineBody from './VerdictTimelineBody'
@@ -97,6 +103,11 @@ const VerdictTimelineCard: FC<Props> = (props) => {
   const enforcementActions = useVerdictEnforcementActions(defendant)
   const { setAndSendVerdictToServer } = useVerdict()
   const { transitionAppealCase, isTransitioningAppealCase } = useAppealCase()
+  const prosecutionStatementRoute = `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_STATEMENT_ROUTE}/${workingCase.id}`
+  const {
+    appealCaseModals: prosecutionStatementModals,
+    openConfirmStatementAfterDeadline,
+  } = useAppealCaseModals({ confirmStatementRoute: prosecutionStatementRoute })
 
   const [modalVisible, setModalVisible] = useState<VisibleModal>()
   const [isExpanded, setIsExpanded] = useState<boolean>(false)
@@ -213,6 +224,12 @@ const VerdictTimelineCard: FC<Props> = (props) => {
     canSeeAppealVerdictServiceDecision,
   ])
 
+  const defendantIsInAppeal =
+    defendantHasStandingVerdictAppeal(
+      workingCase.verdictAppealCase,
+      defendant.id,
+    ) || Boolean(defendant.verdict?.appealDate)
+
   const textItems = useMemo(() => {
     const items: VerdictTimelineItem[] = []
 
@@ -299,22 +316,16 @@ const VerdictTimelineCard: FC<Props> = (props) => {
       items.push(prosecutionAppealItem)
     }
 
-    // Prosecution statement deadlines are case-level (no party ids). Only show
-    // them on cards for defendants who are part of the standing appeal.
-    const defendantIsInAppeal =
-      defendantHasStandingVerdictAppeal(
-        workingCase.verdictAppealCase,
-        defendant.id,
-      ) || Boolean(defendant.verdict?.appealDate)
-
+    // The prosecution statement is case-level (no party ids). Only show its
+    // deadline, or when it was sent, on cards for defendants who are part of
+    // the standing appeal.
     if (defendantIsInAppeal) {
-      const statementDeadlineItem = getOpenAppealStatementDeadlineItem(
+      const statementStatusItem = getProsecutionStatementStatusItem(
         workingCase.verdictAppealCase,
-        {},
       )
 
-      if (statementDeadlineItem) {
-        items.push(statementDeadlineItem)
+      if (statementStatusItem) {
+        items.push(statementStatusItem)
       }
     }
 
@@ -363,6 +374,7 @@ const VerdictTimelineCard: FC<Props> = (props) => {
     serviceRequirementText,
     verdict,
     workingCase.verdictAppealCase,
+    defendantIsInAppeal,
   ])
 
   const handleDateChange = (
@@ -513,6 +525,27 @@ const VerdictTimelineCard: FC<Props> = (props) => {
         title={<DefendantVerdictCardTitle defendant={defendant} />}
         menuLabel={`Valmynd fyrir ${defendant.name}`}
         contextMenuItems={[
+          ...(defendantIsInAppeal &&
+          canProsecutorFileVerdictStatement(workingCase, user)
+            ? [
+                {
+                  title: 'Senda greinargerð',
+                  onClick: () => {
+                    const statementDeadline = findAppealStatementDeadline(
+                      workingCase.verdictAppealCase?.statementDeadlines,
+                      {},
+                    )
+
+                    if (statementDeadline?.isExpired) {
+                      openConfirmStatementAfterDeadline()
+                      return
+                    }
+
+                    router.push(prosecutionStatementRoute)
+                  },
+                },
+              ]
+            : []),
           enforcementActions.registerInPoliceSystem,
           ...(canWithdrawVerdictAppeal(
             workingCase,
@@ -712,6 +745,7 @@ const VerdictTimelineCard: FC<Props> = (props) => {
         </VerdictTimelineBody>
       </ContextMenuCard>
       {enforcementActions.modal}
+      {prosecutionStatementModals}
       {modalVisible?.type === 'WITHDRAW_VERDICT_APPEAL' && (
         <Modal
           title="Afturkalla áfrýjun"
