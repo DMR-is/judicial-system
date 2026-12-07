@@ -438,7 +438,7 @@ describe('CaseInterceptor - defence verdict detail visibility', () => {
     }
   })
 
-  it('keeps only the appeal date and default judgement flag of each verdict for a court of appeals confirmed spokesperson', async () => {
+  it('keeps only the default judgement flag and appeal date of every verdict for a court of appeals confirmed spokesperson', async () => {
     const appealDate = new Date('2026-06-10T00:00:00.000Z')
     const appealedDefendant = {
       ...makeDefendantWithVerdict({
@@ -510,7 +510,13 @@ describe('CaseInterceptor - defence verdict detail visibility', () => {
       isDefaultJudgement: true,
     })
     expect(appealed?.sentToPrisonAdminDate).toBeUndefined()
-    expect(other?.verdict).toBeUndefined()
+    // A verdict nobody appealed is still a verdict, so it keeps its label.
+    expect(other?.verdict).toEqual({
+      id: 'other_defendant_verdict',
+      appealDate: undefined,
+      isDefaultJudgement: undefined,
+    })
+    expect(other?.sentToPrisonAdminDate).toBeUndefined()
   })
 
   it('keeps no appeal date for a spokesperson the court of appeals has not confirmed', async () => {

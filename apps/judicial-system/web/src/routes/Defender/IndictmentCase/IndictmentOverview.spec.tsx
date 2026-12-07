@@ -1040,6 +1040,61 @@ describe('Defender IndictmentOverview', () => {
       )
     })
 
+    it('puts the claimant’s statement on the defender card of a lawyer who also defends the appellant', async () => {
+      const theCase = spokespersonCase()
+
+      renderOverview(
+        {
+          ...theCase,
+          defendants: theCase.defendants?.map((defendant) =>
+            defendant.id === 'own_client_id'
+              ? {
+                  ...defendant,
+                  isAppealDefenderConfirmed: true,
+                  appealDefenderNationalId: spokespersonNationalId,
+                  // A defender is given the whole verdict.
+                  verdict: {
+                    id: 'own_client_verdict_id',
+                    serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+                    appealDate: '2026-06-04T00:00:00.000Z',
+                  },
+                }
+              : defendant,
+          ),
+        },
+        [],
+        [],
+        undefined,
+        spokespersonNationalId,
+      )
+
+      const [card] = await screen.findAllByTestId('defenderVerdictTimelineCard')
+
+      expect(
+        screen.queryByTestId('spokespersonVerdictTimelineCard'),
+      ).not.toBeInTheDocument()
+      expect(
+        within(card).getByText(
+          '• Frestur til að skila greinargerð er til 14.09.2026 – Krafa Eitt',
+        ),
+      ).toBeInTheDocument()
+
+      const menuButton = menuButtonOf(card)
+
+      if (!menuButton) {
+        throw new Error('The card has no menu')
+      }
+
+      await userEvent.click(menuButton)
+      await userEvent.click(
+        await screen.findByText('Senda greinargerð – Krafa Eitt'),
+      )
+
+      expect(mockRouterPush).toHaveBeenCalledWith(
+        expect.stringMatching(/\?civilClaimantId=claimant_id$/),
+      )
+    })
+
     it('shows nothing to a spokesperson the court of appeals has not confirmed', async () => {
       renderOverview(
         spokespersonCase({ isAppealSpokespersonConfirmed: false }),

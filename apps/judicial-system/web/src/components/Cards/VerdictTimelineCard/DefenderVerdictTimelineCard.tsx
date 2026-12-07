@@ -7,6 +7,7 @@ import type { ContextMenuItem } from '@judicial/judicial-system-web/src/componen
 import SectionHeading from '@judicial/judicial-system-web/src/components/SectionHeading/SectionHeading'
 import type {
   AppealCase,
+  CivilClaimant,
   Defendant,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
@@ -23,6 +24,9 @@ interface Props {
   // is plain; a defender who does not represent this defendant should not be
   // shown a menu they cannot use.
   contextMenuItems?: ContextMenuItem[]
+  // Civil claimants the viewing defender is also the appeal spokesperson of.
+  // Their statement lines go on this card rather than a card of their own.
+  civilClaimants?: Pick<CivilClaimant, 'id' | 'name'>[]
 }
 
 /**
@@ -32,7 +36,8 @@ interface Props {
  * is decided by getDefenderVerdictTimelineItems.
  */
 const DefenderVerdictTimelineCard: FC<Props> = (props) => {
-  const { defendant, verdictAppealCase, contextMenuItems } = props
+  const { defendant, verdictAppealCase, contextMenuItems, civilClaimants } =
+    props
   const { verdict } = defendant
   const { formatMessage } = useIntl()
 
@@ -51,6 +56,7 @@ const DefenderVerdictTimelineCard: FC<Props> = (props) => {
           defendant.isVerdictAppealDeadlineExpired,
         verdictAppealCase,
         formatMessage,
+        civilClaimants,
       })}
     />
   )

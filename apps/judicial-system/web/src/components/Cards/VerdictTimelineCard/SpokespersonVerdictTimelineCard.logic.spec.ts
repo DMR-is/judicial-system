@@ -149,15 +149,15 @@ describe('getSpokespersonVerdictTimelineItems', () => {
 })
 
 describe('withCivilClaimantName', () => {
-  it('leaves the text as it is for a single claimant', () => {
-    expect(withCivilClaimantName('Senda greinargerð', { name: 'A' }, 1)).toBe(
-      'Senda greinargerð',
-    )
+  it('leaves the text as it is when the claimant need not be named', () => {
+    expect(
+      withCivilClaimantName('Senda greinargerð', { name: 'A' }, false),
+    ).toBe('Senda greinargerð')
   })
 
-  it('names the claimant when there are several', () => {
-    expect(withCivilClaimantName('Senda greinargerð', { name: 'A' }, 2)).toBe(
-      'Senda greinargerð – A',
-    )
+  it('names the claimant when asked to', () => {
+    expect(
+      withCivilClaimantName('Senda greinargerð', { name: 'A' }, true),
+    ).toBe('Senda greinargerð – A')
   })
 })

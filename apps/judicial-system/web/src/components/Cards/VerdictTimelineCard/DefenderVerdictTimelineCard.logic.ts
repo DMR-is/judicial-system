@@ -8,6 +8,7 @@ import {
 import { getAppealExpirationInfo } from '@judicial/judicial-system-web/src/components/InfoCard/DefendantInfo/DefendantInfo.logic'
 import type {
   AppealCase,
+  CivilClaimant,
   Defendant,
   Verdict,
 } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -15,6 +16,7 @@ import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/sc
 
 import { getAppealStatementStatusItem } from './appealStatementDeadlineItem.logic'
 import { getProsecutionVerdictAppealItem } from './prosecutionVerdictAppeal.logic'
+import { getCivilClaimantStatementItems } from './SpokespersonVerdictTimelineCard.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import { strings } from './VerdictTimelineCard.strings'
 
@@ -42,6 +44,9 @@ interface DefenderVerdictTimeline {
     'appealState' | 'appealEventLogs' | 'statementDeadlines'
   > | null
   formatMessage: IntlShape['formatMessage']
+  // The civil claimants the viewing defender is also the appeal spokesperson
+  // of, whose statement lines this card then carries too.
+  civilClaimants?: Pick<CivilClaimant, 'id' | 'name'>[]
 }
 
 /**
@@ -55,6 +60,7 @@ export const getDefenderVerdictTimelineItems = ({
   isVerdictAppealDeadlineExpired,
   verdictAppealCase,
   formatMessage,
+  civilClaimants = [],
 }: DefenderVerdictTimeline): VerdictTimelineItem[] => {
   const items: VerdictTimelineItem[] = []
 
@@ -142,6 +148,12 @@ export const getDefenderVerdictTimelineItems = ({
   if (statementItem) {
     items.push(statementItem)
   }
+
+  // Each claimant's line is named, so it is not mistaken for the defendant's
+  // own statement line above it.
+  items.push(
+    ...getCivilClaimantStatementItems(verdictAppealCase, civilClaimants, true),
+  )
 
   return items
 }

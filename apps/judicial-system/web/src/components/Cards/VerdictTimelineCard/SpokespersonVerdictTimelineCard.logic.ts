@@ -10,8 +10,8 @@ import type { VerdictTimelineItem } from './VerdictTimelineBody'
 
 interface SpokespersonVerdictTimeline {
   defendantId: string
-  // The date the defendant appealed, when they did. A spokesperson is told
-  // nothing else about the defendant's verdict.
+  // The date the defendant appealed, when they did. The card says nothing else
+  // about the defendant's verdict.
   appealDate?: string | null
   verdictAppealCase?: Pick<
     AppealCase,
@@ -23,17 +23,49 @@ interface SpokespersonVerdictTimeline {
 }
 
 /**
- * Names the civil claimant a line is about, but only when the spokesperson
- * represents more than one: with a single claimant the line is unambiguous.
+ * Names the civil claimant a line is about. A card names them when the
+ * spokesperson represents more than one, or when the line sits beside the
+ * defendant's own statement line on a defender's card.
  */
 export const withCivilClaimantName = (
   text: string,
   civilClaimant: Pick<CivilClaimant, 'name'>,
-  civilClaimantCount: number,
+  shouldName: boolean,
 ): string =>
-  civilClaimantCount > 1 && civilClaimant.name
-    ? `${text} – ${civilClaimant.name}`
-    : text
+  shouldName && civilClaimant.name ? `${text} – ${civilClaimant.name}` : text
+
+/**
+ * Where each civil claimant the appeal spokesperson represents stands with its
+ * greinargerð: the deadline, or the sent date once filed. The claimant's
+ * statement concerns the whole appeal, so the same lines go on every
+ * defendant's card.
+ */
+export const getCivilClaimantStatementItems = (
+  verdictAppealCase:
+    | Pick<AppealCase, 'appealState' | 'appealEventLogs' | 'statementDeadlines'>
+    | null
+    | undefined,
+  civilClaimants: Pick<CivilClaimant, 'id' | 'name'>[],
+  shouldName: boolean,
+): VerdictTimelineItem[] =>
+  civilClaimants.flatMap((civilClaimant) => {
+    const statementItem = getAppealStatementStatusItem(verdictAppealCase, {
+      civilClaimantId: civilClaimant.id,
+    })
+
+    return statementItem
+      ? [
+          {
+            ...statementItem,
+            text: withCivilClaimantName(
+              statementItem.text,
+              civilClaimant,
+              shouldName,
+            ),
+          },
+        ]
+      : []
+  })
 
 /**
  * The bullets a civil claimant's appeal spokesperson sees on one defendant's
@@ -66,22 +98,13 @@ export const getSpokespersonVerdictTimelineItems = ({
     items.push(prosecutionAppealItem)
   }
 
-  for (const civilClaimant of civilClaimants) {
-    const statementItem = getAppealStatementStatusItem(verdictAppealCase, {
-      civilClaimantId: civilClaimant.id,
-    })
-
-    if (statementItem) {
-      items.push({
-        ...statementItem,
-        text: withCivilClaimantName(
-          statementItem.text,
-          civilClaimant,
-          civilClaimants.length,
-        ),
-      })
-    }
-  }
+  items.push(
+    ...getCivilClaimantStatementItems(
+      verdictAppealCase,
+      civilClaimants,
+      civilClaimants.length > 1,
+    ),
+  )
 
   return items
 }

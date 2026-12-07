@@ -278,16 +278,22 @@ const IndictmentOverview: FC = () => {
     user,
   )
 
-  // A lawyer who is also this defendant's defender already has the defender
-  // card for them, so the spokesperson card would only repeat it.
-  const shouldShowSpokespersonVerdictTimelineCard = (
-    defendant: Defendant,
-  ): boolean =>
+  // Whether this defendant's card carries the statement lines and actions of
+  // the civil claimants the user speaks for: on every defendant with a
+  // standing appeal.
+  const hasSpokespersonStatementsOnCard = (defendant: Defendant): boolean =>
     appealSpokespersonCivilClaimants.length > 0 &&
     isStandingVerdictAppellant(
       workingCase.verdictAppealCase?.appealEventLogs,
       defendant.id,
-    ) &&
+    )
+
+  // A lawyer who is also this defendant's defender gets the defender card,
+  // which then carries the claimants' statement lines and actions too.
+  const shouldShowSpokespersonVerdictTimelineCard = (
+    defendant: Defendant,
+  ): boolean =>
+    hasSpokespersonStatementsOnCard(defendant) &&
     !shouldShowDefenderVerdictTimelineCard(defendant)
 
   const showVerdictTimelineCards =
@@ -322,6 +328,27 @@ const IndictmentOverview: FC = () => {
       router.push(statementHref)
     },
   })
+
+  // One statement action per civil claimant that may still file. The
+  // claimant's statement covers the whole appeal, so the same actions appear
+  // on every defendant's card.
+  const getSpokespersonVerdictTimelineMenuItems = (
+    shouldName: boolean,
+  ): ContextMenuItem[] =>
+    appealSpokespersonCivilClaimants
+      .filter((civilClaimant) =>
+        canSpokespersonFileVerdictStatementOf(workingCase, civilClaimant),
+      )
+      .map((civilClaimant: CivilClaimant) =>
+        getStatementMenuItem(
+          withCivilClaimantName('Senda greinargerð', civilClaimant, shouldName),
+          `${DEFENDER_INDICTMENT_CASE_STATEMENT_ROUTE}/${workingCase.id}?civilClaimantId=${civilClaimant.id}`,
+          findAppealStatementDeadline(
+            workingCase.verdictAppealCase?.statementDeadlines,
+            { civilClaimantId: civilClaimant.id },
+          )?.isExpired,
+        ),
+      )
 
   // Appeal / withdraw / accept stay behind the service-decision gate. The card
   // can mount earlier for greinargerð, but widening those actions was not in
@@ -376,31 +403,15 @@ const IndictmentOverview: FC = () => {
       )
     }
 
+    // A defender who also speaks for civil claimants files their statements
+    // from this card. Each is named, so it is not mistaken for the
+    // defendant's own.
+    if (hasSpokespersonStatementsOnCard(defendant)) {
+      items.push(...getSpokespersonVerdictTimelineMenuItems(true))
+    }
+
     return items
   }
-
-  // One statement action per civil claimant that may still file, named when
-  // the spokesperson has more than one. The claimant's statement covers the
-  // whole appeal, so the same actions appear on every defendant's card.
-  const getSpokespersonVerdictTimelineMenuItems = (): ContextMenuItem[] =>
-    appealSpokespersonCivilClaimants
-      .filter((civilClaimant) =>
-        canSpokespersonFileVerdictStatementOf(workingCase, civilClaimant),
-      )
-      .map((civilClaimant: CivilClaimant) =>
-        getStatementMenuItem(
-          withCivilClaimantName(
-            'Senda greinargerð',
-            civilClaimant,
-            appealSpokespersonCivilClaimants.length,
-          ),
-          `${DEFENDER_INDICTMENT_CASE_STATEMENT_ROUTE}/${workingCase.id}?civilClaimantId=${civilClaimant.id}`,
-          findAppealStatementDeadline(
-            workingCase.verdictAppealCase?.statementDeadlines,
-            { civilClaimantId: civilClaimant.id },
-          )?.isExpired,
-        ),
-      )
 
   const handleAcceptVerdict = async () => {
     if (!acceptingVerdictFor) {
@@ -499,7 +510,8 @@ const IndictmentOverview: FC = () => {
                 )}
                 {/* One card per defendant, in defendant order: the defender's
                     card where the user defends them, otherwise the appeal
-                    spokesperson's where the defendant's appeal stands. */}
+                    spokesperson's where the defendant's appeal stands. A
+                    defender card carries the claimants' statements too. */}
                 {displayVerdictTimeline &&
                   workingCase.defendants?.map((defendant) =>
                     shouldShowDefenderVerdictTimelineCard(defendant) ? (
@@ -513,6 +525,11 @@ const IndictmentOverview: FC = () => {
                           contextMenuItems={getVerdictTimelineMenuItems(
                             defendant,
                           )}
+                          civilClaimants={
+                            hasSpokespersonStatementsOnCard(defendant)
+                              ? appealSpokespersonCivilClaimants
+                              : undefined
+                          }
                         />
                       </Box>
                     ) : (
@@ -525,7 +542,9 @@ const IndictmentOverview: FC = () => {
                             defendant={defendant}
                             verdictAppealCase={workingCase.verdictAppealCase}
                             civilClaimants={appealSpokespersonCivilClaimants}
-                            contextMenuItems={getSpokespersonVerdictTimelineMenuItems()}
+                            contextMenuItems={getSpokespersonVerdictTimelineMenuItems(
+                              appealSpokespersonCivilClaimants.length > 1,
+                            )}
                           />
                         </Box>
                       )

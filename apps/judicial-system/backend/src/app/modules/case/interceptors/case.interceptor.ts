@@ -648,20 +648,20 @@ const isDefenceUserAppealSpokesperson = (
     ),
   )
 
-// An appeal spokesperson is told who appealed, so of a defendant's verdict they
-// keep the date it was appealed and whether it was a default judgement - the
-// latter so the verdict is labelled as it is for the defence. Service and
+// An appeal spokesperson keeps, of each defendant's verdict, whether it was a
+// default judgement - so the verdict is labelled as it is for the defence -
+// and the date the defendant appealed it, when they did. Service and
 // enforcement details stay hidden.
 const getVerdictAppealSummary = (
   verdict:
     | { id?: string; appealDate?: Date; isDefaultJudgement?: boolean }
     | undefined,
 ) =>
-  verdict?.appealDate
+  verdict
     ? {
         id: verdict.id,
-        appealDate: verdict.appealDate,
         isDefaultJudgement: verdict.isDefaultJudgement,
+        appealDate: verdict.appealDate,
       }
     : undefined
 
