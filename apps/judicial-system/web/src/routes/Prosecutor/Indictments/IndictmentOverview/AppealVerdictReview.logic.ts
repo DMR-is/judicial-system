@@ -1,4 +1,7 @@
-import { formatDate } from '@judicial/judicial-system/formatters'
+import {
+  formatDate,
+  getServiceRequirementText,
+} from '@judicial/judicial-system/formatters'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
@@ -87,6 +90,31 @@ export const getAppealVerdictReviewDecisionLabel = (
     ? 'Áfrýjunarleyfi til Hæstaréttar'
     : 'Una Landsréttardómi'
 
+// The office card opens with the prosecution's deadline and follows it with
+// the service decision. On this page the service decision comes first, as the
+// design has it. The service decision is recognised by its wording, which is
+// all the office's list says about a line.
+const withServiceDecisionFirst = (
+  defendant: Pick<Defendant, 'appealVerdicts'>,
+  items: VerdictTimelineItem[],
+): VerdictTimelineItem[] => {
+  const serviceRequirement = defendant.appealVerdicts?.[0]?.serviceRequirement
+  const serviceDecisionText = serviceRequirement
+    ? getServiceRequirementText(serviceRequirement)
+    : undefined
+  const serviceDecisionIndex = serviceDecisionText
+    ? items.findIndex((item) => item.text === serviceDecisionText)
+    : -1
+
+  return serviceDecisionIndex > 0
+    ? [
+        items[serviceDecisionIndex],
+        ...items.slice(0, serviceDecisionIndex),
+        ...items.slice(serviceDecisionIndex + 1),
+      ]
+    : items
+}
+
 export interface AppealVerdictReviewCard {
   defendant: Defendant
   items: VerdictTimelineItem[]
@@ -95,8 +123,8 @@ export interface AppealVerdictReviewCard {
 /**
  * The "Dómur Landsréttar" card of each defendant the prosecutor decides on,
  * with the lines the public prosecution office reads on its own card: the
- * prosecution's deadline, how the verdict is served on the defendant and the
- * stance the defendant took. Here they are only read - the office acts on
+ * service decision, the prosecution's deadline, when the verdict was served
+ * and the stance the defendant took. Here they are only read - the office acts on
  * them from its own page. A defendant with nothing to say gets no card.
  *
  * The service decision is for the public prosecution office and its
@@ -110,9 +138,12 @@ export const getAppealVerdictReviewCards = (
   defendants
     .map((defendant) => ({
       defendant,
-      items: getPublicProsecutorCourtOfAppealsVerdictItems(
+      items: withServiceDecisionFirst(
         defendant,
-        prosecutionAppealDeadline,
+        getPublicProsecutorCourtOfAppealsVerdictItems(
+          defendant,
+          prosecutionAppealDeadline,
+        ),
       ),
     }))
     .filter(({ items }) => items.length > 0)

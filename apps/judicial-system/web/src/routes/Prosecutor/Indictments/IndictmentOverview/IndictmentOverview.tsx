@@ -291,7 +291,16 @@ const IndictmentOverview: FC = () => {
           <PageTitle>
             {caseIsClosed ? strings.completedTitle : strings.inProgressTitle}
           </PageTitle>
-          <CourtCaseInfo workingCase={workingCase} />
+          <CourtCaseInfo
+            workingCase={workingCase}
+            // The page is about the court of appeals verdict while it is
+            // being decided on, so that is the verdict the heading dates.
+            courtOfAppealsVerdictDate={
+              isReviewingAppealVerdict
+                ? workingCase.verdictAppealCase?.appealRulingDate
+                : undefined
+            }
+          />
           {workingCase.defendants?.map(
             (defendant) =>
               !isReviewingAppealVerdict &&
@@ -397,7 +406,13 @@ const IndictmentOverview: FC = () => {
                     (user?.role === UserRole.DEFENDER ||
                       workingCase.indictmentReviewer?.id === user?.id)
                   }
-                  displayVerdictViewDate
+                  // The service of the district court verdict, the day the
+                  // indictment was issued and the appeal's outcome are not
+                  // part of this round: the court of appeals verdict has a
+                  // card of its own above, with its service on it.
+                  displayVerdictViewDate={!isReviewingAppealVerdict}
+                  displayIndictmentCreated={!isReviewingAppealVerdict}
+                  displayVerdictAppealOutcome={!isReviewingAppealVerdict}
                 />
               ) : (
                 <InfoCardActiveIndictment displayVerdictViewDate />

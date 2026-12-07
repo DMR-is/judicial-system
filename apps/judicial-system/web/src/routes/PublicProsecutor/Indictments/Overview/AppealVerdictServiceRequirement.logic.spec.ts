@@ -265,7 +265,7 @@ describe('getAppealVerdictServiceBanners', () => {
       type: 'info',
       title: 'Dómur Landsréttar í birtingarferli - Jón Jónsson',
     })
-    expect(banners[0].message).toContain('Dómur fór í birtingu 01.06.2026')
+    expect(banners[0].message).toContain('Sent í birtingu 01.06.2026')
   })
 
   it('shows a success banner when the verdict has been served', () => {

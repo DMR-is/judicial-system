@@ -272,7 +272,7 @@ export const getAppealVerdictServiceBanners = (
         key,
         type: 'info',
         title: `Dómur Landsréttar í birtingarferli${suffix}`,
-        message: `Dómur fór í birtingu ${formatDateAndTime(
+        message: `Sent í birtingu ${formatDateAndTime(
           appealVerdict.sentToServiceDate,
         )}`,
       })

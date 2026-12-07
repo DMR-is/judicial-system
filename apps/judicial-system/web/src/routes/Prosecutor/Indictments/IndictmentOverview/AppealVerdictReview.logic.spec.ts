@@ -1,3 +1,4 @@
+import { getServiceRequirementText } from '@judicial/judicial-system/formatters'
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
@@ -211,8 +212,8 @@ describe('getAppealVerdictReviewCards', () => {
       {
         defendant: served,
         items: [
-          { text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' },
           { text: 'Birta skal dómfellda dóminn' },
+          { text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' },
           { text: 'Dómur birtur 20.05.2026' },
           { text: 'Afstaða dómfellda: Tekur áfrýjunarfrest' },
         ],
@@ -220,6 +221,56 @@ describe('getAppealVerdictReviewCards', () => {
       {
         defendant: untouched,
         items: [{ text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' }],
+      },
+    ])
+  })
+
+  // A service decision still in draft is not on the office's list, so there
+  // is nothing to move.
+  it('leaves the deadline first while the service decision is not confirmed', () => {
+    const draft: Defendant = {
+      id: 'draft',
+      appealVerdicts: [
+        {
+          id: 'appeal_verdict_id',
+          defendantId: 'draft',
+          serviceRequirement: ServiceRequirement.NOT_APPLICABLE,
+          appealDecision: VerdictAppealDecision.ACCEPT,
+          externalPoliceDocumentId: 'police_document_id',
+        },
+      ],
+    }
+
+    expect(getAppealVerdictReviewCards([draft], deadlineDate)).toEqual([
+      {
+        defendant: draft,
+        items: [
+          { text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' },
+          { text: 'Afstaða dómfellda: Unir dómi' },
+        ],
+      },
+    ])
+  })
+
+  it('puts the service decision first also without a deadline', () => {
+    const decided: Defendant = {
+      id: 'decided',
+      appealVerdicts: [
+        {
+          id: 'appeal_verdict_id',
+          defendantId: 'decided',
+          serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+          serviceDecisionConfirmedDate: '2026-05-17T13:31:00.000Z',
+        },
+      ],
+    }
+
+    expect(getAppealVerdictReviewCards([decided], undefined)).toEqual([
+      {
+        defendant: decided,
+        items: [
+          { text: getServiceRequirementText(ServiceRequirement.NOT_REQUIRED) },
+        ],
       },
     ])
   })
