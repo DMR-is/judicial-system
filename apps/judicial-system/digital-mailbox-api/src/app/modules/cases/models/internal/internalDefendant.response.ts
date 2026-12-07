@@ -1,4 +1,4 @@
-import { DefenderChoice } from '@island.is/judicial-system/types'
+import { DefenderChoice } from '@judicial/judicial-system/types'
 
 export class InternalDefendantResponse {
   id!: string

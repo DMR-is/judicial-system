@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { ForbiddenException } from '@nestjs/common'
 
-import { type Message, MessageType } from '@island.is/judicial-system/message'
+import { type Message, MessageType } from '@judicial/judicial-system/message'
 import {
   CaseFileCategory,
   CaseIndictmentRulingDecision,
@@ -12,7 +12,7 @@ import {
   CaseType,
   StringType,
   User as TUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

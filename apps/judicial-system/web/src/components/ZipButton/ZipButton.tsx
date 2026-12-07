@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import { Button } from '@island.is/island-ui/core'
-import { api } from '@island.is/judicial-system-web/src/services'
+import { Button } from '@judicial/island-ui/core'
+import { api } from '@judicial/judicial-system-web/src/services'
 
 import { strings } from './ZipButton.strings'
 import * as styles from './ZipButton.css'

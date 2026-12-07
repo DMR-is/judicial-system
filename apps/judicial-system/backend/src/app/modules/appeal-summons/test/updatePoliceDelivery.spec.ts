@@ -1,7 +1,7 @@
 import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
-import { VerdictServiceStatus } from '@island.is/judicial-system/types'
+import { VerdictServiceStatus } from '@judicial/judicial-system/types'
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
 

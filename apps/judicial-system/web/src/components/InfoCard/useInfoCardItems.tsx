@@ -2,48 +2,48 @@ import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 import cn from 'classnames'
 
-import { Text } from '@island.is/island-ui/core'
+import { Text } from '@judicial/island-ui/core'
 import {
   ROUTE_HANDLER_ROUTE,
   TIME_FORMAT,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   capitalize,
   formatCaseType,
   formatDate,
   getHumanReadableCaseIndictmentRulingDecision,
   readableIndictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   getAppealJudges,
   isCompletedCase,
   isDefenceUser,
   isIndictmentCase,
   isRequestCase,
-} from '@island.is/judicial-system/types'
-import { core, requestCourtDate } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import { LinkComponent } from '@island.is/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+} from '@judicial/judicial-system/types'
+import { core, requestCourtDate } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import { LinkComponent } from '@judicial/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import type {
   AppealCase,
   CaseType,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseIndictmentRulingDecision,
   IndictmentCaseReviewDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { getVerdictAppealRulingDecisionLabel } from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import useTargetAppealCaseByAppealCaseId from '@island.is/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
-import { sortByIcelandicAlphabet } from '@island.is/judicial-system-web/src/utils/sortHelper'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { getVerdictAppealRulingDecisionLabel } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import useTargetAppealCaseByAppealCaseId from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
+import { sortByIcelandicAlphabet } from '@judicial/judicial-system-web/src/utils/sortHelper'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   canDefenceUserOpenLinkedCase,
   getDefaultDefendantGender,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import { CivilClaimantInfo } from './CivilClaimantInfo/CivilClaimantInfo'
 import { DefendantInfo } from './DefendantInfo/DefendantInfo'

@@ -39,7 +39,7 @@ import {
   User,
   UserRole,
   verdictAppealStatementFileCategories,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { getRequestTransaction } from '../../../middleware'
 import {

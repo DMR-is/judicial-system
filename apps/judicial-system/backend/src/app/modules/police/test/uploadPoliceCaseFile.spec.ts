@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadGatewayException, NotFoundException } from '@nestjs/common'
 
-import { CaseType, User } from '@island.is/judicial-system/types'
+import { CaseType, User } from '@judicial/judicial-system/types'
 
 import { createTestingPoliceModule } from './createTestingPoliceModule'
 

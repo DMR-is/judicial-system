@@ -10,32 +10,32 @@ import {
   Input,
   Select,
   Tag,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   isValidPoliceCaseNumber,
   POLICE_CASE_NUMBER,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   capitalize,
   indictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
-import type { CrimeScene } from '@island.is/judicial-system/types'
-import { deprecatedIndictmentSubtypes } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import type { CrimeScene } from '@judicial/judicial-system/types'
+import { deprecatedIndictmentSubtypes } from '@judicial/judicial-system/types'
 import {
   BlueBox,
   DateTime,
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseOrigin,
   IndictmentSubtype,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   removeErrorMessageIfValid,
   validateAndSetErrorMessage,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
-import { isPartiallyVisible } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
+import { isPartiallyVisible } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { strings } from './PoliceCase.strings'
 import * as styles from './PoliceCase.css'

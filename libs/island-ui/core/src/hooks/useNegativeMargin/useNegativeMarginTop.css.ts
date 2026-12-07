@@ -1,7 +1,7 @@
 import { style, styleVariants } from '@vanilla-extract/css'
 import omit from 'lodash/omit'
 import { mapToStyleProperty } from '../../utils/mapToStyleProperty'
-import { theme, themeUtils } from '@island.is/island-ui/theme'
+import { theme, themeUtils } from '@judicial/island-ui/theme'
 
 // Omitted because 'auto' negative margin doesn't make sense
 const spacing = omit(theme.spacing, 'auto')

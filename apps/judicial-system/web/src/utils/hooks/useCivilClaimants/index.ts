@@ -1,14 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback } from 'react'
 
-import { errors } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { errors } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CivilClaimant,
   CreateCivilClaimantInput,
   UpdateCivilClaimantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { normalizeBlankStrings } from '../../formatters'
 import { useCreateCivilClaimantMutation } from './createCivilClaimant.generated'

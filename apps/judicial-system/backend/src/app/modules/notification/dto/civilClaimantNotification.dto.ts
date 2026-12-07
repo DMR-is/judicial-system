@@ -5,7 +5,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   CivilClaimantNotificationType,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 export class CivilClaimantNotificationDto {
   @IsNotEmpty()

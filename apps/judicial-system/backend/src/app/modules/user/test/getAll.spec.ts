@@ -4,7 +4,7 @@ import {
   InstitutionType,
   User as TUser,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingUserModule } from './createTestingUserModule'
 

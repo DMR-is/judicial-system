@@ -1,6 +1,6 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import type { AppealEventLog } from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealEventType } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import type { AppealEventLog } from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getVerdictAppealOverviewHeaderLines,

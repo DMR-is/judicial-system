@@ -1,5 +1,5 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { IFrontpage } from '../generated/contentfulTypes'
 import { Featured, mapFeatured } from './featured.model'
 import { FrontpageSlider, mapFrontpageSlider } from './frontpageSlider.model'

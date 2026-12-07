@@ -3,8 +3,8 @@ import { forwardRef } from 'react'
 import cn from 'classnames'
 import { Button } from '@ariakit/react/button'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { Box, Icon, Tooltip } from '@island.is/island-ui/core'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { Box, Icon, Tooltip } from '@judicial/island-ui/core'
 
 import * as styles from './IconButton.css'
 

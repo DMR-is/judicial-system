@@ -1,6 +1,6 @@
-import { defineConfig } from '@island.is/nest/config'
+import { defineConfig } from '@judicial/nest/config'
 
-import { splitStringByComma } from '@island.is/judicial-system/formatters'
+import { splitStringByComma } from '@judicial/judicial-system/formatters'
 
 export const featureModuleConfig = defineConfig({
   name: 'FeatureModule',

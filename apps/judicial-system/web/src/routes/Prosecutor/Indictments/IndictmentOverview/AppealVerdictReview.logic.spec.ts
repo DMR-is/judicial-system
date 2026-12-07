@@ -1,11 +1,11 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { getIndictmentAppealDeadline } from '@island.is/judicial-system/types'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { getIndictmentAppealDeadline } from '@judicial/judicial-system/types'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getAppealVerdictReviewDecisionLabel,

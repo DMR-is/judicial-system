@@ -1,8 +1,8 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { IIconBullet } from '../generated/contentfulTypes'
 import { Image, mapImage } from './image.model'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 
 @ObjectType()
 export class IconBullet {

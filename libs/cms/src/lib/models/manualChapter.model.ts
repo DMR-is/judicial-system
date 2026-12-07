@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 import { IManual, IManualChapter } from '../generated/contentfulTypes'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { SliceUnion, mapDocument } from '../unions/slice.union'
 import {
   ManualChapterItem,

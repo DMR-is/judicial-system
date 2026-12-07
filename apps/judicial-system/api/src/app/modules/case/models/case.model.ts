@@ -5,7 +5,7 @@ import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
 import type {
   CrimeSceneMap,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   CaseAppealDecision,
   CaseCustodyRestrictions,
@@ -19,7 +19,7 @@ import {
   CourtSessionType,
   IndictmentDecision,
   SessionArrangements,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase } from '../../appeal-case'
 import {

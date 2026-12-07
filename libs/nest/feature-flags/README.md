@@ -8,8 +8,8 @@ To use the FeatureFlag module you first need to load its configuration in your a
 
 ```tsx
 import { Module } from '@nestjs/common'
-import { ConfigModule } from '@island.is/nest/config'
-import { FeatureFlagConfig } from '@island.is/nest/feature-flags'
+import { ConfigModule } from '@judicial/nest/config'
+import { FeatureFlagConfig } from '@judicial/nest/feature-flags'
 
 @Module({
   imports: [
@@ -26,7 +26,7 @@ Then you can import it anywhere you need one of its exports:
 
 ```tsx
 import { Module } from '@nestjs/common'
-import { FeatureFlagModule } from '@island.is/nest/feature-flags'
+import { FeatureFlagModule } from '@judicial/nest/feature-flags'
 
 @Module({
   imports: [FeatureFlagModule],
@@ -39,8 +39,8 @@ export class SomeModule {}
 The service wraps getValue with support for our server-side [User objects](../../auth-nest-tools/README.md) for checking if they have access to a feature.
 
 ```tsx
-import { FeatureFlagService, Features } from '@island.is/nest/feature-flags'
-import { User } from '@island.is/auth-nest-tools'
+import { FeatureFlagService, Features } from '@judicial/nest/feature-flags'
+import { User } from '@judicial/auth-nest-tools'
 
 export class YourService {
   constructor(private readonly featureFlagService: FeatureFlagService) {}
@@ -69,7 +69,7 @@ import {
   FeatureFlagGuard,
   FeatureFlag,
   Features,
-} from '@island.is/nest/feature-flags'
+} from '@judicial/nest/feature-flags'
 
 @UseGuards(IdsUserGuard, FeatureFlagGuard)
 @Controller('some')
@@ -90,7 +90,7 @@ import {
   FeatureFlagGuard,
   FeatureFlag,
   Features,
-} from '@island.is/nest/feature-flags'
+} from '@judicial/nest/feature-flags'
 
 @UseGuards(IdsUserGuard, FeatureFlagGuard)
 @FeatureFlag(Features.someFeature)
@@ -116,7 +116,7 @@ import { Inject } from '@nestjs/common'
 import {
   FeatureFlagClient,
   FEATURE_FLAG_CLIENT,
-} from '@island.is/nest/feature-flags'
+} from '@judicial/nest/feature-flags'
 
 export class YourService {
   constructor(

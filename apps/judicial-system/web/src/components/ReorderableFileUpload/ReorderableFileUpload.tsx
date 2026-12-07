@@ -4,12 +4,12 @@ import { useDropzone } from 'react-dropzone'
 import type { MotionValue } from 'motion/react'
 import { animate, Reorder, useDragControls, useMotionValue } from 'motion/react'
 
-import { Box, Button, FileUploadStatus, Text } from '@island.is/island-ui/core'
-import { fileExtensionWhitelist } from '@island.is/island-ui/core/types'
-import { stripPdfExtension } from '@island.is/judicial-system/formatters'
-import { sortCaseFiles } from '@island.is/judicial-system/types'
-import EditableCaseFile from '@island.is/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+import { Box, Button, FileUploadStatus, Text } from '@judicial/island-ui/core'
+import { fileExtensionWhitelist } from '@judicial/island-ui/core/types'
+import { stripPdfExtension } from '@judicial/judicial-system/formatters'
+import { sortCaseFiles } from '@judicial/judicial-system/types'
+import EditableCaseFile from '@judicial/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import * as styles from './ReorderableFileUpload.css'
 

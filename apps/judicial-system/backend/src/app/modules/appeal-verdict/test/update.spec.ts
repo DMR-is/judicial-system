@@ -11,7 +11,7 @@ import {
   ServiceRequirement,
   UserRole,
   VerdictAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 

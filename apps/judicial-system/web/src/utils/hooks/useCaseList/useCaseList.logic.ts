@@ -3,17 +3,17 @@ import {
   COURT_OF_APPEAL_RESULT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { Feature } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { hasStandingVerdictAppeal } from '@island.is/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/consts'
+import { Feature } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { isAppealVerdictReviewer } from '@island.is/judicial-system-web/src/routes/Prosecutor/Indictments/IndictmentOverview/AppealVerdictReview.logic'
-import { resolveTargetAppealCaseByAppealCaseId } from '@island.is/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { isAppealVerdictReviewer } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/IndictmentOverview/AppealVerdictReview.logic'
+import { resolveTargetAppealCaseByAppealCaseId } from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
 
 /**
  * Staff Overview route for a public-prosecution prosecutor when the case has a

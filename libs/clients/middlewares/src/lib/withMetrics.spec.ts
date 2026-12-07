@@ -6,7 +6,7 @@ import {
 import { serializeCacheStatusHeader } from './withCache/CacheStatus'
 
 const testUrl = 'http://localhost/test'
-jest.mock('@island.is/infra-metrics')
+jest.mock('@judicial/infra-metrics')
 
 describe('EnhancedFetch#withMetrics', () => {
   let env: EnhancedFetchTestEnv

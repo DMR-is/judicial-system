@@ -6,13 +6,13 @@ import {
   formatDate,
   formatNationalId,
   lowercase,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   CaseType,
   EventType,
   isRestrictionCase,
   SessionArrangements,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { core, formatIcuMessage, request as m } from '../../messages'
 import { Case, Defendant, EventLog } from '../../modules/repository'

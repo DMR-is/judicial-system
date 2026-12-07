@@ -4,9 +4,9 @@ import { v4 as uuid } from 'uuid'
 
 import { ExecutionContext } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
-import { CaseFileState, CaseType } from '@island.is/judicial-system/types'
+import { CaseFileState, CaseType } from '@judicial/judicial-system/types'
 
 import { createTestingFileModule } from '../createTestingFileModule'
 

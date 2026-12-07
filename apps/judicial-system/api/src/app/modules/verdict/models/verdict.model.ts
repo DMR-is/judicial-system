@@ -5,7 +5,7 @@ import {
   ServiceRequirement,
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 registerEnumType(ServiceRequirement, { name: 'ServiceRequirement' })
 registerEnumType(VerdictAppealDecision, { name: 'VerdictAppealDecision' })

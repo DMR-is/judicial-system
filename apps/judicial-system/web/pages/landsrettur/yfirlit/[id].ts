@@ -1,3 +1,3 @@
-import Overview from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/Overview/Overview'
+import Overview from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/Overview/Overview'
 
 export default Overview

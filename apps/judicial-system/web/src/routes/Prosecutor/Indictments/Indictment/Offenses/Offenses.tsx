@@ -2,27 +2,27 @@ import type { Dispatch, SetStateAction } from 'react'
 import { useMemo, useState } from 'react'
 import { InputMask } from '@react-input/mask'
 
-import { Box, Icon, Input, Select, Tag } from '@island.is/island-ui/core'
-import { SUBSTANCE_ALCOHOL } from '@island.is/judicial-system/consts'
-import type { SubstanceMap } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
+import { Box, Icon, Input, Select, Tag } from '@judicial/island-ui/core'
+import { SUBSTANCE_ALCOHOL } from '@judicial/judicial-system/consts'
+import type { SubstanceMap } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
 import type {
   IndictmentCount,
   Offense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { IndictmentCountOffense } from '@island.is/judicial-system-web/src/graphql/schema'
-import { Substances } from '@island.is/judicial-system-web/src/routes/Prosecutor/Indictments/Indictment/Substances/Substances'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { IndictmentCountOffense } from '@judicial/judicial-system-web/src/graphql/schema'
+import { Substances } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/Indictment/Substances/Substances'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
 import {
   removeErrorMessageIfValid,
   validateAndSetErrorMessage,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
 import type {
   UpdateIndictmentCount,
   UpdateIndictmentCountState,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useOffenses from '@island.is/judicial-system-web/src/utils/hooks/useOffenses'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useOffenses from '@judicial/judicial-system-web/src/utils/hooks/useOffenses'
 
 import { SpeedingOffenseFields } from './SpeedingOffenseFields'
 import { strings } from './Offenses.strings'

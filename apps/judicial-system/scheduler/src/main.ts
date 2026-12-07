@@ -1,10 +1,10 @@
 import { NestFactory } from '@nestjs/core'
 
-import { LoggingModule } from '@island.is/logging'
+import { LoggingModule } from '@judicial/logging'
 
 import { AppModule, AppService } from './app'
 
-import '@island.is/infra-tracing'
+import '@judicial/infra-tracing'
 
 const bootstrap = async () => {
   const app = await NestFactory.createApplicationContext(AppModule, {

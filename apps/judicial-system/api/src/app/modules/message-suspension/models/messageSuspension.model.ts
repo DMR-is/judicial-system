@@ -1,6 +1,6 @@
 import { Field, Int, ObjectType, registerEnumType } from '@nestjs/graphql'
 
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 registerEnumType(MessageSuspensionCategory, {
   name: 'MessageSuspensionCategory',

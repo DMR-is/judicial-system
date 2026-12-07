@@ -8,7 +8,7 @@ import {
   InstitutionType,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { CivilClaimant, CourtSession, Defendant } from '../../repository'
 import {

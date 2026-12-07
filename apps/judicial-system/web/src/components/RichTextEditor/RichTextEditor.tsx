@@ -4,8 +4,8 @@ import debounce from 'lodash/debounce'
 import { AnimatePresence } from 'motion/react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 
-import { ErrorMessage } from '@island.is/island-ui/core'
-import RequiredStar from '@island.is/judicial-system-web/src/components/RequiredStar/RequiredStar'
+import { ErrorMessage } from '@judicial/island-ui/core'
+import RequiredStar from '@judicial/judicial-system-web/src/components/RequiredStar/RequiredStar'
 
 import HighlightColorPicker from './HighlightColorPicker'
 import { buildEditorExtensions } from './richTextEditorExtensions'

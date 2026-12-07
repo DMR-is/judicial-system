@@ -6,26 +6,26 @@ import compareAsc from 'date-fns/compareAsc'
 import formatISO from 'date-fns/formatISO'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { Box, Input } from '@island.is/island-ui/core'
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { Box, Input } from '@judicial/island-ui/core'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   core,
   signedVerdictOverview as m,
-} from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   DateTime,
   Modal,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { hasDateChanged } from '@island.is/judicial-system-web/src/utils/formHelper'
-import type { UpdateCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/components'
+import type { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { hasDateChanged } from '@judicial/judicial-system-web/src/utils/formHelper'
+import type { UpdateCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { createCaseModifiedExplanation } from './ModifyDatesModal.logic'
 

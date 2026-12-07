@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef } from 'pdf-lib'
 
-import { IndictmentSubtype } from '@island.is/judicial-system/types'
+import { IndictmentSubtype } from '@judicial/judicial-system/types'
 
 import {
   Case,

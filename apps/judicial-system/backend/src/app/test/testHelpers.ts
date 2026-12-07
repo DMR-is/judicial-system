@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CanActivate, NestInterceptor, Type } from '@nestjs/common'
 
-import { RolesRule } from '@island.is/judicial-system/auth'
+import { RolesRule } from '@judicial/judicial-system/auth'
 
 export const verifyGuards = (
   controller: object,

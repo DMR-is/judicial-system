@@ -1,14 +1,14 @@
 import type { FC } from 'react'
 import { useContext, useMemo } from 'react'
 
-import { Box } from '@island.is/island-ui/core'
-import type { Item } from '@island.is/judicial-system-web/src/components'
+import { Box } from '@judicial/island-ui/core'
+import type { Item } from '@judicial/judicial-system-web/src/components'
 import {
   FormContext,
   SelectableList,
-} from '@island.is/judicial-system-web/src/components'
-import type { PoliceCaseInfo as TPoliceCaseInfo } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { PoliceCaseInfo as TPoliceCaseInfo } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { usePoliceCaseInfoQuery } from './policeCaseInfo.generated'
 import { strings } from './PoliceCaseInfo.strings'

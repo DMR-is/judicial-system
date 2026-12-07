@@ -1,4 +1,4 @@
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const userRoleToString = (userRole?: UserRole | null) => {
   switch (userRole) {

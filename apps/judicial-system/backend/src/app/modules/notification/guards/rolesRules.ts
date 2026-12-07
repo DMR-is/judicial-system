@@ -1,9 +1,9 @@
-import { RolesRule, RulesType } from '@island.is/judicial-system/auth'
+import { RolesRule, RulesType } from '@judicial/judicial-system/auth'
 import {
   AppealCaseNotificationType,
   RequestCaseNotificationType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 // Allows prosecutors to send notifications
 export const prosecutorNotificationRule: RolesRule = {

@@ -1,6 +1,6 @@
 import type { Entry } from 'contentful'
-import { CacheControl, CacheControlOptions } from '@island.is/nest/graphql'
-import { CACHE_CONTROL_MAX_AGE } from '@island.is/shared/constants'
+import { CacheControl, CacheControlOptions } from '@judicial/nest/graphql'
+import { CACHE_CONTROL_MAX_AGE } from '@judicial/shared/constants'
 import { Resolver, ResolveField, Parent } from '@nestjs/graphql'
 import { CmsContentfulService } from './cms.contentful.service'
 import {
@@ -16,11 +16,11 @@ import {
   SitemapTree,
   SitemapTreeNode,
   SitemapTreeNodeType,
-} from '@island.is/shared/types'
+} from '@judicial/shared/types'
 import {
   getOrganizationPageUrlPrefix,
   sortAlpha,
-} from '@island.is/shared/utils'
+} from '@judicial/shared/utils'
 import {
   IOrganizationParentSubpage,
   IOrganizationSubpage,

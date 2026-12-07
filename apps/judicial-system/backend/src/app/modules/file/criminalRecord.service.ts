@@ -11,14 +11,14 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common'
 
-import type { ConfigType } from '@island.is/nest/config'
+import type { ConfigType } from '@judicial/nest/config'
 import {
   createXRoadAPIPath,
   XRoadMemberClass,
-} from '@island.is/shared/utils/server'
+} from '@judicial/shared/utils/server'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { CaseType, User } from '@island.is/judicial-system/types'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { CaseType, User } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { AwsS3Service } from '../aws-s3'

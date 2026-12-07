@@ -4,14 +4,14 @@ import {
   formatDate,
   getDefendantVerdictAppealDecisionLabel,
   getServiceRequirementText,
-} from '@island.is/judicial-system/formatters'
-import { getAppealExpirationInfo } from '@island.is/judicial-system-web/src/components/InfoCard/DefendantInfo/DefendantInfo.logic'
+} from '@judicial/judicial-system/formatters'
+import { getAppealExpirationInfo } from '@judicial/judicial-system-web/src/components/InfoCard/DefendantInfo/DefendantInfo.logic'
 import type {
   AppealCase,
   Defendant,
   Verdict,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { ServiceRequirement } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { getAppealStatementStatusItem } from './appealStatementDeadlineItem.logic'
 import { getProsecutionVerdictAppealItem } from './prosecutionVerdictAppeal.logic'

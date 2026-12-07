@@ -1,16 +1,16 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { RadioButton } from '@island.is/island-ui/core'
-import { getDefendantVerdictAppealDecisionLabel } from '@island.is/judicial-system/formatters'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import RadioGroup from '@island.is/judicial-system-web/src/components/RadioGroup/RadioGroup'
+import { RadioButton } from '@judicial/island-ui/core'
+import { getDefendantVerdictAppealDecisionLabel } from '@judicial/judicial-system/formatters'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import RadioGroup from '@judicial/judicial-system-web/src/components/RadioGroup/RadioGroup'
 import type {
   Defendant,
   Verdict,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { VerdictAppealDecision } from '@island.is/judicial-system-web/src/graphql/schema'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { VerdictAppealDecision } from '@judicial/judicial-system-web/src/graphql/schema'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
 
 import * as styles from './VerdictAppealDecisionChoice.css'
 

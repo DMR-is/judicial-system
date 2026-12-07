@@ -1,7 +1,7 @@
 import { MockedProvider } from '@apollo/client/testing'
 import { render, screen } from '@testing-library/react'
 
-import { LocaleProvider } from '@island.is/localization'
+import { LocaleProvider } from '@judicial/localization'
 
 import CaseFileList from './CaseFileList'
 

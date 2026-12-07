@@ -1,4 +1,4 @@
-import { Organization } from '@island.is/shared/types'
+import { Organization } from '@judicial/shared/types'
 
 export const getOrganizationLogoUrl = (
   forName: string,

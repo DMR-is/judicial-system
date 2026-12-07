@@ -11,7 +11,7 @@ import {
   getAdminUserInstitutionScope,
   isCoreUser,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { InstitutionService } from '../../institution'
 import { CreateUserDto } from '../dto/createUser.dto'

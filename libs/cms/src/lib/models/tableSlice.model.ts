@@ -1,7 +1,7 @@
 import GraphqlTypeJson from 'graphql-type-json'
 import { Document as RichTextDocument } from '@contentful/rich-text-types'
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 import { ITableSlice } from '../generated/contentfulTypes'
 
 @ObjectType()

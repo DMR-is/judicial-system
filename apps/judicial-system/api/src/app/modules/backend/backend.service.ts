@@ -3,8 +3,8 @@ import { Request } from 'express'
 import { Inject, Injectable, Scope } from '@nestjs/common'
 import { CONTEXT } from '@nestjs/graphql'
 
-import { type ConfigType } from '@island.is/nest/config'
-import { ProblemError } from '@island.is/nest/problem'
+import { type ConfigType } from '@judicial/nest/config'
+import { ProblemError } from '@judicial/nest/problem'
 
 import {
   CaseTableType,
@@ -13,7 +13,7 @@ import {
   LawyerType,
   mapToLawyer,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   AppealCase,

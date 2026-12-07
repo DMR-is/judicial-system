@@ -1,4 +1,4 @@
-import { RolesGuard } from '@island.is/judicial-system/auth'
+import { RolesGuard } from '@judicial/judicial-system/auth'
 
 import { verifyGuards } from '../../../../test'
 import { CaseExistsGuard, CaseWriteGuard } from '../../../case'

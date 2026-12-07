@@ -1,5 +1,5 @@
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import { useCaseList } from '@island.is/judicial-system-web/src/utils/hooks'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import { useCaseList } from '@judicial/judicial-system-web/src/utils/hooks'
 
 export const useOpenCaseInNewTab = () => {
   const { handleOpenCase } = useCaseList()

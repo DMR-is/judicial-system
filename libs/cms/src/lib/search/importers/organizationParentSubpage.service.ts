@@ -1,5 +1,5 @@
-import type { MappedData } from '@island.is/content-search-indexer/types'
-import { logger } from '@island.is/logging'
+import type { MappedData } from '@judicial/content-search-indexer/types'
+import { logger } from '@judicial/logging'
 import { Injectable } from '@nestjs/common'
 import type { Entry } from 'contentful'
 import type { IOrganizationParentSubpage } from '../../generated/contentfulTypes'

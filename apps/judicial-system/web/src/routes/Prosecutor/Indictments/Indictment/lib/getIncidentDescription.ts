@@ -4,17 +4,17 @@ import { applyCase } from 'beygla/addresses'
 import {
   formatDate,
   indictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
-import type { CrimeScene } from '@island.is/judicial-system/types'
-import { isTrafficViolationIndictmentCount } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import type { CrimeScene } from '@judicial/judicial-system/types'
+import { isTrafficViolationIndictmentCount } from '@judicial/judicial-system/types'
 import type {
   Gender,
   IndictmentCount,
   IndictmentSubtype,
   Offense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { IndictmentCountOffense } from '@island.is/judicial-system-web/src/graphql/schema'
-import { textToHtml } from '@island.is/judicial-system-web/src/utils/formatters'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { IndictmentCountOffense } from '@judicial/judicial-system-web/src/graphql/schema'
+import { textToHtml } from '@judicial/judicial-system-web/src/utils/formatters'
 
 import { getIncidentDescriptionReason } from './getIncidentDescriptionReason'
 import { strings } from './getIncidentDescription.strings'

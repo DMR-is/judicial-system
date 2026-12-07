@@ -1,6 +1,6 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
 import { ITabSection } from '../generated/contentfulTypes'
 import { TabContent, mapTabContent } from './tabContent.model'
 

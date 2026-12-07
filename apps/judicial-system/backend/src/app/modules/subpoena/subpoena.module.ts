@@ -4,7 +4,7 @@ import { ConfigModule } from '@nestjs/config'
 import {
   AuditTrailModule,
   auditTrailModuleConfig,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 
 import {
   CaseModule,

@@ -5,7 +5,7 @@ generates:
     documents: apps/judicial-system/web/src/**/*.graphql
     preset: 'near-operation-file'
     presetConfig:
-      baseTypesPath: '~@island.is/judicial-system-web/src/graphql/schema'
+      baseTypesPath: '~@judicial/judicial-system-web/src/graphql/schema'
     plugins:
       - typescript-operations
       - typescript-react-apollo

@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException, NotFoundException } from '@nestjs/common'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   AppealEventType,
@@ -13,7 +13,7 @@ import {
   ServiceRequirement,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 

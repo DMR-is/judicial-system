@@ -18,29 +18,29 @@ import {
   Box,
   FileUploadStatus,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import type {
   CrimeSceneMap,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   FileNotFoundModal,
   IndictmentInfo,
-} from '@island.is/judicial-system-web/src/components'
-import DraggablePoliceDigitalCaseFile from '@island.is/judicial-system-web/src/components/EditableCaseFile/DraggablePoliceDigitalCaseFile'
-import type { TEditableCaseFile } from '@island.is/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
-import EditableCaseFile from '@island.is/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
+} from '@judicial/judicial-system-web/src/components'
+import DraggablePoliceDigitalCaseFile from '@judicial/judicial-system-web/src/components/EditableCaseFile/DraggablePoliceDigitalCaseFile'
+import type { TEditableCaseFile } from '@judicial/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
+import EditableCaseFile from '@judicial/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
 import type {
   CaseFile as TCaseFile,
   Defendant,
   PoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useFileList,
   useS3Upload,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useUpdateFilesMutation } from './updateFiles.generated'
 import { useUpdatePoliceDigitalCaseFilesMutation } from './updatePoliceDigitalCaseFiles.generated'

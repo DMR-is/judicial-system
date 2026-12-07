@@ -8,11 +8,11 @@ import fetch from 'node-fetch'
 
 import { BadGatewayException, Inject, Injectable } from '@nestjs/common'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
-import { MessageService, MessageType } from '@island.is/judicial-system/message'
-import { NotificationDispatchType } from '@island.is/judicial-system/types'
+import { MessageService, MessageType } from '@judicial/judicial-system/message'
+import { NotificationDispatchType } from '@judicial/judicial-system/types'
 
 import { appModuleConfig } from './app.config'
 import { now } from './date.factory'

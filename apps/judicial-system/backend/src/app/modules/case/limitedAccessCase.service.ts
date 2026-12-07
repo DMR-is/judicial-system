@@ -4,14 +4,14 @@ import { Writable } from 'stream'
 
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   caseFileDownloadName,
   sanitizeZipEntryName,
-} from '@island.is/judicial-system/formatters'
-import type { User as TUser } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import type { User as TUser } from '@judicial/judicial-system/types'
 import {
   CaseFileCategory,
   hasGeneratedCourtRecordPdf,
@@ -20,7 +20,7 @@ import {
   isIndictmentCase,
   isRequestCase,
   isRulingOrderWithoutDocument,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealAppointmentLetterService } from '../appeal-case/appealAppointmentLetter.service'
 import { isRequestSharedWithDefender } from '../defendant'

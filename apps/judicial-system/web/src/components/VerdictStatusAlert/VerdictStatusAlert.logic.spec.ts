@@ -1,8 +1,8 @@
-import type { Verdict } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { Verdict } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   ServiceRequirement,
   VerdictServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getVerdictStatusAlertKind,

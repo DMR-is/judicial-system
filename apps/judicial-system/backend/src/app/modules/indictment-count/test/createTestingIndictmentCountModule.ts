@@ -2,13 +2,13 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 
 import { CaseService } from '../../case'
 import {
@@ -18,7 +18,7 @@ import {
 import { IndictmentCountController } from '../indictmentCount.controller'
 import { IndictmentCountService } from '../indictmentCount.service'
 
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 jest.mock('../../case/case.service')
 jest.mock('../../repository/services/indictmentCountRepository.service')
 jest.mock('../../repository/services/offenseRepository.service')

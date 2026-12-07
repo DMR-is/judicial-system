@@ -17,7 +17,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import type {
   CrimeSceneMap,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   AppealCaseType,
   CaseCustodyRestrictions,
@@ -31,7 +31,7 @@ import {
   CourtSessionType,
   IndictmentDecision,
   SessionArrangements,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase } from './appealCase.model'
 import { AppealDecision } from './appealDecision.model'

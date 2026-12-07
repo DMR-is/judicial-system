@@ -1,16 +1,16 @@
 import type { FC } from 'react'
 import { useContext, useState } from 'react'
 
-import { Box, Input } from '@island.is/island-ui/core'
+import { Box, Input } from '@judicial/island-ui/core'
 import {
   FormContext,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   useAppealCase,
   useCase,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { strings } from './RulingModifiedModal.strings'
 

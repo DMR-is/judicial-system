@@ -15,7 +15,7 @@ import {
   HashAlgorithm,
   ServiceStatus,
   SubpoenaType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from './case.model'
 import { Defendant } from './defendant.model'

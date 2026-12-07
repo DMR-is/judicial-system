@@ -4,7 +4,7 @@ import { createCache as createCacheManager } from 'cache-manager'
 import { EventEmitter } from 'events'
 import { Cluster, ClusterNode, RedisOptions, ClusterOptions } from 'ioredis'
 
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 import Keyv, { KeyvStoreAdapter } from 'keyv'
 
 type Options = {

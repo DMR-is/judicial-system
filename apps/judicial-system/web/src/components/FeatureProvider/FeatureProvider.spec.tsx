@@ -1,12 +1,12 @@
 import { useContext } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 
-import { Feature } from '@island.is/judicial-system/types'
-import { getFeature } from '@island.is/judicial-system-web/src/services/api'
+import { Feature } from '@judicial/judicial-system/types'
+import { getFeature } from '@judicial/judicial-system-web/src/services/api'
 
 import FeatureProvider, { FeatureContext } from './FeatureProvider'
 
-jest.mock('@island.is/judicial-system-web/src/services/api', () => ({
+jest.mock('@judicial/judicial-system-web/src/services/api', () => ({
   getFeature: jest.fn(),
 }))
 

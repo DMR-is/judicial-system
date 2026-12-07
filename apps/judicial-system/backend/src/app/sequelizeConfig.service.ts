@@ -4,9 +4,9 @@ import {
   SequelizeOptionsFactory,
 } from '@nestjs/sequelize'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { getOptions } from '@island.is/nest/sequelize'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { getOptions } from '@judicial/nest/sequelize'
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore

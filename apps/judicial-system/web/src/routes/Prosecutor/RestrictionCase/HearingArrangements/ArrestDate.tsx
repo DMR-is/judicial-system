@@ -1,17 +1,17 @@
 import type { Dispatch, FC, SetStateAction } from 'react'
 import { useCallback, useMemo } from 'react'
 
-import { Box } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   DateTime,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   formatDateForServer,
   useCase,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface Props {
   workingCase: WorkingCase

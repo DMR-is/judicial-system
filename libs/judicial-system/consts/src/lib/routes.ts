@@ -1,4 +1,4 @@
-import { InstitutionUser, isAdminUser } from '@island.is/judicial-system/types'
+import { InstitutionUser, isAdminUser } from '@judicial/judicial-system/types'
 
 import { ADMIN_USERS_ROUTE, CASE_TABLE_GROUPS_ROUTE } from './consts'
 

@@ -1,6 +1,6 @@
 import { CanActivate } from '@nestjs/common'
 
-import { TokenGuard } from '@island.is/judicial-system/auth'
+import { TokenGuard } from '@judicial/judicial-system/auth'
 
 import { InternalCaseController } from '../../internalCase.controller'
 

@@ -1,7 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common'
 
-import { EmailModule } from '@island.is/email-service'
-import { SmsModule } from '@island.is/nova-sms'
+import { EmailModule } from '@judicial/email-service'
+import { SmsModule } from '@judicial/nova-sms'
 
 import {
   CaseModule,

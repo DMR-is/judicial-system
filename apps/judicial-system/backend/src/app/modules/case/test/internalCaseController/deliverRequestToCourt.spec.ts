@@ -1,13 +1,13 @@
 import format from 'date-fns/format'
 import { v4 as uuid } from 'uuid'
 
-import { formatCaseType } from '@island.is/judicial-system/formatters'
+import { formatCaseType } from '@judicial/judicial-system/formatters'
 import {
   CaseType,
   investigationCases,
   restrictionCases,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

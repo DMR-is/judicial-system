@@ -12,8 +12,8 @@ import {
 } from '@nestjs/common'
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
@@ -21,8 +21,8 @@ import {
   RolesGuard,
   RolesRules,
   TokenGuard,
-} from '@island.is/judicial-system/auth'
-import { type User as TUser } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import { type User as TUser } from '@judicial/judicial-system/types'
 
 import {
   adminRule,

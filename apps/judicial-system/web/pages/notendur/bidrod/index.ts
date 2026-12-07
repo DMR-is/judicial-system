@@ -1,3 +1,3 @@
-import MessageSuspension from '@island.is/judicial-system-web/src/routes/Admin/MessageSuspension/MessageSuspension'
+import MessageSuspension from '@judicial/judicial-system-web/src/routes/Admin/MessageSuspension/MessageSuspension'
 
 export default MessageSuspension

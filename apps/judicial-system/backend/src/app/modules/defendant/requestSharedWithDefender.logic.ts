@@ -2,7 +2,7 @@ import {
   type CaseState,
   isCompletedCase,
   RequestSharedWithDefender,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 const REQUEST_SHARED_PERMISSIVENESS: Record<RequestSharedWithDefender, number> =
   {

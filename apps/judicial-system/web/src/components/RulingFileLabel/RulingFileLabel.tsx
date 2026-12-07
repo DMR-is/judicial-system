@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import { Text } from '@island.is/island-ui/core'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Text } from '@judicial/island-ui/core'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 
 interface Props {
   caseFiles?: CaseFile[] | null

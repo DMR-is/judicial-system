@@ -14,7 +14,7 @@ import {
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case, CaseFile } from '../../repository'
 import { canUserAccessCaseFileCategory } from './caseFileCategory'

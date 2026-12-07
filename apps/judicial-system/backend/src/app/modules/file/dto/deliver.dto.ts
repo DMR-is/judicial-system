@@ -2,7 +2,7 @@ import { IsNotEmpty, IsObject } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 
 export class DeliverDto {
   @IsNotEmpty()

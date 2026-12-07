@@ -1,7 +1,7 @@
 import React, { FC } from 'react'
 import cn from 'classnames'
 
-import { Colors } from '@island.is/island-ui/theme'
+import { Colors } from '@judicial/island-ui/theme'
 
 import { Box } from '../../Box/Box'
 import { Icon } from '../../IconRC/Icon'

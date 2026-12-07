@@ -1,15 +1,15 @@
 import { useContext } from 'react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import {
   removeTabsValidateAndSet,
   validateAndSendToServer,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
-import type { UpdateCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import useDebouncedField from '@island.is/judicial-system-web/src/utils/hooks/useDebouncedField'
-import type { Validation } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
+import type { UpdateCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import useDebouncedField from '@judicial/judicial-system-web/src/utils/hooks/useDebouncedField'
+import type { Validation } from '@judicial/judicial-system-web/src/utils/validate'
 
 type SharedField = keyof UpdateCase & keyof WorkingCase
 

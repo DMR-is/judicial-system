@@ -1,3 +1,3 @@
-import CourtRecord from '@island.is/judicial-system-web/src/routes/Court/Indictments/CourtRecord/CourtRecord'
+import CourtRecord from '@judicial/judicial-system-web/src/routes/Court/Indictments/CourtRecord/CourtRecord'
 
 export default CourtRecord

@@ -1,6 +1,6 @@
 import React, { Suspense, useMemo } from 'react'
 import cn from 'classnames'
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 import iconMap from './iconMap'
 import { Box } from '../Box/Box'
 import * as styles from './Icon.css'

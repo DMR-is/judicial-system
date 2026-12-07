@@ -7,30 +7,30 @@ import {
   Input,
   InputFileUpload,
   RadioButton,
-} from '@island.is/island-ui/core'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/island-ui/core'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   FormContext,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import RadioGroup from '@island.is/judicial-system-web/src/components/RadioGroup/RadioGroup'
+} from '@judicial/judicial-system-web/src/components'
+import RadioGroup from '@judicial/judicial-system-web/src/components/RadioGroup/RadioGroup'
 import type {
   AppealCase,
   UpdateAppealCaseInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealRulingType } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealRulingType } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useAppealCase,
   useDebouncedField,
   useSerializedSave,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   stack,
   twoColumn,
-} from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { applyAppealCaseUpdate } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/utils'
 
 import {
   appealRulingDecisionOptions,

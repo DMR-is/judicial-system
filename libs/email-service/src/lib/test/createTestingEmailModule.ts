@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing'
 
-import { logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import { AdapterService } from '../../tools/adapter.service'
 import { emailModuleConfig } from '../email.config'

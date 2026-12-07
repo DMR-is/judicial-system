@@ -1,3 +1,3 @@
-import VerdictAppealRegistration from '@island.is/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealRegistration/VerdictAppealRegistration'
+import VerdictAppealRegistration from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealRegistration/VerdictAppealRegistration'
 
 export default VerdictAppealRegistration

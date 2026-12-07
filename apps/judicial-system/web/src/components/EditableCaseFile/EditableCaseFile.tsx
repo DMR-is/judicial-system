@@ -6,7 +6,7 @@ import isValid from 'date-fns/isValid'
 import { AnimatePresence, motion } from 'motion/react'
 import { InputMask } from '@react-input/mask'
 
-import type { UploadFile } from '@island.is/island-ui/core'
+import type { UploadFile } from '@judicial/island-ui/core'
 import {
   Box,
   FileUploadStatus,
@@ -14,13 +14,13 @@ import {
   Input,
   LoadingDots,
   Text,
-} from '@island.is/island-ui/core'
-import { theme } from '@island.is/island-ui/theme'
-import { EDITABLE_DATE } from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import type { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
+import { EDITABLE_DATE } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import type { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { strings } from './EditableCaseFile.strings'
 import * as styles from './EditableCaseFile.css'

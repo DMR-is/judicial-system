@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
 import { ITimeline } from '../generated/contentfulTypes'
 import { TimelineEvent, mapTimelineEvent } from './timelineEvent.model'
 

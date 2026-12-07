@@ -10,7 +10,7 @@ import {
 import {
   getAdminUserInstitutionScope,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { UserService } from '../user.service'
 

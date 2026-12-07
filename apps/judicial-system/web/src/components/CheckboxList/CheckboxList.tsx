@@ -4,8 +4,8 @@ import { useIntl } from 'react-intl'
 import cn from 'classnames'
 import { motion } from 'motion/react'
 
-import { Checkbox } from '@island.is/island-ui/core'
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
+import { Checkbox } from '@judicial/island-ui/core'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
 
 import * as styles from './CheckboxList.css'
 

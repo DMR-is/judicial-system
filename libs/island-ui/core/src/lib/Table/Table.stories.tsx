@@ -10,7 +10,7 @@ const description = `
 Table elements are nested inside the \`Table\` import
 
 \`\`\`jsx
-import { Table as T } from '@island.is/island-ui/core'
+import { Table as T } from '@judicial/island-ui/core'
 
 <T.Table>
   <T.Head>

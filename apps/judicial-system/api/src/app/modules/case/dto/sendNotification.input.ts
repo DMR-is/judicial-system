@@ -2,7 +2,7 @@ import { Allow } from 'class-validator'
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import { TrackedNotificationType } from '@island.is/judicial-system/types'
+import { TrackedNotificationType } from '@judicial/judicial-system/types'
 
 @InputType()
 export class SendNotificationInput {

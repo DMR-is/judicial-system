@@ -2,12 +2,12 @@ import type { FC } from 'react'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box, LoadingDots, Text } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box, LoadingDots, Text } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 import { getRoute } from './RouteHandler.logic'
 import * as styles from './RouteHandler.css'

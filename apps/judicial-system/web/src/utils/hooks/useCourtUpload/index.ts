@@ -1,9 +1,9 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileState } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileState } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { useUploadFileToCourtMutation } from './uploadFileToCourt.generated'
 import { resolveCourtUploadError } from './useCourtUpload.logic'

@@ -1,4 +1,4 @@
-import { Logger } from '@island.is/logging'
+import { Logger } from '@judicial/logging'
 
 import { FetchMiddlewareOptions, MiddlewareAPI } from './nodeFetch'
 import { FetchError } from './FetchError'

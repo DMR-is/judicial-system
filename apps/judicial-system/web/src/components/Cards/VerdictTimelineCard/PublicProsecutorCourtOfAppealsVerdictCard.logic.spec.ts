@@ -1,11 +1,11 @@
 import addDays from 'date-fns/addDays'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   ServiceRequirement,
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getPublicProsecutorCourtOfAppealsVerdictItems,

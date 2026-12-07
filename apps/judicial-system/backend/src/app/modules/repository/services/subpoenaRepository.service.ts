@@ -16,9 +16,9 @@ import {
 } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { HashAlgorithm, ServiceStatus } from '@island.is/judicial-system/types'
+import { HashAlgorithm, ServiceStatus } from '@judicial/judicial-system/types'
 
 import { Case } from '../models/case.model'
 import { CourtSession } from '../models/courtSession.model'

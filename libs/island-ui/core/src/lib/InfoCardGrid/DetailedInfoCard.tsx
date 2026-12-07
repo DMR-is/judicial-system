@@ -9,7 +9,7 @@ import {
   Tag,
   Text,
 } from '../..'
-import { isDefined } from '@island.is/shared/utils'
+import { isDefined } from '@judicial/shared/utils'
 
 import { BaseProps } from './InfoCard'
 import { ActionCardProps } from '../ActionCard/types'

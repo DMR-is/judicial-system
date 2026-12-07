@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 
-import { Text } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { appealCourtSessionTypeNames } from '@island.is/judicial-system/types'
-import IconCard from '@island.is/judicial-system-web/src/components/Cards/IconCard/IconCard'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
+import { Text } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { appealCourtSessionTypeNames } from '@judicial/judicial-system/types'
+import IconCard from '@judicial/judicial-system-web/src/components/Cards/IconCard/IconCard'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 
 import { getBookedAppealCourtSessions } from './AppealCourtSessionScheduledCard.logic'
 

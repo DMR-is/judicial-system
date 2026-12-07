@@ -4,13 +4,13 @@ import {
 } from '../src/lib/createEnhancedFetch'
 import type { EnhancedFetchAPI } from '../src/lib/types'
 import { Request } from '../src/lib/nodeFetch'
-import { Logger } from '@island.is/logging'
+import { Logger } from '@judicial/logging'
 import CircuitBreaker from 'opossum'
 import { SetOptional } from 'type-fest'
 import { Response, FetchAPI as NodeFetchAPI } from '../src/lib/nodeFetch'
 import { TokenResponse, TokenType } from '../src/lib/withAutoAuth'
-import { DogStatsD } from '@island.is/infra-metrics'
-jest.mock('@island.is/infra-metrics')
+import { DogStatsD } from '@judicial/infra-metrics'
+jest.mock('@judicial/infra-metrics')
 
 export interface EnhancedFetchTestEnv {
   enhancedFetch: EnhancedFetchAPI

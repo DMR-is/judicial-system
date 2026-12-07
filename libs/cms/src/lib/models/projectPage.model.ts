@@ -1,7 +1,7 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
 import GraphQLJSON from 'graphql-type-json'
-import { CacheField } from '@island.is/nest/graphql'
-import { getProjectPageUrlPrefix } from '@island.is/shared/utils'
+import { CacheField } from '@judicial/nest/graphql'
+import { getProjectPageUrlPrefix } from '@judicial/shared/utils'
 
 import {
   ILinkFields,

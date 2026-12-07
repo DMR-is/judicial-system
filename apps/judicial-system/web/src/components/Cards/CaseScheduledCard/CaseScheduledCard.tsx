@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 import { useIntl } from 'react-intl'
 
-import { Text } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import IconCard from '@island.is/judicial-system-web/src/components/Cards/IconCard/IconCard'
-import type { Institution } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Text } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import IconCard from '@judicial/judicial-system-web/src/components/Cards/IconCard/IconCard'
+import type { Institution } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { strings } from './CaseScheduledCard.strings'
 

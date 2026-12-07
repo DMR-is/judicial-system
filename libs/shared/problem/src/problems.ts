@@ -1,4 +1,4 @@
-import { StaticText } from '@island.is/shared/types'
+import { StaticText } from '@judicial/shared/types'
 import { BaseProblem } from './BaseProblem'
 import { ProblemType } from './ProblemType'
 

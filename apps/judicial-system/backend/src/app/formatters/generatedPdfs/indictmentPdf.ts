@@ -5,8 +5,8 @@ import {
   containsHtml,
   formatDate,
   lowercase,
-} from '@island.is/judicial-system/formatters'
-import { sortIndictmentCounts } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { sortIndictmentCounts } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { formatIcuMessage, indictment } from '../../messages'

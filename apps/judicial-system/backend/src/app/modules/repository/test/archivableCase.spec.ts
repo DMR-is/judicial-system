@@ -3,7 +3,7 @@ import {
   CaseType,
   investigationCases,
   restrictionCases,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   captureSql,

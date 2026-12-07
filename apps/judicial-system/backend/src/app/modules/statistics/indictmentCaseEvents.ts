@@ -6,7 +6,7 @@ import { pipe } from 'fp-ts/lib/function'
 import {
   capitalize,
   indictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   CaseIndictmentRulingDecision,
   CaseOrigin,
@@ -17,7 +17,7 @@ import {
   InstitutionType,
   ServiceStatus,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case, DefendantEventLog, EventLog, Institution } from '../repository'
 import {

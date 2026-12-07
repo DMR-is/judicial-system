@@ -2,7 +2,7 @@ import { Allow, IsEnum, IsOptional, IsString } from 'class-validator'
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import { CourtSessionStringType } from '@island.is/judicial-system/types'
+import { CourtSessionStringType } from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateCourtSessionStringInput {

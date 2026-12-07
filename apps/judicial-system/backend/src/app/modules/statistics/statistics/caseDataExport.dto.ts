@@ -2,7 +2,7 @@ import { IsEnum, IsNotEmpty, IsObject, IsOptional } from 'class-validator'
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { DataGroups } from '@island.is/judicial-system/types'
+import { DataGroups } from '@judicial/judicial-system/types'
 
 import { DateFilter } from './types'
 

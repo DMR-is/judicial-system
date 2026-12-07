@@ -1,9 +1,9 @@
-import { RolesRule, RulesType } from '@island.is/judicial-system/auth'
+import { RolesRule, RulesType } from '@judicial/judicial-system/auth'
 import {
   isPublicProsecutionUser,
   type User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { UpdateCivilClaimantDto } from '../dto/updateCivilClaimant.dto'
 import { UpdateDefendantDto } from '../dto/updateDefendant.dto'

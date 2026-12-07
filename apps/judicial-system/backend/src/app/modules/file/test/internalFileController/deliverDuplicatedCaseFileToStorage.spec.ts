@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid'
 
-import { CaseType } from '@island.is/judicial-system/types'
+import { CaseType } from '@judicial/judicial-system/types'
 
 import { createTestingFileModule } from '../createTestingFileModule'
 

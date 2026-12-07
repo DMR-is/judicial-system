@@ -1,10 +1,10 @@
 import { FactoryProvider } from '@nestjs/common'
 import * as ConfigCatNode from '@configcat/sdk'
-import { ConfigType } from '@island.is/nest/config'
+import { ConfigType } from '@judicial/nest/config'
 import {
   FeatureFlagClient,
   createClientFactory,
-} from '@island.is/feature-flags'
+} from '@judicial/feature-flags'
 import { FeatureFlagConfig } from './feature-flag.config'
 
 export const FEATURE_FLAG_CLIENT = 'FeatureFlagClient'

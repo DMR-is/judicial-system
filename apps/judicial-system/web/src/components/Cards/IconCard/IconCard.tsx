@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { Box, Icon, Text } from '@island.is/island-ui/core'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { Box, Icon, Text } from '@judicial/island-ui/core'
 
 import * as styles from './IconCard.css'
 

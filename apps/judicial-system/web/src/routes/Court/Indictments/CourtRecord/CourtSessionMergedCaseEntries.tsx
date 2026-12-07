@@ -1,7 +1,7 @@
-import { Box, Input } from '@island.is/island-ui/core'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
-import type { CourtSessionString } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDebouncedField } from '@island.is/judicial-system-web/src/utils/hooks'
+import { Box, Input } from '@judicial/island-ui/core'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
+import type { CourtSessionString } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDebouncedField } from '@judicial/judicial-system-web/src/utils/hooks'
 
 export const CourtSessionMergedCaseEntries = ({
   courtSessionId,

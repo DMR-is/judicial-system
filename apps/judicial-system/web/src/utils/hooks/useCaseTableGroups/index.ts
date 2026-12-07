@@ -1,13 +1,13 @@
 import { useContext, useMemo } from 'react'
 
-import type { CaseTableGroup } from '@island.is/judicial-system/types'
+import type { CaseTableGroup } from '@judicial/judicial-system/types'
 import {
   CaseTableType,
   Feature,
   getCaseTableGroups,
-} from '@island.is/judicial-system/types'
-import { FeatureContext } from '@island.is/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+} from '@judicial/judicial-system/types'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 
 // Tables that belong to a feature which is still hidden. The lists themselves
 // are harmless with the feature off - there is nothing for them to show - but

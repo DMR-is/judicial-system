@@ -1,13 +1,13 @@
 import fetch from 'isomorphic-fetch'
 import { v4 as uuid } from 'uuid'
 
-import type { Logger } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
 import {
   AppealCaseTransition,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../../repository'
 import { eventModuleConfig } from '../event.config'

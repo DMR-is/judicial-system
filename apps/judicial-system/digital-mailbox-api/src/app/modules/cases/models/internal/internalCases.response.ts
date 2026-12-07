@@ -1,4 +1,4 @@
-import { CaseState } from '@island.is/judicial-system/types'
+import { CaseState } from '@judicial/judicial-system/types'
 
 export class InternalCasesResponse {
   id!: string

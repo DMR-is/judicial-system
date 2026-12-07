@@ -3,19 +3,19 @@ import { ApolloClient, ApolloProvider, InMemoryCache } from '@apollo/client'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   CaseFileCategory,
   CaseState,
   CaseType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCaseFile } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCaseFile } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import AppealCaseFilesOverview from './AppealCaseFilesOverview'
 

@@ -2,27 +2,27 @@ import { useCallback, useContext, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import type { UploadFile } from '@island.is/island-ui/core'
+import type { UploadFile } from '@judicial/island-ui/core'
 import {
   Box,
   FileUploadStatus,
   InputFileUpload,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   DEFENDER_REQUEST_CASE_ROUTE,
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isCompletedCase,
   isDefenceUser,
   isIndictmentCase,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -36,22 +36,22 @@ import {
   RulingFileLabel,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseFileCategory,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCase,
   useFileList,
   useS3Upload,
   useTargetAppealCaseByRulingFileId,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   getAppealActorText,
   getDefenceUserPartyIds,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 const AppealFiles = () => {
   const { workingCase, refreshCase } = useContext(FormContext)

@@ -1,4 +1,4 @@
-import { IndictmentCountOffense } from '@island.is/judicial-system-web/src/graphql/schema'
+import { IndictmentCountOffense } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const strings = {
   incidentTitle: 'Brot',

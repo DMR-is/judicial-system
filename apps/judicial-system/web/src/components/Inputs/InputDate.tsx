@@ -2,9 +2,9 @@ import type { ChangeEvent, FC, FocusEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { InputMask } from '@react-input/mask'
 
-import { Input } from '@island.is/island-ui/core'
-import { EDITABLE_DATE } from '@island.is/judicial-system/consts'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+import { Input } from '@judicial/island-ui/core'
+import { EDITABLE_DATE } from '@judicial/judicial-system/consts'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 import type { InputProps } from './types'
 

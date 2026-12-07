@@ -1,10 +1,10 @@
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   caseTables,
   CaseTableType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 /**
  * What a case table fetches must depend only on that table.

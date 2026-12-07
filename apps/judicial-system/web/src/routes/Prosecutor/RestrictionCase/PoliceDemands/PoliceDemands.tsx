@@ -4,19 +4,19 @@ import { useIntl } from 'react-intl'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRouter } from 'next/router'
 
-import { Box, Input, Text } from '@island.is/island-ui/core'
+import { Box, Input, Text } from '@judicial/island-ui/core'
 import {
   PROSECUTION_RESTRICTION_CASE_HEARING_ARRANGEMENTS_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_REPORT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate, formatDOB } from '@island.is/judicial-system/formatters'
-import { isAcceptingCaseDecision } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/consts'
+import { formatDate, formatDOB } from '@judicial/judicial-system/formatters'
+import { isAcceptingCaseDecision } from '@judicial/judicial-system/types'
 import {
   core,
   rcDemands,
   rcReportForm,
   titles,
-} from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   CheckboxList,
@@ -29,40 +29,40 @@ import {
   PageTitle,
   ProsecutorCaseInfo,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CaseDecision,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseCustodyRestrictions,
   CaseLegalProvisions,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   setCheckboxAndSendToServer,
   setParentCheckboxAndSendToServer,
   toggleInArray,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
-import type { UpdateCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
+import type { UpdateCase } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   formatDateForServer,
   useCase,
   useDebouncedInput,
   useOnceOn,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   legalProvisions,
   legalProvisions115Sub,
   legalProvisions115SubIds,
   travelBanProvisions,
-} from '@island.is/judicial-system-web/src/utils/laws'
+} from '@judicial/judicial-system-web/src/utils/laws'
 import {
   restrictionsCheckboxes,
   travelBanRestrictionsCheckboxes,
-} from '@island.is/judicial-system-web/src/utils/restrictions'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isPoliceDemandsStepValidRC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/restrictions'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isPoliceDemandsStepValidRC } from '@judicial/judicial-system-web/src/utils/validate'
 
 export interface DemandsAutofillProps {
   defendant: Defendant

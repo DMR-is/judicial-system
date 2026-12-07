@@ -1,9 +1,9 @@
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   caseTables,
   CaseTableType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import * as repository from '../repository'
 import type { StringGroupValue } from './dto/caseTable.response'

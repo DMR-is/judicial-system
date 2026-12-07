@@ -1,4 +1,4 @@
-import { createFormatMessage } from '@island.is/judicial-system-web/src/utils/testHelpers.logic'
+import { createFormatMessage } from '@judicial/judicial-system-web/src/utils/testHelpers.logic'
 
 import { getLegalArguments } from './IndictmentCount'
 

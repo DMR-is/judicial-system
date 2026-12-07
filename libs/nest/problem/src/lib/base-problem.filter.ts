@@ -7,9 +7,9 @@ import {
 import { Response } from 'express'
 import { GraphQLError } from 'graphql'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { Logger } from '@island.is/logging'
-import { Problem, ProblemType } from '@island.is/shared/problem'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { Logger } from '@judicial/logging'
+import { Problem, ProblemType } from '@judicial/shared/problem'
 
 import { ProblemError } from './ProblemError'
 import { PROBLEM_OPTIONS } from './problem.options'

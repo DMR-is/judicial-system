@@ -1,16 +1,16 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import type { TagVariant } from '@island.is/island-ui/core'
-import { Tag } from '@island.is/island-ui/core'
-import { getAppealResultTextByValue } from '@island.is/judicial-system/formatters'
-import { tables } from '@island.is/judicial-system-web/messages'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { TagVariant } from '@judicial/island-ui/core'
+import { Tag } from '@judicial/island-ui/core'
+import { getAppealResultTextByValue } from '@judicial/judicial-system/formatters'
+import { tables } from '@judicial/judicial-system-web/messages'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
   InstitutionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 interface Props {
   appealState?: AppealCaseState | null

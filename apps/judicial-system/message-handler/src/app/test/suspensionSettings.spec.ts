@@ -1,9 +1,9 @@
 import fetch from 'node-fetch'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
-import { Message, MessageType } from '@island.is/judicial-system/message'
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+import { Message, MessageType } from '@judicial/judicial-system/message'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 import { appModuleConfig } from '../app.config'
 import { SuspensionSettingsService } from '../suspensionSettings.service'

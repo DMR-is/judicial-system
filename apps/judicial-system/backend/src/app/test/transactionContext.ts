@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import { TransactionContextMiddleware } from '../middleware'
 

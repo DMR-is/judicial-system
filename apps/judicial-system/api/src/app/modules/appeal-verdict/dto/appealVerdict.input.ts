@@ -14,7 +14,7 @@ import {
   InformationForDefendant,
   ServiceRequirement,
   VerdictAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateAppealVerdictInput {

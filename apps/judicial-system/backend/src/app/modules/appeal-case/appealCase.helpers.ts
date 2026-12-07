@@ -23,7 +23,7 @@ import {
   verdictAppealFileCategories,
   VerdictAppealStatus,
   type VerdictAppellantSide,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   AppealCase,

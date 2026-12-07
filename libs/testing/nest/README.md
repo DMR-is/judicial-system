@@ -48,7 +48,7 @@ function/class is depending on in order to unit test it. These should be mocked
 in `override`:
 
 ```typescript
-import { TestApp, testServer } from '@island.is/testing/nest'
+import { TestApp, testServer } from '@judicial/testing/nest'
 
 describe('Example unit test', () => {
   let app: TestApp
@@ -74,8 +74,8 @@ For this test we want to hook up authentication with a currentUser and an
 `sqlite` database in order to fully interact with the services:
 
 ```typescript
-import { TestApp, testServer } from '@island.is/testing/nest'
-import { createCurrentUser } from '@island.is/testing/fixtures'
+import { TestApp, testServer } from '@judicial/testing/nest'
+import { createCurrentUser } from '@judicial/testing/fixtures'
 
 const currentUser = createCurrentUser()
 
@@ -133,6 +133,6 @@ const myNewHook = (options) => {
 ## Test fixtures
 
 As you can see in the Functional (integration) test above, we are using a
-CurrentUser test fixture from `@island.is/testing/fixtures`. The library
+CurrentUser test fixture from `@judicial/testing/fixtures`. The library
 contains many more that can benefit you in creating random test data. Please
 checkout `libs/testing/fixtures` to view available fixtures.

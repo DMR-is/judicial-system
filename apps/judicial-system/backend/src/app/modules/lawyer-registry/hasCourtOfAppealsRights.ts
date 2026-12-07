@@ -1,4 +1,4 @@
-import type { LawyerFull } from '@island.is/judicial-system/types'
+import type { LawyerFull } from '@judicial/judicial-system/types'
 
 // LMFÍ Title codes for court appearance rights:
 // - hdl. — héraðsdómstólar only

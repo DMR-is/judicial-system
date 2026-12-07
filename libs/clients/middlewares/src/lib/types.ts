@@ -1,4 +1,4 @@
-import { Auth } from '@island.is/auth-nest-tools'
+import { Auth } from '@judicial/auth-nest-tools'
 
 /**
  * DOM fetch compatible extensions.

@@ -1,15 +1,15 @@
 import { useContext, useRef } from 'react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import type { CaseAppealDecision } from '@island.is/judicial-system-web/src/graphql/schema'
-import { AppealDecisionPartyRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDebouncedInput } from '@island.is/judicial-system-web/src/utils/hooks'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import type { CaseAppealDecision } from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealDecisionPartyRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDebouncedInput } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   caseLevelAppealDecision,
   withCaseLevelAppealDecision,
-} from '@island.is/judicial-system-web/src/utils/utils'
-import { isNullOrUndefined } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/utils'
+import { isNullOrUndefined } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { populateEndOfCourtSessionBookingsIntro } from './populateEndOfCourtSessionBookingsIntro'
 

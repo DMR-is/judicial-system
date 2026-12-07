@@ -16,7 +16,7 @@ import {
   RequestSharedWithDefender,
   restrictionCases,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { CaseAccessOptions, CaseIncludes } from '../caseTable.types'
 import {

@@ -9,7 +9,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { PoliceFileTypeCode } from '@island.is/judicial-system/types'
+import { PoliceFileTypeCode } from '@judicial/judicial-system/types'
 
 class Supplement {
   @IsOptional()

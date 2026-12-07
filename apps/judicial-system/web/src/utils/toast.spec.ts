@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-restricted-imports
-import { toast as uiToast } from '@island.is/island-ui/core'
+import { toast as uiToast } from '@judicial/island-ui/core'
 
 import { toast } from './toast'
 

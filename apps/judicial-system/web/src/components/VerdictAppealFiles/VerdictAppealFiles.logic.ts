@@ -1,9 +1,9 @@
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import {
   formatDate,
   getInitials,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   AppealSummonsAction,
   canIssueAppealSummons,
@@ -17,9 +17,9 @@ import {
   isSuccessfulVerdictServiceStatus,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
 import {
   type AppealSummons,
   type CaseFile,
@@ -28,8 +28,8 @@ import {
   type Defendant,
   type User,
   VerdictServiceStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { isMatchingAppealCaseFile } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { isMatchingAppealCaseFile } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { hasStandingVerdictAppeal } from '../AppealAppointmentLetter/AppealAppointmentLetter.logic'
 

@@ -7,16 +7,16 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
 import {
   getAdminUserInstitutionScope,
   isAdminUser,
   User as TUser,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { User, UserRepositoryService } from '../repository'

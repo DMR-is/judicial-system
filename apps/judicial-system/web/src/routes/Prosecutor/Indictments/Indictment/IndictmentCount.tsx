@@ -10,42 +10,42 @@ import {
   Input,
   Select,
   Tag,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   capitalize,
   indictmentSubtypes,
-} from '@island.is/judicial-system/formatters'
-import type { SubstanceMap } from '@island.is/judicial-system/types'
-import { isTrafficViolationIndictmentCount } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/formatters'
+import type { SubstanceMap } from '@judicial/judicial-system/types'
+import { isTrafficViolationIndictmentCount } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   CheckboxList,
   IndictmentInfo,
   RichTextEditor,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   IndictmentCount as TIndictmentCount,
   IndictmentSubtype,
   Offense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { IndictmentCountOffense } from '@island.is/judicial-system-web/src/graphql/schema'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import { textToHtml } from '@island.is/judicial-system-web/src/utils/formatters'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { IndictmentCountOffense } from '@judicial/judicial-system-web/src/graphql/schema'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import { textToHtml } from '@judicial/judicial-system-web/src/utils/formatters'
 import {
   removeErrorMessageIfValid,
   validateAndSetErrorMessage,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
 import type {
   UpdateIndictmentCount,
   UpdateIndictmentCountState,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { useLawTag } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { useLawTag } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   getDefaultDefendantGender,
   isPartiallyVisible,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import { getIncidentDescription } from './lib/getIncidentDescription'
 import { Offenses } from './Offenses/Offenses'

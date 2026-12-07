@@ -2,10 +2,10 @@ import type { FC } from 'react'
 import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 
-import { AlertMessage, Box } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { isRestrictionCase } from '@island.is/judicial-system/types'
-import { signedVerdictOverview as m } from '@island.is/judicial-system-web/messages'
+import { AlertMessage, Box } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
+import { signedVerdictOverview as m } from '@judicial/judicial-system-web/messages'
 import {
   AppealRulingModifiedAlert,
   CaseDates,
@@ -13,14 +13,14 @@ import {
   ExplanationText,
   FormContext,
   RulingModifiedAlert,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseDecision,
   CaseState,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useTargetAppealCaseByAppealCaseId } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useTargetAppealCaseByAppealCaseId } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { courtOfAppealCaseOverviewHeader as strings } from './CaseOverviewHeader.strings'
 

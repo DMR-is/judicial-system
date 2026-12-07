@@ -1,21 +1,21 @@
 import { render, screen } from '@testing-library/react'
 
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import {
   CaseFileCategory,
   CaseState,
   CaseType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   mockCase,
   mockCaseFile,
-} from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   ApolloProviderWrapper,
   IntlProviderWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import IndictmentCaseFilesList from './IndictmentCaseFilesList'
 

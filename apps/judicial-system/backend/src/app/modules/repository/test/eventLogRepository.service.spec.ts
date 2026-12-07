@@ -3,9 +3,9 @@ import { Transaction } from 'sequelize'
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { EventType, UserRole } from '@island.is/judicial-system/types'
+import { EventType, UserRole } from '@judicial/judicial-system/types'
 
 import { EventLog } from '../models/eventLog.model'
 import { EventLogRepositoryService } from '../services/eventLogRepository.service'

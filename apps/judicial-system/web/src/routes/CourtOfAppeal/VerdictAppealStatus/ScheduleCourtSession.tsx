@@ -1,23 +1,23 @@
 import type { FC } from 'react'
 
-import { Box, Input, Select, Tag, Text } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { appealCourtSessionTypeNames } from '@island.is/judicial-system/types'
+import { Box, Input, Select, Tag, Text } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { appealCourtSessionTypeNames } from '@judicial/judicial-system/types'
 import {
   BlueBox,
   DateTime,
   FadeSwap,
   PopIn,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import ContextMenu from '@island.is/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import IconButton from '@island.is/judicial-system-web/src/components/IconButton/IconButton'
+} from '@judicial/judicial-system-web/src/components'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import ContextMenu from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import IconButton from '@judicial/judicial-system-web/src/components/IconButton/IconButton'
 import type {
   AppealCourtSession,
   AppealCourtSessionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import type { AppealCourtSessionDraft } from './VerdictAppealStatus.logic'
 import {

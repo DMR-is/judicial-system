@@ -1,5 +1,5 @@
-import { RulesType } from '@island.is/judicial-system/auth'
-import { type User, UserRole } from '@island.is/judicial-system/types'
+import { RulesType } from '@judicial/judicial-system/auth'
+import { type User, UserRole } from '@judicial/judicial-system/types'
 
 import { messageSuspensionManagerRule } from '../guards/rolesRules'
 

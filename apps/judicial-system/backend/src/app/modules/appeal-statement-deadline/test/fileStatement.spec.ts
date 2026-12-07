@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException } from '@nestjs/common'
 
-import { type Message } from '@island.is/judicial-system/message'
+import { type Message } from '@judicial/judicial-system/message'
 import {
   AppealCaseType,
   AppealEventType,
@@ -11,7 +11,7 @@ import {
   CaseFileState,
   type User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealStatementDeadlineModule } from './createTestingAppealStatementDeadlineModule'
 

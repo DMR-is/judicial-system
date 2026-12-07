@@ -1,6 +1,6 @@
 import fetch from 'isomorphic-fetch'
 
-import { CaseState, CaseType, User } from '@island.is/judicial-system/types'
+import { CaseState, CaseType, User } from '@judicial/judicial-system/types'
 
 import { createTestingPoliceModule } from './createTestingPoliceModule'
 

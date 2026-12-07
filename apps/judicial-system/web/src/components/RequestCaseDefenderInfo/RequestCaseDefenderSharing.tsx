@@ -1,15 +1,15 @@
 import type { Dispatch, FC, SetStateAction } from 'react'
 
-import { RadioButton } from '@island.is/island-ui/core'
-import { isRestrictionCase } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
-import { defenderInfo } from '@island.is/judicial-system-web/src/components/DefenderInfo/DefenderInfo.strings'
-import RadioGroup from '@island.is/judicial-system-web/src/components/RadioGroup/RadioGroup'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
-import { RequestSharedWithDefender } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+import { RadioButton } from '@judicial/island-ui/core'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
+import { defenderInfo } from '@judicial/judicial-system-web/src/components/DefenderInfo/DefenderInfo.strings'
+import RadioGroup from '@judicial/judicial-system-web/src/components/RadioGroup/RadioGroup'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { RequestSharedWithDefender } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 interface Props {
   workingCase: WorkingCase

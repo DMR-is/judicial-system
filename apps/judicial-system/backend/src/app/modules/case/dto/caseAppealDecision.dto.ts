@@ -5,7 +5,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 // A case-level appeal decision (request cases). Collective, so - unlike the
 // ruling-order court-session decision - it carries no defendant / civil claimant

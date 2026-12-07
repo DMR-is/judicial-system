@@ -1,15 +1,15 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { getIndictmentAppealDeadline } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { VerdictTimelineItem } from '@island.is/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { getIndictmentAppealDeadline } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { VerdictTimelineItem } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import type {
   Defendant,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealVerdictReviewDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 export type AppealVerdictReviewDecisions = Record<
   string,

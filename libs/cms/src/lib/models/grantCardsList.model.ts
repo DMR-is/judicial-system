@@ -1,12 +1,12 @@
 import { Field, ObjectType, ID, registerEnumType, Int } from '@nestjs/graphql'
 
 import { IGrantCardsList } from '../generated/contentfulTypes'
-import { CacheField } from '@island.is/nest/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
 import { GrantList } from './grantList.model'
 import { GraphQLJSONObject } from 'graphql-type-json'
 import { GetGrantsInput } from '../dto/getGrants.input'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
 import { GenericTag, mapGenericTag } from './genericTag.model'
 
 enum CardSorting {

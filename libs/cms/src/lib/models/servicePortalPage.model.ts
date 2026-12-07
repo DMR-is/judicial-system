@@ -1,7 +1,7 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
 import { IServicePortalPage } from '../generated/contentfulTypes'
 import { FaqList, mapFaqList } from './faqList.model'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { Html, mapHtml } from './html.model'
 
 @ObjectType()

@@ -6,16 +6,16 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
 import {
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PROSECUTION_INDICTMENTS_TO_REVIEW,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { InstitutionNotificationType } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { InstitutionNotificationType } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../../../factories'
 import { formatIcuMessage } from '../../../../messages'

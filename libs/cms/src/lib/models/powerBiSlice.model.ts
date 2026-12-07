@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
 import graphqlTypeJson from 'graphql-type-json'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 import { IPowerBiSlice } from '../generated/contentfulTypes'
 import { GetPowerBiEmbedPropsFromServerResponse } from '../dto/getPowerBiEmbedPropsFromServer.response'
 

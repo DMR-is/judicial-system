@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-import { defineConfig } from '@island.is/nest/config'
-import { isRunningOnEnvironment } from '@island.is/shared/utils'
+import { defineConfig } from '@judicial/nest/config'
+import { isRunningOnEnvironment } from '@judicial/shared/utils'
 
 const schema = z.object({
   redis: z.object({

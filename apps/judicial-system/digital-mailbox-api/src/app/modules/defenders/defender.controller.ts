@@ -11,9 +11,9 @@ import {
 import { ConfigType } from '@nestjs/config'
 import { ApiOkResponse, ApiResponse, ApiTags } from '@nestjs/swagger'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { LawyerRegistry, LawyerType } from '@island.is/judicial-system/types'
+import { LawyerRegistry, LawyerType } from '@judicial/judicial-system/types'
 
 import { appModuleConfig } from '../../app.config'
 import { Defender } from './models/defender.response'

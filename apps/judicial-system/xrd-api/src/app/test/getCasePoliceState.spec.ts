@@ -1,7 +1,7 @@
 import fetch from 'isomorphic-fetch'
 import { v4 as uuid } from 'uuid'
 
-import { CasePoliceState } from '@island.is/judicial-system/types'
+import { CasePoliceState } from '@judicial/judicial-system/types'
 
 import appModuleConfig from '../app.config'
 import { createTestingAppModule } from './createTestingAppModule'

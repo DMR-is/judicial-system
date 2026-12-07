@@ -2,8 +2,8 @@ import { Type } from '@nestjs/common'
 import { SequelizeOptionsFactory } from '@nestjs/sequelize'
 import { TestingModuleBuilder } from '@nestjs/testing'
 
-import { User } from '@island.is/auth-nest-tools'
-import { createCurrentUser } from '@island.is/testing/fixtures'
+import { User } from '@judicial/auth-nest-tools'
+import { createCurrentUser } from '@judicial/testing/fixtures'
 
 import { TestApp, testServer } from './testServer'
 import { useAuth, useDatabase } from './hooks'

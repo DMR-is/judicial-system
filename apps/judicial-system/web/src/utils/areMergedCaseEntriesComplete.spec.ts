@@ -2,8 +2,8 @@ import type {
   CourtDocumentResponse,
   CourtSessionResponse,
   CourtSessionString,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CourtSessionStringType } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CourtSessionStringType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { areMergedCaseEntriesComplete } from './validate'
 

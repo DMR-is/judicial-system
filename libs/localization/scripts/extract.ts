@@ -3,7 +3,7 @@ import { globSync } from 'glob'
 import spawn from 'cross-spawn'
 import { createClient } from 'contentful-management'
 import { Entry } from 'contentful-management/dist/typings/entities/entry'
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 
 import {
   createStringsObject,

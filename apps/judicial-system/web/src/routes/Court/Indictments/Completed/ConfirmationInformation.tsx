@@ -1,22 +1,22 @@
 import React, { useContext } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
 import {
   getDefendantVerdictAppealDecisionLabel,
   getServiceRequirementText,
-} from '@island.is/judicial-system/formatters'
-import { informationForDefendantMap } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { informationForDefendantMap } from '@judicial/judicial-system/types'
 import {
   BlueBox,
   FormContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseFileCategory,
   CaseIndictmentRulingDecision,
   ServiceRequirement,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 
 export const ConfirmationInformation = ({
   uploadFiles,

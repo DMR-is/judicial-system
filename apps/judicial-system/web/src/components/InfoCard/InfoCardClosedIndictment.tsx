@@ -7,11 +7,11 @@ import {
   isDefenceUser,
   isPrisonAdminUser,
   isPublicProsecutionOfficeUser,
-} from '@island.is/judicial-system/types'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
+} from '@judicial/judicial-system/types'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
 
 import InfoCard from './InfoCard'
 import {

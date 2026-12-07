@@ -7,7 +7,7 @@ import {
   CaseFileCategory,
   CourtSessionRulingType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCourtSessionModule } from '../createTestingCourtSessionModule'
 

@@ -4,9 +4,9 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   CaseFileCategory,
   CaseIndictmentRulingDecision,
@@ -20,7 +20,7 @@ import {
   RequestCaseNotificationType,
   ServiceRequirement,
   UserDescriptor,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { InstitutionService } from '../../institution'

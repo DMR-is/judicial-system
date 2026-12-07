@@ -3,7 +3,7 @@ export {
   default as PoliceCaseFiles,
   mapPoliceCaseFileToPoliceCaseFileCheck,
 } from './PoliceCaseFiles/PoliceCaseFiles'
-export { IconAndText } from '@island.is/judicial-system-web/src/components'
+export { IconAndText } from '@judicial/judicial-system-web/src/components'
 export {
   PoliceCaseNumbers,
   usePoliceCaseNumbers,

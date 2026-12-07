@@ -1,5 +1,5 @@
-import { withCodeOwner } from '@island.is/infra-tracing'
-import { CodeOwners } from '@island.is/shared/constants'
+import { withCodeOwner } from '@judicial/infra-tracing'
+import { CodeOwners } from '@judicial/shared/constants'
 import {
   Injectable,
   NestInterceptor,

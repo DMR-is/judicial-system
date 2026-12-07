@@ -1,5 +1,5 @@
-import type { CourtDocumentResponse } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CourtDocumentType } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { CourtDocumentResponse } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CourtDocumentType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   arrangeCourtSessionDocuments,

@@ -1,12 +1,12 @@
 import type { FC } from 'react'
 import { useState } from 'react'
 
-import { Input } from '@island.is/island-ui/core'
-import { Substance as SubstanceEnum } from '@island.is/judicial-system/types'
+import { Input } from '@judicial/island-ui/core'
+import { Substance as SubstanceEnum } from '@judicial/judicial-system/types'
 import {
   removeErrorMessageIfValid,
   validateAndSetErrorMessage,
-} from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/utils/formHelper'
 
 import { strings } from './Substance.strings'
 

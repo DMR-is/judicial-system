@@ -1,8 +1,8 @@
 import { useContext } from 'react'
 import { renderHook } from '@testing-library/react'
 
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
-import { UserContextWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
+import { UserContextWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import {
   LawyerRegistryContext,
@@ -12,7 +12,7 @@ import {
 const mockUseLawyerRegistry = jest.fn()
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useLawyerRegistry/useLawyerRegistry',
+  '@judicial/judicial-system-web/src/utils/hooks/useLawyerRegistry/useLawyerRegistry',
   () => ({
     useLawyerRegistry: (shouldFetch: boolean) => {
       mockUseLawyerRegistry(shouldFetch)

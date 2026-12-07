@@ -7,7 +7,7 @@ Contains utils that depend on `@vanilla-extract/css` and can thus only be import
 Wraps Vanilla Extract's `style` function where each style can contain breakpoints:
 
 ```typescript
-import { responsiveStyleMap } from '@island.is/island-ui/vanilla-extract-utils'
+import { responsiveStyleMap } from '@judicial/island-ui/vanilla-extract-utils'
 
 export const container = responsiveStyleMap({
   display: 'flex',

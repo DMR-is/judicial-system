@@ -1,6 +1,6 @@
 import { Op } from 'sequelize'
 
-import { AppealCaseState } from '@island.is/judicial-system/types'
+import { AppealCaseState } from '@judicial/judicial-system/types'
 
 import {
   CaseWhereOptions,

@@ -20,7 +20,7 @@ import {
   AppealRulingType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCaseJudge } from './appealCaseJudge.model'
 import { AppealCourtSession } from './appealCourtSession.model'

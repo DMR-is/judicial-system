@@ -4,13 +4,13 @@ import addDays from 'date-fns/addDays'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { FileUploadStatus } from '@island.is/island-ui/core'
+import { FileUploadStatus } from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_DEADLINES_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
-} from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
@@ -22,17 +22,17 @@ import {
   CaseType,
   UserRole,
   VerdictAppealStatus as Status,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   mockCase,
   mockCaseFile,
-} from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   ApolloProviderWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import VerdictAppealStatus from './VerdictAppealStatus'
 
@@ -47,7 +47,7 @@ const mockHandleRemove = jest.fn()
 const mockHandleRetry = jest.fn()
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useAppealCase',
+  '@judicial/judicial-system-web/src/utils/hooks/useAppealCase',
   () => ({
     __esModule: true,
     default: () => ({
@@ -58,7 +58,7 @@ jest.mock(
 )
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useAppealCourtSession',
+  '@judicial/judicial-system-web/src/utils/hooks/useAppealCourtSession',
   () => ({
     __esModule: true,
     default: () => ({
@@ -74,10 +74,10 @@ jest.mock(
 
 // The upload list is real; only the trip to storage is mocked.
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload',
+  '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload',
   () => ({
     ...jest.requireActual(
-      '@island.is/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload',
+      '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload',
     ),
     __esModule: true,
     default: () => ({

@@ -2,23 +2,23 @@ import type { FC } from 'react'
 import { useContext } from 'react'
 import { useRouter } from 'next/router'
 
-import { AlertMessage } from '@island.is/island-ui/core'
+import { AlertMessage } from '@judicial/island-ui/core'
 import {
   isDefenceUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   CasesLayout,
   Logo,
   PageHeader,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import CasesCard from '@island.is/judicial-system-web/src/components/Cards/CasesCard'
-import CasesDashboardLayout from '@island.is/judicial-system-web/src/components/Layouts/CasesDashboardLayout'
-import { CreateCaseButton } from '@island.is/judicial-system-web/src/routes/Shared/CreateCaseButton/CreateCaseButton'
-import { useCaseTableGroups } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import CasesCard from '@judicial/judicial-system-web/src/components/Cards/CasesCard'
+import CasesDashboardLayout from '@judicial/judicial-system-web/src/components/Layouts/CasesDashboardLayout'
+import { CreateCaseButton } from '@judicial/judicial-system-web/src/routes/Shared/CreateCaseButton/CreateCaseButton'
+import { useCaseTableGroups } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import * as styles from './CaseTableGroups.css'
 

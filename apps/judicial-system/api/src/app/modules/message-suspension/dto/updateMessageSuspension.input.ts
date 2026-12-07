@@ -2,7 +2,7 @@ import { Allow, IsOptional } from 'class-validator'
 
 import { Field, InputType, Int } from '@nestjs/graphql'
 
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateMessageSuspensionInput {

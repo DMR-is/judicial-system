@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import { SkeletonLoader } from '@island.is/island-ui/core'
-import { SectionHeading } from '@island.is/judicial-system-web/src/components'
+import { SkeletonLoader } from '@judicial/island-ui/core'
+import { SectionHeading } from '@judicial/judicial-system-web/src/components'
 
 export const StatisticsLayout = <T,>({
   stats,

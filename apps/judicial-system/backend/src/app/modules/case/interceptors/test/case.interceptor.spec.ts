@@ -20,7 +20,7 @@ import {
   StringType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { getOrCreateTransaction } from '../../../../middleware'
 import { runInRequestContext } from '../../../../test'

@@ -2,12 +2,12 @@ import { v4 as uuid } from 'uuid'
 
 import { ConfigType } from '@nestjs/config'
 
-import { EmailService } from '@island.is/email-service'
+import { EmailService } from '@judicial/email-service'
 
 import {
   DEFENDER_REQUEST_CASE_ROUTE,
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   CaseType,
   RequestCaseNotificationType,
@@ -15,7 +15,7 @@ import {
   SessionArrangements,
   TrackedNotificationType,
   User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   createTestingNotificationModule,

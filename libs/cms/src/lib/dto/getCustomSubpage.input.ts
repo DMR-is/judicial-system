@@ -1,6 +1,6 @@
 import { IsString } from 'class-validator'
 import { Field, InputType } from '@nestjs/graphql'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
 
 @InputType()
 export class GetCustomSubpageInput {

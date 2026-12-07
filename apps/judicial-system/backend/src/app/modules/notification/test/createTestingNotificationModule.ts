@@ -3,16 +3,16 @@ import { v4 as uuid } from 'uuid'
 
 import { Test } from '@nestjs/testing'
 
-import { EmailService } from '@island.is/email-service'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule, ConfigType } from '@island.is/nest/config'
-import { SmsService } from '@island.is/nova-sms'
+import { EmailService } from '@judicial/email-service'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule, ConfigType } from '@judicial/nest/config'
+import { SmsService } from '@judicial/nova-sms'
 
 import {
   SharedAuthModule,
   sharedAuthModuleConfig,
-} from '@island.is/judicial-system/auth'
-import { Message, MessageService } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/auth'
+import { Message, MessageService } from '@judicial/judicial-system/message'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { awsS3ModuleConfig, AwsS3Service } from '../../aws-s3'
@@ -38,7 +38,7 @@ import { InstitutionNotificationService } from '../services/institutionNotificat
 import { NotificationService } from '../services/notification.service'
 import { NotificationDispatchService } from '../services/notificationDispatch.service'
 
-jest.mock('@island.is/judicial-system/message')
+jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 
 export const createTestUsers = (

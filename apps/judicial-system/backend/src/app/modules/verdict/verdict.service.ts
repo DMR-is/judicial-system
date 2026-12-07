@@ -9,10 +9,10 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageType } from '@island.is/judicial-system/message'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   canDefendantAppealVerdict,
   CaseFileCategory,
@@ -24,8 +24,8 @@ import {
   PoliceFileTypeCode,
   type User as TUser,
   VerdictAppealDecision,
-} from '@island.is/judicial-system/types'
-import { ServiceRequirement } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
+import { ServiceRequirement } from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../middleware'
 import { InternalCaseService, PdfService } from '../case'

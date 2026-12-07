@@ -1,8 +1,8 @@
 import { HttpModule } from '@nestjs/axios'
 import { Module } from '@nestjs/common'
 import { TerminusModule } from '@nestjs/terminus'
-import { ElasticService } from '@island.is/content-search-toolkit'
-import { ConfigModule } from '@island.is/nest/config'
+import { ElasticService } from '@judicial/content-search-toolkit'
+import { ConfigModule } from '@judicial/nest/config'
 import {
   CmsResolver,
   ArticleResolver,
@@ -44,7 +44,7 @@ import { OrganizationZendeskInstanceByNationalIdLoader } from './loaders/organiz
 import {
   FeatureFlagConfig,
   FeatureFlagModule,
-} from '@island.is/nest/feature-flags'
+} from '@judicial/nest/feature-flags'
 
 @Module({
   imports: [

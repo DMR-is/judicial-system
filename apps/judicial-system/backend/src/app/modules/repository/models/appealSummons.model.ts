@@ -12,7 +12,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { HashAlgorithm } from '@island.is/judicial-system/types'
+import { HashAlgorithm } from '@judicial/judicial-system/types'
 
 import { AppealCase } from './appealCase.model'
 import { AppealSummonsDefendant } from './appealSummonsDefendant.model'

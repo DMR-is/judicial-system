@@ -1,15 +1,15 @@
 import { useContext } from 'react'
 import { useIntl } from 'react-intl'
 
-import { AlertMessage, Box, Text } from '@island.is/island-ui/core'
+import { AlertMessage, Box, Text } from '@judicial/island-ui/core'
 import {
   hasAllAppealJudges,
   isCompletedCase,
   isDefenderOfRequestCaseDefendant,
   isInvestigationCase,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   AppealCaseFilesOverview,
   AppealRulingModifiedAlert,
@@ -29,13 +29,13 @@ import {
   SignedDocument,
   UserContext,
   ZipButton,
-} from '@island.is/judicial-system-web/src/components'
-import InfoCard from '@island.is/judicial-system-web/src/components/InfoCard/InfoCard'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
-import { canDefenderViewRequest } from '@island.is/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
-import { CaseState } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useAppealCaseBanner } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/components'
+import InfoCard from '@judicial/judicial-system-web/src/components/InfoCard/InfoCard'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+import { canDefenderViewRequest } from '@judicial/judicial-system-web/src/components/RequestCaseDefenderInfo/RequestCaseDefenderInfo.logic'
+import { CaseState } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useAppealCaseBanner } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { strings } from './CaseOverview.strings'
 

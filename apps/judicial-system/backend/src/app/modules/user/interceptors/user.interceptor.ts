@@ -7,7 +7,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common'
 
-import { isAdminUser, User as TUser } from '@island.is/judicial-system/types'
+import { isAdminUser, User as TUser } from '@judicial/judicial-system/types'
 
 import { EventLogService } from '../../event-log'
 import { User } from '../../repository'

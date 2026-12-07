@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { CourtSessionResponse } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { CourtSessionResponse } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealDecisionPartyRole,
   CaseAppealDecision,
   CourtSessionRulingType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import CourtSessionAppealDecisions from './CourtSessionAppealDecisions'
 
@@ -17,7 +17,7 @@ const mockUpdateCourtSessionAppealDecision = jest.fn()
 // Mock the leaf hook (re-exported by the utils/hooks barrel) - requireActual on
 // the barrel pulls in a circular dependency.
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useCourtSessions',
+  '@judicial/judicial-system-web/src/utils/hooks/useCourtSessions',
   () => ({
     __esModule: true,
     default: () => ({

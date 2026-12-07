@@ -1,17 +1,17 @@
 import { Inject, UseGuards } from '@nestjs/common'
 import { Args, Query, Resolver } from '@nestjs/graphql'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   AuditedAction,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 import {
   CurrentGraphQlUser,
   JwtGraphQlAuthUserGuard,
-} from '@island.is/judicial-system/auth'
-import { type User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import { type User } from '@judicial/judicial-system/types'
 
 import { BackendService } from '../backend'
 import { CaseTableQueryInput } from './dto/caseTable.input'

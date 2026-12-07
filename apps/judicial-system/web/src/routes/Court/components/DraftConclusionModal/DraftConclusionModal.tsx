@@ -1,12 +1,12 @@
 import type { Dispatch, FC, SetStateAction } from 'react'
 import { AnimatePresence } from 'motion/react'
 
-import { core } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { core } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   ConclusionDraft,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 interface Props {
   workingCase: WorkingCase

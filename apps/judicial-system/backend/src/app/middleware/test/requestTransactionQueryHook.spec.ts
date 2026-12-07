@@ -1,7 +1,7 @@
 import type { Transaction } from 'sequelize'
 import type { Sequelize } from 'sequelize-typescript'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import { runInRequestContext } from '../../test'
 import {

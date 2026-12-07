@@ -6,7 +6,7 @@ import {
   SecretCallback,
 } from 'jwks-rsa'
 
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 
 const JWKS_URI = '/.well-known/openid-configuration/jwks'
 const keyProviderBaseOptions = {

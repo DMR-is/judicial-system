@@ -1,22 +1,22 @@
-import { normalizeAndFormatNationalId } from '@island.is/judicial-system/formatters'
+import { normalizeAndFormatNationalId } from '@judicial/judicial-system/formatters'
 import {
   canDefendantAppealVerdict,
   findAppealStatementDeadline,
   hasFiledAppealStatement,
   isCompletedCase,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CivilClaimant,
   Defendant,
   User,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   CaseIndictmentRulingDecision,
   VerdictAppealDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { getDefenceUserAppealConfirmedPartyIds } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { getDefenceUserAppealConfirmedPartyIds } from '@judicial/judicial-system-web/src/utils/utils'
 
 export type VerdictAppealAction = 'APPEAL' | 'ACCEPT' | 'WITHDRAW'
 

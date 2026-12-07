@@ -1,4 +1,4 @@
-import { getIndictmentAppealDeadline } from '@island.is/judicial-system/types'
+import { getIndictmentAppealDeadline } from '@judicial/judicial-system/types'
 
 /**
  * The last day the prosecution can appeal the Court of Appeals' verdict to the

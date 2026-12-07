@@ -2,7 +2,7 @@ import { Field, ObjectType, ID, registerEnumType } from '@nestjs/graphql'
 
 import { IGrant, IGrantFields } from '../generated/contentfulTypes'
 import { GenericTag, mapGenericTag } from './genericTag.model'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { mapDocument, SliceUnion } from '../unions/slice.union'
 import { Asset, mapAsset } from './asset.model'
 import { ReferenceLink, mapReferenceLink } from './referenceLink.model'
@@ -11,7 +11,7 @@ import { Link, mapLink } from './link.model'
 
 import format from 'date-fns/format'
 import addHours from 'date-fns/addHours'
-import { isValidDate } from '@island.is/shared/utils'
+import { isValidDate } from '@judicial/shared/utils'
 
 export enum GrantStatus {
   CLOSED,

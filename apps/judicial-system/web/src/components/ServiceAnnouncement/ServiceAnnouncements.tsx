@@ -3,17 +3,17 @@ import { useContext, useEffect, useState } from 'react'
 import type { IntlShape } from 'react-intl'
 import { useIntl } from 'react-intl'
 
-import { AlertMessage, Box, LoadingDots, Text } from '@island.is/island-ui/core'
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { type Lawyer } from '@island.is/judicial-system/types'
-import { errors } from '@island.is/judicial-system-web/messages'
-import { LawyerRegistryContext } from '@island.is/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
+import { AlertMessage, Box, LoadingDots, Text } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { type Lawyer } from '@judicial/judicial-system/types'
+import { errors } from '@judicial/judicial-system-web/messages'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
 import type {
   Defendant,
   Subpoena,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { ServiceStatus } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useSubpoena } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { ServiceStatus } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useSubpoena } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { strings } from './ServiceAnnouncements.strings'
 

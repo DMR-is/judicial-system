@@ -1,23 +1,23 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { v4 as uuid } from 'uuid'
 
-import type { UploadFile } from '@island.is/island-ui/core'
-import { FileUploadStatus } from '@island.is/island-ui/core'
+import type { UploadFile } from '@judicial/island-ui/core'
+import { FileUploadStatus } from '@judicial/island-ui/core'
 import {
   formatDate,
   stripPdfExtension,
-} from '@island.is/judicial-system/formatters'
-import { UserContext } from '@island.is/judicial-system-web/src/components'
-import type { FileWithPreviewURL } from '@island.is/judicial-system-web/src/components/UploadFiles/UploadFiles'
+} from '@judicial/judicial-system/formatters'
+import { UserContext } from '@judicial/judicial-system-web/src/components'
+import type { FileWithPreviewURL } from '@judicial/judicial-system-web/src/components/UploadFiles/UploadFiles'
 import type {
   CaseFile,
   CreateFileInput,
   Defendant,
   PresignedPost,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
-import { api } from '@island.is/judicial-system-web/src/services'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import { api } from '@judicial/judicial-system-web/src/services'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useAttachRulingOrderDocumentMutation } from './attachRulingOrderDocument.generated'
 import type { CreateCivilClaimantFileMutation } from './createCivilClaimantFile.generated'

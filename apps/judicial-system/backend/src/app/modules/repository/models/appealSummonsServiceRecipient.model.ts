@@ -11,7 +11,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { VerdictServiceStatus } from '@island.is/judicial-system/types'
+import { VerdictServiceStatus } from '@judicial/judicial-system/types'
 
 import { AppealSummons } from './appealSummons.model'
 import { CivilClaimant } from './civilClaimant.model'

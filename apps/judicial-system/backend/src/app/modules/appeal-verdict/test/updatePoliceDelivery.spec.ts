@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 import {
   VerdictAppealDecision,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 

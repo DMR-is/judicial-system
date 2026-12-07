@@ -5,8 +5,8 @@ import {
   AccordionItem,
   Box,
   UploadedFile,
-} from '@island.is/island-ui/core'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/island-ui/core'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { parentCaseFiles as m } from './ParentCaseFiles.strings'
 

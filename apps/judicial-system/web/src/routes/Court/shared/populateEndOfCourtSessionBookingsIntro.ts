@@ -1,14 +1,14 @@
-import { formatAppeal } from '@island.is/judicial-system/formatters'
-import { isInvestigationCase } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { formatAppeal } from '@judicial/judicial-system/formatters'
+import { isInvestigationCase } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealDecisionPartyRole,
   SessionArrangements,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   caseLevelAppealAnnouncement,
   caseLevelAppealDecision,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 export const populateEndOfCourtSessionBookingsIntro = (
   workingCase: WorkingCase,

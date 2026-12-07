@@ -1,4 +1,4 @@
-import { User } from '@island.is/judicial-system/types'
+import { User } from '@judicial/judicial-system/types'
 
 import { Case } from '../../../repository'
 import { canUserAccessCase } from '../case.filter'

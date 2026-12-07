@@ -1,7 +1,7 @@
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { IndictmentSubtype } from '../models/indictmentSubtype.model'
 import { IndictmentSubtypeRepositoryService } from '../services/indictmentSubtypeRepository.service'

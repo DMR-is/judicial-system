@@ -10,7 +10,7 @@ import {
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { DefenderChoice, Gender } from '@island.is/judicial-system/types'
+import { DefenderChoice, Gender } from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

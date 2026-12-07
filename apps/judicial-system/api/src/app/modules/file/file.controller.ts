@@ -15,19 +15,19 @@ import {
   UseGuards,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { AuditedAction } from '@island.is/judicial-system/audit-trail'
+import { AuditedAction } from '@judicial/judicial-system/audit-trail'
 import {
   CurrentHttpUser,
   JwtInjectBearerAuthGuard,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 import {
   Feature,
   SubpoenaType,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { FeatureService } from '../feature/feature.service'
 import {

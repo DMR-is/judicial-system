@@ -19,7 +19,7 @@ import {
   PunishmentType,
   RequestSharedWithDefender,
   SubpoenaType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

@@ -1,4 +1,4 @@
-import type { RolesRule } from '@island.is/judicial-system/auth'
+import type { RolesRule } from '@judicial/judicial-system/auth'
 import {
   AppealCaseTransition,
   AppealCaseType,
@@ -8,7 +8,7 @@ import {
   CaseType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase, AppealEventLog, Case, User } from '../../../repository'
 import {

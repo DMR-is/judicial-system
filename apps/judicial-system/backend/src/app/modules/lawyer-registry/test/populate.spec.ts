@@ -1,8 +1,8 @@
 import { Sequelize } from 'sequelize-typescript'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
-import type { LawyerFull } from '@island.is/judicial-system/types'
+import type { LawyerFull } from '@judicial/judicial-system/types'
 
 import {
   LawyerRegistry,

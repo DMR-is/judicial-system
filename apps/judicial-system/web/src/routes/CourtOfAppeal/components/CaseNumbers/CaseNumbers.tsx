@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import { useTargetAppealCaseByAppealCaseId } from '@island.is/judicial-system-web/src/utils/hooks'
+import { Box, Text } from '@judicial/island-ui/core'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import { useTargetAppealCaseByAppealCaseId } from '@judicial/judicial-system-web/src/utils/hooks'
 
 const CaseNumbers: FC = () => {
   const { workingCase } = useContext(FormContext)

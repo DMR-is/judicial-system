@@ -1,4 +1,4 @@
-import Statement from '@island.is/judicial-system-web/src/routes/Shared/AppealToCourtOfAppeals/Statement'
+import Statement from '@judicial/judicial-system-web/src/routes/Shared/AppealToCourtOfAppeals/Statement'
 
 /**
  * Defender greinargerð for a verdict appeal (áfrýjun). Reuses the shared

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import router from 'next/router'
 
-import { Modal } from '@island.is/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
 
 interface UseAppealCaseModalsOptions {
   /** Full route to navigate to when the user confirms an after-deadline appeal. */

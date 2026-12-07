@@ -1,7 +1,7 @@
 import { createUnionType } from '@nestjs/graphql'
 import { GraphQLError } from 'graphql'
 import { Document, BLOCKS, Block } from '@contentful/rich-text-types'
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 import {
   ITimeline,
   ISectionHeading,

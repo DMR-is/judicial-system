@@ -1,6 +1,6 @@
-import { prosecutorsOfficeTypes } from '@island.is/judicial-system/types'
-import type { Institution } from '@island.is/judicial-system-web/src/graphql/schema'
-import { InstitutionType } from '@island.is/judicial-system-web/src/graphql/schema'
+import { prosecutorsOfficeTypes } from '@judicial/judicial-system/types'
+import type { Institution } from '@judicial/judicial-system-web/src/graphql/schema'
+import { InstitutionType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { useInstitutionsQuery } from './institutions.generated'
 

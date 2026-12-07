@@ -9,7 +9,7 @@ import {
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { DefenderChoice } from '@island.is/judicial-system/types'
+import { DefenderChoice } from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

@@ -9,7 +9,7 @@ import {
   HashAlgorithm,
   PoliceFileTypeCode,
   ServiceRequirement,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 

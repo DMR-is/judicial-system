@@ -11,7 +11,7 @@ import {
   PunishmentType,
   RequestSharedWithDefender,
   SubpoenaType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateDefendantInput {

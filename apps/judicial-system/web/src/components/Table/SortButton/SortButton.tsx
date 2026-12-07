@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 import cn from 'classnames'
 
-import { Box, Icon, Text } from '@island.is/island-ui/core'
-import * as styles from '@island.is/judicial-system-web/src/components/Table/Table.css'
+import { Box, Icon, Text } from '@judicial/island-ui/core'
+import * as styles from '@judicial/judicial-system-web/src/components/Table/Table.css'
 
 interface Props {
   title: string

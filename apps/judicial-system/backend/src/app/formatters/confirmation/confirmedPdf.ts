@@ -1,7 +1,7 @@
 import { PDFDocument, PDFFont, PDFPage, rgb, StandardFonts } from 'pdf-lib'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { CaseFileCategory } from '@island.is/judicial-system/types'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { CaseFileCategory } from '@judicial/judicial-system/types'
 
 import {
   calculatePt,

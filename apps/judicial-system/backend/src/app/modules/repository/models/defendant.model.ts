@@ -21,7 +21,7 @@ import {
   PunishmentType,
   RequestSharedWithDefender,
   SubpoenaType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealVerdict } from './appealVerdict.model'
 import { Case } from './case.model'

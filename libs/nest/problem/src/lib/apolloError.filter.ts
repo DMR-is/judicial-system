@@ -1,6 +1,6 @@
 import { Catch } from '@nestjs/common'
 import { GraphQLError } from 'graphql'
-import { HttpProblem, Problem, ProblemType } from '@island.is/shared/problem'
+import { HttpProblem, Problem, ProblemType } from '@judicial/shared/problem'
 import { BaseProblemFilter } from './base-problem.filter'
 
 const errorInfo: Record<string, { title: string; status: number }> = {

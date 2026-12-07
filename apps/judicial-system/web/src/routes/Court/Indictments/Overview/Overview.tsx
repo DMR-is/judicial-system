@@ -7,19 +7,19 @@ import {
   Box,
   Button,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_CASE_ADD_FILES_IN_COURT_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_ADD_RULING_ORDER_IN_COURT_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
   getStandardUserDashboardRoute,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isCompletedCase,
   isDistrictCourtUser,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
-import { commentsInput } from '@island.is/judicial-system-web/messages/Core/commentsInput'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
+import { commentsInput } from '@judicial/judicial-system-web/messages/Core/commentsInput'
 import {
   AppealRulingModifiedAlert,
   ConnectedCaseFilesAccordionItem,
@@ -37,15 +37,15 @@ import {
   ServiceAnnouncements,
   UserContext,
   // useIndictmentsLawsBroken, NOTE: Temporarily hidden while list of laws broken is not complete
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseState,
   IndictmentDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCancelCase } from '@island.is/judicial-system-web/src/routes/Shared/CaseTable/CancelCase'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCancelCase } from '@judicial/judicial-system-web/src/routes/Shared/CaseTable/CancelCase'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { strings } from './Overview.strings'
 // onNavigationTo?: (destination: keyof stepValidationsType) => Promise<unknown>

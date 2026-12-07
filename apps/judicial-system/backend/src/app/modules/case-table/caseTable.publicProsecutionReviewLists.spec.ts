@@ -1,11 +1,11 @@
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
   caseTables,
   CaseTableType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import * as repository from '../repository'
 import { caseTableCellGenerators } from './caseTable.cellGenerators'

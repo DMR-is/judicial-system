@@ -9,22 +9,22 @@ import {
   Checkbox,
   RadioButton,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   BlueBox,
   FormContext,
   IconButton,
   InputAdvocate,
   Modal,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CivilClaimant,
   UpdateCivilClaimantInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseState } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCivilClaimants } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { isAdvocateContactValid } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseState } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCivilClaimants } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { isAdvocateContactValid } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { strings } from './Advocates.strings'
 import * as styles from './Advocates.css'

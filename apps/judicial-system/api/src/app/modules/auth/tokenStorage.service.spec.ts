@@ -1,9 +1,9 @@
 import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { Test, TestingModule } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { REFRESH_TOKEN_EXPIRES_IN_MILLISECONDS } from '@island.is/judicial-system/consts'
+import { REFRESH_TOKEN_EXPIRES_IN_MILLISECONDS } from '@judicial/judicial-system/consts'
 
 import { authModuleConfig } from './auth.config'
 import { TokenStorageService } from './tokenStorage.service'

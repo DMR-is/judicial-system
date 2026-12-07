@@ -10,14 +10,14 @@ import { useLocalStorage } from 'react-use'
 import cn from 'classnames'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
-import { Icon } from '@island.is/island-ui/core'
-import type { ContextMenuItem } from '@island.is/judicial-system-web/src/components'
-import { ContextMenu } from '@island.is/judicial-system-web/src/components'
+import { Icon } from '@judicial/island-ui/core'
+import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components'
+import { ContextMenu } from '@judicial/judicial-system-web/src/components'
 import {
   enterExitTransition,
   instantTransition,
-} from '@island.is/judicial-system-web/src/components/Motion/transitions'
-import { onEnterOrSpace } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/components/Motion/transitions'
+import { onEnterOrSpace } from '@judicial/judicial-system-web/src/utils/utils'
 
 import SortButton from './SortButton/SortButton'
 import * as styles from './Table.css'

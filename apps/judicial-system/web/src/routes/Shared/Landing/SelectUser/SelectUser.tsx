@@ -1,14 +1,14 @@
 import { useContext, useState } from 'react'
 
-import { Box, Select, Text } from '@island.is/island-ui/core'
-import { capitalize } from '@island.is/judicial-system/formatters'
+import { Box, Select, Text } from '@judicial/island-ui/core'
+import { capitalize } from '@judicial/judicial-system/formatters'
 import {
   FormContentContainer,
   FormFooter,
   PageTitle,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { api } from '@island.is/judicial-system-web/src/services'
+} from '@judicial/judicial-system-web/src/components'
+import { api } from '@judicial/judicial-system-web/src/services'
 
 import * as styles from './SelectUser.css'
 
