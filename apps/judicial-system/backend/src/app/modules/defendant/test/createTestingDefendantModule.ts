@@ -16,6 +16,7 @@ import { AppealCaseService } from '../../appeal-case/appealCase.service'
 import { CaseService } from '../../case'
 import { CourtService } from '../../court'
 import { EventLogService } from '../../event-log'
+import { LawyerRegistryService } from '../../lawyer-registry/lawyerRegistry.service'
 import {
   AppealEventLogRepositoryService,
   AppealStatementDeadlineRepositoryService,
@@ -50,6 +51,7 @@ jest.mock(
 )
 jest.mock('../../event-log/eventLog.service')
 jest.mock('../../appeal-case/appealCase.service')
+jest.mock('../../lawyer-registry/lawyerRegistry.service')
 
 export const createTestingDefendantModule = async () => {
   const defendantModule = await Test.createTestingModule({
@@ -74,6 +76,7 @@ export const createTestingDefendantModule = async () => {
       CaseDefendantPoliceCaseNumberRepositoryService,
       EventLogService,
       AppealCaseService,
+      LawyerRegistryService,
       {
         provide: LOGGER_PROVIDER,
         useValue: {
@@ -126,6 +129,10 @@ export const createTestingDefendantModule = async () => {
 
   const appealCaseService =
     defendantModule.get<AppealCaseService>(AppealCaseService)
+
+  const lawyerRegistryService = defendantModule.get<LawyerRegistryService>(
+    LawyerRegistryService,
+  )
 
   const sequelize = defendantModule.get<Sequelize>(Sequelize)
 
@@ -213,6 +220,7 @@ export const createTestingDefendantModule = async () => {
     userService,
     courtService,
     appealCaseService,
+    lawyerRegistryService,
     sequelize,
     defendantRepositoryService,
     caseRepositoryService,

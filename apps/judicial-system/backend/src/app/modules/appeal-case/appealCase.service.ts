@@ -499,7 +499,8 @@ export class AppealCaseService {
 
   // Each document of a verdict appeal goes to the court of appeals robot as an
   // email of its own: the files the appeal has so far, and every appeal
-  // summons that has been sent to the court of appeals.
+  // summons that has been sent to the court of appeals. Each victim whose
+  // lawyer the court of appeals has confirmed gets an email of its own too.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -524,6 +525,21 @@ export class AppealCaseService {
           user,
           caseId: theCase.id,
           elementId: [appealCase.id, summons.id],
+        })
+      }
+    }
+
+    for (const civilClaimant of theCase.civilClaimants ?? []) {
+      if (
+        civilClaimant.isAppealSpokespersonConfirmed &&
+        civilClaimant.hasAppealSpokesperson !== false &&
+        civilClaimant.appealSpokespersonName
+      ) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+          user,
+          caseId: theCase.id,
+          elementId: civilClaimant.id,
         })
       }
     }
