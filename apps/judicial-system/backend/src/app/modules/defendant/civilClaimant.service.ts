@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common'
 
 import type { Logger } from '@judicial/logging'
@@ -105,10 +106,11 @@ export class CivilClaimantService {
   }
 
   // The court of appeals robot is told about a victim's lawyer in a verdict
-  // appeal when the court of appeals confirms the lawyer, and again when the
-  // contact details of a confirmed lawyer change. Before the court of appeals
-  // has registered its case number nothing is sent: registering the number
-  // sends every confirmed lawyer.
+  // appeal when the court of appeals confirms the lawyer, and again while the
+  // lawyer stays confirmed whenever what the email says changes: the lawyer's
+  // title, email or phone number, or the victim's name or national id. Before
+  // the court of appeals has registered its case number nothing is sent:
+  // registering the number sends every confirmed lawyer.
   private addMessagesForVerdictAppealSpokespersonToQueue(
     theCase: Case,
     oldCivilClaimant: CivilClaimant,
@@ -123,7 +125,9 @@ export class CivilClaimantService {
     const isConfirmed = Boolean(
       updatedCivilClaimant.isAppealSpokespersonConfirmed,
     )
-    const contactDetailsChanged =
+    const emailContentChanged =
+      oldCivilClaimant.name !== updatedCivilClaimant.name ||
+      oldCivilClaimant.nationalId !== updatedCivilClaimant.nationalId ||
       oldCivilClaimant.appealSpokespersonIsLawyer !==
         updatedCivilClaimant.appealSpokespersonIsLawyer ||
       oldCivilClaimant.appealSpokespersonEmail !==
@@ -131,7 +135,7 @@ export class CivilClaimantService {
       oldCivilClaimant.appealSpokespersonPhoneNumber !==
         updatedCivilClaimant.appealSpokespersonPhoneNumber
 
-    if (isConfirmed && (!wasConfirmed || contactDetailsChanged)) {
+    if (isConfirmed && (!wasConfirmed || emailContentChanged)) {
       queueMessagesAfterCommit({
         type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
         user,
@@ -365,6 +369,8 @@ export class CivilClaimantService {
     }
   }
 
+  // A lawyer who is not in the lawyer registry has no practice. Any other
+  // failure of the lookup is thrown, so the delivery is retried.
   private async getAppealSpokespersonPractice(
     nationalId?: string | null,
   ): Promise<string | undefined> {
@@ -378,8 +384,12 @@ export class CivilClaimantService {
       )
 
       return lawyer.practice
-    } catch {
-      return undefined
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return undefined
+      }
+
+      throw error
     }
   }
 
@@ -402,11 +412,11 @@ export class CivilClaimantService {
       return { delivered: true }
     }
 
-    const practice = await this.getAppealSpokespersonPractice(
-      civilClaimant.appealSpokespersonNationalId,
-    )
-
     try {
+      const practice = await this.getAppealSpokespersonPractice(
+        civilClaimant.appealSpokespersonNationalId,
+      )
+
       await this.courtService.updateVerdictAppealCaseWithCivilClaimantSpokesperson(
         user,
         theCase.id,

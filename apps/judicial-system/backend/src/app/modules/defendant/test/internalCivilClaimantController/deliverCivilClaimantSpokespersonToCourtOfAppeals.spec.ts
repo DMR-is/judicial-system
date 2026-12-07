@@ -1,5 +1,7 @@
 import { v4 as uuid } from 'uuid'
 
+import { NotFoundException } from '@nestjs/common'
+
 import { CaseType, User } from '@judicial/judicial-system/types'
 
 import { createTestingDefendantModule } from '../createTestingDefendantModule'
@@ -116,9 +118,9 @@ describe('InternalCivilClaimantController - Deliver civil claimant spokesperson 
     expect(then.result).toEqual({ delivered: true })
   })
 
-  it('should deliver without a practice when the lawyer registry lookup fails', async () => {
+  it('should deliver without a practice when the lawyer is not in the registry', async () => {
     mockLawyerRegistryService.getByNationalId.mockRejectedValueOnce(
-      new Error('Not found'),
+      new NotFoundException(),
     )
 
     const then = await givenWhenThen(theCase, civilClaimant)
@@ -194,6 +196,20 @@ describe('InternalCivilClaimantController - Deliver civil claimant spokesperson 
       expect(then.result).toEqual({ delivered: true })
     },
   )
+
+  it('should return delivered false and send nothing when the registry lookup fails', async () => {
+    mockLawyerRegistryService.getByNationalId.mockRejectedValueOnce(
+      new Error('Registry unavailable'),
+    )
+
+    const then = await givenWhenThen(theCase, civilClaimant)
+
+    expect(
+      mockCourtService.updateVerdictAppealCaseWithCivilClaimantSpokesperson,
+    ).not.toHaveBeenCalled()
+    expect(then.result).toEqual({ delivered: false })
+    expect(then.error).toBeUndefined()
+  })
 
   it('should return delivered false when the court service fails', async () => {
     mockCourtService.updateVerdictAppealCaseWithCivilClaimantSpokesperson.mockRejectedValueOnce(

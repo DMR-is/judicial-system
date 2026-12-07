@@ -448,8 +448,10 @@ describe('CivilClaimantController - Update', () => {
       ['email', { appealSpokespersonEmail: 'annar@dummy.dd' }],
       ['phone number', { appealSpokespersonPhoneNumber: '0000002' }],
       ['lawyer flag', { appealSpokespersonIsLawyer: false }],
+      ['victim name', { name: 'Brotaþoli Prófsdóttir' }],
+      ['victim national id', { nationalId: '0000000001' }],
     ])(
-      'should queue the spokesperson when the %s of a confirmed lawyer changes',
+      'should queue the spokesperson when the %s changes while the lawyer stays confirmed',
       async (_, civilClaimantUpdate) => {
         await update(
           confirmedCivilClaimant,
@@ -464,7 +466,7 @@ describe('CivilClaimantController - Update', () => {
     it('should not queue the spokesperson on an unrelated change', async () => {
       await update(
         confirmedCivilClaimant,
-        { name: 'Brotaþoli Prófsdóttir' },
+        { spokespersonEmail: 'heradsdomur@dummy.dd' },
         verdictAppealCase(appealCaseNumber),
       )
 
