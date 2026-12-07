@@ -930,6 +930,14 @@ describe('AppealCaseController - Update', () => {
       )
     })
 
+    it('should not queue the appeal summons issued date, which is a verdict appeal message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        }),
+      )
+    })
+
     it('should queue delivery of the accessible appeal statement file', () => {
       expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1061,7 +1069,11 @@ describe('AppealCaseController - Update', () => {
         { eventType: AppealEventType.APPEALED, defendantId: otherDefendantId },
       ] as AppealEventLog[],
       appealSummonses: [
-        { id: sentSummonsId, sentToCourtOfAppealsDate: new Date() },
+        {
+          id: sentSummonsId,
+          confirmedDate: new Date(),
+          sentToCourtOfAppealsDate: new Date(),
+        },
         { id: unsentSummonsId },
       ] as AppealSummons[],
     } as AppealCase
@@ -1071,7 +1083,7 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, update)
     })
 
-    it('should queue each document, the summonses sent to the court and the district court info, and nothing else', () => {
+    it('should queue each document, the summonses sent to the court, the district court info and the appeal summons issued date, and nothing else', () => {
       const fileMessage = (caseFile: CaseFile) => [
         {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
@@ -1105,7 +1117,25 @@ describe('AppealCaseController - Update', () => {
             elementId: appealCaseId,
           },
         ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
       ])
+    })
+
+    it('should queue the appeal summons issued date exactly once', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        ),
+      ).toHaveLength(1)
     })
 
     it('should not queue the received date, which is a kæra message', () => {
@@ -1127,6 +1157,10 @@ describe('AppealCaseController - Update', () => {
       appealType: AppealCaseType.VERDICT,
       appealAssistantId: assistantId,
       appealJudges: bench(judgeIds),
+      // Confirmed by the prosecutor but not yet sent to the court of appeals.
+      appealSummonses: [
+        { id: uuid(), confirmedDate: new Date() },
+      ] as AppealSummons[],
     } as AppealCase
 
     beforeEach(async () => {
@@ -1152,6 +1186,14 @@ describe('AppealCaseController - Update', () => {
           },
         ],
       ])
+    })
+
+    it('should not queue the appeal summons issued date without a summons confirmed and sent', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        }),
+      )
     })
   })
 

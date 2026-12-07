@@ -9,6 +9,7 @@ export {
   findAppealCaseOfCaseFile,
   getCaseLevelAppealInfo,
   getVerdictAppealOutcomeOverride,
+  getVerdictAppealSummonsIssuedDate,
   hasOutOfCourtAppeal,
   InCourtAppellant,
   inCourtAppellantsFromDecisions,

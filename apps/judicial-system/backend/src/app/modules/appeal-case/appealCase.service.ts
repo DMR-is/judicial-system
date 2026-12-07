@@ -86,6 +86,7 @@ import {
   getVerdictAppealDeclarationFilesOfDefendant,
   getVerdictAppealFilesForCourtOfAppeals,
   getVerdictAppealStatementFilesOfParty,
+  getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
@@ -534,6 +535,15 @@ export class AppealCaseService {
       caseId: theCase.id,
       elementId: appealCase.id,
     })
+
+    if (getVerdictAppealSummonsIssuedDate(appealCase)) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        user,
+        caseId: theCase.id,
+        elementId: appealCase.id,
+      })
+    }
   }
 
   // A party's statement in a verdict appeal reaches the court of appeals when

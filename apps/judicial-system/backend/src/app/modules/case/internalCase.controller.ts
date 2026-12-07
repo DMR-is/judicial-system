@@ -660,6 +660,40 @@ export class InternalCaseController {
 
   @UseGuards(
     CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    AppealCaseExistsGuard,
+  )
+  @Post(
+    `case/:caseId/${
+      messageEndpoint[
+        MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE
+      ]
+    }/:appealCaseId`,
+  )
+  @ApiOkResponse({
+    type: DeliverResponse,
+    description: 'Delivers the appeal summons issued date to court of appeals',
+  })
+  deliverAppealSummonsIssuedDateToCourtOfAppeals(
+    @Param('caseId') caseId: string,
+    @Param('appealCaseId') appealCaseId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentAppealCase() appealCase: AppealCase,
+    @Body() deliverDto: DeliverDto,
+  ): Promise<DeliverResponse> {
+    this.logger.debug(
+      `Delivering the appeal summons issued date for appeal case ${appealCaseId} of case ${caseId} to court of appeals`,
+    )
+
+    return this.internalCaseService.deliverAppealSummonsIssuedDateToCourtOfAppeals(
+      theCase,
+      appealCase,
+      deliverDto.user,
+    )
+  }
+
+  @UseGuards(
+    CaseExistsGuard,
     new CaseTypeGuard([
       ...restrictionCases,
       ...investigationCases,

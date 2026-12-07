@@ -54,6 +54,7 @@ import {
   stripHtmlTags,
 } from '../../formatters'
 import { courtUpload, formatIcuMessage, notifications } from '../../messages'
+import { getVerdictAppealSummonsIssuedDate } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import {
   CourtDocumentFolder,
@@ -1234,6 +1235,44 @@ export class InternalCaseService {
     } catch (reason) {
       this.logger.error(
         `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with district court info`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
+  }
+
+  async deliverAppealSummonsIssuedDateToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    // The appeal summons issued date is only sent for a verdict appeal
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    const appealSummonsIssuedDate =
+      getVerdictAppealSummonsIssuedDate(appealCase)
+
+    // Without a summons both confirmed and sent there is no date to send
+    if (!appealSummonsIssuedDate) {
+      return { delivered: true }
+    }
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithAppealSummonsIssuedDate(
+        user,
+        theCase.id,
+        appealCase.id,
+        appealCase.appealCaseNumber,
+        appealSummonsIssuedDate,
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with appeal summons issued date`,
         { reason },
       )
 
