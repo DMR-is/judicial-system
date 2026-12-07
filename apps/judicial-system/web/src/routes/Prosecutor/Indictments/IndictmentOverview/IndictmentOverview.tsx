@@ -16,8 +16,6 @@ import {
   Feature,
   isCompletedCase,
   isProsecutionUser,
-  isPublicProsecutionOfficeUser,
-  isPublicProsecutionUser,
   isRulingOrDismissalCase,
 } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
@@ -197,9 +195,6 @@ const IndictmentOverview: FC = () => {
   const appealVerdictReviewCards = getAppealVerdictReviewCards(
     defendantsRequiringAppealVerdictReview,
     prosecutionSupremeCourtAppealDeadline?.deadlineDate,
-    // The service decision is for the public prosecution office and its
-    // prosecutors, as on the office's own card.
-    isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user),
   )
 
   // Where the service of the court of appeals verdict stands, as the public

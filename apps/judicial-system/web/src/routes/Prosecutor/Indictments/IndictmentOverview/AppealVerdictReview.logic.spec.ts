@@ -206,7 +206,7 @@ describe('getAppealVerdictReviewCards', () => {
     const untouched = defendant('untouched')
 
     expect(
-      getAppealVerdictReviewCards([served, untouched], deadlineDate, true),
+      getAppealVerdictReviewCards([served, untouched], deadlineDate),
     ).toEqual([
       {
         defendant: served,
@@ -224,33 +224,8 @@ describe('getAppealVerdictReviewCards', () => {
     ])
   })
 
-  it('keeps the service decision from a user it is not for', () => {
-    const decided: Defendant = {
-      id: 'decided',
-      appealVerdicts: [
-        {
-          id: 'appeal_verdict_id',
-          defendantId: 'decided',
-          serviceRequirement: ServiceRequirement.REQUIRED,
-          serviceDecisionConfirmedDate: '2026-05-17T13:31:00.000Z',
-        },
-      ],
-    }
-
-    expect(getAppealVerdictReviewCards([decided], deadlineDate, false)).toEqual(
-      [
-        {
-          defendant: decided,
-          items: [{ text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' }],
-        },
-      ],
-    )
-  })
-
   it('has no card for a defendant with nothing to say', () => {
-    expect(
-      getAppealVerdictReviewCards([defendant('a')], undefined, true),
-    ).toEqual([])
+    expect(getAppealVerdictReviewCards([defendant('a')], undefined)).toEqual([])
   })
 })
 

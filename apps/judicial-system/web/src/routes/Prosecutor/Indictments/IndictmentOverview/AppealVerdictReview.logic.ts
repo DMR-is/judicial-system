@@ -98,11 +98,14 @@ export interface AppealVerdictReviewCard {
  * prosecution's deadline, how the verdict is served on the defendant and the
  * stance the defendant took. Here they are only read - the office acts on
  * them from its own page. A defendant with nothing to say gets no card.
+ *
+ * The service decision is for the public prosecution office and its
+ * prosecutors. The appeal prosecutor is always one of them - the backend
+ * accepts no one else in that role - so it is shown without asking who reads.
  */
 export const getAppealVerdictReviewCards = (
   defendants: Defendant[],
   prosecutionAppealDeadline: Date | undefined,
-  canSeeServiceDecision: boolean,
 ): AppealVerdictReviewCard[] =>
   defendants
     .map((defendant) => ({
@@ -110,7 +113,6 @@ export const getAppealVerdictReviewCards = (
       items: getPublicProsecutorCourtOfAppealsVerdictItems(
         defendant,
         prosecutionAppealDeadline,
-        canSeeServiceDecision,
       ),
     }))
     .filter(({ items }) => items.length > 0)
