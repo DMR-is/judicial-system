@@ -365,8 +365,9 @@ describe('public prosecution office lists after a verdict appeal', () => {
       expect(sql.split('"appeal_case"')).toHaveLength(2)
     })
 
-    // What the public prosecution decided on the court of appeals verdict is
-    // not asked: the verdict can be sent once it is served, before there is a
+    // A guard rather than a change: the list never asked what the public
+    // prosecution decided on the court of appeals verdict, and must not start
+    // to - the verdict can be sent once it is served, before there is a
     // decision.
     it('does not ask for a decision on the court of appeals verdict', async () => {
       expect(
