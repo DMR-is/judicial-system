@@ -36,7 +36,7 @@ describe('getSpokespersonVerdictTimelineItems', () => {
         verdictAppealCase: { appealState: AppealCaseState.RECEIVED },
         civilClaimants: [claimant],
       }),
-    ).toEqual([{ text: 'Dómfelldi áfrýjaði 04.06.2026', tone: 'critical' }])
+    ).toEqual([{ text: 'Dómfelldi áfrýjaði 04.06.2026' }])
   })
 
   it('says the prosecution appealed', () => {

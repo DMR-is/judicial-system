@@ -888,9 +888,11 @@ describe('Defender IndictmentOverview', () => {
     const spokespersonCase = ({
       isAppealSpokespersonConfirmed = true,
       deadlineExpired = false,
+      hasDeadline = true,
     }: {
       isAppealSpokespersonConfirmed?: boolean
       deadlineExpired?: boolean
+      hasDeadline?: boolean
     } = {}): WorkingCase => {
       const theCase = completedCase(CaseIndictmentRulingDecision.RULING, {
         defendersConfirmed: true,
@@ -906,14 +908,16 @@ describe('Defender IndictmentOverview', () => {
               created: '2026-06-04T12:00:00.000Z',
             },
           ],
-          statementDeadlines: [
-            {
-              id: 'claimant_deadline',
-              civilClaimantId: 'claimant_id',
-              deadline: '2026-09-14T00:00:00.000Z',
-              isExpired: deadlineExpired,
-            },
-          ],
+          statementDeadlines: hasDeadline
+            ? [
+                {
+                  id: 'claimant_deadline',
+                  civilClaimantId: 'claimant_id',
+                  deadline: '2026-09-14T00:00:00.000Z',
+                  isExpired: deadlineExpired,
+                },
+              ]
+            : [],
         },
       })
 
@@ -977,6 +981,29 @@ describe('Defender IndictmentOverview', () => {
       expect(
         screen.queryByTestId('defenderVerdictTimelineCard'),
       ).not.toBeInTheDocument()
+    })
+
+    it('shows who appealed on a plain card before the claimant has a deadline', async () => {
+      renderOverview(
+        spokespersonCase({ hasDeadline: false }),
+        [],
+        [],
+        undefined,
+        spokespersonNationalId,
+      )
+
+      const [card] = await screen.findAllByTestId(
+        'spokespersonVerdictTimelineCard',
+      )
+
+      expect(within(card).getByText('Dómur')).toBeInTheDocument()
+      expect(
+        within(card).getByText('• Dómfelldi áfrýjaði 04.06.2026'),
+      ).toBeInTheDocument()
+      expect(
+        within(card).queryByText(/Frestur til að skila greinargerð/),
+      ).not.toBeInTheDocument()
+      expect(spokespersonMenuButtonOf(card)).not.toBeInTheDocument()
     })
 
     it('sends the spokesperson to the claimant’s statement page', async () => {

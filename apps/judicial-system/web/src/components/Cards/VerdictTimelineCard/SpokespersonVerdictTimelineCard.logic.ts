@@ -83,11 +83,10 @@ export const getSpokespersonVerdictTimelineItems = ({
 }: SpokespersonVerdictTimeline): VerdictTimelineItem[] => {
   const items: VerdictTimelineItem[] = []
 
+  // In plain text, as on the prosecution's and the court of appeals' cards:
+  // for a spokesperson the appeal is information, not their client's action.
   if (appealDate) {
-    items.push({
-      text: `Dómfelldi áfrýjaði ${formatDate(appealDate)}`,
-      tone: 'critical',
-    })
+    items.push({ text: `Dómfelldi áfrýjaði ${formatDate(appealDate)}` })
   }
 
   const prosecutionAppealItem = getProsecutionVerdictAppealItem(
