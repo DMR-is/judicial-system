@@ -302,9 +302,9 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // An accepted acquittal is not waiting for anything, so it is kept out -
     // it is in the list of acquittals, as an acquittal by the district court
     // is. Only where the court of appeals verdict is the one that counts for
-    // the defendant. A co-defendant the appeal did not concern is not read
-    // here at all, as before - whatever the district court verdict says of
-    // them, which this rule has never asked.
+    // the defendant. A co-defendant the appeal did not concern is still
+    // listed, as before: this rule has never asked what their district court
+    // verdict says.
     it('lists a defendant whose court of appeals verdict is accepted, beside the district court rule', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
