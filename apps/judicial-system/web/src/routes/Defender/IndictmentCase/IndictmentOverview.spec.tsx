@@ -880,6 +880,186 @@ describe('Defender IndictmentOverview', () => {
     })
   })
 
+  describe('civil claimant appeal spokesperson', () => {
+    const spokespersonNationalId = '3333333333'
+
+    // Two defendants, neither defended by the spokesperson. Only the first has
+    // a standing appeal, filed by the defendant.
+    const spokespersonCase = ({
+      isAppealSpokespersonConfirmed = true,
+      deadlineExpired = false,
+    }: {
+      isAppealSpokespersonConfirmed?: boolean
+      deadlineExpired?: boolean
+    } = {}): WorkingCase => {
+      const theCase = completedCase(CaseIndictmentRulingDecision.RULING, {
+        defendersConfirmed: true,
+        verdictAppealCase: {
+          id: 'verdict_appeal_case_id',
+          appealState: AppealCaseState.RECEIVED,
+          appealEventLogs: [
+            {
+              id: 'defence_appeal',
+              defendantId: 'own_client_id',
+              eventType: AppealEventType.APPEALED,
+              userRole: UserRole.DEFENDER,
+              created: '2026-06-04T12:00:00.000Z',
+            },
+          ],
+          statementDeadlines: [
+            {
+              id: 'claimant_deadline',
+              civilClaimantId: 'claimant_id',
+              deadline: '2026-09-14T00:00:00.000Z',
+              isExpired: deadlineExpired,
+            },
+          ],
+        },
+      })
+
+      return {
+        ...theCase,
+        defendants: theCase.defendants?.map((defendant) => ({
+          ...defendant,
+          // What the backend leaves a spokesperson of a defendant's verdict.
+          verdict:
+            defendant.id === 'own_client_id'
+              ? {
+                  id: 'own_client_verdict_id',
+                  appealDate: '2026-06-04T00:00:00.000Z',
+                }
+              : undefined,
+        })),
+        civilClaimants: [
+          {
+            id: 'claimant_id',
+            name: 'Krafa Eitt',
+            hasSpokesperson: true,
+            isSpokespersonConfirmed: true,
+            spokespersonNationalId,
+            isAppealSpokespersonConfirmed,
+            appealSpokespersonNationalId: isAppealSpokespersonConfirmed
+              ? spokespersonNationalId
+              : undefined,
+          },
+        ],
+      }
+    }
+
+    const spokespersonMenuButtonOf = (card: HTMLElement) =>
+      within(card).queryByRole('button', {
+        name: /Valmynd fyrir áfrýjun dóms/,
+      })
+
+    it('shows who appealed and the claimant’s deadline on the card of each standing appellant', async () => {
+      renderOverview(
+        spokespersonCase(),
+        [],
+        [],
+        undefined,
+        spokespersonNationalId,
+      )
+
+      const cards = await screen.findAllByTestId(
+        'spokespersonVerdictTimelineCard',
+      )
+
+      expect(cards).toHaveLength(1)
+      expect(within(cards[0]).getByText('Eigin sakborningur')).toBeVisible()
+      expect(
+        within(cards[0]).getByText('• Dómfelldi áfrýjaði 04.06.2026'),
+      ).toBeInTheDocument()
+      expect(
+        within(cards[0]).getByText(
+          '• Frestur til að skila greinargerð er til 14.09.2026',
+        ),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByTestId('defenderVerdictTimelineCard'),
+      ).not.toBeInTheDocument()
+    })
+
+    it('sends the spokesperson to the claimant’s statement page', async () => {
+      renderOverview(
+        spokespersonCase(),
+        [],
+        [],
+        undefined,
+        spokespersonNationalId,
+      )
+
+      const [card] = await screen.findAllByTestId(
+        'spokespersonVerdictTimelineCard',
+      )
+      const menuButton = spokespersonMenuButtonOf(card)
+
+      if (!menuButton) {
+        throw new Error('The card has no menu')
+      }
+
+      await userEvent.click(menuButton)
+      await userEvent.click(await screen.findByText('Senda greinargerð'))
+
+      expect(mockRouterPush).toHaveBeenCalledWith(
+        expect.stringMatching(/\?civilClaimantId=claimant_id$/),
+      )
+    })
+
+    it('asks for confirmation before sending a statement after the deadline', async () => {
+      renderOverview(
+        spokespersonCase({ deadlineExpired: true }),
+        [],
+        [],
+        undefined,
+        spokespersonNationalId,
+      )
+
+      const [card] = await screen.findAllByTestId(
+        'spokespersonVerdictTimelineCard',
+      )
+      const menuButton = spokespersonMenuButtonOf(card)
+
+      if (!menuButton) {
+        throw new Error('The card has no menu')
+      }
+
+      await userEvent.click(menuButton)
+      await userEvent.click(await screen.findByText('Senda greinargerð'))
+
+      expect(
+        await screen.findByText('Frestur til að skila greinargerð er liðinn'),
+      ).toBeInTheDocument()
+      expect(mockRouterPush).not.toHaveBeenCalled()
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Já, senda greinargerð' }),
+      )
+
+      expect(mockRouterPush).toHaveBeenCalledWith(
+        expect.stringMatching(/\?civilClaimantId=claimant_id$/),
+      )
+    })
+
+    it('shows nothing to a spokesperson the court of appeals has not confirmed', async () => {
+      renderOverview(
+        spokespersonCase({ isAppealSpokespersonConfirmed: false }),
+        [],
+        [],
+        undefined,
+        spokespersonNationalId,
+      )
+
+      await screen.findByRole('heading', { level: 1, name: 'Máli lokið' })
+
+      expect(
+        screen.queryByTestId('spokespersonVerdictTimelineCard'),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByTestId('defenderVerdictTimelineCard'),
+      ).not.toBeInTheDocument()
+    })
+  })
+
   describe('verdict appeal conclusion', () => {
     it('shows Landsréttur’s dómsorð once the verdict appeal is completed', async () => {
       renderOverview(

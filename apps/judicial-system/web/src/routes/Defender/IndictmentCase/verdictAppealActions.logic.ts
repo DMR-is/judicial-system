@@ -7,6 +7,7 @@ import {
 } from '@island.is/judicial-system/types'
 import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
 import type {
+  CivilClaimant,
   Defendant,
   User,
 } from '@island.is/judicial-system-web/src/graphql/schema'
@@ -15,6 +16,7 @@ import {
   CaseIndictmentRulingDecision,
   VerdictAppealDecision,
 } from '@island.is/judicial-system-web/src/graphql/schema'
+import { getDefenceUserAppealConfirmedPartyIds } from '@island.is/judicial-system-web/src/utils/utils'
 
 export type VerdictAppealAction = 'APPEAL' | 'ACCEPT' | 'WITHDRAW'
 
@@ -150,6 +152,52 @@ export const canDefenderFileVerdictStatementOf = (
   }
 
   const party = { defendantId: defendant.id }
+  const statementDeadline = findAppealStatementDeadline(
+    appeal?.statementDeadlines,
+    party,
+  )
+
+  if (!statementDeadline?.deadline) {
+    return false
+  }
+
+  return !hasFiledAppealStatement(appeal?.appealEventLogs, party)
+}
+
+// The civil claimants this user is the spokesperson of in the verdict appeal:
+// appointed (réttargæslumaður) or confirmed (lögmaður) by the court of appeals.
+// A district court appointment alone tells them nothing about the appeal.
+export const getAppealSpokespersonCivilClaimants = (
+  workingCase: WorkingCase,
+  user: User | undefined,
+): CivilClaimant[] => {
+  const civilClaimantIds = getDefenceUserAppealConfirmedPartyIds(
+    workingCase,
+    user,
+  ).map((party) => party.civilClaimantId)
+
+  return (
+    workingCase.civilClaimants?.filter((civilClaimant) =>
+      civilClaimantIds.includes(civilClaimant.id),
+    ) ?? []
+  )
+}
+
+// Whether the appeal spokesperson may upload a greinargerð for this civil
+// claimant: the appeal is open, the court of appeals has set the claimant a
+// deadline (expired is fine — late filing is allowed), and nothing has been
+// filed for the claimant yet.
+export const canSpokespersonFileVerdictStatementOf = (
+  workingCase: WorkingCase,
+  civilClaimant: Pick<CivilClaimant, 'id'>,
+): boolean => {
+  const appeal = workingCase.verdictAppealCase
+
+  if (!isVerdictAppealOpen(appeal)) {
+    return false
+  }
+
+  const party = { civilClaimantId: civilClaimant.id }
   const statementDeadline = findAppealStatementDeadline(
     appeal?.statementDeadlines,
     party,
