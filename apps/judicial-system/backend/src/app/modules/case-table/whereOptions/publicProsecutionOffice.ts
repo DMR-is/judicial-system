@@ -197,6 +197,11 @@ const districtCourtVerdictIsWithinAppealWindow = {
 // An accepted acquittal waits for none of that, on either verdict: it is in
 // the list of acquittals instead. The district court rule keeps it out inside
 // its verdict conditions, the court of appeals rule beside the decision.
+//
+// The court of appeals rule asks that of its own verdict only. A co-defendant
+// the appeal did not concern, decided on after it, is listed here whatever
+// their district court verdict was - an accepted acquittal by the district
+// court too, which is then in both lists. That is as it was, and not settled.
 export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
   (): CaseWhereOptions => ({
     includes: {

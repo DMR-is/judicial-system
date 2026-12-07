@@ -190,6 +190,20 @@ describe('public prosecution office lists after a verdict appeal', () => {
       expect(sql).toContain('AS "appealProsecutor"')
     })
 
+    // A guard, not a test of a change: the review list has never read the
+    // acquittal on record. Before the decision an acquitted defendant is in
+    // review like any other, and it is the other lists that wait for the
+    // decision.
+    it('does not read the acquittal recorded on the court of appeals verdict', async () => {
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_IN_REVIEW,
+        ),
+      ).not.toContain(
+        'appeal_verdict.is_acquitted_by_public_prosecution_office',
+      )
+    })
+
     it('shows the case number that carries the court of appeals number', () => {
       expect(
         caseTables[
@@ -288,7 +302,9 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // An accepted acquittal is not waiting for anything, so it is kept out -
     // it is in the list of acquittals, as an acquittal by the district court
     // is. Only where the court of appeals verdict is the one that counts for
-    // the defendant: a co-defendant the appeal did not concern stays.
+    // the defendant. A co-defendant the appeal did not concern is not read
+    // here at all, as before - whatever the district court verdict says of
+    // them, which this rule has never asked.
     it('lists a defendant whose court of appeals verdict is accepted, beside the district court rule', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
@@ -324,18 +340,6 @@ describe('public prosecution office lists after a verdict appeal', () => {
           CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_ACQUITTED,
         ),
       ).toContain(`(${accepted} AND ${acquittal})`)
-    })
-
-    // Before the decision the acquittal changes nothing: the defendant is in
-    // review like any other, and the review list does not read the record.
-    it('leaves an undecided court of appeals acquittal to the review list', async () => {
-      expect(
-        await membershipSql(
-          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_IN_REVIEW,
-        ),
-      ).not.toContain(
-        'appeal_verdict.is_acquitted_by_public_prosecution_office',
-      )
     })
 
     it('shows the case number that carries the court of appeals number', () => {
