@@ -527,6 +527,13 @@ export class AppealCaseService {
         })
       }
     }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
   }
 
   // A party's statement in a verdict appeal reaches the court of appeals when

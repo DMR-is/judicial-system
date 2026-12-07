@@ -21,6 +21,7 @@ import type { ConfigType } from '@judicial/nest/config'
 
 import { formatCaseType } from '@judicial/judicial-system/formatters'
 import {
+  AppealCaseType,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
   CaseOrigin,
@@ -1202,6 +1203,42 @@ export class InternalCaseService {
 
         return { delivered: false }
       })
+  }
+
+  async deliverDistrictCourtInfoToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    // The district court info is only sent for a verdict appeal
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithDistrictCourtInfo(
+        user,
+        theCase.id,
+        appealCase.id,
+        appealCase.appealCaseNumber,
+        {
+          districtCourtName: theCase.court?.name,
+          districtCourtJudgeName: theCase.judge?.name,
+          districtCourtJudgeEmail: theCase.judge?.email,
+          districtCourtCaseNumber: theCase.courtCaseNumber,
+          districtCourtRulingDate: theCase.rulingDate,
+        },
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with district court info`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   async deliverAssignedRolesToCourtOfAppeals(

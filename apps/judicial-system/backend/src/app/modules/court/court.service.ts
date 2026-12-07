@@ -59,6 +59,7 @@ enum RobotEmailType {
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
+  VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO = 'VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO',
   NEW_INDICTMENT_INFO = 'INDICTMENT_INFO',
   INDICTMENT_CASE_ASSIGNED_ROLES = 'INDICTMENT_CASE_ASSIGNED_ROLES',
   INDICTMENT_CASE_ARRAIGNMENT_DATE = 'INDICTMENT_CASE_ARRAIGNMENT_DATE',
@@ -1082,6 +1083,66 @@ export class CourtService {
           name,
           url,
           dateSent,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithDistrictCourtInfo(
+    user: User,
+    caseId: string,
+    appealCaseId: string,
+    appealCaseNumber: string | undefined,
+    districtCourtInfo: {
+      districtCourtName?: string
+      districtCourtJudgeName?: string
+      districtCourtJudgeEmail?: string
+      districtCourtCaseNumber?: string
+      districtCourtRulingDate?: Date
+    },
+  ): Promise<unknown> {
+    const {
+      districtCourtName,
+      districtCourtJudgeName,
+      districtCourtJudgeEmail,
+      districtCourtCaseNumber,
+      districtCourtRulingDate,
+    } = districtCourtInfo
+
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - upplýsingar`
+      const content = JSON.stringify({
+        districtCourtName,
+        districtCourtJudgeName,
+        districtCourtJudgeEmail,
+        districtCourtCaseNumber,
+        districtCourtRulingDate,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO,
+        caseId,
+        appealCaseId,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with district court info',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseId,
+          appealCaseNumber,
+          districtCourtName,
+          districtCourtJudgeName,
+          districtCourtJudgeEmail,
+          districtCourtCaseNumber,
+          districtCourtRulingDate,
         },
         error,
       )

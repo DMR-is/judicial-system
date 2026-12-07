@@ -922,6 +922,14 @@ describe('AppealCaseController - Update', () => {
       ])
     })
 
+    it('should not queue the district court info, which is a verdict appeal message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+        }),
+      )
+    })
+
     it('should queue delivery of the accessible appeal statement file', () => {
       expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1063,7 +1071,7 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, update)
     })
 
-    it('should queue each document, and the summonses sent to the court, and nothing else', () => {
+    it('should queue each document, the summonses sent to the court and the district court info, and nothing else', () => {
       const fileMessage = (caseFile: CaseFile) => [
         {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
@@ -1087,6 +1095,14 @@ describe('AppealCaseController - Update', () => {
             user,
             caseId,
             elementId: [appealCaseId, sentSummonsId],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+            user,
+            caseId,
+            elementId: appealCaseId,
           },
         ],
       ])
@@ -1117,8 +1133,16 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
     })
 
-    it('should queue delivery of the assigned roles as for a kæra', () => {
+    it('should queue delivery of the district court info and of the assigned roles as for a kæra', () => {
       expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
         [
           {
             type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_ASSIGNED_ROLES,
