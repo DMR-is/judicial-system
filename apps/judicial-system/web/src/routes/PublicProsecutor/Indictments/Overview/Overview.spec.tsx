@@ -7,6 +7,7 @@ import { MockedProvider } from '@apollo/client/testing'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import { Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
@@ -21,6 +22,7 @@ import {
   AppealCaseState,
   AppealCourtSessionType,
   AppealEventType,
+  AppealVerdictReviewDecision,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
   CaseState,
@@ -49,11 +51,13 @@ import {
 
 import Overview from './Overview'
 
+const mockPush = jest.fn()
+
 jest.mock('next/router', () => ({
   useRouter() {
     return {
       pathname: '',
-      push: jest.fn(),
+      push: mockPush,
     }
   },
 }))
@@ -1313,7 +1317,7 @@ describe('PublicProsecutor Overview', () => {
       ).not.toBeInTheDocument()
     }
 
-    it('shows the service of the court of appeals verdict without offering enforcement', async () => {
+    it('offers enforcement once the court of appeals verdict is served', async () => {
       const verdictServiceDate = new Date().toISOString()
 
       renderOverview(
@@ -1347,8 +1351,29 @@ describe('PublicProsecutor Overview', () => {
 
       await openAppellantMenu()
 
-      await expectMenuWithoutEnforcement()
+      expect(await screen.findByText('Senda til fullnustu')).toBeInTheDocument()
     })
+
+    it.each(Object.values(AppealVerdictReviewDecision))(
+      'sends to the send page once the public prosecution has decided to %s',
+      async (appealVerdictReviewDecision) => {
+        mockPush.mockClear()
+
+        renderOverview(
+          withAppellant(theCase(), (appellant) => ({
+            ...appellant,
+            appealVerdictReviewDecision,
+          })),
+        )
+
+        await openAppellantMenu()
+        await userEvent.click(await screen.findByText('Senda til fullnustu'))
+
+        expect(mockPush).toHaveBeenCalledWith(
+          `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE}/test_id/appellant_id`,
+        )
+      },
+    )
 
     it('does not offer enforcement for a confirmed decision not to serve', async () => {
       renderOverview(

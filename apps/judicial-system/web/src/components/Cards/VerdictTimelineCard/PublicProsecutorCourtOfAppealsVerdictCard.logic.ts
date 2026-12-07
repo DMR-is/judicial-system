@@ -4,10 +4,12 @@ import {
   getVerdictAppealDecision,
 } from '@judicial/judicial-system/formatters'
 import { isSuccessfulVerdictServiceStatus } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
+import { isAcquittedByPublicProsecutionOffice } from './VerdictTimelineCard.logic'
 
 /**
  * Whether the Court of Appeals' verdict has been served on the defendant.
@@ -23,6 +25,34 @@ export const isCourtOfAppealsVerdictServed = (
     isSuccessfulVerdictServiceStatus(appealVerdict.serviceStatus)
   )
 }
+
+/**
+ * Whether the public prosecution office may send the Court of Appeals' verdict
+ * on this defendant to the prison administration. As on the district court
+ * verdict card, the office waits for one of two things: the public prosecution
+ * taking a position on the verdict, whichever it is, or the verdict being
+ * served on the defendant. And as there, not for a defendant acquitted on the
+ * verdict that counts for them, one who has asked for leave to appeal, or one
+ * already sent or closed without enforcement.
+ */
+export const canSendCourtOfAppealsVerdictToPrisonAdmin = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  defendant: Pick<
+    Defendant,
+    | 'id'
+    | 'verdict'
+    | 'appealVerdicts'
+    | 'appealVerdictReviewDecision'
+    | 'isSentToPrisonAdmin'
+    | 'isClosedWithoutEnforcement'
+  >,
+): boolean =>
+  !isAcquittedByPublicProsecutionOffice(workingCase, defendant) &&
+  !defendant.verdict?.defendantHasRequestedAppeal &&
+  !defendant.isSentToPrisonAdmin &&
+  !defendant.isClosedWithoutEnforcement &&
+  (Boolean(defendant.appealVerdictReviewDecision) ||
+    isCourtOfAppealsVerdictServed(defendant))
 
 /**
  * The bullets of the public prosecution office card for the Court of Appeals'
