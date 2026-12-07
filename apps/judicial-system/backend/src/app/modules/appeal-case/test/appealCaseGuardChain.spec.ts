@@ -403,8 +403,13 @@ describe.each(routes)(
         expect(then.allowed).toBe(false)
         expect(then.rejectedBy).toBe(otherOfficeRejectedBy)
 
+        // CaseWriteGuard throws for the case it was given; RolesGuard
+        // answers no without throwing. Either way it is not the 500 a guard
+        // deciding without a case would raise.
         if (otherOfficeRejectedBy === CaseWriteGuard.name) {
           expect(then.error).toBeInstanceOf(ForbiddenException)
+        } else {
+          expect(then.error).toBeUndefined()
         }
       })
 

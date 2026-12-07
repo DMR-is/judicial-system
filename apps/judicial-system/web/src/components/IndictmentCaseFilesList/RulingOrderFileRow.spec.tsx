@@ -495,7 +495,7 @@ describe('RulingOrderFileRow - ruling order pronounced orally', () => {
 // court proceedings, so the row must not offer them the prosecution's actions
 // or deadlines. On a case their own office prosecutes they are the prosecution
 // party like any other prosecutor.
-describe('RulingOrderFileRow - prosecutor at the public prosecutor\'s office', () => {
+describe("RulingOrderFileRow - prosecutor at the public prosecutor's office", () => {
   const rulingFileId = 'ruling-file-public-prosecutor'
   const fileName = 'S-374/2025 Úrskurður 02.11.2026'
 
@@ -531,6 +531,7 @@ describe('RulingOrderFileRow - prosecutor at the public prosecutor\'s office', (
     prosecutorsOffice: WorkingCase['prosecutorsOffice'],
     file: CaseFile,
     state = CaseState.COMPLETED,
+    prosecutorStatementDate?: string,
   ) => {
     const workingCase = {
       ...mockCase(CaseType.INDICTMENT),
@@ -546,6 +547,7 @@ describe('RulingOrderFileRow - prosecutor at the public prosecutor\'s office', (
               appealedDate: '2026-11-02T12:00:00.000Z',
               statementDeadline: '2026-11-03T12:00:00.000Z',
               isStatementDeadlineExpired: true,
+              prosecutorStatementDate,
             },
           ]
         : [],
@@ -596,6 +598,27 @@ describe('RulingOrderFileRow - prosecutor at the public prosecutor\'s office', (
       ).not.toBeInTheDocument()
     })
 
+    // Not a bare row: they still see who appealed, like any other reader.
+    it('shows who appealed', () => {
+      renderRow(mockProsecutor.institution, appealedFile)
+
+      expect(screen.getByText(/Ákærandi kærði úrskurðinn/)).toBeInTheDocument()
+    })
+
+    // The statement the prosecuting office sent is not theirs, so it is not
+    // reported to them as their own.
+    it('does not present the statement of the prosecuting office as theirs', () => {
+      renderRow(
+        mockProsecutor.institution,
+        appealedFile,
+        CaseState.COMPLETED,
+        '2026-11-03T09:00:00.000Z',
+      )
+
+      expect(screen.queryByText(/Greinargerð send/)).not.toBeInTheDocument()
+      expect(screen.getByText(/Ákærandi kærði úrskurðinn/)).toBeInTheDocument()
+    })
+
     it('offers no appeal and no appeal deadline on a ruling not yet appealed', () => {
       renderRow(mockProsecutor.institution, unappealedFile, CaseState.RECEIVED)
 
@@ -625,6 +648,17 @@ describe('RulingOrderFileRow - prosecutor at the public prosecutor\'s office', (
       expect(
         screen.getByText(/Frestur til að skila greinargerð rann út/),
       ).toBeInTheDocument()
+    })
+
+    it('shows the statement they sent', () => {
+      renderRow(
+        publicProsecutorsOffice,
+        appealedFile,
+        CaseState.COMPLETED,
+        '2026-11-03T09:00:00.000Z',
+      )
+
+      expect(screen.getByText(/Greinargerð send/)).toBeInTheDocument()
     })
   })
 })

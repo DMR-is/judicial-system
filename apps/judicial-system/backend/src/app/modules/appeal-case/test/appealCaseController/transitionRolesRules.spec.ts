@@ -271,7 +271,10 @@ describe('AppealCaseController - transition withdrawal rules', () => {
                 },
               ],
             } as Partial<Case>,
-            { appealType: AppealCaseType.RULING, rulingFileId: 'ruling-file-id' },
+            {
+              appealType: AppealCaseType.RULING,
+              rulingFileId: 'ruling-file-id',
+            },
             reviewer,
           )
 
@@ -733,8 +736,8 @@ describe('AppealCaseController - event log rules', () => {
   )
 
   it.each(rules)('denies when the case has not been read', (rule) => {
-    expect(
-      rule.canActivate?.({ user: { currentUser: prosecutor } }),
-    ).toBe(false)
+    expect(rule.canActivate?.({ user: { currentUser: prosecutor } })).toBe(
+      false,
+    )
   })
 })

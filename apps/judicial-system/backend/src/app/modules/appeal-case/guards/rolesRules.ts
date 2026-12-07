@@ -185,6 +185,8 @@ const userAppealedAppealCase = (request: {
   }
 
   // Only the prosecuting office withdraws the prosecution's ruling appeal.
+  // Verdict appeals never get here for a prosecution user - they were turned
+  // away above.
   if (isProsecutionUser(user) && !isProsecutionPartyOfAppeal(request)) {
     return false
   }
