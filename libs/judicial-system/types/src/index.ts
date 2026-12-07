@@ -176,6 +176,7 @@ export {
   DefenderSubRole,
   prosecutionRoles,
   isProsecutionUser,
+  isProsecutionUserAtOffice,
   isProsecutorUser,
   isProsecutorRepresentativeUser,
   getContactInformation,

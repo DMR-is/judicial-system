@@ -3,6 +3,7 @@ import {
   AppealCaseTransition,
   AppealCaseType,
   isProsecutionUser,
+  isProsecutionUserAtOffice,
   type User,
   UserRole,
 } from '@judicial/judicial-system/types'
@@ -115,6 +116,44 @@ export const prosecutorRepresentativeUpdateRule: RolesRule = {
   dtoFields: prosecutorFields,
 }
 
+// A ruling appeal belongs to the proceedings in the district court, where the
+// prosecution party is the office that prosecutes the case. A prosecutor at the
+// public prosecutor's office can write a case of another office - as its
+// reviewer, or to argue its verdict appeal - and that must not make them a
+// party to its ruling appeals. Verdict appeals are the exception: there the
+// public prosecutor's office is the prosecution.
+const isProsecutionPartyOfAppeal = (request: {
+  user?: { currentUser?: User }
+  case?: Case
+  appealCase?: AppealCase
+}): boolean => {
+  const user = request.user?.currentUser
+  const theCase = request.case
+  const appealCase = request.appealCase
+
+  if (!user || !theCase || !appealCase) {
+    return false
+  }
+
+  return (
+    appealCase.appealType === AppealCaseType.VERDICT ||
+    isProsecutionUserAtOffice(user, theCase.prosecutorsOfficeId)
+  )
+}
+
+// Prosecutor event log rules
+export const prosecutorEventLogRule: RolesRule = {
+  role: UserRole.PROSECUTOR,
+  type: RulesType.BASIC,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
+}
+
+export const prosecutorRepresentativeEventLogRule: RolesRule = {
+  role: UserRole.PROSECUTOR_REPRESENTATIVE,
+  type: RulesType.BASIC,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
+}
+
 // Determines whether the user (prosecution or defence) is an appellant of the
 // appeal case being transitioned, and so may withdraw it. Handles case-level and
 // ruling-order, in-court and out-of-court appeals.
@@ -142,6 +181,11 @@ const userAppealedAppealCase = (request: {
     appealCase.appealType === AppealCaseType.VERDICT &&
     isProsecutionUser(user)
   ) {
+    return false
+  }
+
+  // Only the prosecuting office withdraws the prosecution's ruling appeal.
+  if (isProsecutionUser(user) && !isProsecutionPartyOfAppeal(request)) {
     return false
   }
 

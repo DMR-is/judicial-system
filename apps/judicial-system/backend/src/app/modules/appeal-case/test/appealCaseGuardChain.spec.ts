@@ -220,17 +220,20 @@ const transitionRows: AllowedRow[] = [
 ]
 
 // Whether the route names an appeal case, and so declares
-// AppealCaseExistsGuard after the locking read.
-const routes: [string, boolean, AllowedRow[]][] = [
-  ['create', false, createRows],
-  ['update', true, updateRows],
-  ['createEventLog', true, createEventLogRows],
-  ['transition', true, transitionRows],
+// AppealCaseExistsGuard after the locking read - and which guard turns away a
+// prosecutor at another office than the case's. Where the prosecutor's rule
+// itself asks for the prosecuting office, RolesGuard does, ahead of
+// CaseWriteGuard.
+const routes: [string, boolean, AllowedRow[], string][] = [
+  ['create', false, createRows, CaseWriteGuard.name],
+  ['update', true, updateRows, CaseWriteGuard.name],
+  ['createEventLog', true, createEventLogRows, RolesGuard.name],
+  ['transition', true, transitionRows, RolesGuard.name],
 ]
 
 describe.each(routes)(
   'AppealCaseController - %s guard chain',
-  (methodName, namesAppealCase, allowedRows) => {
+  (methodName, namesAppealCase, allowedRows, otherOfficeRejectedBy) => {
     const allowedRoles = allowedRows.map(([role]) => role)
     const rejectedRoles = Object.values(UserRole).filter(
       (role) => !allowedRoles.includes(role),
@@ -393,12 +396,16 @@ describe.each(routes)(
       })
 
       // What the pre-filter leaves: a caller in a listed role on a case they
-      // cannot write reaches the locking read, and is turned away by
-      // CaseWriteGuard from the case it read.
-      it('should be rejected by CaseWriteGuard', () => {
+      // cannot write reaches the locking read, and is turned away from the
+      // case it read - by CaseWriteGuard, or already by RolesGuard on the
+      // routes whose prosecutor rule asks for the prosecuting office.
+      it(`should be rejected by ${otherOfficeRejectedBy}`, () => {
         expect(then.allowed).toBe(false)
-        expect(then.rejectedBy).toBe(CaseWriteGuard.name)
-        expect(then.error).toBeInstanceOf(ForbiddenException)
+        expect(then.rejectedBy).toBe(otherOfficeRejectedBy)
+
+        if (otherOfficeRejectedBy === CaseWriteGuard.name) {
+          expect(then.error).toBeInstanceOf(ForbiddenException)
+        }
       })
 
       it('should have read the case under the request transaction first', () => {
@@ -522,6 +529,73 @@ describe('AppealCaseController - rules that read the locked case', () => {
       ).toHaveBeenCalledWith(caseId, transaction)
     })
   })
+
+  // The reviewer of a completed indictment writes the case without being at
+  // the office that prosecutes it, so CaseWriteGuard lets them through. The
+  // rules are what keep them out of a ruling-order appeal still open on it.
+  describe.each([
+    ['createEventLog', { eventType: AppealEventType.APPEAL_STATEMENT_SENT }],
+    ['transition', { transition: AppealCaseTransition.WITHDRAW_APPEAL }],
+  ])(
+    "reviewer at the public prosecutor's office on a ruling-order appeal - %s",
+    (methodName, body) => {
+      const caseId = uuid()
+      const reviewer = publicProsecutionUser(UserRole.PROSECUTOR)
+      const rulingOrderAppealedCase = (indictmentReviewerId?: string) =>
+        ({
+          ...verdictAppealedIndictmentCase(caseId),
+          prosecutorsOfficeId,
+          indictmentReviewerId,
+          verdictAppealCase: undefined,
+          rulingOrderAppealCases: [
+            { ...rulingAppealBy(UserRole.PROSECUTOR), rulingFileId: uuid() },
+          ],
+        } as Case)
+      let then: Awaited<ReturnType<typeof runChain>>
+
+      beforeEach(async () => {
+        const mockFindLiveByIdForUpdate =
+          mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
+        mockFindLiveByIdForUpdate.mockResolvedValueOnce(
+          rulingOrderAppealedCase(reviewer.id),
+        )
+
+        then = await runChain(methodName, reviewer, caseId, body)
+      })
+
+      it('should be rejected by RolesGuard', () => {
+        expect(then.allowed).toBe(false)
+        expect(then.rejectedBy).toBe(RolesGuard.name)
+      })
+
+      it('should have read the case under the request transaction first', () => {
+        expect(
+          mockCaseRepositoryService.findLiveByIdForUpdate,
+        ).toHaveBeenCalledWith(caseId, transaction)
+      })
+
+      // The control: the same request from the office that prosecutes the
+      // case passes, so the rejection above is about the office and not the
+      // fixture.
+      it('should let the prosecuting office through', async () => {
+        const mockFindLiveByIdForUpdate =
+          mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
+        mockFindLiveByIdForUpdate.mockResolvedValueOnce(
+          rulingOrderAppealedCase(),
+        )
+
+        const result = await runChain(
+          methodName,
+          prosecutionUser(UserRole.PROSECUTOR),
+          caseId,
+          body,
+        )
+
+        expect(result.error).toBeUndefined()
+        expect(result.allowed).toBe(true)
+      })
+    },
+  )
 
   describe('public prosecution office withdrawing a ruling appeal', () => {
     const caseId = uuid()

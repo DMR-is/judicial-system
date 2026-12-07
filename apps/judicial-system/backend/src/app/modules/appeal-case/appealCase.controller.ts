@@ -73,6 +73,8 @@ import {
   courtOfAppealsRegistrarUpdateRule,
   districtCourtJudgeTransitionRule,
   districtCourtRegistrarTransitionRule,
+  prosecutorEventLogRule,
+  prosecutorRepresentativeEventLogRule,
   prosecutorRepresentativeTransitionRule,
   prosecutorRepresentativeUpdateRule,
   prosecutorTransitionRule,
@@ -255,7 +257,7 @@ export class AppealCaseController {
     RolesGuard,
     CaseWriteGuard,
   )
-  @RolesRules(prosecutorRule, prosecutorRepresentativeRule)
+  @RolesRules(prosecutorEventLogRule, prosecutorRepresentativeEventLogRule)
   @Post('case/:caseId/appealCase/:appealCaseId/eventLog')
   @UseInterceptors(VerdictAppealOutcomeInterceptor)
   @ApiCreatedResponse({
