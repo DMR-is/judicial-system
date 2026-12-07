@@ -66,7 +66,11 @@ export class InternalAppealStatementDeadlineController {
       theCase,
       appealCase,
       statementDeadlineId,
-      Boolean(deliverDto.extended),
+      {
+        extended: deliverDto.extended,
+        deadline: deliverDto.deadline,
+        grantedDate: deliverDto.grantedDate,
+      },
       deliverDto.user,
     )
   }

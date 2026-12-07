@@ -1,11 +1,6 @@
 import { Transaction } from 'sequelize'
 
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common'
+import { BadRequestException, Inject, Injectable } from '@nestjs/common'
 
 import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
@@ -28,6 +23,7 @@ import {
   buildStatementFiledEvent,
   getVerdictAppealStatementDeadlineForCourtOfAppeals,
   getVerdictAppealStatementFilesOfParty,
+  type StatementDeadlineGrant,
 } from '../appeal-case/appealCase.helpers'
 import { DeliverResponse } from '../case/models/deliver.response'
 import { CourtService } from '../court'
@@ -137,15 +133,21 @@ export class AppealStatementDeadlineService {
     })
 
     // The court of appeals robot is told of each grant, an extension as well
-    // as a first deadline. Without a case number it waits, and every deadline
-    // the appeal has is sent when the number is registered.
+    // as a first deadline. The message carries the grant's own values, since
+    // the row may have been extended again by the time it is delivered.
+    // Without a case number it waits, and every deadline the appeal has is
+    // sent when the number is registered.
     if (appealCase.appealCaseNumber) {
       queueMessagesAfterCommit({
         type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
         user,
         caseId: theCase.id,
         elementId: [appealCase.id, deadline.id],
-        body: { extended: Boolean(current) },
+        body: {
+          extended: Boolean(current),
+          deadline: deadline.deadline,
+          grantedDate: current ? deadline.modified : deadline.created,
+        },
       })
     }
 
@@ -153,13 +155,14 @@ export class AppealStatementDeadlineService {
   }
 
   // Tells the court of appeals robot of a statement deadline. A ruling appeal
-  // has no statement deadlines for the robot, so there is nothing to deliver
-  // and the message is done with.
+  // has no statement deadlines for the robot, and a deadline that is gone was
+  // deleted with its party, so in both cases there is nothing to deliver and
+  // the message is done with rather than retried.
   async deliverStatementDeadlineToCourtOfAppeals(
     theCase: Case,
     appealCase: AppealCase,
     statementDeadlineId: string,
-    extended: boolean,
+    grant: StatementDeadlineGrant,
     user: User,
   ): Promise<DeliverResponse> {
     if (appealCase.appealType !== AppealCaseType.VERDICT) {
@@ -171,9 +174,11 @@ export class AppealStatementDeadlineService {
     )
 
     if (!statementDeadline) {
-      throw new NotFoundException(
-        `Statement deadline ${statementDeadlineId} not found in appeal case ${appealCase.id} of case ${theCase.id}`,
+      this.logger.warn(
+        `Ignoring statement deadline ${statementDeadlineId}, which is no longer in appeal case ${appealCase.id} of case ${theCase.id}`,
       )
+
+      return { delivered: true }
     }
 
     if (!appealCase.appealCaseNumber) {
@@ -191,9 +196,8 @@ export class AppealStatementDeadlineService {
         appealCase.appealCaseNumber,
         getVerdictAppealStatementDeadlineForCourtOfAppeals(
           theCase,
-          appealCase,
           statementDeadline,
-          extended,
+          grant,
         ),
       )
 

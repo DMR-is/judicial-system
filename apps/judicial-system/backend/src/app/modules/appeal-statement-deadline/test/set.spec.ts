@@ -45,6 +45,9 @@ describe('AppealStatementDeadlineController - Set', () => {
     institution: { name: 'Landsréttur' },
   } as User
   const deadline = new Date(2026, 9, 20)
+  // The timestamps the repository returns on the row it wrote.
+  const createdAt = new Date('2026-10-01T09:00:00.000Z')
+  const modifiedAt = new Date('2026-10-08T09:00:00.000Z')
   const transaction = {} as Transaction
 
   let queuedMessages: Message[]
@@ -71,11 +74,21 @@ describe('AppealStatementDeadlineController - Set', () => {
     mockTransaction.mockResolvedValue(transaction)
     mockCreate = appealStatementDeadlineRepositoryService.create as jest.Mock
     mockCreate.mockImplementation((data) =>
-      Promise.resolve({ id: uuid(), ...data } as AppealStatementDeadline),
+      Promise.resolve({
+        id: uuid(),
+        created: createdAt,
+        modified: createdAt,
+        ...data,
+      } as AppealStatementDeadline),
     )
     mockUpdate = appealStatementDeadlineRepositoryService.update as jest.Mock
     mockUpdate.mockImplementation((id, _appealCaseId, data) =>
-      Promise.resolve({ id, ...data } as AppealStatementDeadline),
+      Promise.resolve({
+        id,
+        created: createdAt,
+        modified: modifiedAt,
+        ...data,
+      } as AppealStatementDeadline),
     )
     mockCreateEvent = appealEventLogRepositoryService.create as jest.Mock
     mockCreateEvent.mockResolvedValue({} as AppealEventLog)
@@ -297,7 +310,9 @@ describe('AppealStatementDeadlineController - Set', () => {
           MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
       )
 
-    it('queues a first deadline as not extended', async () => {
+    // The message carries the grant's own values, so a late delivery does not
+    // read a later extension off the row.
+    it('queues a first deadline with its date and when it was created', async () => {
       const result = await set({ defendantId, deadline }, { appealCaseNumber })
 
       expect(robotMessages()).toEqual([
@@ -306,12 +321,12 @@ describe('AppealStatementDeadlineController - Set', () => {
           user,
           caseId,
           elementId: [appealCaseId, result.id],
-          body: { extended: false },
+          body: { extended: false, deadline, grantedDate: createdAt },
         },
       ])
     })
 
-    it('queues an extension as extended', async () => {
+    it('queues an extension with its date and when the row was changed', async () => {
       await set(
         { defendantId, deadline },
         { appealCaseNumber, statementDeadlines: [current] },
@@ -323,7 +338,7 @@ describe('AppealStatementDeadlineController - Set', () => {
           user,
           caseId,
           elementId: [appealCaseId, currentId],
-          body: { extended: true },
+          body: { extended: true, deadline, grantedDate: modifiedAt },
         },
       ])
     })

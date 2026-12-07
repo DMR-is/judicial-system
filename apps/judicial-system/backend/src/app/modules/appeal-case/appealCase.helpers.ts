@@ -1269,25 +1269,33 @@ export const getVerdictAppealDeclarationFilesOfDefendant = (
       isDeliverableVerdictAppealFile(file),
   )
 
+// The values of one grant of a statement deadline, as the message queued
+// for the grant carries them.
+export interface StatementDeadlineGrant {
+  extended?: boolean
+  deadline?: Date
+  grantedDate?: Date
+}
+
 /**
  * What the court of appeals robot is told about a statement deadline
  * (greinargerðarfrestur) granted in a verdict appeal.
  *
- * The robot must see every deadline as new first, so only a mail sent for an
- * extension says it is one. Its grant date is when the party's latest
- * extension was recorded, or when the row was last changed if no event is
- * found. Every other mail, including those sent when the case number is
- * registered after an extension, carries the date the deadline was first
- * given.
+ * The values of the grant, when the message carries them, win over the row:
+ * the row may have been extended again by the time the message is delivered.
+ * A message without them, queued when the case number is registered, tells of
+ * the deadline as a first one, whatever has happened to it since, since the
+ * robot must see every deadline as new first: not extended, granted when the
+ * row was created, with the deadline the row holds. Should a message say it is
+ * an extension without its dates, the row's last change and deadline stand in.
  *
  * A party that is no longer on the case is still named as a defendant or a
  * civil claimant, with no name or national id.
  */
 export const getVerdictAppealStatementDeadlineForCourtOfAppeals = (
   theCase: Case,
-  appealCase: AppealCase,
   statementDeadline: AppealStatementDeadline,
-  extended: boolean,
+  grant: StatementDeadlineGrant = {},
 ): VerdictAppealStatementDeadline => {
   const party = statementDeadline.defendantId
     ? {
@@ -1306,29 +1314,17 @@ export const getVerdictAppealStatementDeadlineForCourtOfAppeals = (
       }
     : { grantedTo: 'Ákæruvaldið' as const, person: undefined }
 
-  const latestExtension = extended
-    ? (appealCase.appealEventLogs ?? [])
-        .filter(
-          (eventLog) =>
-            eventLog.eventType ===
-              AppealEventType.STATEMENT_DEADLINE_EXTENDED &&
-            isSameAppealStatementParty(eventLog, statementDeadline),
-        )
-        .sort(
-          (a, b) =>
-            new Date(b.created).getTime() - new Date(a.created).getTime(),
-        )[0]
-    : undefined
+  const extended = grant.extended ?? false
 
   return {
     id: statementDeadline.id,
     grantedTo: party.grantedTo,
     name: party.person?.name,
     nationalId: party.person?.nationalId,
-    grantedDate: extended
-      ? latestExtension?.created ?? statementDeadline.modified
-      : statementDeadline.created,
-    deadline: statementDeadline.deadline,
+    grantedDate:
+      grant.grantedDate ??
+      (extended ? statementDeadline.modified : statementDeadline.created),
+    deadline: grant.deadline ?? statementDeadline.deadline,
     extended,
   }
 }
