@@ -269,6 +269,10 @@ describe('public prosecution office lists after a verdict appeal', () => {
     })
   })
 
+  const appealVerdictInEffect = `EXISTS ( SELECT 1 FROM "appeal_case" ac JOIN "appeal_event_log" appealed ON appealed."appeal_case_id" = ac."id" WHERE ac."case_id" = "defendants"."case_id" AND ac."appeal_type" = 'VERDICT' AND ac."appeal_state" = 'COMPLETED' AND appealed."defendant_id" = "defendants"."id" AND appealed."event_type" = 'APPEALED' AND NOT EXISTS ( SELECT 1 FROM "appeal_event_log" later WHERE later."appeal_case_id" = ac."id" AND later."defendant_id" = appealed."defendant_id" AND later."event_type" IN ('APPEALED', 'APPEAL_WITHDRAWN') AND (later."user_role" IN ('PROSECUTOR', 'PROSECUTOR_REPRESENTATIVE')) = (appealed."user_role" IN ('PROSECUTOR', 'PROSECUTOR_REPRESENTATIVE')) AND ( later."created" > appealed."created" OR ( later."created" = appealed."created" AND later."event_type" = 'APPEAL_WITHDRAWN' ) ) ) )`
+
+  const appealAcquittal = `EXISTS ( SELECT 1 FROM appeal_verdict WHERE appeal_verdict.defendant_id = defendants.id AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE )`
+
   describe('the reviewed list', () => {
     // An accepted court of appeals verdict is an alternative to the district
     // court rule, not an addition to it: the district court review of such a
@@ -280,20 +284,58 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // waiting to be served stays here when the appeal is completed, beside
     // the review list: the office keeps following that defendant's own
     // progress while it processes the completed appeal.
+    //
+    // An accepted acquittal is not waiting for anything, so it is kept out -
+    // it is in the list of acquittals, as an acquittal by the district court
+    // is. Only where the court of appeals verdict is the one that counts for
+    // the defendant: a co-defendant the appeal did not concern stays.
     it('lists a defendant whose court of appeals verdict is accepted, beside the district court rule', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
       )
 
       expect(sql).toContain(
-        `("defendants"."is_sent_to_prison_admin" IS NOT true AND "defendants"."is_closed_without_enforcement" IS NOT true AND (( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') OR ("defendants"."indictment_review_decision" = 'ACCEPT' AND `,
+        `("defendants"."is_sent_to_prison_admin" IS NOT true AND "defendants"."is_closed_without_enforcement" IS NOT true AND ((( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND NOT (( ${appealVerdictInEffect} AND ${appealAcquittal}))) OR ("defendants"."indictment_review_decision" = 'ACCEPT' AND `,
       )
       // The district court rule keeps everything it asked before it became
       // one of two: a judgment, inside its appeal window.
       expect(sql).toContain(
         `>= ((date_trunc('day', NOW() AT TIME ZONE 'UTC') - INTERVAL '28 days') AT TIME ZONE 'UTC')) AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = "defendants".id ) )) AND "Case"."indictment_ruling_decision" = 'RULING')))) WHERE`,
       )
-      expect(sql.split('"appeal_case"')).toHaveLength(2)
+      // The completed appeal beside the decision, and the standing appeal of
+      // the defendant the acquittal is asked of.
+      expect(sql.split('"appeal_case"')).toHaveLength(3)
+    })
+
+    // What the reviewed list lets go of is what the list of acquittals takes:
+    // the same decision and the same acquittal, to the letter, so that an
+    // accepted court of appeals acquittal is in exactly one of the two.
+    it('hands an accepted court of appeals acquittal over to the list of acquittals', async () => {
+      const accepted = `( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT')`
+      const acquittal = `( ${appealVerdictInEffect} AND ${appealAcquittal})`
+
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
+        ),
+      ).toContain(`(${accepted} AND NOT (${acquittal}))`)
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_ACQUITTED,
+        ),
+      ).toContain(`(${accepted} AND ${acquittal})`)
+    })
+
+    // Before the decision the acquittal changes nothing: the defendant is in
+    // review like any other, and the review list does not read the record.
+    it('leaves an undecided court of appeals acquittal to the review list', async () => {
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_IN_REVIEW,
+        ),
+      ).not.toContain(
+        'appeal_verdict.is_acquitted_by_public_prosecution_office',
+      )
     })
 
     it('shows the case number that carries the court of appeals number', () => {
