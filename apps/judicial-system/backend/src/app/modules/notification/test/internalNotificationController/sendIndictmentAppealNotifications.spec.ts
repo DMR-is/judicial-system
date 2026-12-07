@@ -504,6 +504,7 @@ describe('InternalNotificationController - Send indictment appeal statement noti
   type GivenWhenThen = (
     user: User,
     appealType?: AppealCaseType,
+    hasAppealProsecutor?: boolean,
   ) => Promise<Then>
   let givenWhenThen: GivenWhenThen
 
@@ -513,7 +514,11 @@ describe('InternalNotificationController - Send indictment appeal statement noti
 
     mockEmailService = emailService
 
-    givenWhenThen = async (user: User, appealType?: AppealCaseType) => {
+    givenWhenThen = async (
+      user: User,
+      appealType?: AppealCaseType,
+      hasAppealProsecutor = true,
+    ) => {
       const then = {} as Then
 
       const appealCase = {
@@ -539,10 +544,12 @@ describe('InternalNotificationController - Send indictment appeal statement noti
             type: CaseType.INDICTMENT,
             indictmentRulingDecision: CaseIndictmentRulingDecision.DISMISSAL,
             prosecutor: { name: prosecutor.name, email: prosecutor.email },
-            appealProsecutor: {
-              name: 'Appeal Prosecutor',
-              email: 'appeal-prosecutor@omnitrix.is',
-            },
+            appealProsecutor: hasAppealProsecutor
+              ? {
+                  name: 'Appeal Prosecutor',
+                  email: 'appeal-prosecutor@omnitrix.is',
+                }
+              : undefined,
             court: { name: 'Héraðsdómur Reykjavíkur' },
             courtCaseNumber,
             defendants: appealType ? verdictAppealDefendants : defendants,
@@ -743,6 +750,29 @@ describe('InternalNotificationController - Send indictment appeal statement noti
       // 6 emails: assistant + judge1 + judge2 + judge3 + appeal prosecutor +
       // appeal spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
+    })
+  })
+
+  describe('appeal defender submits a verdict-appeal statement before an appeal prosecutor is assigned', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(
+        { role: UserRole.DEFENDER, nationalId: '4444444444' } as User,
+        AppealCaseType.VERDICT,
+        false,
+      )
+    })
+
+    it('should notify the rest without a failed prosecutor delivery', () => {
+      // 5 emails: assistant + judge1 + judge2 + judge3 + appeal spokesperson
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(5)
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: prosecutor.name, address: prosecutor.email }],
+        }),
+      )
+      expect(then.result).toEqual({ delivered: true })
     })
   })
 

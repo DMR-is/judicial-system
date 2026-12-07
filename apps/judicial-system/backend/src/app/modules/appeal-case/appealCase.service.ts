@@ -1357,7 +1357,13 @@ export class AppealCaseService {
     // The prosecution files one case-level statement, recorded as a row with
     // no party, and only the public prosecution office argues the appeal.
     if (requiresScopedParty) {
-      const isProsecutionStatement = !isDefenceUser(user)
+      const isProsecutionStatement = isProsecutionUser(user)
+
+      if (!isProsecutionStatement && !isDefenceUser(user)) {
+        throw new ForbiddenException(
+          `Only the parties can record their statement on appeal case ${appealCase.id} of case ${theCase.id}`,
+        )
+      }
 
       if (isProsecutionStatement) {
         // The statement belongs to the prosecutor arguing the appeal, whom

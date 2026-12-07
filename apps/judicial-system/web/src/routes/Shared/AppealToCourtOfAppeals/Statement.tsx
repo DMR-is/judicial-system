@@ -180,6 +180,13 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       : SIGNED_VERDICT_OVERVIEW_ROUTE
   }/${workingCase.id}`
 
+  const canAccessVerdictAppealStatement =
+    Boolean(user) &&
+    canAccessVerdictAppealStatementPage(workingCase, user, {
+      defendantId,
+      civilClaimantId,
+    })
+
   // Overview already hides the CTA once the appeal is over; keep the direct
   // route from becoming a back door for completed / withdrawn appeals.
   useEffect(() => {
@@ -187,21 +194,14 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       return
     }
 
-    if (
-      !canAccessVerdictAppealStatementPage(workingCase, user, {
-        defendantId,
-        civilClaimantId,
-      })
-    ) {
+    if (!canAccessVerdictAppealStatement) {
       router.replace(previousUrl)
     }
   }, [
     isVerdictAppeal,
     isLoadingWorkingCase,
     user,
-    workingCase,
-    defendantId,
-    civilClaimantId,
+    canAccessVerdictAppealStatement,
     router,
     previousUrl,
   ])
@@ -326,8 +326,11 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     filter(file, appealStatementType),
   )
 
+  // A user the page turns away sees no upload controls while the redirect
+  // runs.
   const showFilingControls =
-    !isVerdictAppeal || (!isLoadingWorkingCase && !caseNotFound)
+    !isVerdictAppeal ||
+    (!isLoadingWorkingCase && !caseNotFound && canAccessVerdictAppealStatement)
 
   return (
     <PageLayout

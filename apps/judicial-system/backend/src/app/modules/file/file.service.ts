@@ -37,7 +37,6 @@ import {
   isCompletedCase,
   isDistrictCourtUser,
   isIndictmentCase,
-  isProsecutionUser,
   isRequestCase,
   isRulingOrderWithoutDocument,
   isVerdictAppealConfirmed,
@@ -71,7 +70,10 @@ import { AttachRulingOrderDocumentDto } from './dto/attachRulingOrderDocument.dt
 import { CreateFileDto } from './dto/createFile.dto'
 import { CreatePresignedPostDto } from './dto/createPresignedPost.dto'
 import { UpdateFileDto } from './dto/updateFile.dto'
-import { canUserAccessCaseFileCategory } from './guards/caseFileCategory'
+import {
+  canUploadProsecutionVerdictAppealStatement,
+  canUserAccessCaseFileCategory,
+} from './guards/caseFileCategory'
 import { DeleteFileResponse } from './models/deleteFile.response'
 import { DeliverResponse } from './models/deliver.response'
 import { PresignedPost } from './models/presignedPost.model'
@@ -667,12 +669,11 @@ export class FileService {
 
       // The prosecution's statement is the appeal prosecutor's to file, and
       // sending it accepts whatever prosecution statement file is on the case,
-      // so no other prosecutor may put one there. The Court of Appeals may
-      // still upload it on the prosecution's behalf.
+      // so nobody else may put one there. The Court of Appeals may still
+      // upload it on the prosecution's behalf.
       if (
         !isDefenceStatementCategory &&
-        isProsecutionUser(user) &&
-        user.id !== theCase.appealProsecutorId
+        !canUploadProsecutionVerdictAppealStatement(theCase, user)
       ) {
         throw new ForbiddenException(
           `Only the appeal prosecutor can upload the prosecution verdict appeal statement for case ${theCase.id}`,

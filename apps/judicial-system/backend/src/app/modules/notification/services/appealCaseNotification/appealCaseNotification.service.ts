@@ -929,14 +929,18 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         ? theCase.appealProsecutor
         : theCase.prosecutor
 
-      promises.push(
-        this.sendEmail({
-          subject,
-          html: prosecutorHtml,
-          recipientName: prosecutor?.name,
-          recipientEmail: prosecutor?.email,
-        }),
-      )
+      // A verdict appeal may not have an appeal prosecutor assigned yet;
+      // there is then nobody to tell rather than a failed delivery.
+      if (prosecutor?.email) {
+        promises.push(
+          this.sendEmail({
+            subject,
+            html: prosecutorHtml,
+            recipientName: prosecutor.name,
+            recipientEmail: prosecutor.email,
+          }),
+        )
+      }
 
       const defenceRecipients = isVerdictAppeal
         ? this.getVerdictAppealDefenceRecipients(theCase).filter(

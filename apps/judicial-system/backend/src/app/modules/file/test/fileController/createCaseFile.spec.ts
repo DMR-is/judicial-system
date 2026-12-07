@@ -1006,6 +1006,8 @@ describe('FileController - Create case file', () => {
     ['the appeal prosecutor', 'appealProsecutor', true],
     ['the case reviewer', 'reviewer', false],
     ['a district prosecutor', 'districtProsecutor', false],
+    ['public prosecution office staff', 'staff', false],
+    ['the court of appeals', 'courtOfAppeals', true],
   ])(
     'prosecution verdict appeal statement uploaded by %s',
     (_, actor, isAllowed) => {
@@ -1039,11 +1041,18 @@ describe('FileController - Create case file', () => {
             : actor === 'reviewer'
             ? reviewerId
             : uuid(),
-        role: UserRole.PROSECUTOR,
+        role:
+          actor === 'staff'
+            ? UserRole.PUBLIC_PROSECUTOR_STAFF
+            : actor === 'courtOfAppeals'
+            ? UserRole.COURT_OF_APPEALS_ASSISTANT
+            : UserRole.PROSECUTOR,
         institution: {
           type:
             actor === 'districtProsecutor'
               ? InstitutionType.POLICE_PROSECUTORS_OFFICE
+              : actor === 'courtOfAppeals'
+              ? InstitutionType.COURT_OF_APPEALS
               : InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
         },
       } as User
