@@ -943,6 +943,62 @@ export const isVerdictAppealDefendantMailChanged = (
   )
 }
 
+type VerdictAppealDefendantResendSource = VerdictAppealDefendantMailSource &
+  Pick<Defendant, 'isAppealDefenderConfirmed'>
+
+// Whether an update changes the appeal's own stance on counsel: the appeal
+// defender columns or the answer on waiving counsel. An empty string reads as
+// no value. A waiver that is false is an answer, so it is not the same as one
+// that is not recorded.
+const isAppealDefenderStanceChanged = (
+  oldDefendant: VerdictAppealDefendantResendSource,
+  updatedDefendant: VerdictAppealDefendantResendSource,
+): boolean =>
+  presentValue(oldDefendant.appealDefenderName) !==
+    presentValue(updatedDefendant.appealDefenderName) ||
+  presentValue(oldDefendant.appealDefenderNationalId) !==
+    presentValue(updatedDefendant.appealDefenderNationalId) ||
+  presentValue(oldDefendant.appealDefenderEmail) !==
+    presentValue(updatedDefendant.appealDefenderEmail) ||
+  presentValue(oldDefendant.appealDefenderPhoneNumber) !==
+    presentValue(updatedDefendant.appealDefenderPhoneNumber) ||
+  (oldDefendant.isAppealDefenderWaived ?? null) !==
+    (updatedDefendant.isAppealDefenderWaived ?? null)
+
+/**
+ * Whether an update to a defendant of a verdict appeal sends the court of
+ * appeals robot the defendant again.
+ *
+ * The court of appeals picks an appeal defender, or waives counsel, and then
+ * confirms the choice. Until it confirms, the choice is a draft: sending it
+ * would tell the robot of a defender the court may still change. So:
+ * - the court confirming always sends, even when the content is what was sent
+ *   before, as the confirmation is what makes it the court's record;
+ * - any other change of the email's content sends when it leaves the appeal
+ *   defender confirmed (the appeal defender's email or phone number corrected),
+ *   or when the appeal's own stance on counsel is untouched (the district court
+ *   defender it reads through, or the defendant's own name or national id);
+ * - a change of the stance that is not confirmed waits for the confirmation.
+ *   This includes naming someone else over a confirmed defender, which takes
+ *   the confirmation back in the same update.
+ */
+export const shouldResendVerdictAppealDefendantMail = (
+  oldDefendant: VerdictAppealDefendantResendSource,
+  updatedDefendant: VerdictAppealDefendantResendSource,
+): boolean => {
+  const isConfirmed = Boolean(updatedDefendant.isAppealDefenderConfirmed)
+
+  if (isConfirmed && !oldDefendant.isAppealDefenderConfirmed) {
+    return true
+  }
+
+  return (
+    isVerdictAppealDefendantMailChanged(oldDefendant, updatedDefendant) &&
+    (isConfirmed ||
+      !isAppealDefenderStanceChanged(oldDefendant, updatedDefendant))
+  )
+}
+
 /**
  * The confirmation that currently stands for one party, which is what the
  * letter of appointment is written from: its signatory and its date.

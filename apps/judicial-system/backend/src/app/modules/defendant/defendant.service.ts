@@ -34,8 +34,8 @@ import {
   buildAdvocateConfirmedEvent,
   getVerdictAppealDefender,
   hasStandingVerdictAppeal,
-  isVerdictAppealDefendantMailChanged,
   namesADifferentAdvocate,
+  shouldResendVerdictAppealDefendantMail,
   verdictAppealConcernedDefendantIds,
 } from '../appeal-case/appealCase.helpers'
 import { AppealCaseService } from '../appeal-case/appealCase.service'
@@ -227,7 +227,9 @@ export class DefendantService {
   // The court of appeals robot was told who this defendant is and who defends
   // them on the verdict appeal when the court registered its case number, so a
   // later change of either has to reach it too - for a defendant the appeal
-  // concerns, as those are the ones it was told about. As with the district
+  // concerns, as those are the ones it was told about. A new appeal defender,
+  // or a waiver, reaches it when the court confirms it rather than when it is
+  // picked (shouldResendVerdictAppealDefendantMail). As with the district
   // court, the appeal being over does not stop the update. A change made on
   // the defendant's own behalf, through the digital mailbox, has no user.
   private addMessagesForVerdictAppealDefendantChangedToQueue(
@@ -243,7 +245,7 @@ export class DefendantService {
       !verdictAppealConcernedDefendantIds(verdictAppealCase).includes(
         updatedDefendant.id,
       ) ||
-      !isVerdictAppealDefendantMailChanged(oldDefendant, updatedDefendant)
+      !shouldResendVerdictAppealDefendantMail(oldDefendant, updatedDefendant)
     ) {
       return
     }

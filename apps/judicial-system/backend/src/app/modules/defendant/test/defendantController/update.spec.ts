@@ -812,18 +812,21 @@ describe('DefendantController - Update', () => {
       defendantUpdate: UpdateDefendantDto,
       appealCaseNumber?: string,
       appealEventLogs?: unknown[],
+      before: Defendant = existingDefendant,
     ) => {
+      // The service may change the update before it is saved, e.g. taking a
+      // confirmation back, so the saved row is built from what it saves.
       const mockUpdate = mockDefendantRepositoryService.update as jest.Mock
-      mockUpdate.mockResolvedValueOnce({
-        ...existingDefendant,
-        ...defendantUpdate,
-      })
+      mockUpdate.mockImplementationOnce(
+        (_caseId: string, _defendantId: string, saved: UpdateDefendantDto) =>
+          Promise.resolve({ ...before, ...saved }),
+      )
 
       return givenWhenThen(
         defendantUpdate,
         CaseType.INDICTMENT,
         uuid(),
-        existingDefendant,
+        before,
         {
           verdictAppealCase: verdictAppealCase(
             appealCaseNumber,
@@ -833,12 +836,68 @@ describe('DefendantController - Update', () => {
       )
     }
 
+    const appealDefender = {
+      appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+      appealDefenderNationalId: '0000000002',
+      appealDefenderEmail: 'afryjunarverjandi@dummy.dd',
+      appealDefenderPhoneNumber: '0000002',
+    }
+    const withPickedAppealDefender = {
+      ...existingDefendant,
+      ...appealDefender,
+      isAppealDefenderConfirmed: false,
+    } as Defendant
+    const withConfirmedAppealDefender = {
+      ...existingDefendant,
+      ...appealDefender,
+      isAppealDefenderConfirmed: true,
+    } as Defendant
+    const withPickedWaiver = {
+      ...existingDefendant,
+      isAppealDefenderWaived: true,
+      isAppealDefenderConfirmed: false,
+    } as Defendant
+
+    // A pick is a draft until the court of appeals confirms it.
+    it('should send nothing when another appeal defender is picked but not confirmed', async () => {
+      const then = await update(
+        { appealDefenderName: 'Annar Áfrýjunarverjandi' },
+        '100/2026',
+      )
+
+      expect(then.error).toBeUndefined()
+      expect(defendantMessages()).toEqual([])
+    })
+
+    // Naming someone else takes the confirmation back in the same update.
+    it('should send nothing when another appeal defender is picked over a confirmed one', async () => {
+      await update(
+        {
+          appealDefenderName: 'Annar Áfrýjunarverjandi',
+          appealDefenderNationalId: '0000000003',
+        },
+        '100/2026',
+        undefined,
+        withConfirmedAppealDefender,
+      )
+
+      expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
+        caseId,
+        defendantId,
+        expect.objectContaining({ isAppealDefenderConfirmed: false }),
+        { transaction },
+      )
+      expect(defendantMessages()).toEqual([])
+    })
+
     // As with the district court, the appeal being over does not stop the
     // update.
-    it('should send the defendant when the court of appeals has a number', async () => {
+    it('should send the defendant when the court of appeals confirms the appeal defender', async () => {
       const then = await update(
-        { appealDefenderName: 'Áfrýjunarverjandi Prófsson' },
+        { isAppealDefenderConfirmed: true },
         '100/2026',
+        undefined,
+        withPickedAppealDefender,
       )
 
       expect(then.error).toBeUndefined()
@@ -852,14 +911,57 @@ describe('DefendantController - Update', () => {
       ])
     })
 
-    it('should send the defendant when the district court defender it reads through changes', async () => {
-      await update({ defenderEmail: 'annar@dummy.dd' }, '100/2026')
+    it('should send the defendant once when a pick and its confirmation come together', async () => {
+      await update(
+        { ...appealDefender, isAppealDefenderConfirmed: true },
+        '100/2026',
+      )
 
       expect(defendantMessages()).toHaveLength(1)
     })
 
-    it('should send the defendant when the appeal defender is waived', async () => {
+    it('should send nothing when the confirmation alone is taken back', async () => {
+      await update(
+        { isAppealDefenderConfirmed: false },
+        '100/2026',
+        undefined,
+        withConfirmedAppealDefender,
+      )
+
+      expect(defendantMessages()).toEqual([])
+    })
+
+    it('should send nothing when the waiver is ticked but not confirmed', async () => {
       await update({ isAppealDefenderWaived: true }, '100/2026')
+
+      expect(defendantMessages()).toEqual([])
+    })
+
+    it('should send the defendant when the waiver is confirmed', async () => {
+      await update(
+        { isAppealDefenderConfirmed: true },
+        '100/2026',
+        undefined,
+        withPickedWaiver,
+      )
+
+      expect(defendantMessages()).toHaveLength(1)
+    })
+
+    it.each([
+      ['email', { appealDefenderEmail: 'annar@dummy.dd' }],
+      ['phone number', { appealDefenderPhoneNumber: '0000003' }],
+    ])(
+      'should send the defendant when the confirmed appeal defender %s is corrected',
+      async (_, change) => {
+        await update(change, '100/2026', undefined, withConfirmedAppealDefender)
+
+        expect(defendantMessages()).toHaveLength(1)
+      },
+    )
+
+    it('should send the defendant when the district court defender it reads through changes', async () => {
+      await update({ defenderEmail: 'annar@dummy.dd' }, '100/2026')
 
       expect(defendantMessages()).toHaveLength(1)
     })
@@ -874,9 +976,10 @@ describe('DefendantController - Update', () => {
     // does not concern.
     it('should send nothing for a defendant with no standing appeal on either side', async () => {
       const then = await update(
-        { appealDefenderName: 'Áfrýjunarverjandi Prófsson' },
+        { isAppealDefenderConfirmed: true },
         '100/2026',
         [{ ...prosecutionAppealed, defendantId: uuid() }],
+        withPickedAppealDefender,
       )
 
       expect(then.error).toBeUndefined()
@@ -885,17 +988,14 @@ describe('DefendantController - Update', () => {
 
     // Registering the number sends the defender of the moment.
     it('should send nothing before the court of appeals has a number', async () => {
-      const then = await update({
-        appealDefenderName: 'Áfrýjunarverjandi Prófsson',
-      })
+      const then = await update(
+        { isAppealDefenderConfirmed: true },
+        undefined,
+        undefined,
+        withPickedAppealDefender,
+      )
 
       expect(then.error).toBeUndefined()
-      expect(defendantMessages()).toEqual([])
-    })
-
-    it('should send nothing when the defender stays the same', async () => {
-      await update({ isAppealDefenderConfirmed: true }, '100/2026')
-
       expect(defendantMessages()).toEqual([])
     })
 

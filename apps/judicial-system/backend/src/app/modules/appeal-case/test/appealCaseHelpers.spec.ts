@@ -31,6 +31,7 @@ import {
   isVerdictAppealDefendantMailChanged,
   isVerdictAppealOver,
   nextAppealCourtSession,
+  shouldResendVerdictAppealDefendantMail,
   standingVerdictAppellantIds,
   standingVerdictAppellants,
   userIsAppellant,
@@ -1357,5 +1358,110 @@ describe('verdictAppealConcernedDefendantIds', () => {
         ]),
       ),
     ).toEqual([defenceAppellantId, prosecutionAppealedId])
+  })
+})
+
+describe('shouldResendVerdictAppealDefendantMail', () => {
+  const defendant = (fields: Partial<Defendant>) => fields as Defendant
+  const districtDefender = {
+    defenderName: 'Héraðsverjandi Prófsson',
+    defenderNationalId: '0000000001',
+  }
+  const appealDefender = {
+    appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+    appealDefenderNationalId: '0000000002',
+    appealDefenderEmail: 'afryjunarverjandi@dummy.dd',
+  }
+  const picked = defendant({
+    ...districtDefender,
+    ...appealDefender,
+    isAppealDefenderConfirmed: false,
+  })
+  const confirmed = defendant({
+    ...districtDefender,
+    ...appealDefender,
+    isAppealDefenderConfirmed: true,
+  })
+
+  it('should hold back a pick that is not confirmed', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        defendant(districtDefender),
+        picked,
+      ),
+    ).toBe(false)
+  })
+
+  it('should send a confirmation, even of what was sent before', () => {
+    expect(shouldResendVerdictAppealDefendantMail(picked, confirmed)).toBe(true)
+  })
+
+  it('should not send a confirmation taken back alone', () => {
+    expect(shouldResendVerdictAppealDefendantMail(confirmed, picked)).toBe(
+      false,
+    )
+  })
+
+  it('should send a correction of a confirmed appeal defender', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        confirmed,
+        defendant({ ...confirmed, appealDefenderEmail: 'annar@dummy.dd' }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should send a change of the district court defender while the appeal has no stance', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        defendant(districtDefender),
+        defendant({ ...districtDefender, defenderName: 'Annar Prófsson' }),
+      ),
+    ).toBe(true)
+  })
+
+  it("should send a change of the defendant's own name", () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        defendant({ ...picked, name: 'Ákærði Prófsson' }),
+        defendant({ ...picked, name: 'Ákærði Annarsson' }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should hold back a waiver that is not confirmed', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        defendant(districtDefender),
+        defendant({ ...districtDefender, isAppealDefenderWaived: true }),
+      ),
+    ).toBe(false)
+  })
+
+  // Answering no to waiving counsel is a stance of the appeal, so it waits
+  // for the confirmation like a pick does.
+  it('should hold back a waiver answered no that is not confirmed', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        defendant({
+          ...districtDefender,
+          isAppealDefenderWaived: null,
+        } as unknown as Partial<Defendant>),
+        defendant({ ...districtDefender, isAppealDefenderWaived: false }),
+      ),
+    ).toBe(false)
+  })
+
+  it('should read an empty string as an unchanged stance', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        defendant({ ...districtDefender, appealDefenderName: undefined }),
+        defendant({
+          ...districtDefender,
+          appealDefenderName: '',
+          defenderName: 'Annar Prófsson',
+        }),
+      ),
+    ).toBe(true)
   })
 })
