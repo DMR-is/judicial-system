@@ -22,6 +22,7 @@ import {
   isDefenceUser,
   isIndictmentCase,
   isProsecutionUser,
+  isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
 } from '@judicial/judicial-system/types'
 import { core, titles } from '@judicial/judicial-system-web/messages'
@@ -162,8 +163,11 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     ? CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE
     : CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT_CASE_FILE
 
+  // Anyone from the public prosecution office who lands here goes back to the
+  // office's own overview, including staff the page turns away.
   const previousUrl = `${
-    isProsecutionVerdictAppeal
+    isVerdictAppeal &&
+    (isPublicProsecutionUser(user) || isPublicProsecutionOfficeUser(user))
       ? PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
       : isDefenceUser(user)
       ? isIndictmentCase(workingCase.type)

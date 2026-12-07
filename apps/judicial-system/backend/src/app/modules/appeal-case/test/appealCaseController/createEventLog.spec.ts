@@ -98,6 +98,7 @@ describe('AppealCaseController - Create event log', () => {
     ({
       id: caseId,
       type: CaseType.INDICTMENT,
+      indictmentReviewerId: publicProsecutor.id,
       defendants: [{ id: defendantId }],
       caseFiles,
     } as unknown as Case)
@@ -355,6 +356,45 @@ describe('AppealCaseController - Create event log', () => {
     it('should forbid the request', () => {
       expect(then.error).toBeInstanceOf(ForbiddenException)
       expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('public prosecution prosecutor who is not on the case sends the verdict-appeal statement', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(
+        indictmentCase([prosecutionStatementFile]),
+        { ...publicProsecutor, id: uuid() } as User,
+        undefined,
+        verdictAppealCase,
+      )
+    })
+
+    it('should forbid the request', () => {
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('appeal prosecutor sends the verdict-appeal statement', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        {
+          ...indictmentCase([prosecutionStatementFile]),
+          indictmentReviewerId: uuid(),
+          appealProsecutorId: publicProsecutor.id,
+        } as Case,
+        publicProsecutor,
+        undefined,
+        verdictAppealCase,
+      )
+    })
+
+    it('should record the statement', () => {
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
+        1,
+      )
     })
   })
 

@@ -7,6 +7,7 @@ import {
   AppealCaseNotificationType,
   AppealCaseRulingDecision,
   AppealCaseState,
+  AppealCaseType,
   AppealEventType,
   CaseIndictmentRulingDecision,
   CaseType,
@@ -74,6 +75,29 @@ const civilClaimants = [
     spokespersonName: 'Spokesperson One',
     spokespersonEmail: 'spokesperson1@omnitrix.is',
     spokespersonNationalId: spokespersonNationalId,
+  },
+]
+
+// A verdict appeal where defendant1 has a different defender for the appeal
+// and the civil claimant a confirmed spokesperson for it.
+const verdictAppealDefendants = [
+  {
+    ...defendants[0],
+    isAppealDefenderConfirmed: true,
+    appealDefenderName: 'Appeal Defender',
+    appealDefenderEmail: 'appeal@omnitrix.is',
+    appealDefenderNationalId: '4444444444',
+  },
+  defendants[1],
+]
+
+const verdictAppealCivilClaimants = [
+  {
+    ...civilClaimants[0],
+    isAppealSpokespersonConfirmed: true,
+    appealSpokespersonName: 'Appeal Spokesperson',
+    appealSpokespersonEmail: 'appeal-spokesperson@omnitrix.is',
+    appealSpokespersonNationalId: '5555555555',
   },
 ]
 
@@ -477,7 +501,10 @@ describe('InternalNotificationController - Send indictment appeal statement noti
 
   let mockEmailService: EmailService
 
-  type GivenWhenThen = (user: User) => Promise<Then>
+  type GivenWhenThen = (
+    user: User,
+    appealType?: AppealCaseType,
+  ) => Promise<Then>
   let givenWhenThen: GivenWhenThen
 
   beforeEach(async () => {
@@ -486,10 +513,11 @@ describe('InternalNotificationController - Send indictment appeal statement noti
 
     mockEmailService = emailService
 
-    givenWhenThen = async (user: User) => {
+    givenWhenThen = async (user: User, appealType?: AppealCaseType) => {
       const then = {} as Then
 
       const appealCase = {
+        appealType,
         appealCaseNumber,
         appealAssistant: {
           name: assistant.name,
@@ -513,8 +541,10 @@ describe('InternalNotificationController - Send indictment appeal statement noti
             prosecutor: { name: prosecutor.name, email: prosecutor.email },
             court: { name: 'Héraðsdómur Reykjavíkur' },
             courtCaseNumber,
-            defendants,
-            civilClaimants,
+            defendants: appealType ? verdictAppealDefendants : defendants,
+            civilClaimants: appealType
+              ? verdictAppealCivilClaimants
+              : civilClaimants,
             appealCase,
           } as Case,
           appealCase,
@@ -665,6 +695,44 @@ describe('InternalNotificationController - Send indictment appeal statement noti
       // 7 emails: assistant + judge1 + judge2 + judge3 + defender1 + defender2 + spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(7)
       expect(then.result).toEqual({ delivered: true })
+    })
+  })
+  describe('public prosecution office submits a verdict-appeal statement', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        {
+          role: UserRole.PROSECUTOR,
+          institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+        } as User,
+        AppealCaseType.VERDICT,
+      )
+    })
+
+    it('should send emails to the CoA team and the appeal defence only', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: 'Appeal Defender', address: 'appeal@omnitrix.is' }],
+          html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
+        }),
+      )
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [
+            {
+              name: 'Appeal Spokesperson',
+              address: 'appeal-spokesperson@omnitrix.is',
+            },
+          ],
+        }),
+      )
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: 'Defender One', address: 'defender1@omnitrix.is' }],
+        }),
+      )
+      // 6 emails: assistant + judge1 + judge2 + judge3 + appeal defender +
+      // appeal spokesperson
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
     })
   })
 })

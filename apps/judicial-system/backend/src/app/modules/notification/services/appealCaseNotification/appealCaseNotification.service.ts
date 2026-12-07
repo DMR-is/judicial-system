@@ -24,6 +24,7 @@ import {
 import {
   AppealCaseNotificationType,
   AppealCaseRulingDecision,
+  AppealCaseType,
   AppealCourtSessionType,
   appealCourtSessionTypeNames,
   type AppealStatementParty,
@@ -965,7 +966,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     }
 
     if (isProsecutionUser(user)) {
-      const defenceRecipients = this.getIndictmentDefenceRecipients(theCase)
+      // A verdict appeal is argued by the defence the parties have for the
+      // appeal, not the district court one.
+      const defenceRecipients =
+        appealCase.appealType === AppealCaseType.VERDICT
+          ? this.getVerdictAppealDefenceRecipients(theCase)
+          : this.getIndictmentDefenceRecipients(theCase)
 
       for (const recipient of defenceRecipients) {
         const defenderUrl = recipient.nationalId

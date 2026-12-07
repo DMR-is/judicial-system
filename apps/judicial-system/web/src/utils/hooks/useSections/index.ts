@@ -62,6 +62,7 @@ import {
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_STATEMENT_ROUTE,
 } from '@judicial/judicial-system/consts'
 import {
   capitalize,
@@ -1733,6 +1734,9 @@ const useSections = (
     const isIssuingAppealSummons = isActive(
       PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
     )
+    const isSendingVerdictAppealStatement = isActive(
+      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_STATEMENT_ROUTE,
+    )
     const showsVerdictAppealStep = showsPublicProsecutorVerdictAppealStep(
       workingCase,
       user,
@@ -1743,7 +1747,8 @@ const useSections = (
       showsVerdictAppealStep &&
       (isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE) ||
         isRegisteringVerdictAppeal ||
-        isIssuingAppealSummons)
+        isIssuingAppealSummons ||
+        isSendingVerdictAppealStatement)
 
     return [
       isRestrictionCase(workingCase.type)
