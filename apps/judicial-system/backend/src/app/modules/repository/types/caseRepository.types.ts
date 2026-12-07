@@ -902,8 +902,13 @@ const digitalMailboxAppealSummonsInclude: Includeable = {
   model: AppealCase,
   as: 'verdictAppealCase',
   required: false,
+  // The case interceptor withholds the outcome of a verdict appeal from
+  // everyone outside the Court of Appeals until the appeal is completed, and
+  // tells that from its state. Without the state the ruling date and
+  // conclusion would never reach the mailbox.
   attributes: [
     'id',
+    'appealState',
     'appealCaseNumber',
     'appealRulingDate',
     'appealConclusion',

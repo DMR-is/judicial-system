@@ -408,6 +408,21 @@ describe('CaseRepositoryService - internal case reads', () => {
       expect(mockResolvePoliceCaseNumbersForCases).not.toHaveBeenCalled()
     })
 
+    it('should read the verdict appeal state so its outcome can be released', () => {
+      const verdictAppealCase = included(
+        defendantIndictmentCaseInclude,
+        'verdictAppealCase',
+      ) as { attributes: string[] }
+
+      expect(verdictAppealCase.attributes).toEqual(
+        expect.arrayContaining([
+          'appealState',
+          'appealRulingDate',
+          'appealConclusion',
+        ]),
+      )
+    })
+
     it('should not load civil claimants on the defendant mailbox include', () => {
       expect(
         included(defendantIndictmentCaseInclude, 'civilClaimants'),

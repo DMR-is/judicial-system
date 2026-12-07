@@ -2054,6 +2054,54 @@ describe('CaseInterceptor - verdictAppealCase party filter', () => {
     expect(result.verdictAppealCase.appealRulingDate).toBeUndefined()
   })
 
+  it.each([
+    { appealState: AppealCaseState.COMPLETED, released: true },
+    { appealState: AppealCaseState.READY_TO_COMPLETE, released: false },
+    { appealState: undefined, released: false },
+  ])(
+    'releases Landsréttur ruling fields to internal callers only once completed (state $appealState)',
+    async ({ appealState, released }) => {
+      const theCase = makeIndictmentWithVerdictAppeal(appealState)
+      if (appealState === undefined) {
+        theCase.verdictAppealCase.appealState =
+          undefined as unknown as AppealCaseState
+      }
+      // Internal calls, such as the digital mailbox's, carry no current user
+      mockRequest.mockImplementationOnce(() => ({}))
+      mockHandle.mockReturnValueOnce(of(theCase))
+
+      const interceptor = new CaseInterceptor({
+        findOriginalAncestorId: (c: { id?: string }) => Promise.resolve(c.id),
+      } as unknown as CaseRepositoryService)
+
+      const result = (await firstValueFrom(
+        interceptor.intercept(
+          {
+            switchToHttp: () => ({ getRequest: mockRequest }),
+          } as unknown as ExecutionContext,
+          { handle: mockHandle } as unknown as CallHandler,
+        ),
+      )) as {
+        verdictAppealCase: {
+          appealConclusion?: string
+          appealRulingDate?: Date
+        }
+      }
+
+      if (released) {
+        expect(result.verdictAppealCase.appealRulingDate).toEqual(
+          draftRulingFields.appealRulingDate,
+        )
+        expect(result.verdictAppealCase.appealConclusion).toBe(
+          draftRulingFields.appealConclusion,
+        )
+      } else {
+        expect(result.verdictAppealCase.appealRulingDate).toBeUndefined()
+        expect(result.verdictAppealCase.appealConclusion).toBeUndefined()
+      }
+    },
+  )
+
   it('leaves draft Landsréttur ruling fields visible for court of appeals users', async () => {
     const theCase = makeIndictmentWithVerdictAppeal(AppealCaseState.RECEIVED)
     mockRequest.mockImplementationOnce(() => ({
