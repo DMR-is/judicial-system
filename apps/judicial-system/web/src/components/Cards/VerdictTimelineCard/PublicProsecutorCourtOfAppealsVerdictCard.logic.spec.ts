@@ -106,11 +106,25 @@ describe('canSendCourtOfAppealsVerdictToPrisonAdmin', () => {
       ...defendant,
     })
 
-  // Either position will do: the rule asks that one has been taken, not which.
-  it.each(Object.values(AppealVerdictReviewDecision))(
-    'is true once the public prosecution has decided to %s',
-    (appealVerdictReviewDecision) => {
-      expect(canSend({ appealVerdictReviewDecision })).toBe(true)
+  it('is true once the public prosecution has accepted the verdict', () => {
+    expect(canSend(decided)).toBe(true)
+  })
+
+  // Leave to appeal to the Supreme Court keeps the verdict from enforcement,
+  // whether or not it has been served on the defendant.
+  it.each([
+    ['not served', {}],
+    ['served', served],
+  ])(
+    'is false while the public prosecution wants leave to appeal a verdict %s',
+    (_, defendant) => {
+      expect(
+        canSend({
+          ...defendant,
+          appealVerdictReviewDecision:
+            AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+        }),
+      ).toBe(false)
     },
   )
 

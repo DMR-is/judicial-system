@@ -1354,26 +1354,48 @@ describe('PublicProsecutor Overview', () => {
       expect(await screen.findByText('Senda til fullnustu')).toBeInTheDocument()
     })
 
-    it.each(Object.values(AppealVerdictReviewDecision))(
-      'sends to the send page once the public prosecution has decided to %s',
-      async (appealVerdictReviewDecision) => {
-        mockPush.mockClear()
+    it('sends to the send page once the public prosecution has accepted the verdict', async () => {
+      mockPush.mockClear()
 
-        renderOverview(
-          withAppellant(theCase(), (appellant) => ({
-            ...appellant,
-            appealVerdictReviewDecision,
-          })),
-        )
+      renderOverview(
+        withAppellant(theCase(), (appellant) => ({
+          ...appellant,
+          appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+        })),
+      )
 
-        await openAppellantMenu()
-        await userEvent.click(await screen.findByText('Senda til fullnustu'))
+      await openAppellantMenu()
+      await userEvent.click(await screen.findByText('Senda til fullnustu'))
 
-        expect(mockPush).toHaveBeenCalledWith(
-          `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE}/test_id/appellant_id`,
-        )
-      },
-    )
+      expect(mockPush).toHaveBeenCalledWith(
+        `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE}/test_id/appellant_id`,
+      )
+    })
+
+    it('does not offer enforcement while the public prosecution wants leave to appeal, served or not', async () => {
+      const verdictServiceDate = new Date().toISOString()
+
+      renderOverview(
+        withAppellant(theCase(), (appellant) => ({
+          ...appellant,
+          appealVerdictReviewDecision:
+            AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+          appealVerdicts: [
+            {
+              id: 'appeal_verdict_id',
+              defendantId: 'appellant_id',
+              serviceRequirement: ServiceRequirement.REQUIRED,
+              serviceStatus: VerdictServiceStatus.IN_PERSON,
+              serviceDate: verdictServiceDate,
+            },
+          ],
+        })),
+      )
+
+      await openAppellantMenu()
+
+      await expectMenuWithoutEnforcement()
+    })
 
     it('does not offer enforcement for a confirmed decision not to serve', async () => {
       renderOverview(
