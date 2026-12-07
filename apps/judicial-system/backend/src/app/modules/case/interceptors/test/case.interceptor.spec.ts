@@ -2054,18 +2054,58 @@ describe('CaseInterceptor - verdictAppealCase party filter', () => {
     expect(result.verdictAppealCase.appealRulingDate).toBeUndefined()
   })
 
+  // A completed appeal read without its state is withheld like one in
+  // progress, which is why every query feeding an internal caller has to
+  // read the state.
+  const withoutAppealState = (
+    theCase: ReturnType<typeof makeIndictmentWithVerdictAppeal>,
+  ) => {
+    const omitState = <T extends { appealState?: unknown }>(value: T) => {
+      const copy = { ...value }
+      delete copy.appealState
+
+      return copy
+    }
+    const verdictAppealCase = omitState(theCase.verdictAppealCase)
+    const verdictAppealCaseJson = omitState(theCase.verdictAppealCase.toJSON())
+
+    return {
+      ...theCase,
+      toJSON: () => ({
+        ...theCase.toJSON(),
+        verdictAppealCase: verdictAppealCaseJson,
+      }),
+      verdictAppealCase: {
+        ...verdictAppealCase,
+        toJSON: () => verdictAppealCaseJson,
+      },
+    }
+  }
+
   it.each([
-    { appealState: AppealCaseState.COMPLETED, released: true },
-    { appealState: AppealCaseState.READY_TO_COMPLETE, released: false },
-    { appealState: undefined, released: false },
+    {
+      description: 'completed',
+      appealState: AppealCaseState.COMPLETED,
+      readState: true,
+      released: true,
+    },
+    {
+      description: 'confirmed but not completed',
+      appealState: AppealCaseState.READY_TO_COMPLETE,
+      readState: true,
+      released: false,
+    },
+    {
+      description: 'completed but read without its state',
+      appealState: AppealCaseState.COMPLETED,
+      readState: false,
+      released: false,
+    },
   ])(
-    'releases Landsréttur ruling fields to internal callers only once completed (state $appealState)',
-    async ({ appealState, released }) => {
-      const theCase = makeIndictmentWithVerdictAppeal(appealState)
-      if (appealState === undefined) {
-        theCase.verdictAppealCase.appealState =
-          undefined as unknown as AppealCaseState
-      }
+    'releases Landsréttur ruling fields to internal callers only once completed ($description)',
+    async ({ appealState, readState, released }) => {
+      const storedCase = makeIndictmentWithVerdictAppeal(appealState)
+      const theCase = readState ? storedCase : withoutAppealState(storedCase)
       // Internal calls, such as the digital mailbox's, carry no current user
       mockRequest.mockImplementationOnce(() => ({}))
       mockHandle.mockReturnValueOnce(of(theCase))
@@ -2083,9 +2123,14 @@ describe('CaseInterceptor - verdictAppealCase party filter', () => {
         ),
       )) as {
         verdictAppealCase: {
+          appealState?: AppealCaseState
           appealConclusion?: string
           appealRulingDate?: Date
         }
+      }
+
+      if (!readState) {
+        expect(result.verdictAppealCase.appealState).toBeUndefined()
       }
 
       if (released) {
