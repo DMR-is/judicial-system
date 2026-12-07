@@ -5,7 +5,6 @@ import {
   Inject,
   Injectable,
   InternalServerErrorException,
-  NotFoundException,
 } from '@nestjs/common'
 
 import type { Logger } from '@judicial/logging'
@@ -369,30 +368,6 @@ export class CivilClaimantService {
     }
   }
 
-  // A lawyer who is not in the lawyer registry has no practice. Any other
-  // failure of the lookup is thrown, so the delivery is retried.
-  private async getAppealSpokespersonPractice(
-    nationalId?: string | null,
-  ): Promise<string | undefined> {
-    if (!nationalId) {
-      return undefined
-    }
-
-    try {
-      const lawyer = await this.lawyerRegistryService.getByNationalId(
-        nationalId,
-      )
-
-      return lawyer.practice
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        return undefined
-      }
-
-      throw error
-    }
-  }
-
   // Only a lawyer the court of appeals has confirmed reaches its robot, and
   // only once the court of appeals has registered its case number. Anything
   // else is treated as delivered so the message is not retried.
@@ -413,7 +388,7 @@ export class CivilClaimantService {
     }
 
     try {
-      const practice = await this.getAppealSpokespersonPractice(
+      const practice = await this.lawyerRegistryService.getPracticeByNationalId(
         civilClaimant.appealSpokespersonNationalId,
       )
 

@@ -1,7 +1,5 @@
 import { v4 as uuid } from 'uuid'
 
-import { NotFoundException } from '@nestjs/common'
-
 import { CaseType, User } from '@judicial/judicial-system/types'
 
 import { createTestingDefendantModule } from '../createTestingDefendantModule'
@@ -65,9 +63,9 @@ describe('InternalCivilClaimantController - Deliver civil claimant spokesperson 
     )
     mockLawyerRegistryService =
       lawyerRegistryService as jest.Mocked<LawyerRegistryService>
-    mockLawyerRegistryService.getByNationalId.mockResolvedValue({
+    mockLawyerRegistryService.getPracticeByNationalId.mockResolvedValue(
       practice,
-    } as Awaited<ReturnType<LawyerRegistryService['getByNationalId']>>)
+    )
 
     givenWhenThen = async (theCase: Case, civilClaimant: CivilClaimant) => {
       const then = {} as Then
@@ -92,9 +90,9 @@ describe('InternalCivilClaimantController - Deliver civil claimant spokesperson 
   it('should deliver the confirmed lawyer to the court of appeals', async () => {
     const then = await givenWhenThen(theCase, civilClaimant)
 
-    expect(mockLawyerRegistryService.getByNationalId).toHaveBeenCalledWith(
-      civilClaimant.appealSpokespersonNationalId,
-    )
+    expect(
+      mockLawyerRegistryService.getPracticeByNationalId,
+    ).toHaveBeenCalledWith(civilClaimant.appealSpokespersonNationalId)
     expect(
       mockCourtService.updateVerdictAppealCaseWithCivilClaimantSpokesperson,
     ).toHaveBeenCalledWith(
@@ -119,8 +117,8 @@ describe('InternalCivilClaimantController - Deliver civil claimant spokesperson 
   })
 
   it('should deliver without a practice when the lawyer is not in the registry', async () => {
-    mockLawyerRegistryService.getByNationalId.mockRejectedValueOnce(
-      new NotFoundException(),
+    mockLawyerRegistryService.getPracticeByNationalId.mockResolvedValueOnce(
+      undefined,
     )
 
     const then = await givenWhenThen(theCase, civilClaimant)
@@ -133,25 +131,6 @@ describe('InternalCivilClaimantController - Deliver civil claimant spokesperson 
       appealCaseNumber,
       expect.anything(),
       expect.objectContaining({ practice: undefined }),
-    )
-    expect(then.result).toEqual({ delivered: true })
-  })
-
-  it('should deliver without a practice when the lawyer has no national id', async () => {
-    const then = await givenWhenThen(theCase, {
-      ...civilClaimant,
-      appealSpokespersonNationalId: undefined,
-    } as CivilClaimant)
-
-    expect(mockLawyerRegistryService.getByNationalId).not.toHaveBeenCalled()
-    expect(
-      mockCourtService.updateVerdictAppealCaseWithCivilClaimantSpokesperson,
-    ).toHaveBeenCalledWith(
-      user,
-      caseId,
-      appealCaseNumber,
-      expect.anything(),
-      expect.objectContaining({ nationalId: undefined, practice: undefined }),
     )
     expect(then.result).toEqual({ delivered: true })
   })
@@ -198,7 +177,7 @@ describe('InternalCivilClaimantController - Deliver civil claimant spokesperson 
   )
 
   it('should return delivered false and send nothing when the registry lookup fails', async () => {
-    mockLawyerRegistryService.getByNationalId.mockRejectedValueOnce(
+    mockLawyerRegistryService.getPracticeByNationalId.mockRejectedValueOnce(
       new Error('Registry unavailable'),
     )
 

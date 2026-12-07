@@ -98,9 +98,9 @@ describe('LimitedAccessAppealCaseController - get appeal appointment letter pdf'
     controller = limitedAccessAppealCaseController
     mockGetPdf = createAppealAppointmentLetter as jest.Mock
     mockGetPdf.mockResolvedValue(pdf)
-    ;(lawyerRegistryService.getByNationalId as jest.Mock).mockResolvedValue({
-      practice: 'Vivos lögmenn',
-    })
+    ;(
+      lawyerRegistryService.getPracticeByNationalId as jest.Mock
+    ).mockResolvedValue('Vivos lögmenn')
     ;(
       appealSummonsRepositoryService.findConfirmedByAppealCaseId as jest.Mock
     ).mockResolvedValue([])
