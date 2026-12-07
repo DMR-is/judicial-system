@@ -54,16 +54,14 @@ export const getProsecutionStatementStatusItem = (
 
 /**
  * Whether the user may send the prosecution's statement on the verdict appeal:
- * the public prosecution prosecutor reviewing the case or arguing its appeal,
- * once the Court of Appeals has given the prosecution a deadline and until the
+ * only the public prosecution prosecutor arguing the appeal, who is the one
+ * the Court of Appeals sets the prosecution's deadline for; the case's
+ * reviewer does not file it. Offered once the deadline is set and until the
  * statement has been filed. An expired deadline still allows filing — the
  * court may accept a late statement.
  */
 export const canProsecutorFileVerdictStatement = (
-  workingCase: Pick<
-    WorkingCase,
-    'verdictAppealCase' | 'indictmentReviewer' | 'appealProsecutor'
-  >,
+  workingCase: Pick<WorkingCase, 'verdictAppealCase' | 'appealProsecutor'>,
   user: User | undefined,
 ): boolean => {
   const appeal = workingCase.verdictAppealCase
@@ -72,11 +70,7 @@ export const canProsecutorFileVerdictStatement = (
     return false
   }
 
-  const isCaseProsecutor =
-    workingCase.indictmentReviewer?.id === user.id ||
-    workingCase.appealProsecutor?.id === user.id
-
-  if (!isCaseProsecutor) {
+  if (workingCase.appealProsecutor?.id !== user.id) {
     return false
   }
 

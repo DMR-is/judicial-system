@@ -494,7 +494,9 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       {visibleModal === 'STATEMENT_SENT' && (
         <Modal
           title="Greinargerð hefur verið send Landsrétti"
-          text="Tilkynning um greinargerð hefur verið send Landsrétti og aðilum máls."
+          text={`Tilkynning um greinargerð hefur verið send Landsrétti og ${
+            isProsecutionVerdictAppeal ? 'öðrum málflytjendum' : 'aðilum máls'
+          }.`}
           buttons={[
             {
               text: core.closeModal,

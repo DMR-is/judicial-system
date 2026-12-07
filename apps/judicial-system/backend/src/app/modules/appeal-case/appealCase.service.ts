@@ -1360,16 +1360,16 @@ export class AppealCaseService {
       const isProsecutionStatement = !isDefenceUser(user)
 
       if (isProsecutionStatement) {
-        // The office's case-write access also admits its other prosecutors
-        // on cases the office prosecutes itself; the statement belongs to the
-        // prosecutor reviewing the case or arguing its appeal.
+        // The statement belongs to the prosecutor arguing the appeal, whom
+        // the Court of Appeals names as the prosecution's party. The case's
+        // write access also admits the reviewer and, on cases the office
+        // prosecutes itself, its other prosecutors.
         if (
           !isPublicProsecutionUser(user) ||
-          (user.id !== theCase.indictmentReviewerId &&
-            user.id !== theCase.appealProsecutorId)
+          user.id !== theCase.appealProsecutorId
         ) {
           throw new ForbiddenException(
-            `Only the reviewer or appeal prosecutor at the public prosecution office can record the prosecution statement on appeal case ${appealCase.id} of case ${theCase.id}`,
+            `Only the appeal prosecutor can record the prosecution statement on appeal case ${appealCase.id} of case ${theCase.id}`,
           )
         }
 

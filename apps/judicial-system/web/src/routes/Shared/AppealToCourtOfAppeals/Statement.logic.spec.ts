@@ -11,9 +11,9 @@ import { canAccessVerdictAppealStatementPage } from './Statement.logic'
 
 describe('canAccessVerdictAppealStatementPage', () => {
   const prosecutor = mockUser(UserRole.PROSECUTOR)
-  const reviewer: User = {
+  const appealProsecutor: User = {
     ...prosecutor,
-    id: 'reviewer_id',
+    id: 'appeal_prosecutor_id',
     institution: prosecutor.institution && {
       ...prosecutor.institution,
       type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
@@ -22,7 +22,8 @@ describe('canAccessVerdictAppealStatementPage', () => {
 
   const workingCase = (appealState = AppealCaseState.RECEIVED) =>
     ({
-      indictmentReviewer: { id: reviewer.id },
+      indictmentReviewer: { id: 'reviewer_id' },
+      appealProsecutor: { id: appealProsecutor.id },
       defendants: [],
       verdictAppealCase: {
         id: 'appeal_case_id',
@@ -38,17 +39,17 @@ describe('canAccessVerdictAppealStatementPage', () => {
       },
     } as unknown as WorkingCase)
 
-  it('lets the reviewing public prosecution prosecutor in without a party', () => {
+  it('lets the appeal prosecutor in without a party', () => {
     expect(
-      canAccessVerdictAppealStatementPage(workingCase(), reviewer, {}),
+      canAccessVerdictAppealStatementPage(workingCase(), appealProsecutor, {}),
     ).toBe(true)
   })
 
-  it('keeps the reviewer out once the appeal is completed', () => {
+  it('keeps the appealProsecutor out once the appeal is completed', () => {
     expect(
       canAccessVerdictAppealStatementPage(
         workingCase(AppealCaseState.COMPLETED),
-        reviewer,
+        appealProsecutor,
         {},
       ),
     ).toBe(false)
@@ -58,7 +59,17 @@ describe('canAccessVerdictAppealStatementPage', () => {
     expect(
       canAccessVerdictAppealStatementPage(
         workingCase(),
-        { ...reviewer, id: 'other_id' },
+        { ...appealProsecutor, id: 'other_id' },
+        {},
+      ),
+    ).toBe(false)
+  })
+
+  it('keeps the case reviewer out', () => {
+    expect(
+      canAccessVerdictAppealStatementPage(
+        workingCase(),
+        { ...appealProsecutor, id: 'reviewer_id' },
         {},
       ),
     ).toBe(false)
@@ -68,7 +79,7 @@ describe('canAccessVerdictAppealStatementPage', () => {
     expect(
       canAccessVerdictAppealStatementPage(
         workingCase(),
-        { ...prosecutor, id: reviewer.id },
+        { ...prosecutor, id: appealProsecutor.id },
         {},
       ),
     ).toBe(false)

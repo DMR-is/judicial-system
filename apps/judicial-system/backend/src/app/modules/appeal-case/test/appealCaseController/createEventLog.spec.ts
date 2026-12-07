@@ -98,7 +98,7 @@ describe('AppealCaseController - Create event log', () => {
     ({
       id: caseId,
       type: CaseType.INDICTMENT,
-      indictmentReviewerId: publicProsecutor.id,
+      appealProsecutorId: publicProsecutor.id,
       defendants: [{ id: defendantId }],
       caseFiles,
     } as unknown as Case)
@@ -377,13 +377,15 @@ describe('AppealCaseController - Create event log', () => {
     })
   })
 
-  describe('appeal prosecutor sends the verdict-appeal statement', () => {
+  describe('case reviewer who is not the appeal prosecutor sends the verdict-appeal statement', () => {
+    let then: Then
+
     beforeEach(async () => {
-      await givenWhenThen(
+      then = await givenWhenThen(
         {
           ...indictmentCase([prosecutionStatementFile]),
-          indictmentReviewerId: uuid(),
-          appealProsecutorId: publicProsecutor.id,
+          indictmentReviewerId: publicProsecutor.id,
+          appealProsecutorId: uuid(),
         } as Case,
         publicProsecutor,
         undefined,
@@ -391,10 +393,9 @@ describe('AppealCaseController - Create event log', () => {
       )
     })
 
-    it('should record the statement', () => {
-      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
-        1,
-      )
+    it('should forbid the request', () => {
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
     })
   })
 

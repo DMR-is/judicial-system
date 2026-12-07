@@ -138,16 +138,16 @@ describe('canProsecutorFileVerdictStatement', () => {
       },
     } as unknown as WorkingCase)
 
-  it('allows the case reviewer', () => {
-    expect(canProsecutorFileVerdictStatement(workingCase(), reviewer)).toBe(
-      true,
-    )
-  })
-
   it('allows the appeal prosecutor', () => {
     expect(
       canProsecutorFileVerdictStatement(workingCase(), appealProsecutor),
     ).toBe(true)
+  })
+
+  it('refuses the case reviewer', () => {
+    expect(canProsecutorFileVerdictStatement(workingCase(), reviewer)).toBe(
+      false,
+    )
   })
 
   it('allows filing after the deadline has expired', () => {
@@ -156,7 +156,7 @@ describe('canProsecutorFileVerdictStatement', () => {
         workingCase({
           statementDeadlines: [{ ...prosecutionDeadline, isExpired: true }],
         }),
-        reviewer,
+        appealProsecutor,
       ),
     ).toBe(true)
   })
@@ -174,13 +174,13 @@ describe('canProsecutorFileVerdictStatement', () => {
     expect(
       canProsecutorFileVerdictStatement(workingCase(), {
         ...mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
-        id: reviewer.id,
+        id: appealProsecutor.id,
       }),
     ).toBe(false)
     expect(
       canProsecutorFileVerdictStatement(workingCase(), {
         ...mockUser(UserRole.PROSECUTOR),
-        id: reviewer.id,
+        id: appealProsecutor.id,
       }),
     ).toBe(false)
     expect(canProsecutorFileVerdictStatement(workingCase(), undefined)).toBe(
@@ -192,7 +192,7 @@ describe('canProsecutorFileVerdictStatement', () => {
     expect(
       canProsecutorFileVerdictStatement(
         workingCase({ statementDeadlines: [defendantDeadline] }),
-        reviewer,
+        appealProsecutor,
       ),
     ).toBe(false)
   })
@@ -201,7 +201,7 @@ describe('canProsecutorFileVerdictStatement', () => {
     expect(
       canProsecutorFileVerdictStatement(
         workingCase({ appealEventLogs: [prosecutionStatementSent] }),
-        reviewer,
+        appealProsecutor,
       ),
     ).toBe(false)
   })
@@ -212,7 +212,7 @@ describe('canProsecutorFileVerdictStatement', () => {
       expect(
         canProsecutorFileVerdictStatement(
           workingCase({ appealState }),
-          reviewer,
+          appealProsecutor,
         ),
       ).toBe(false)
     },

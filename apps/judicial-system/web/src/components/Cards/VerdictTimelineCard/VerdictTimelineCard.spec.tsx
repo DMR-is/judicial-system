@@ -1010,6 +1010,7 @@ describe('VerdictTimelineCard', () => {
     }
 
     const reviewer = publicProsecutor('reviewer_id')
+    const appealProsecutor = publicProsecutor('appeal_prosecutor_id')
 
     const verdictAppealCase = (
       overrides: { isExpired?: boolean; filed?: boolean } = {},
@@ -1056,6 +1057,7 @@ describe('VerdictTimelineCard', () => {
           user,
           caseOverrides: {
             indictmentReviewer: { id: reviewer.id } as User,
+            appealProsecutor: { id: appealProsecutor.id } as User,
             verdictAppealCase: verdictAppealCase(overrides),
           },
         },
@@ -1066,8 +1068,8 @@ describe('VerdictTimelineCard', () => {
         await screen.findByRole('button', { name: `Valmynd fyrir ${name}` }),
       )
 
-    it('lets the case reviewer open the statement page from the menu', async () => {
-      renderFor(reviewer)
+    it('lets the appeal prosecutor open the statement page from the menu', async () => {
+      renderFor(appealProsecutor)
 
       await openMenu()
       await userEvent.click(await screen.findByText('Senda greinargerð'))
@@ -1080,7 +1082,7 @@ describe('VerdictTimelineCard', () => {
     })
 
     it('confirms before opening the statement page after the deadline', async () => {
-      renderFor(reviewer, { isExpired: true })
+      renderFor(appealProsecutor, { isExpired: true })
 
       await openMenu()
       await userEvent.click(await screen.findByText('Senda greinargerð'))
@@ -1089,6 +1091,15 @@ describe('VerdictTimelineCard', () => {
         await screen.findByText('Frestur til að skila greinargerð er liðinn'),
       ).toBeInTheDocument()
       expect(mockPush).not.toHaveBeenCalled()
+    })
+
+    it('offers no statement to the case reviewer', async () => {
+      renderFor(reviewer)
+
+      await openMenu()
+
+      expect(await screen.findByText('Skráð í LÖKE')).toBeInTheDocument()
+      expect(screen.queryByText('Senda greinargerð')).not.toBeInTheDocument()
     })
 
     it('offers no statement to a prosecutor who is not on the case', async () => {
@@ -1101,7 +1112,7 @@ describe('VerdictTimelineCard', () => {
     })
 
     it('shows when the statement was sent and offers it no more', async () => {
-      renderFor(reviewer, { filed: true })
+      renderFor(appealProsecutor, { filed: true })
 
       expect(
         await screen.findByText((content) =>
