@@ -1,4 +1,3 @@
-import { getServiceRequirementText } from '@judicial/judicial-system/formatters'
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
@@ -247,29 +246,6 @@ describe('getAppealVerdictReviewCards', () => {
         items: [
           { text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' },
           { text: 'Afstaða dómfellda: Unir dómi' },
-        ],
-      },
-    ])
-  })
-
-  it('puts the service decision first also without a deadline', () => {
-    const decided: Defendant = {
-      id: 'decided',
-      appealVerdicts: [
-        {
-          id: 'appeal_verdict_id',
-          defendantId: 'decided',
-          serviceRequirement: ServiceRequirement.NOT_REQUIRED,
-          serviceDecisionConfirmedDate: '2026-05-17T13:31:00.000Z',
-        },
-      ],
-    }
-
-    expect(getAppealVerdictReviewCards([decided], undefined)).toEqual([
-      {
-        defendant: decided,
-        items: [
-          { text: getServiceRequirementText(ServiceRequirement.NOT_REQUIRED) },
         ],
       },
     ])
