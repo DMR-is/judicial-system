@@ -3,13 +3,21 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { Accordion, AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import {
+  Accordion,
+  AccordionItem,
+  AlertMessage,
+  Box,
+  Text,
+} from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   Feature,
   isCompletedCase,
   isProsecutionUser,
+  isPublicProsecutionOfficeUser,
+  isPublicProsecutionUser,
   isRulingOrDismissalCase,
 } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
@@ -38,6 +46,7 @@ import {
   VerdictAppealConclusion,
   VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
+import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import { isVerdictAppealPastReview } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppeal.logic'
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
@@ -61,13 +70,15 @@ import {
   isConfirmProsecutorDecisionModal,
   isDuplicateIndictmentModal,
 } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
+import { getAppealVerdictServiceBanners } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/Indictments/Overview/AppealVerdictServiceRequirement.logic'
 import { useAppealCaseBanner } from '@judicial/judicial-system-web/src/utils/hooks'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import type { AppealVerdictReviewDecisions } from './AppealVerdictReview.logic'
 import {
+  getAppealVerdictReviewCards,
+  getAppealVerdictReviewDeadlineText,
   getAppealVerdictReviewDecisions,
-  getAppealVerdictReviewItems,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsRequiringAppealVerdictReview,
   isAppealVerdictReviewer,
@@ -178,8 +189,27 @@ const IndictmentOverview: FC = () => {
       originalAppealVerdictReviewDecisions ?? {},
     )
 
-  const appealVerdictReviewItems = getAppealVerdictReviewItems(
-    workingCase.verdictAppealCase,
+  const prosecutionSupremeCourtAppealDeadline =
+    getProsecutionSupremeCourtAppealDeadline(
+      workingCase.verdictAppealCase?.appealRulingDate,
+    )
+
+  const appealVerdictReviewCards = getAppealVerdictReviewCards(
+    defendantsRequiringAppealVerdictReview,
+    prosecutionSupremeCourtAppealDeadline?.deadlineDate,
+    // The service decision is for the public prosecution office and its
+    // prosecutors, as on the office's own card.
+    isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user),
+  )
+
+  // Where the service of the court of appeals verdict stands, as the public
+  // prosecution office's overview reports it.
+  const appealVerdictServiceBanners = isReviewingAppealVerdict
+    ? getAppealVerdictServiceBanners(defendantsRequiringAppealVerdictReview)
+    : []
+
+  const appealVerdictReviewDeadlineText = getAppealVerdictReviewDeadlineText(
+    prosecutionSupremeCourtAppealDeadline,
   )
 
   const [modalVisible, setModalVisible] = useState<ModalId | undefined>()
@@ -282,6 +312,15 @@ const IndictmentOverview: FC = () => {
                 </Box>
               ),
           )}
+          {appealVerdictServiceBanners.map((banner) => (
+            <Box key={banner.key} marginBottom={2}>
+              <AlertMessage
+                type={banner.type}
+                title={banner.title}
+                message={banner.message}
+              />
+            </Box>
+          ))}
           <div className={stack({ gap: 5 })}>
             <AppealRulingModifiedAlert />
             <RulingModifiedAlert />
@@ -324,9 +363,9 @@ const IndictmentOverview: FC = () => {
                   ))}
                 </div>
               )}
-            {isReviewingAppealVerdict && appealVerdictReviewItems.length > 0 && (
+            {isReviewingAppealVerdict && appealVerdictReviewCards.length > 0 && (
               <div className={stack({ gap: 2 })}>
-                {defendantsRequiringAppealVerdictReview.map((defendant) => (
+                {appealVerdictReviewCards.map(({ defendant, items }) => (
                   <BlueBox key={`${defendant.id}_appeal_verdict`}>
                     <SectionHeading
                       title={defendant.name ?? ''}
@@ -336,7 +375,7 @@ const IndictmentOverview: FC = () => {
                     />
                     <VerdictTimelineBody
                       eyebrow="Dómur Landsréttar"
-                      items={appealVerdictReviewItems}
+                      items={items}
                     />
                   </BlueBox>
                 ))}
@@ -407,7 +446,16 @@ const IndictmentOverview: FC = () => {
                   </AccordionItem>
                 </Accordion>
                 <section>
-                  <SectionHeading title="Ákvörðun um áfrýjun" />
+                  <SectionHeading
+                    title="Ákvörðun um áfrýjun"
+                    description={
+                      appealVerdictReviewDeadlineText && (
+                        <Text variant="eyebrow" as="span">
+                          {appealVerdictReviewDeadlineText}
+                        </Text>
+                      )
+                    }
+                  />
                   <div className={stack({ gap: 3 })}>
                     {defendantsRequiringAppealVerdictReview.map((defendant) => (
                       <BlueBox key={`${defendant.id}_appeal_verdict_review`}>
