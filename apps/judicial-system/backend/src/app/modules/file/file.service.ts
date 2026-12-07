@@ -37,6 +37,7 @@ import {
   isCompletedCase,
   isDistrictCourtUser,
   isIndictmentCase,
+  isProsecutionUser,
   isRequestCase,
   isRulingOrderWithoutDocument,
   isVerdictAppealConfirmed,
@@ -661,6 +662,20 @@ export class FileService {
       } else if (hasDefendantId || hasCivilClaimantId) {
         throw new BadRequestException(
           `Verdict appeal prosecution statement files for case ${theCase.id} must not name a defendant or civil claimant`,
+        )
+      }
+
+      // The prosecution's statement is the appeal prosecutor's to file, and
+      // sending it accepts whatever prosecution statement file is on the case,
+      // so no other prosecutor may put one there. The Court of Appeals may
+      // still upload it on the prosecution's behalf.
+      if (
+        !isDefenceStatementCategory &&
+        isProsecutionUser(user) &&
+        user.id !== theCase.appealProsecutorId
+      ) {
+        throw new ForbiddenException(
+          `Only the appeal prosecutor can upload the prosecution verdict appeal statement for case ${theCase.id}`,
         )
       }
 

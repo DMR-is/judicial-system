@@ -1002,4 +1002,80 @@ describe('FileController - Create case file', () => {
       )
     })
   })
+  describe.each([
+    ['the appeal prosecutor', 'appealProsecutor', true],
+    ['the case reviewer', 'reviewer', false],
+    ['a district prosecutor', 'districtProsecutor', false],
+  ])(
+    'prosecution verdict appeal statement uploaded by %s',
+    (_, actor, isAllowed) => {
+      const caseId = uuid()
+      const appealProsecutorId = uuid()
+      const reviewerId = uuid()
+      const openDeadline = new Date()
+      openDeadline.setDate(openDeadline.getDate() + 14)
+      const theCase = {
+        id: caseId,
+        appealProsecutorId,
+        indictmentReviewerId: reviewerId,
+        verdictAppealCase: {
+          id: uuid(),
+          appealType: AppealCaseType.VERDICT,
+          appealState: AppealCaseState.RECEIVED,
+          statementDeadlines: [{ deadline: openDeadline }],
+          appealEventLogs: [],
+        },
+      } as Case
+      const createCaseFile: CreateFileDto = {
+        type: 'text/plain',
+        category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+        key: `${caseId}/${uuid()}/statement.pdf`,
+        size: 99,
+      }
+      const actingUser = {
+        id:
+          actor === 'appealProsecutor'
+            ? appealProsecutorId
+            : actor === 'reviewer'
+            ? reviewerId
+            : uuid(),
+        role: UserRole.PROSECUTOR,
+        institution: {
+          type:
+            actor === 'districtProsecutor'
+              ? InstitutionType.POLICE_PROSECUTORS_OFFICE
+              : InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      } as User
+      let then: Then
+
+      beforeEach(async () => {
+        const mockCreate = mockCaseFileRepositoryService.create as jest.Mock
+        mockCreate.mockResolvedValueOnce({
+          ...createCaseFile,
+          id: uuid(),
+          state: CaseFileState.STORED_IN_RVG,
+        })
+
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          theCase,
+          actingUser,
+        )
+      })
+
+      if (isAllowed) {
+        it('should allow the upload', () => {
+          expect(then.error).toBeUndefined()
+          expect(mockCaseFileRepositoryService.create).toHaveBeenCalled()
+        })
+      } else {
+        it('should forbid the upload', () => {
+          expect(then.error).toBeInstanceOf(ForbiddenException)
+          expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+        })
+      }
+    },
+  )
 })
