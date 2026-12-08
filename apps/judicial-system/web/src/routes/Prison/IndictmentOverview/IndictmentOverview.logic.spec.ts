@@ -1,0 +1,155 @@
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import {
+  AppealCaseState,
+  AppealEventType,
+  UserRole,
+} from '@judicial/judicial-system-web/src/graphql/schema'
+
+import {
+  getOverviewHeader,
+  getVerdictServiceDate,
+} from './IndictmentOverview.logic'
+
+type VerdictAppealCase = NonNullable<WorkingCase['verdictAppealCase']>
+
+const districtServiceDate = '2025-05-11T10:00:00.000Z'
+const appealServiceDate = '2026-05-12T10:00:00.000Z'
+
+// A verdict appeal the defendant 'appellant' is party to; 'co-defendant' is
+// not.
+const withVerdictAppeal = (
+  appealState: AppealCaseState,
+): Pick<WorkingCase, 'verdictAppealCase'> => ({
+  verdictAppealCase: {
+    id: 'verdict-appeal',
+    appealState,
+    appealCaseNumber: '555/2026',
+    appealRulingDate: '2026-05-10T10:00:00.000Z',
+    appealEventLogs: [
+      {
+        id: 'appealed',
+        eventType: AppealEventType.APPEALED,
+        defendantId: 'appellant',
+        userRole: UserRole.DEFENDER,
+        created: '2025-06-01T10:00:00.000Z',
+      },
+    ],
+  } as VerdictAppealCase,
+})
+
+describe('getOverviewHeader', () => {
+  const workingCase = {
+    courtCaseNumber: 'S-123/2025',
+    rulingDate: '2025-05-10T10:00:00.000Z',
+    ...withVerdictAppeal(AppealCaseState.COMPLETED),
+  }
+
+  it("is the district court's number and day of judgment by default", () => {
+    expect(getOverviewHeader(workingCase, false)).toEqual({
+      caseNumber: 'S-123/2025',
+      rulingDate: '2025-05-10T10:00:00.000Z',
+    })
+  })
+
+  it("is the Court of Appeals' number and day of judgment on its verdict", () => {
+    expect(getOverviewHeader(workingCase, true)).toEqual({
+      caseNumber: '555/2026',
+      rulingDate: '2026-05-10T10:00:00.000Z',
+    })
+  })
+
+  it('does not fill in from the district court what the Court of Appeals has not recorded', () => {
+    expect(
+      getOverviewHeader(
+        {
+          ...workingCase,
+          verdictAppealCase: {
+            id: 'verdict-appeal',
+            appealState: AppealCaseState.COMPLETED,
+          } as VerdictAppealCase,
+        },
+        true,
+      ),
+    ).toEqual({ caseNumber: undefined, rulingDate: undefined })
+  })
+})
+
+describe('getVerdictServiceDate', () => {
+  const defendant = (id: string, appealVerdictServiceDate?: string) => ({
+    id,
+    verdict: { id: `${id}-verdict`, serviceDate: districtServiceDate },
+    appealVerdicts: [
+      { id: `${id}-appeal-verdict`, serviceDate: appealVerdictServiceDate },
+    ],
+  })
+
+  it("is the service of the Court of Appeals' verdict once it is in effect for the defendant", () => {
+    expect(
+      getVerdictServiceDate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        defendant('appellant', appealServiceDate),
+        true,
+      ),
+    ).toBe(appealServiceDate)
+  })
+
+  it("has no date while the Court of Appeals' verdict in effect is not served", () => {
+    expect(
+      getVerdictServiceDate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        defendant('appellant'),
+        true,
+      ),
+    ).toBeUndefined()
+    expect(
+      getVerdictServiceDate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        {
+          id: 'appellant',
+          verdict: { id: 'v', serviceDate: districtServiceDate },
+        },
+        true,
+      ),
+    ).toBeUndefined()
+  })
+
+  it('is the service of the district court verdict for a co-defendant not party to the appeal', () => {
+    expect(
+      getVerdictServiceDate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        defendant('co-defendant', appealServiceDate),
+        true,
+      ),
+    ).toBe(districtServiceDate)
+  })
+
+  it('is the service of the district court verdict until the verdict appeal is completed', () => {
+    expect(
+      getVerdictServiceDate(
+        withVerdictAppeal(AppealCaseState.READY_TO_COMPLETE),
+        defendant('appellant', appealServiceDate),
+        true,
+      ),
+    ).toBe(districtServiceDate)
+  })
+
+  it('is the service of the district court verdict with no verdict appeal', () => {
+    expect(
+      getVerdictServiceDate(
+        {},
+        defendant('appellant', appealServiceDate),
+        true,
+      ),
+    ).toBe(districtServiceDate)
+  })
+
+  it('is the service of the district court verdict while verdict appeals are hidden', () => {
+    expect(
+      getVerdictServiceDate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        defendant('appellant', appealServiceDate),
+        false,
+      ),
+    ).toBe(districtServiceDate)
+  })
+})

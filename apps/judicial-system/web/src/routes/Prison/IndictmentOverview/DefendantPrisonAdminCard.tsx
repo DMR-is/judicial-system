@@ -42,6 +42,8 @@ const PUNISHMENT_TYPE_OPTIONS: Option<PunishmentType>[] = [
 
 export interface DefendantPrisonAdminCardProps {
   defendant: Defendant
+  // The day the verdict that counts for the defendant was served on them.
+  verdictServiceDate?: string | null
   onToggleRegistration: (defendant: Defendant) => void
   onPunishmentTypeChange: (
     defendant: Defendant,
@@ -51,6 +53,7 @@ export interface DefendantPrisonAdminCardProps {
 
 export const DefendantPrisonAdminCard = ({
   defendant,
+  verdictServiceDate,
   onToggleRegistration,
   onPunishmentTypeChange,
 }: DefendantPrisonAdminCardProps) => {
@@ -108,10 +111,10 @@ export const DefendantPrisonAdminCard = ({
           Fullnusta
         </Text>
         <Box as="ul" marginLeft={2} marginBottom={2}>
-          {defendant.verdict?.serviceDate && (
+          {verdictServiceDate && (
             <li>
               <Text as="span">
-                Dómur birtur {formatDate(defendant.verdict.serviceDate, 'PPP')}
+                Dómur birtur {formatDate(verdictServiceDate, 'PPP')}
               </Text>
             </li>
           )}
