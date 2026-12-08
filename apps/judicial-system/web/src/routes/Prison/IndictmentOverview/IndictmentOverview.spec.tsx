@@ -28,6 +28,7 @@ import {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   mockCase,
+  mockCaseTableMembershipQuery,
   mockUser,
 } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
@@ -136,7 +137,10 @@ const renderOverview = (
   }: { features?: Feature[]; user?: User; isLoadingFeatures?: boolean } = {},
 ) =>
   render(
-    <MockedProvider mocks={[]} addTypename={false}>
+    <MockedProvider
+      mocks={[...mockCaseTableMembershipQuery('test_id')]}
+      addTypename={false}
+    >
       <FeatureContext.Provider
         value={{ features, isLoading: isLoadingFeatures }}
       >
