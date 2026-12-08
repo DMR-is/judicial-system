@@ -6,6 +6,7 @@ import {
 } from '@judicial/judicial-system/formatters'
 import {
   DefendantEventType,
+  isAppealVerdictInEffect,
   ServiceRequirement,
   VerdictAppealDecision,
 } from '@judicial/judicial-system/types'
@@ -219,40 +220,54 @@ export const createRulingSentToPrisonAdminPdf = (
   })
 }
 
-// The defendants who were party to the appeal of the verdict, each with the
-// court of appeals verdict that counts for them
-const getAppealVerdictDefendants = (theCase: Pick<Case, 'defendants'>) =>
+// The defendants for whom the court of appeals verdict counts, each with that
+// verdict. A recorded verdict alone is not enough: the appeal has to be
+// completed and the defendant still party to it, not withdrawn from it.
+const getAppealVerdictDefendants = (
+  theCase: Pick<Case, 'verdictAppealCase' | 'defendants'>,
+) =>
   (theCase.defendants ?? []).flatMap((defendant) => {
     const appealVerdict = getLatestAppealVerdict(defendant.appealVerdicts)
 
-    return appealVerdict ? [{ defendant, appealVerdict }] : []
+    return appealVerdict &&
+      isAppealVerdictInEffect(theCase.verdictAppealCase, defendant.id)
+      ? [{ defendant, appealVerdict }]
+      : []
   })
 
-/**
- * Whether the case went to the prison administration on the court of appeals
- * verdict rather than the district court verdict: a defendant on the appeal
- * was sent to enforcement.
- */
-export const isAppealVerdictSentToPrisonAdmin = (
+// The defendants sent to enforcement on the court of appeals verdict
+const getSentAppealVerdictDefendants = (
   theCase: Pick<Case, 'verdictAppealCase' | 'defendants'>,
-): boolean =>
-  Boolean(theCase.verdictAppealCase) &&
-  getAppealVerdictDefendants(theCase).some(
+) =>
+  getAppealVerdictDefendants(theCase).filter(
     ({ defendant }) => defendant.isSentToPrisonAdmin,
   )
 
 /**
- * The reviewing prosecutor's signature on the court of appeals verdict: when
- * the public prosecution's decision on it was recorded, and by whom. The name
- * falls back to the case's reviewer when the event does not carry one.
+ * Whether the case went to the prison administration on the court of appeals
+ * verdict rather than the district court verdict: a defendant for whom the
+ * court of appeals verdict counts was sent to enforcement.
+ */
+export const isAppealVerdictSentToPrisonAdmin = (
+  theCase: Pick<Case, 'verdictAppealCase' | 'defendants'>,
+): boolean => getSentAppealVerdictDefendants(theCase).length > 0
+
+/**
+ * The reviewing prosecutor's signature on the court of appeals verdict of the
+ * defendants sent to enforcement: when the public prosecution's decision on it
+ * was recorded, and by whom. The name falls back to the case's reviewer when
+ * the event does not carry one.
  */
 export const getAppealVerdictReview = (
-  theCase: Pick<Case, 'defendants' | 'indictmentReviewer'>,
+  theCase: Pick<
+    Case,
+    'verdictAppealCase' | 'defendants' | 'indictmentReviewer'
+  >,
 ): { date?: Date; reviewerName?: string } => {
   const reviewEvent = DefendantEventLog.getEventLogByEventType(
     DefendantEventType.APPEAL_VERDICT_REVIEWED,
     getDefendantsEventLogs(
-      getAppealVerdictDefendants(theCase).map(({ defendant }) => defendant),
+      getSentAppealVerdictDefendants(theCase).map(({ defendant }) => defendant),
     ),
   )
 
@@ -265,7 +280,7 @@ export const getAppealVerdictReview = (
 export const createAppealVerdictSentToPrisonAdminPdf = (
   theCase: Case,
 ): Promise<Buffer> => {
-  const appealVerdictDefendants = getAppealVerdictDefendants(theCase)
+  const sentDefendants = getSentAppealVerdictDefendants(theCase)
   const review = getAppealVerdictReview(theCase)
 
   return createSentToPrisonAdminPdf({
@@ -274,13 +289,11 @@ export const createAppealVerdictSentToPrisonAdminPdf = (
     caseNumber: theCase.verdictAppealCase?.appealCaseNumber,
     sentToPrisonAdminDate: DefendantEventLog.getEventLogDateByEventType(
       DefendantEventType.SENT_TO_PRISON_ADMIN,
-      getDefendantsEventLogs(
-        appealVerdictDefendants.map(({ defendant }) => defendant),
-      ),
+      getDefendantsEventLogs(sentDefendants.map(({ defendant }) => defendant)),
     ),
     reviewDate: review.date,
     reviewerName: review.reviewerName,
-    defendants: appealVerdictDefendants.map(({ defendant, appealVerdict }) => ({
+    defendants: sentDefendants.map(({ defendant, appealVerdict }) => ({
       name: defendant.name,
       nationalId: defendant.nationalId,
       verdict: appealVerdict,
