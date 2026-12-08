@@ -229,9 +229,13 @@ export class DefendantService {
   // later change of either has to reach it too - for a defendant the appeal
   // concerns, as those are the ones it was told about. A new appeal defender,
   // or a waiver, reaches it when the court confirms it rather than when it is
-  // picked (shouldResendVerdictAppealDefendantMail). As with the district
-  // court, the appeal being over does not stop the update. A change made on
-  // the defendant's own behalf, through the digital mailbox, has no user.
+  // picked (shouldResendVerdictAppealDefendantMail). The district court's
+  // defender is held to the same: one the district court has not confirmed is
+  // never sent, so a new choice or another defender made through the digital
+  // mailbox, which takes that confirmation back, sends nothing. As with the
+  // district court, the appeal being over does not stop the update. A change
+  // made on the defendant's own behalf, through the digital mailbox, has no
+  // user.
   private addMessagesForVerdictAppealDefendantChangedToQueue(
     theCase: Case,
     updatedDefendant: Defendant,

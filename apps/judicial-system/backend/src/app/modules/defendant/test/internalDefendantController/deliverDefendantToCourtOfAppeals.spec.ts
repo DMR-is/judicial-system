@@ -40,6 +40,7 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
     defenderName: 'Héraðsverjandi Prófsson',
     defenderEmail: 'heradsverjandi@dummy.dd',
     defenderPhoneNumber: '0000001',
+    isDefenderChoiceConfirmed: true,
   }
   const appealDefender = {
     appealDefenderNationalId: '0000000002',
@@ -181,6 +182,34 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
     phoneNumber: districtDefender.defenderPhoneNumber,
     practice,
   }
+
+  // E.g. a defender the defendant chose through the digital mailbox after the
+  // verdict. The robot is only told of a defender a court has confirmed.
+  describe('the district court has not confirmed its defender', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        buildDefendant({
+          ...districtDefender,
+          isDefenderChoiceConfirmed: false,
+        }),
+        buildAppealCase([defenceAppealEvent]),
+      )
+    })
+
+    it('should deliver the defendant without a defender', () => {
+      expect(mockLawyerRegistryService.getByNationalId).not.toHaveBeenCalled()
+      expect(
+        mockCourtService.updateVerdictAppealCaseWithDefendant,
+      ).toHaveBeenCalledWith(
+        user,
+        caseId,
+        appealCaseNumber,
+        expectedDefendant,
+        undefined,
+        true,
+      )
+    })
+  })
 
   // E.g. the defender the public prosecution office registered with the
   // appeal. The robot is told of it once the court of appeals confirms it.

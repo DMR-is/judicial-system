@@ -783,6 +783,7 @@ describe('DefendantController - Update', () => {
       defenderNationalId: '0000000001',
       defenderEmail: 'heradsverjandi@dummy.dd',
       defenderPhoneNumber: '0000001',
+      isDefenderChoiceConfirmed: true,
     }
     const existingDefendant = { ...defendant, ...districtDefender } as Defendant
     const prosecutionAppealed = {
@@ -979,6 +980,32 @@ describe('DefendantController - Update', () => {
       expect(defendantMessages()).toHaveLength(1)
     })
 
+    // The robot is only told of a district court defender the district court
+    // has confirmed.
+    it('should send nothing when a district court defender that is not confirmed changes', async () => {
+      await update({ defenderEmail: 'annar@dummy.dd' }, '100/2026', undefined, {
+        ...existingDefendant,
+        isDefenderChoiceConfirmed: false,
+      } as Defendant)
+
+      expect(defendantMessages()).toEqual([])
+    })
+
+    it('should send the defendant when the district court confirms its defender', async () => {
+      await update({ isDefenderChoiceConfirmed: true }, '100/2026', undefined, {
+        ...existingDefendant,
+        isDefenderChoiceConfirmed: false,
+      } as Defendant)
+
+      expect(defendantMessages()).toHaveLength(1)
+    })
+
+    it('should send nothing when the district court takes its confirmation back', async () => {
+      await update({ isDefenderChoiceConfirmed: false }, '100/2026')
+
+      expect(defendantMessages()).toEqual([])
+    })
+
     it('should send nothing when the district court defender changes under a confirmed appeal defender', async () => {
       await update(
         { defenderEmail: 'annar@dummy.dd' },
@@ -1028,6 +1055,8 @@ describe('DefendantController - Update', () => {
       await update(
         { isDefenderChoiceConfirmed: true, defenderName: 'Annar Prófsson' },
         '100/2026',
+        undefined,
+        { ...existingDefendant, isDefenderChoiceConfirmed: false } as Defendant,
       )
 
       expect(mockQueuedMessages).toEqual(

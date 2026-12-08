@@ -856,6 +856,7 @@ type VerdictAppealDefenderSource = Pick<
   | 'defenderNationalId'
   | 'defenderEmail'
   | 'defenderPhoneNumber'
+  | 'isDefenderChoiceConfirmed'
   | 'appealDefenderName'
   | 'appealDefenderNationalId'
   | 'appealDefenderEmail'
@@ -888,12 +889,13 @@ const namedDefenderOrNone = (
 
 /**
  * The defender the court of appeals robot is told represents a defendant on
- * their verdict appeal. The robot is told of the court of appeals' own choice
- * only once the court has confirmed it:
- * - confirmed, with counsel waived: no defender;
- * - confirmed otherwise: the appeal defender columns;
- * - not confirmed, whatever the appeal columns or the waiver hold: the
- *   district court's defender.
+ * their verdict appeal. The robot is only ever told of a defender a court has
+ * confirmed, and the court of appeals' own choice comes first:
+ * - confirmed by the court of appeals, with counsel waived: no defender;
+ * - confirmed by the court of appeals otherwise: the appeal defender columns;
+ * - not confirmed by the court of appeals, whatever the appeal columns or the
+ *   waiver hold: the district court's defender, when the district court has
+ *   confirmed the choice, and no defender when it has not.
  * A defender with nothing named, in whichever columns are read, is none.
  */
 export const getVerdictAppealDefender = (
@@ -910,6 +912,10 @@ export const getVerdictAppealDefender = (
       email: presentValue(defendant.appealDefenderEmail),
       phoneNumber: presentValue(defendant.appealDefenderPhoneNumber),
     })
+  }
+
+  if (!defendant.isDefenderChoiceConfirmed) {
+    return undefined
   }
 
   return namedDefenderOrNone({
@@ -953,6 +959,15 @@ export const isVerdictAppealDefendantMailChanged = (
  *   update changes. The email would fall back to the district court's
  *   defender, but the court is about to pick and confirm again, and the robot
  *   keeps what it was told until then.
+ * While the court of appeals has confirmed nothing, the district court's
+ * confirmation is held to the same:
+ * - The district court confirming its choice always sends, even when the
+ *   email reads as before - a confirmed choice of no defender has to replace
+ *   a defender the robot was told of earlier.
+ * - The district court's confirmation being taken back sends nothing. That is
+ *   what a new choice made through the digital mailbox does. The robot is not
+ *   told the defender is gone because of it; the next email, whatever sends
+ *   it, names no defender until a court confirms one.
  * - Anything else sends when it changes what the email says.
  */
 export const shouldResendVerdictAppealDefendantMail = (
@@ -968,6 +983,21 @@ export const shouldResendVerdictAppealDefendantMail = (
 
   if (wasConfirmed && !isConfirmed) {
     return false
+  }
+
+  if (!isConfirmed) {
+    const wasDistrictConfirmed = Boolean(oldDefendant.isDefenderChoiceConfirmed)
+    const isDistrictConfirmed = Boolean(
+      updatedDefendant.isDefenderChoiceConfirmed,
+    )
+
+    if (isDistrictConfirmed && !wasDistrictConfirmed) {
+      return true
+    }
+
+    if (wasDistrictConfirmed && !isDistrictConfirmed) {
+      return false
+    }
   }
 
   return isVerdictAppealDefendantMailChanged(oldDefendant, updatedDefendant)

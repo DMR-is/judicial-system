@@ -113,24 +113,34 @@ describe('InternalDefendantController - Update defendant', () => {
     })
   })
 
-  // The defendant choosing a district court defender through the digital
-  // mailbox changes the defender the court of appeals reads through to while
-  // the appeal records none of its own.
+  // A district court defender the defendant chooses through the digital
+  // mailbox is not confirmed by the district court, and the court of appeals
+  // robot is only told of a confirmed defender. It keeps the one it has.
   describe('the defendant changes their defender on a verdict appeal', () => {
     const appealCaseId = uuid()
     const defendant = {
       id: defendantId,
       nationalId: defendantNationalId,
+      defenderChoice: DefenderChoice.CHOOSE,
       defenderNationalId: '0000000001',
       defenderName: 'Héraðsverjandi Prófsson',
+      isDefenderChoiceConfirmed: true,
     } as Defendant
     const update = {
       defenderChoice: DefenderChoice.CHOOSE,
       defenderNationalId: '0000000002',
       defenderName: 'Annar Prófsson',
     } as InternalUpdateDefendantDto
-    const verdictAppealCase = (
-      appealCaseNumber: string | undefined,
+    // The same defender chosen again, with details the lawyer register has
+    // changed since. The district court's confirmation stands.
+    const sameDefenderUpdate = {
+      defenderChoice: DefenderChoice.CHOOSE,
+      defenderNationalId: defendant.defenderNationalId,
+      defenderName: defendant.defenderName,
+      defenderEmail: 'annar@dummy.dd',
+    } as InternalUpdateDefendantDto
+    const buildVerdictAppealCase = (
+      appealCaseNumber: string | undefined = '100/2026',
       appealedDefendantId = defendantId,
     ) =>
       ({
@@ -152,15 +162,24 @@ describe('InternalDefendantController - Update defendant', () => {
           message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
       )
 
-    beforeEach(() => {
+    const updateDefender = (
+      before: Defendant,
+      defenderUpdate = update,
+      verdictAppealCase = buildVerdictAppealCase(),
+    ) => {
+      // The service takes the district court's confirmation back before it
+      // saves, so the saved row is built from what it saves.
       const mockUpdate = mockDefendantRepositoryService.update as jest.Mock
-      mockUpdate.mockResolvedValue({ ...defendant, ...update })
-    })
+      mockUpdate.mockImplementationOnce(
+        (_caseId: string, _defendantId: string, saved: Partial<Defendant>) =>
+          Promise.resolve({ ...before, ...saved }),
+      )
 
-    it('should send the defendant, without a user, once the court of appeals has a number', async () => {
-      const then = await givenWhenThen(defendant, update, {
-        verdictAppealCase: verdictAppealCase('100/2026'),
-      })
+      return givenWhenThen(before, defenderUpdate, { verdictAppealCase })
+    }
+
+    it('should send the defendant, without a user, when the confirmed defender is reached differently', async () => {
+      const then = await updateDefender(defendant, sameDefenderUpdate)
 
       expect(then.error).toBeUndefined()
       expect(defendantMessages()).toEqual([
@@ -173,35 +192,54 @@ describe('InternalDefendantController - Update defendant', () => {
       ])
     })
 
-    // The email names the confirmed appeal defender, not the district court's.
-    it('should send nothing while the appeal defender is confirmed', async () => {
-      const confirmedDefendant = {
-        ...defendant,
-        appealDefenderName: 'Áfrýjunarverjandi Prófsson',
-        isAppealDefenderConfirmed: true,
-      } as Defendant
-      const mockUpdate = mockDefendantRepositoryService.update as jest.Mock
-      mockUpdate.mockResolvedValue({ ...confirmedDefendant, ...update })
-
-      await givenWhenThen(confirmedDefendant, update, {
-        verdictAppealCase: verdictAppealCase('100/2026'),
-      })
-
-      expect(defendantMessages()).toEqual([])
-    })
-
     it('should send nothing before the court of appeals has a number', async () => {
-      await givenWhenThen(defendant, update, {
-        verdictAppealCase: verdictAppealCase(undefined),
-      })
+      const numberless = buildVerdictAppealCase()
+      numberless.appealCaseNumber = undefined
+
+      await updateDefender(defendant, sameDefenderUpdate, numberless)
 
       expect(defendantMessages()).toEqual([])
     })
 
     it('should send nothing for a defendant the appeal does not concern', async () => {
-      await givenWhenThen(defendant, update, {
-        verdictAppealCase: verdictAppealCase('100/2026', uuid()),
-      })
+      await updateDefender(
+        defendant,
+        sameDefenderUpdate,
+        buildVerdictAppealCase('100/2026', uuid()),
+      )
+
+      expect(defendantMessages()).toEqual([])
+    })
+
+    it('should take the confirmation back and send nothing when the confirmed defender is replaced', async () => {
+      const then = await updateDefender(defendant)
+
+      expect(then.error).toBeUndefined()
+      expect(then.result).toEqual(
+        expect.objectContaining({
+          defenderName: update.defenderName,
+          isDefenderChoiceConfirmed: false,
+        }),
+      )
+      expect(defendantMessages()).toEqual([])
+    })
+
+    it('should send nothing when a defender that was not confirmed is replaced', async () => {
+      const then = await updateDefender({
+        ...defendant,
+        isDefenderChoiceConfirmed: false,
+      } as Defendant)
+
+      expect(then.error).toBeUndefined()
+      expect(defendantMessages()).toEqual([])
+    })
+
+    it('should send nothing while the appeal defender is confirmed', async () => {
+      await updateDefender({
+        ...defendant,
+        appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+        isAppealDefenderConfirmed: true,
+      } as Defendant)
 
       expect(defendantMessages()).toEqual([])
     })
