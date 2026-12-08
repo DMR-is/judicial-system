@@ -80,6 +80,9 @@ const successfulVerdictServiceStatusList = Object.values(VerdictServiceStatus)
   .map((status) => `'${status}'`)
   .join(', ')
 
+const notServedRequirementList = `'${ServiceRequirement.NOT_REQUIRED}', '${ServiceRequirement.NOT_APPLICABLE}'`
+const servedRequirement = `'${ServiceRequirement.REQUIRED}'`
+
 // The appeal window of the court of appeals verdict has closed for this
 // defendant. The district court rule with the same window, read off the
 // record of the court of appeals verdict:
@@ -109,9 +112,6 @@ const successfulVerdictServiceStatusList = Object.values(VerdictServiceStatus)
 //
 // The negation is written into the literal, as in ./conditions: Sequelize
 // drops an Op.not that is put around a bare literal, without a word.
-const notServedRequirementList = `'${ServiceRequirement.NOT_REQUIRED}', '${ServiceRequirement.NOT_APPLICABLE}'`
-const servedRequirement = `'${ServiceRequirement.REQUIRED}'`
-
 const buildCourtOfAppealsVerdictAppealWindowHasClosedCondition = (
   hasClosed: boolean,
 ) =>
