@@ -447,7 +447,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
 
     // Delivery depends on the court of appeals case number alone, not on the
     // appeal's state, so a completed appeal still receives the declaration.
-    it("should queue delivery of the defendant's declaration files to a completed appeal", async () => {
+    it("should queue delivery of the defendant's declaration files and the defendant to a completed appeal", async () => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.COMPLETED))
@@ -474,6 +474,14 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
         ],
         [
           {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+        [
+          {
             type: MessageType.NOTIFICATION,
             user: defender,
             caseId,
@@ -488,7 +496,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
     // A withdrawn appeal that a defendant joins returns to APPEALED and keeps
     // its case number, so the declaration goes to the robot like any other
     // joining defendant's.
-    it("should queue delivery of the defendant's declaration files to a withdrawn appeal it brings back", async () => {
+    it("should queue delivery of the defendant's declaration files and the defendant to a withdrawn appeal it brings back", async () => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.WITHDRAWN))
@@ -515,6 +523,14 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
             user: defender,
             caseId,
             elementId: [appealCaseId, ownDeclarationCaseFile.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, defendantId],
           },
         ],
         [
