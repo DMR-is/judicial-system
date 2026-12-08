@@ -31,12 +31,14 @@ import { getCaseFileHash } from '../../formatters'
 import { queueMessagesAfterCommit } from '../../middleware'
 import { standingVerdictAppellants } from '../appeal-case'
 import { FileService } from '../file'
+import { LawyerRegistryService } from '../lawyer-registry/lawyerRegistry.service'
 import { isFileTooLargeForPolice, PoliceService } from '../police'
 import {
   AppealVerdict,
   AppealVerdictRepositoryService,
   Case,
   CaseRepositoryService,
+  Defendant,
 } from '../repository'
 import { InternalUpdateAppealVerdictDto } from './dto/internalUpdateAppealVerdict.dto'
 import { PoliceUpdateAppealVerdictDto } from './dto/policeUpdateAppealVerdict.dto'
@@ -71,6 +73,7 @@ export class AppealVerdictService {
     private readonly caseRepositoryService: CaseRepositoryService,
     private readonly fileService: FileService,
     private readonly policeService: PoliceService,
+    private readonly lawyerRegistryService: LawyerRegistryService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
     @InjectConnection() private readonly sequelize: Sequelize,
   ) {}
@@ -692,6 +695,38 @@ export class AppealVerdictService {
       )
 
       throw error
+    }
+  }
+
+  // The defender a court of appeals verdict was served on, for its service
+  // certificate. Before the court of appeals the defendant is represented by
+  // the appeal defender, when one was settled, rather than the district one.
+  async getDeliveredToDefenderName(
+    defendant: Defendant,
+    appealVerdict: AppealVerdict,
+  ): Promise<string | undefined> {
+    const fallbackName = defendant.appealDefenderName ?? defendant.defenderName
+
+    if (!appealVerdict.deliveredToDefenderNationalId) {
+      return fallbackName
+    }
+
+    try {
+      const deliveredToDefender =
+        await this.lawyerRegistryService.getByNationalId(
+          appealVerdict.deliveredToDefenderNationalId,
+        )
+
+      return deliveredToDefender.name ?? fallbackName
+    } catch (error) {
+      // The registry throws for a lawyer it does not hold. That must not keep
+      // the certificate from being opened.
+      this.logger.warn(
+        `Failed to look up the defender a court of appeals verdict ${appealVerdict.id} was served on`,
+        { error },
+      )
+
+      return fallbackName
     }
   }
 

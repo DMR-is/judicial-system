@@ -12,7 +12,10 @@ import type {
   MergedCase,
   WorkingCase,
 } from '@judicial/judicial-system-web/src/components'
-import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
+import type {
+  Defendant,
+  User,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
 
 // The list renders the working case and, through
@@ -145,4 +148,17 @@ export const getIndictmentPdfDisplayName = (
       : ''
 
   return `Ákæra${withDate}.pdf`
+}
+
+// Whether a defendant's court of appeals verdict has a service certificate to
+// show. As for the district verdict, a certificate exists only once the
+// police have the verdict and report it served.
+export const hasAppealVerdictServiceCertificate = (
+  defendant: Pick<Defendant, 'id'> & Partial<Pick<Defendant, 'appealVerdicts'>>,
+): boolean => {
+  const appealVerdict = defendant.appealVerdicts?.[0]
+
+  return Boolean(
+    appealVerdict?.serviceDate && appealVerdict.externalPoliceDocumentId,
+  )
 }

@@ -57,6 +57,7 @@ import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
   getIndictmentPdfDisplayName,
   getVisibleSubpoenas,
+  hasAppealVerdictServiceCertificate,
   shouldHideCaseFilesRecordFromDefender,
   shouldShowPoliceDigitalCaseFilesSection,
   shouldShowUploadedCaseFilesSection,
@@ -825,6 +826,30 @@ const IndictmentCaseFilesList: FC<Props> = ({
                         title={serviceCertificateFileName}
                         pdfType="verdictServiceCertificate"
                         elementId={[defendant.id, serviceCertificateFileName]}
+                        renderAs="row"
+                      />
+                    )
+                  })}
+                {permissions.canViewVerdictServiceCertificate &&
+                  workingCase.defendants?.map((defendant) => {
+                    if (!hasAppealVerdictServiceCertificate(defendant)) {
+                      return null
+                    }
+
+                    const fileName = `${[
+                      'Birtingarvottorð Landsréttar',
+                      defendant.name,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}.pdf`
+
+                    return (
+                      <PdfButton
+                        key={`appealVerdict-${defendant.id}`}
+                        caseId={workingCase.id}
+                        title={fileName}
+                        pdfType="appealVerdictServiceCertificate"
+                        elementId={[defendant.id, fileName]}
                         renderAs="row"
                       />
                     )

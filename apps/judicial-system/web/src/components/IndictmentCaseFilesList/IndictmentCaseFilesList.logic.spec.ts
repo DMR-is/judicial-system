@@ -5,6 +5,7 @@ import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
   getIndictmentPdfDisplayName,
   getVisibleSubpoenas,
+  hasAppealVerdictServiceCertificate,
   shouldHideCaseFilesRecordFromDefender,
   shouldShowPoliceDigitalCaseFilesSection,
   shouldShowUploadedCaseFilesSection,
@@ -264,5 +265,44 @@ describe('getIndictmentPdfDisplayName', () => {
         }),
       } as CaseFilesListCase),
     ).toBe('Ákæra.pdf')
+  })
+})
+
+describe('hasAppealVerdictServiceCertificate', () => {
+  const served = {
+    id: 'av-1',
+    serviceDate: '2026-11-01T00:00:00.000Z',
+    externalPoliceDocumentId: 'police-1',
+  }
+
+  it('is true when the court of appeals verdict was served through the police', () => {
+    expect(
+      hasAppealVerdictServiceCertificate({
+        id: 'defendant',
+        appealVerdicts: [served],
+      }),
+    ).toBe(true)
+  })
+
+  it('is false when the verdict has not been served', () => {
+    expect(
+      hasAppealVerdictServiceCertificate({
+        id: 'defendant',
+        appealVerdicts: [{ ...served, serviceDate: null }],
+      }),
+    ).toBe(false)
+  })
+
+  it('is false when the police do not have the verdict', () => {
+    expect(
+      hasAppealVerdictServiceCertificate({
+        id: 'defendant',
+        appealVerdicts: [{ ...served, externalPoliceDocumentId: null }],
+      }),
+    ).toBe(false)
+  })
+
+  it('is false without a court of appeals verdict', () => {
+    expect(hasAppealVerdictServiceCertificate({ id: 'defendant' })).toBe(false)
   })
 })
