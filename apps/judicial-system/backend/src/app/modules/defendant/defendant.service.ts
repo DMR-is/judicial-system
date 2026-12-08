@@ -1006,6 +1006,8 @@ export class DefendantService {
    * defendant, and only for a defender picked out of that register - one typed
    * in by hand has no national id to find them by. The defendant is worth
    * sending without the firm, so a lookup that finds nothing is not an error.
+   * A lookup that fails for any other reason is: the delivery is tried again
+   * rather than sent without a firm the register may hold.
    */
   private async getDefenderPractice(
     nationalId?: string,
@@ -1020,8 +1022,12 @@ export class DefendantService {
       )
 
       return lawyer.practice ?? undefined
-    } catch {
-      return undefined
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return undefined
+      }
+
+      throw error
     }
   }
 
@@ -1039,11 +1045,12 @@ export class DefendantService {
     }
 
     const defender = getVerdictAppealDefender(defendant)
-    const defenderPractice = await this.getDefenderPractice(
-      defender?.nationalId,
-    )
 
     try {
+      const defenderPractice = await this.getDefenderPractice(
+        defender?.nationalId,
+      )
+
       await this.courtService.updateVerdictAppealCaseWithDefendant(
         user,
         theCase.id,

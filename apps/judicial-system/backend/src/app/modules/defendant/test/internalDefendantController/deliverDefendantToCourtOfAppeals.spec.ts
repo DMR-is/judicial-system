@@ -1,5 +1,7 @@
 import { v4 as uuid } from 'uuid'
 
+import { NotFoundException } from '@nestjs/common'
+
 import {
   AppealCaseType,
   AppealEventType,
@@ -323,7 +325,7 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
     beforeEach(async () => {
       const mockGetByNationalId =
         mockLawyerRegistryService.getByNationalId as jest.Mock
-      mockGetByNationalId.mockRejectedValueOnce(new Error('Not found'))
+      mockGetByNationalId.mockRejectedValueOnce(new NotFoundException())
 
       then = await givenWhenThen(
         buildDefendant(districtDefender),
@@ -349,6 +351,31 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
         true,
       )
       expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  describe('the lawyer register lookup fails', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      const mockGetByNationalId =
+        mockLawyerRegistryService.getByNationalId as jest.Mock
+      mockGetByNationalId.mockRejectedValueOnce(new Error('Some error'))
+
+      then = await givenWhenThen(
+        buildDefendant(districtDefender),
+        buildAppealCase([defenceAppealEvent]),
+      )
+    })
+
+    it('should not deliver the defendant without a firm', () => {
+      expect(
+        mockCourtService.updateVerdictAppealCaseWithDefendant,
+      ).not.toHaveBeenCalled()
+    })
+
+    it('should return not delivered', () => {
+      expect(then.result).toEqual({ delivered: false })
     })
   })
 
