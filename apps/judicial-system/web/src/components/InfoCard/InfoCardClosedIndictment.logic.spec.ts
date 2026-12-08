@@ -320,6 +320,35 @@ describe('resolveClosedIndictmentAppealCase', () => {
     ).toBe(completedVerdictAppeal)
   })
 
+  it('gives the prison administration a completed verdict appeal ahead of the case level appeal', () => {
+    expect(
+      resolveClosedIndictmentAppealCase(
+        workingCase,
+        undefined,
+        undefined,
+        prisonAdmin,
+        true,
+      ),
+    ).toBe(completedVerdictAppeal)
+    expect(
+      resolveClosedIndictmentAppealCase(
+        workingCase,
+        undefined,
+        undefined,
+        prisonAdmin,
+      ),
+    ).toBe(caseLevel)
+    expect(
+      resolveClosedIndictmentAppealCase(
+        workingCase,
+        undefined,
+        'ruling-order-appeal',
+        prisonAdmin,
+        true,
+      ),
+    ).toBe(rulingOrder)
+  })
+
   it('gives the prison administration no verdict appeal while verdict appeals are hidden', () => {
     expect(
       resolveClosedIndictmentAppealCase(

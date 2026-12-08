@@ -65,13 +65,14 @@ const districtConclusion = 'Ákærði sæti fangelsi í 30 daga.'
 const appealConclusion = 'Hinn áfrýjaði dómur skal vera óraskaður.'
 
 // The defendant who appealed, sent to the prison administration on the Court
-// of Appeals' verdict.
+// of Appeals' verdict. The two rounds were decided differently, so a line of
+// one cannot pass for a line of the other.
 const appellant = (fields: Partial<Defendant> = {}): Defendant => ({
   id: 'appellant_id',
   name: 'Jón Sigurður Jónsson',
   isSentToPrisonAdmin: true,
   sentToPrisonAdminDate: '2026-06-10T10:00:00.000Z',
-  indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+  indictmentReviewDecision: IndictmentCaseReviewDecision.APPEAL,
   appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
   appealVerdictReviewedDate: appealReviewedDate,
   verdict: { id: 'verdict_id', serviceDate: districtServiceDate },
@@ -131,11 +132,14 @@ const renderOverview = (
   {
     features = [Feature.INDICTMENT_APPEAL],
     user = prisonUser(InstitutionType.PRISON_ADMIN),
-  }: { features?: Feature[]; user?: User } = {},
+    isLoadingFeatures = false,
+  }: { features?: Feature[]; user?: User; isLoadingFeatures?: boolean } = {},
 ) =>
   render(
     <MockedProvider mocks={[]} addTypename={false}>
-      <FeatureContext.Provider value={{ features, isLoading: false }}>
+      <FeatureContext.Provider
+        value={{ features, isLoading: isLoadingFeatures }}
+      >
         <UserContext.Provider value={{ user }}>
           <IntlProviderWrapper>
             <FormContextWrapper theCase={theCase}>
@@ -161,8 +165,9 @@ const expectDistrictCourtRound = () => {
   ).toBeInTheDocument()
   expect(screen.getByText('Hérað Yfirlesari')).toBeInTheDocument()
   expect(
-    screen.getByText('Jón Sigurður Jónsson - Una dómi'),
+    screen.getByText('Jón Sigurður Jónsson - Áfrýja dómi'),
   ).toBeInTheDocument()
+  expect(screen.queryByText('Jón Sigurður Jónsson - Una dómi')).toBeNull()
   expect(
     screen.getByText(formatDate(districtReviewedDate, 'PP') as string),
   ).toBeInTheDocument()
@@ -227,6 +232,9 @@ describe('Prison IndictmentOverview', () => {
 
       expect(screen.queryByText('Hérað Yfirlesari')).toBeNull()
       expect(
+        screen.queryByText('Jón Sigurður Jónsson - Áfrýja dómi'),
+      ).toBeNull()
+      expect(
         screen.queryByText(formatDate(districtReviewedDate, 'PP') as string),
       ).toBeNull()
     })
@@ -250,10 +258,23 @@ describe('Prison IndictmentOverview', () => {
       expect(screen.queryByText('Ákvörðun')).toBeNull()
       expect(screen.queryByText('Dagsetning áritunar')).toBeNull()
       expect(screen.queryByText('Jón Sigurður Jónsson - Una dómi')).toBeNull()
+      expect(
+        screen.queryByText('Jón Sigurður Jónsson - Áfrýja dómi'),
+      ).toBeNull()
       expect(screen.queryByText('Hérað Yfirlesari')).toBeNull()
       expect(
         screen.queryByText(formatDate(districtReviewedDate, 'PP') as string),
       ).toBeNull()
+    })
+
+    it('shows no review at all when the appeal has no prosecutor on record', async () => {
+      renderOverview(appealedCase({ appealProsecutor: null }))
+
+      await screen.findByText('Málsnúmer Landsréttar')
+      expect(screen.queryByText('Yfirlestur')).toBeNull()
+      expect(screen.queryByText('Ákvörðun')).toBeNull()
+      expect(screen.queryByText('Dagsetning áritunar')).toBeNull()
+      expect(screen.queryByText('Hérað Yfirlesari')).toBeNull()
     })
 
     it("shows the Court of Appeals' concluding words below the district court's", async () => {
@@ -331,6 +352,16 @@ describe('Prison IndictmentOverview', () => {
         ),
       ).toBeInTheDocument()
     })
+  })
+
+  // Features not loaded yet read as hidden. The page must not head itself with
+  // the district court's number in the meantime.
+  it('waits for the features before saying which verdict it is about', () => {
+    renderOverview(appealedCase(), { features: [], isLoadingFeatures: true })
+
+    expect(screen.queryByText('Mál nr. S-123/2025')).toBeNull()
+    expect(screen.queryByText('Mál nr. 555/2026')).toBeNull()
+    expect(screen.queryByText('Dómsorð héraðsdóms')).toBeNull()
   })
 
   it('stays on the district court round while verdict appeals are hidden', async () => {

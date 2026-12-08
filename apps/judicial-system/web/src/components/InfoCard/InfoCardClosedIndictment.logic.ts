@@ -64,9 +64,13 @@ export const shouldShowVerdictAppealOutcome = (
  * in by the page wins, null meaning there is none. Otherwise the appeal named
  * by `appealCaseId` in the query string, and with none named, the case level
  * appeal, then the verdict appeal once it is completed - so the parties see
- * how a verdict appeal ended on their own overview of the case. Of the prison
- * system users only the prison administration gets that last fallback to the
- * verdict appeal, and only while verdict appeals are not hidden.
+ * how a verdict appeal ended on their own overview of the case.
+ *
+ * Prison system users do not get that last fallback. The prison administration
+ * instead gets the completed verdict appeal ahead of the case level appeal,
+ * while verdict appeals are not hidden: its page is then about the Court of
+ * Appeals' verdict from the heading down, and the section must name the same
+ * appeal.
  */
 export const resolveClosedIndictmentAppealCase = (
   workingCase: WorkingCase,
@@ -83,18 +87,21 @@ export const resolveClosedIndictmentAppealCase = (
     return resolveTargetAppealCaseByAppealCaseId(workingCase, appealCaseId)
   }
 
-  if (workingCase.appealCase) {
-    return workingCase.appealCase
-  }
-
   if (
-    isPrisonSystemUser(user) &&
-    !isPrisonAdminOnCourtOfAppealsVerdict(
+    isPrisonAdminOnCourtOfAppealsVerdict(
       workingCase,
       user,
       isIndictmentAppealEnabled,
     )
   ) {
+    return workingCase.verdictAppealCase
+  }
+
+  if (workingCase.appealCase) {
+    return workingCase.appealCase
+  }
+
+  if (isPrisonSystemUser(user)) {
     return undefined
   }
 

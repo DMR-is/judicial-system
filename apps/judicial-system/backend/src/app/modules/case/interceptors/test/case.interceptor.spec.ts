@@ -176,11 +176,11 @@ describe('transformDefendants - appealVerdictReviewedDate', () => {
     const result = transformDefendants({
       defendants: [
         makeReviewedDefendant(AppealVerdictReviewDecision.ACCEPT, [
-          makeEventLog(DefendantEventType.APPEAL_VERDICT_REVIEWED, firstReview),
           makeEventLog(
             DefendantEventType.APPEAL_VERDICT_REVIEWED,
             changedReview,
           ),
+          makeEventLog(DefendantEventType.APPEAL_VERDICT_REVIEWED, firstReview),
           makeEventLog(
             DefendantEventType.INDICTMENT_REVIEWED,
             new Date('2026-06-01'),
