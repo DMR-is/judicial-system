@@ -162,6 +162,7 @@ describe('transformDefendants - appealVerdict', () => {
 
 describe('transformDefendants - appealVerdictReviewedDate', () => {
   const firstReview = new Date('2026-05-20')
+  const secondReview = new Date('2026-05-22')
   const changedReview = new Date('2026-05-25')
 
   const makeReviewedDefendant = (
@@ -176,11 +177,17 @@ describe('transformDefendants - appealVerdictReviewedDate', () => {
     const result = transformDefendants({
       defendants: [
         makeReviewedDefendant(AppealVerdictReviewDecision.ACCEPT, [
+          // The latest review is neither first nor last in the log, so only
+          // ordering by time finds it.
+          makeEventLog(DefendantEventType.APPEAL_VERDICT_REVIEWED, firstReview),
           makeEventLog(
             DefendantEventType.APPEAL_VERDICT_REVIEWED,
             changedReview,
           ),
-          makeEventLog(DefendantEventType.APPEAL_VERDICT_REVIEWED, firstReview),
+          makeEventLog(
+            DefendantEventType.APPEAL_VERDICT_REVIEWED,
+            secondReview,
+          ),
           makeEventLog(
             DefendantEventType.INDICTMENT_REVIEWED,
             new Date('2026-06-01'),
