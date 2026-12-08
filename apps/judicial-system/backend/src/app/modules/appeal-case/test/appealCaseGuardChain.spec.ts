@@ -377,19 +377,20 @@ describe.each(routes)(
     // The guards after the locking read all decide from request.case. Each
     // of them throws a 500 for a missing case and a 403 or 404 for the case
     // it was given, so the error type is what shows the read came first.
-    describe("prosecutor at another office than the case's", () => {
+    describe.each([
+      [UserRole.PROSECUTOR, appealedCustodyCase],
+      [UserRole.PROSECUTOR_REPRESENTATIVE, appealedIndictmentCase],
+    ])("%s at another office than the case's", (role, caseFor) => {
       const caseId = uuid()
       let then: Awaited<ReturnType<typeof runChain>>
 
       beforeEach(async () => {
         const mockFindLiveByIdForUpdate =
           mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
-        mockFindLiveByIdForUpdate.mockResolvedValueOnce(
-          appealedCustodyCase(caseId),
-        )
+        mockFindLiveByIdForUpdate.mockResolvedValueOnce(caseFor(caseId))
 
         then = await runChain(
-          prosecutionUser(UserRole.PROSECUTOR, uuid()),
+          prosecutionUser(role, uuid()),
           caseId,
           prosecutorBody,
         )
@@ -532,6 +533,54 @@ describe('AppealCaseController - rules that read the locked case', () => {
       expect(
         mockCaseRepositoryService.findLiveByIdForUpdate,
       ).toHaveBeenCalledWith(caseId, transaction)
+    })
+  })
+
+  // Sending a statement is the only event the prosecution records itself. The
+  // rest are written by the service with the action they describe; posted on
+  // their own they would forge it - an APPEALED event makes the prosecution an
+  // appellant of an appeal the defence made, which it could then withdraw.
+  describe.each([
+    [UserRole.PROSECUTOR, appealedCustodyCase],
+    [UserRole.PROSECUTOR_REPRESENTATIVE, appealedIndictmentCase],
+  ])('%s at the prosecuting office recording an event', (role, caseFor) => {
+    const caseId = uuid()
+    const otherEventTypes = Object.values(AppealEventType).filter(
+      (eventType) => eventType !== AppealEventType.APPEAL_STATEMENT_SENT,
+    )
+
+    beforeEach(() => {
+      const mockFindLiveByIdForUpdate =
+        mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
+      mockFindLiveByIdForUpdate.mockResolvedValueOnce(caseFor(caseId))
+    })
+
+    it.each(otherEventTypes)(
+      'should be rejected by RolesGuard for %s',
+      async (eventType) => {
+        const then = await runChain(
+          'createEventLog',
+          prosecutionUser(role),
+          caseId,
+          { eventType },
+        )
+
+        expect(then.allowed).toBe(false)
+        expect(then.rejectedBy).toBe(RolesGuard.name)
+        expect(then.error).toBeUndefined()
+      },
+    )
+
+    it('should be let through for a statement', async () => {
+      const then = await runChain(
+        'createEventLog',
+        prosecutionUser(role),
+        caseId,
+        { eventType: AppealEventType.APPEAL_STATEMENT_SENT },
+      )
+
+      expect(then.error).toBeUndefined()
+      expect(then.allowed).toBe(true)
     })
   })
 

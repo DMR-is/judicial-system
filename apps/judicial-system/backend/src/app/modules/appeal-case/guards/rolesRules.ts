@@ -2,6 +2,7 @@ import { RolesRule, RulesType } from '@judicial/judicial-system/auth'
 import {
   AppealCaseTransition,
   AppealCaseType,
+  AppealEventType,
   isProsecutionUser,
   isProsecutionUserAtOffice,
   type User,
@@ -120,8 +121,10 @@ export const prosecutorRepresentativeUpdateRule: RolesRule = {
 // prosecution party is the office that prosecutes the case. A prosecutor at the
 // public prosecutor's office can write a case of another office - as its
 // reviewer, or to argue its verdict appeal - and that must not make them a
-// party to its ruling appeals. Verdict appeals are the exception: there the
-// public prosecutor's office is the prosecution.
+// party to its ruling appeals. Verdict appeals are left as they were: they are
+// argued by the public prosecutor's office, so the prosecuting office is not
+// the test there, and which prosecutor may write the case is CaseWriteGuard's
+// to decide.
 const isProsecutionPartyOfAppeal = (request: {
   user?: { currentUser?: User }
   case?: Case
@@ -141,16 +144,26 @@ const isProsecutionPartyOfAppeal = (request: {
   )
 }
 
-// Prosecutor event log rules
+// Prosecutor event log rules. Sending a statement is the only event the
+// prosecution records through this route. The other event types are written by
+// the service as a side effect of the action they describe - appealing,
+// withdrawing, receiving - and must not be posted on their own: an APPEALED
+// event would make the prosecution an appellant of an appeal it never filed.
+const prosecutionEventTypes = [AppealEventType.APPEAL_STATEMENT_SENT]
+
 export const prosecutorEventLogRule: RolesRule = {
   role: UserRole.PROSECUTOR,
-  type: RulesType.BASIC,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'eventType',
+  dtoFieldValues: prosecutionEventTypes,
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
 export const prosecutorRepresentativeEventLogRule: RolesRule = {
   role: UserRole.PROSECUTOR_REPRESENTATIVE,
-  type: RulesType.BASIC,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'eventType',
+  dtoFieldValues: prosecutionEventTypes,
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
