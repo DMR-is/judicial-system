@@ -293,6 +293,9 @@ describe('DefendantService - update', () => {
         { isSentToPrisonAdmin: true },
         { transaction },
       )
+      expect(
+        mockDefendantEventLogRepositoryService.create,
+      ).not.toHaveBeenCalled()
     })
 
     it('keeps what the prison admin records on a defendant who is sent', async () => {

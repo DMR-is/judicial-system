@@ -514,7 +514,9 @@ export class DefendantService {
       transaction,
     )
 
-    if (update.isSentToPrisonAdmin) {
+    // Logged on the send itself, not on every update that says sent: the lists
+    // read a send that follows the prison admin's opening as a new send.
+    if (isBeingSentToPrisonAdmin) {
       await this.createDefendantEvent(
         {
           caseId: theCase.id,
