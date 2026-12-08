@@ -1,5 +1,6 @@
 import {
   AppealCaseState,
+  AppealCaseType,
   AppealDecisionPartyRole,
   AppealEventType,
   AppealOrigin,
@@ -8,6 +9,7 @@ import {
   CaseFileCategory,
   CaseFileState,
   CaseIndictmentRulingDecision,
+  findFiledAppealStatementEvent,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
   getStandingVerdictAppealEvents,
@@ -1176,10 +1178,40 @@ const isDeliverableVerdictAppealFile = (file: CaseFile): boolean =>
 
 // The party a verdict appeal statement file belongs to. Prosecution files name
 // no party, the same way the prosecution's statement event does.
-const caseFileParty = (file: CaseFile): AppealStatementParty => ({
+const caseFileParty = (
+  file: Pick<CaseFile, 'defendantId' | 'civilClaimantId'>,
+): AppealStatementParty => ({
   defendantId: file.defendantId,
   civilClaimantId: file.civilClaimantId,
 })
+
+// The parties that have filed their statement in a verdict appeal, a party
+// once for each of its filing events. A party counts only if
+// hasFiledAppealStatement agrees, so a legacy defender event naming no party
+// does not make the prosecution a filer.
+const filedStatementParties = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+): AppealStatementParty[] => {
+  const eventLogs = appealCase.appealEventLogs ?? []
+  const parties: AppealStatementParty[] = []
+
+  for (const eventLog of eventLogs) {
+    if (eventLog.eventType !== AppealEventType.APPEAL_STATEMENT_SENT) {
+      continue
+    }
+
+    const party: AppealStatementParty = {
+      defendantId: eventLog.defendantId,
+      civilClaimantId: eventLog.civilClaimantId,
+    }
+
+    if (hasFiledAppealStatement(eventLogs, party)) {
+      parties.push(party)
+    }
+  }
+
+  return parties
+}
 
 /**
  * The documents of a verdict appeal the court of appeals is sent once it has
@@ -1197,8 +1229,22 @@ export const getVerdictAppealFilesForCourtOfAppeals = (
   appealCase: AppealCase,
 ): CaseFile[] => {
   const appellantIds = standingVerdictAppellantIds(appealCase)
+  // The statement files are the ones the party's own filing sends, so both
+  // paths to the court of appeals pick the same files. The case's file order
+  // is kept, and each file is returned once.
+  const filedStatementFileIds = new Set(
+    filedStatementParties(appealCase).flatMap((party) =>
+      getVerdictAppealStatementFilesOfParty(theCase, party).map(
+        (file) => file.id,
+      ),
+    ),
+  )
 
   return (theCase.caseFiles ?? []).filter((file) => {
+    if (filedStatementFileIds.has(file.id)) {
+      return true
+    }
+
     if (!file.category || !isDeliverableVerdictAppealFile(file)) {
       return false
     }
@@ -1209,14 +1255,7 @@ export const getVerdictAppealFilesForCourtOfAppeals = (
       )
     }
 
-    if (file.category === CaseFileCategory.RULING) {
-      return true
-    }
-
-    return (
-      verdictAppealStatementFileCategories.includes(file.category) &&
-      hasFiledAppealStatement(appealCase.appealEventLogs, caseFileParty(file))
-    )
+    return file.category === CaseFileCategory.RULING
   })
 }
 
@@ -1248,6 +1287,40 @@ export const getVerdictAppealStatementFilesOfParty = (
       isDeliverableVerdictAppealFile(file) &&
       isSameAppealStatementParty(caseFileParty(file), party),
   )
+}
+
+/**
+ * The time the court of appeals robot is told a case file was sent. A verdict
+ * appeal statement, and what was filed with it, was sent when its party filed
+ * the statement: the earliest APPEAL_STATEMENT_SENT event of that party, as
+ * the statement locks at the first filing. Every other file was sent when it
+ * was uploaded. Undefined for a statement file whose party has not filed.
+ */
+export const getCaseFileDateSentToCourtOfAppeals = (
+  appealCase: Pick<AppealCase, 'appealType' | 'appealEventLogs'>,
+  file: Pick<
+    CaseFile,
+    'category' | 'created' | 'defendantId' | 'civilClaimantId'
+  >,
+): Date | undefined => {
+  if (
+    appealCase.appealType !== AppealCaseType.VERDICT ||
+    !file.category ||
+    !verdictAppealStatementFileCategories.includes(file.category)
+  ) {
+    return file.created
+  }
+
+  const eventsInOrder = [...(appealCase.appealEventLogs ?? [])].sort(
+    (a, b) => new Date(a.created).getTime() - new Date(b.created).getTime(),
+  )
+
+  const filedEvent = findFiledAppealStatementEvent(
+    eventsInOrder,
+    caseFileParty(file),
+  )
+
+  return filedEvent?.created ? new Date(filedEvent.created) : undefined
 }
 
 /**

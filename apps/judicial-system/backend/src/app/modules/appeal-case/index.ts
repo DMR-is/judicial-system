@@ -7,6 +7,7 @@ export {
   caseLevelAppealDecisionRow,
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
+  getCaseFileDateSentToCourtOfAppeals,
   getCaseLevelAppealInfo,
   getVerdictAppealOutcomeOverride,
   getVerdictAppealSummonsIssuedDate,
