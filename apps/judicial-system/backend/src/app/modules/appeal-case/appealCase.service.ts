@@ -2064,7 +2064,8 @@ export class AppealCaseService {
   // notifies the parties and delivers the ruling: the court's ruling document
   // stays with the court, so the parties are not notified and the ruling is
   // not delivered here. Only the conclusion goes to the court's own robot,
-  // and only once the court has registered its case number for the appeal.
+  // and only for an appeal that has the court's case number at its release:
+  // one released without a number sends none, then or later.
   //
   // Completing one appeal and completing many come through here alike.
   private async releaseVerdictAppeal(
