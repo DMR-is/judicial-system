@@ -172,7 +172,17 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
     })
   })
 
-  describe('an appeal defender is recorded', () => {
+  const expectedDistrictDefender = {
+    name: districtDefender.defenderName,
+    nationalId: districtDefender.defenderNationalId,
+    email: districtDefender.defenderEmail,
+    phoneNumber: districtDefender.defenderPhoneNumber,
+    practice,
+  }
+
+  // E.g. the defender the public prosecution office registered with the
+  // appeal. The robot is told of it once the court of appeals confirms it.
+  describe('an appeal defender is recorded but not confirmed', () => {
     beforeEach(async () => {
       await givenWhenThen(
         buildDefendant({ ...districtDefender, ...appealDefender }),
@@ -180,7 +190,42 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
       )
     })
 
-    it('should deliver the appeal defender instead', () => {
+    it('should deliver the district court defender', () => {
+      expect(mockLawyerRegistryService.getByNationalId).toHaveBeenCalledWith(
+        districtDefender.defenderNationalId,
+      )
+      expect(
+        mockCourtService.updateVerdictAppealCaseWithDefendant,
+      ).toHaveBeenCalledWith(
+        user,
+        caseId,
+        appealCaseNumber,
+        expectedDefendant,
+        expectedDistrictDefender,
+        true,
+      )
+    })
+  })
+
+  describe('the appeal defender is confirmed', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        buildDefendant({
+          ...districtDefender,
+          ...appealDefender,
+          isAppealDefenderConfirmed: true,
+        }),
+        buildAppealCase([defenceAppealEvent]),
+      )
+    })
+
+    it('should look up the appeal defender firm', () => {
+      expect(mockLawyerRegistryService.getByNationalId).toHaveBeenCalledWith(
+        appealDefender.appealDefenderNationalId,
+      )
+    })
+
+    it('should deliver the appeal defender', () => {
       expect(
         mockCourtService.updateVerdictAppealCaseWithDefendant,
       ).toHaveBeenCalledWith(
@@ -200,13 +245,36 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
     })
   })
 
-  describe('the appeal defender is waived', () => {
+  describe('a waiver is ticked but not confirmed', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        buildDefendant({ ...districtDefender, isAppealDefenderWaived: true }),
+        buildAppealCase([defenceAppealEvent]),
+      )
+    })
+
+    it('should deliver the district court defender', () => {
+      expect(
+        mockCourtService.updateVerdictAppealCaseWithDefendant,
+      ).toHaveBeenCalledWith(
+        user,
+        caseId,
+        appealCaseNumber,
+        expectedDefendant,
+        expectedDistrictDefender,
+        true,
+      )
+    })
+  })
+
+  describe('the waiver is confirmed', () => {
     beforeEach(async () => {
       await givenWhenThen(
         buildDefendant({
           ...districtDefender,
           ...appealDefender,
           isAppealDefenderWaived: true,
+          isAppealDefenderConfirmed: true,
         }),
         buildAppealCase([defenceAppealEvent]),
       )

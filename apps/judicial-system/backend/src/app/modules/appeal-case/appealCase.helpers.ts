@@ -861,6 +861,7 @@ type VerdictAppealDefenderSource = Pick<
   | 'appealDefenderEmail'
   | 'appealDefenderPhoneNumber'
   | 'isAppealDefenderWaived'
+  | 'isAppealDefenderConfirmed'
 >
 
 type VerdictAppealDefendantMailSource = VerdictAppealDefenderSource &
@@ -880,49 +881,50 @@ const namesVerdictAppealDefender = (defender: VerdictAppealDefender): boolean =>
       defender.phoneNumber,
   )
 
+const namedDefenderOrNone = (
+  defender: VerdictAppealDefender,
+): VerdictAppealDefender | undefined =>
+  namesVerdictAppealDefender(defender) ? defender : undefined
+
 /**
- * The defender who represents a defendant on their verdict appeal, by the rule
- * the web shows the appeal defender by (`getAppealDefender`): the appeal
- * columns once the appeal has recorded a stance of its own - named someone, or
- * answered the question of counsel either way - and the district court's
- * defender until then. A waived appeal defender means there is none, and so
- * does a defendant with no defender named anywhere. No confirmation by the
- * court of appeals is needed.
+ * The defender the court of appeals robot is told represents a defendant on
+ * their verdict appeal. The robot is told of the court of appeals' own choice
+ * only once the court has confirmed it:
+ * - confirmed, with counsel waived: no defender;
+ * - confirmed otherwise: the appeal defender columns;
+ * - not confirmed, whatever the appeal columns or the waiver hold: the
+ *   district court's defender.
+ * A defender with nothing named, in whichever columns are read, is none.
  */
 export const getVerdictAppealDefender = (
   defendant: VerdictAppealDefenderSource,
 ): VerdictAppealDefender | undefined => {
-  if (defendant.isAppealDefenderWaived) {
-    return undefined
+  if (defendant.isAppealDefenderConfirmed) {
+    if (defendant.isAppealDefenderWaived) {
+      return undefined
+    }
+
+    return namedDefenderOrNone({
+      name: presentValue(defendant.appealDefenderName),
+      nationalId: presentValue(defendant.appealDefenderNationalId),
+      email: presentValue(defendant.appealDefenderEmail),
+      phoneNumber: presentValue(defendant.appealDefenderPhoneNumber),
+    })
   }
 
-  const appealDefender = {
-    name: presentValue(defendant.appealDefenderName),
-    nationalId: presentValue(defendant.appealDefenderNationalId),
-    email: presentValue(defendant.appealDefenderEmail),
-    phoneNumber: presentValue(defendant.appealDefenderPhoneNumber),
-  }
-
-  const defender =
-    namesVerdictAppealDefender(appealDefender) ||
-    (defendant.isAppealDefenderWaived !== null &&
-      defendant.isAppealDefenderWaived !== undefined)
-      ? appealDefender
-      : {
-          name: presentValue(defendant.defenderName),
-          nationalId: presentValue(defendant.defenderNationalId),
-          email: presentValue(defendant.defenderEmail),
-          phoneNumber: presentValue(defendant.defenderPhoneNumber),
-        }
-
-  return namesVerdictAppealDefender(defender) ? defender : undefined
+  return namedDefenderOrNone({
+    name: presentValue(defendant.defenderName),
+    nationalId: presentValue(defendant.defenderNationalId),
+    email: presentValue(defendant.defenderEmail),
+    phoneNumber: presentValue(defendant.defenderPhoneNumber),
+  })
 }
 
 // Whether an update changes what the court of appeals robot email on a
 // defendant of a verdict appeal says about them: the defendant's own national
-// id or name, or the defender who represents them on the appeal being someone
-// else or reached differently - a changed name, national id, email or phone
-// number, or a waiver given or taken back.
+// id or name, or the defender it names (getVerdictAppealDefender) being someone
+// else or reached differently. A waiver only counts once it is confirmed, which
+// is when the defender it names goes away.
 export const isVerdictAppealDefendantMailChanged = (
   oldDefendant: VerdictAppealDefendantMailSource,
   updatedDefendant: VerdictAppealDefendantMailSource,
@@ -934,8 +936,6 @@ export const isVerdictAppealDefendantMailChanged = (
     presentValue(oldDefendant.nationalId) !==
       presentValue(updatedDefendant.nationalId) ||
     presentValue(oldDefendant.name) !== presentValue(updatedDefendant.name) ||
-    Boolean(oldDefendant.isAppealDefenderWaived) !==
-      Boolean(updatedDefendant.isAppealDefenderWaived) ||
     oldDefender?.name !== updatedDefender?.name ||
     oldDefender?.nationalId !== updatedDefender?.nationalId ||
     oldDefender?.email !== updatedDefender?.email ||
@@ -943,60 +943,34 @@ export const isVerdictAppealDefendantMailChanged = (
   )
 }
 
-type VerdictAppealDefendantResendSource = VerdictAppealDefendantMailSource &
-  Pick<Defendant, 'isAppealDefenderConfirmed'>
-
-// Whether an update changes the appeal's own stance on counsel: the appeal
-// defender columns or the answer on waiving counsel. An empty string reads as
-// no value. A waiver that is false is an answer, so it is not the same as one
-// that is not recorded.
-const isAppealDefenderStanceChanged = (
-  oldDefendant: VerdictAppealDefendantResendSource,
-  updatedDefendant: VerdictAppealDefendantResendSource,
-): boolean =>
-  presentValue(oldDefendant.appealDefenderName) !==
-    presentValue(updatedDefendant.appealDefenderName) ||
-  presentValue(oldDefendant.appealDefenderNationalId) !==
-    presentValue(updatedDefendant.appealDefenderNationalId) ||
-  presentValue(oldDefendant.appealDefenderEmail) !==
-    presentValue(updatedDefendant.appealDefenderEmail) ||
-  presentValue(oldDefendant.appealDefenderPhoneNumber) !==
-    presentValue(updatedDefendant.appealDefenderPhoneNumber) ||
-  (oldDefendant.isAppealDefenderWaived ?? null) !==
-    (updatedDefendant.isAppealDefenderWaived ?? null)
-
 /**
  * Whether an update to a defendant of a verdict appeal sends the court of
  * appeals robot the defendant again.
- *
- * The court of appeals picks an appeal defender, or waives counsel, and then
- * confirms the choice. Until it confirms, the choice is a draft: sending it
- * would tell the robot of a defender the court may still change. So:
- * - the court confirming always sends, even when the content is what was sent
- *   before, as the confirmation is what makes it the court's record;
- * - any other change of the email's content sends when it leaves the appeal
- *   defender confirmed (the appeal defender's email or phone number corrected),
- *   or when the appeal's own stance on counsel is untouched (the district court
- *   defender it reads through, or the defendant's own name or national id);
- * - a change of the stance that is not confirmed waits for the confirmation.
- *   This includes naming someone else over a confirmed defender, which takes
- *   the confirmation back in the same update.
+ * - The court of appeals confirming its choice of defender, or the waiver,
+ *   always sends, even when the email reads as before: the confirmation is
+ *   what makes it the court's record.
+ * - The court taking its confirmation back sends nothing, whatever else the
+ *   update changes. The email would fall back to the district court's
+ *   defender, but the court is about to pick and confirm again, and the robot
+ *   keeps what it was told until then.
+ * - Anything else sends when it changes what the email says.
  */
 export const shouldResendVerdictAppealDefendantMail = (
-  oldDefendant: VerdictAppealDefendantResendSource,
-  updatedDefendant: VerdictAppealDefendantResendSource,
+  oldDefendant: VerdictAppealDefendantMailSource,
+  updatedDefendant: VerdictAppealDefendantMailSource,
 ): boolean => {
+  const wasConfirmed = Boolean(oldDefendant.isAppealDefenderConfirmed)
   const isConfirmed = Boolean(updatedDefendant.isAppealDefenderConfirmed)
 
-  if (isConfirmed && !oldDefendant.isAppealDefenderConfirmed) {
+  if (isConfirmed && !wasConfirmed) {
     return true
   }
 
-  return (
-    isVerdictAppealDefendantMailChanged(oldDefendant, updatedDefendant) &&
-    (isConfirmed ||
-      !isAppealDefenderStanceChanged(oldDefendant, updatedDefendant))
-  )
+  if (wasConfirmed && !isConfirmed) {
+    return false
+  }
+
+  return isVerdictAppealDefendantMailChanged(oldDefendant, updatedDefendant)
 }
 
 /**

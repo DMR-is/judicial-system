@@ -173,6 +173,23 @@ describe('InternalDefendantController - Update defendant', () => {
       ])
     })
 
+    // The email names the confirmed appeal defender, not the district court's.
+    it('should send nothing while the appeal defender is confirmed', async () => {
+      const confirmedDefendant = {
+        ...defendant,
+        appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+        isAppealDefenderConfirmed: true,
+      } as Defendant
+      const mockUpdate = mockDefendantRepositoryService.update as jest.Mock
+      mockUpdate.mockResolvedValue({ ...confirmedDefendant, ...update })
+
+      await givenWhenThen(confirmedDefendant, update, {
+        verdictAppealCase: verdictAppealCase('100/2026'),
+      })
+
+      expect(defendantMessages()).toEqual([])
+    })
+
     it('should send nothing before the court of appeals has a number', async () => {
       await givenWhenThen(defendant, update, {
         verdictAppealCase: verdictAppealCase(undefined),

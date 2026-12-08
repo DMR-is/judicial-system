@@ -1138,7 +1138,8 @@ export class AppealCaseService {
     // An appeal on either side concerns the defendant, so a court of appeals
     // that has registered its case number is sent the defendant again: the
     // prosecution's appeal may make them a party, and their own says they
-    // appealed and may name the defender the office registered with it.
+    // appealed. A defender the office registered with the appeal is not
+    // confirmed, so the court of appeals is told of them once it confirms.
     if (appealCase.appealCaseNumber) {
       this.addMessagesForVerdictAppealDefendantToQueue(
         theCase,

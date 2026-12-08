@@ -966,6 +966,30 @@ describe('DefendantController - Update', () => {
       expect(defendantMessages()).toHaveLength(1)
     })
 
+    // Until the court of appeals confirms its own choice, the email names the
+    // district court defender.
+    it('should send the defendant when the district court defender changes under an unconfirmed pick', async () => {
+      await update(
+        { defenderEmail: 'annar@dummy.dd' },
+        '100/2026',
+        undefined,
+        withPickedAppealDefender,
+      )
+
+      expect(defendantMessages()).toHaveLength(1)
+    })
+
+    it('should send nothing when the district court defender changes under a confirmed appeal defender', async () => {
+      await update(
+        { defenderEmail: 'annar@dummy.dd' },
+        '100/2026',
+        undefined,
+        withConfirmedAppealDefender,
+      )
+
+      expect(defendantMessages()).toEqual([])
+    })
+
     it("should send the defendant when the defendant's own name changes", async () => {
       await update({ name: 'Ákærði Annarsson' }, '100/2026')
 
