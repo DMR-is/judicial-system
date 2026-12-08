@@ -432,19 +432,89 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
       ])
     })
 
-    // An appeal that is over takes no more documents.
-    it('should queue no delivery to a completed appeal', async () => {
+    // Delivery depends on the court of appeals case number alone, not on the
+    // appeal's state, so a completed appeal still receives the declaration.
+    it("should queue delivery of the defendant's declaration files to a completed appeal", async () => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.COMPLETED))
 
-      await givenWhenThen(buildCase({ caseFiles }), dto)
+      const then = await givenWhenThen(buildCase({ caseFiles }), dto)
 
-      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
-        }),
-      )
+      expect(then.error).toBeUndefined()
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, ownDeclaration.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, ownDeclarationCaseFile.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.NOTIFICATION,
+            user: defender,
+            caseId,
+            body: {
+              type: IndictmentCaseNotificationType.INDICTMENT_VERDICT_APPEALED,
+            },
+          },
+        ],
+      ])
+    })
+
+    // A withdrawn appeal that a defendant joins returns to APPEALED and keeps
+    // its case number, so the declaration goes to the robot like any other
+    // joining defendant's.
+    it("should queue delivery of the defendant's declaration files to a withdrawn appeal it brings back", async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(numberedAppealCase(AppealCaseState.WITHDRAWN))
+      ;(mockAppealCaseRepositoryService.update as jest.Mock).mockResolvedValue({
+        ...numberedAppealCase(AppealCaseState.APPEALED),
+        appealDate: now,
+      })
+
+      const then = await givenWhenThen(buildCase({ caseFiles }), dto)
+
+      expect(then.error).toBeUndefined()
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, ownDeclaration.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, ownDeclarationCaseFile.id],
+          },
+        ],
+        [
+          {
+            type: MessageType.NOTIFICATION,
+            user: defender,
+            caseId,
+            body: {
+              type: IndictmentCaseNotificationType.INDICTMENT_VERDICT_APPEALED,
+            },
+          },
+        ],
+      ])
     })
   })
 

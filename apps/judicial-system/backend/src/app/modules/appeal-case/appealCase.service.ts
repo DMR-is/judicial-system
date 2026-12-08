@@ -1053,12 +1053,8 @@ export class AppealCaseService {
     // A defendant joining an appeal the court of appeals has already given a
     // case number has missed the delivery that came with the number, so the
     // declaration goes to the robot now. Without a number it goes with the
-    // number. An appeal that is over takes no more documents.
-    if (
-      side === 'DEFENCE' &&
-      appealCase.appealCaseNumber &&
-      !isVerdictAppealOver(appealCase)
-    ) {
+    // number.
+    if (side === 'DEFENCE' && appealCase.appealCaseNumber) {
       for (const caseFile of getVerdictAppealDeclarationFilesOfDefendant(
         theCase,
         defendantId,
