@@ -10,7 +10,14 @@ import {
   VerdictAppealDecision,
 } from '@judicial/judicial-system/types'
 
-import { Case, DefendantEventLog } from '../../modules/repository'
+import { getLatestAppealVerdict } from '../../modules/appeal-verdict/getLatestAppealVerdict'
+import {
+  AppealVerdict,
+  Case,
+  Defendant,
+  DefendantEventLog,
+  Verdict,
+} from '../../modules/repository'
 import {
   addEmptyLines,
   addLargeHeading,
@@ -19,9 +26,30 @@ import {
   setTitle,
 } from '../pdfHelpers'
 
-export const createRulingSentToPrisonAdminPdf = (
-  theCase: Case,
-): Promise<Buffer> => {
+type SentToPrisonAdminDefendant = Pick<Defendant, 'name' | 'nationalId'> & {
+  verdict?: Pick<
+    Verdict | AppealVerdict,
+    'serviceRequirement' | 'serviceDate' | 'appealDecision'
+  >
+}
+
+const createSentToPrisonAdminPdf = ({
+  courtName,
+  rulingDate,
+  caseNumber,
+  sentToPrisonAdminDate,
+  reviewDate,
+  reviewerName,
+  defendants,
+}: {
+  courtName?: string
+  rulingDate?: Date
+  caseNumber?: string
+  sentToPrisonAdminDate?: Date
+  reviewDate?: Date
+  reviewerName?: string
+  defendants: SentToPrisonAdminDefendant[]
+}): Promise<Buffer> => {
   const doc = new PDFDocument({
     size: 'A4',
     margins: {
@@ -43,35 +71,17 @@ export const createRulingSentToPrisonAdminPdf = (
 
   doc.moveDown(1.5)
 
-  addMediumCenteredText(doc, theCase.court?.name || '', 'Times-Bold')
+  addMediumCenteredText(doc, courtName || '', 'Times-Bold')
   addMediumCenteredText(
     doc,
-    `Dómsuppkvaðning ${formatDate(theCase.rulingDate)}`,
+    `Dómsuppkvaðning ${formatDate(rulingDate)}`,
     'Times-Bold',
   )
   doc.moveDown(0.5)
 
-  addMediumCenteredText(
-    doc,
-    `Mál nr. ${theCase.courtCaseNumber || ''}`,
-    'Times-Bold',
-  )
+  addMediumCenteredText(doc, `Mál nr. ${caseNumber || ''}`, 'Times-Bold')
 
   doc.moveDown(1.5)
-
-  const defendantsEventLogs = theCase.defendants?.flatMap(
-    (defendant) => defendant.eventLogs || [],
-  )
-
-  const sentToPrisonAdminDate = DefendantEventLog.getEventLogDateByEventType(
-    DefendantEventType.SENT_TO_PRISON_ADMIN,
-    defendantsEventLogs,
-  )
-
-  const getSignatureDate = DefendantEventLog.getEventLogDateByEventType(
-    DefendantEventType.INDICTMENT_REVIEWED,
-    defendantsEventLogs,
-  )
 
   addMediumCenteredText(
     doc,
@@ -82,10 +92,10 @@ export const createRulingSentToPrisonAdminPdf = (
   addEmptyLines(doc, 2)
 
   const signatureDateText = `Dagsetning áritunar: `
-  const signatureDate = `${formatDate(getSignatureDate)}`
+  const signatureDate = `${formatDate(reviewDate)}`
 
   const reviewedByText = 'Yfirlestur: '
-  const reviewerNameText = theCase.indictmentReviewer?.name || ''
+  const reviewerNameText = reviewerName || ''
 
   // Measure text widths
   doc.font('Times-Bold').fontSize(12)
@@ -118,10 +128,8 @@ export const createRulingSentToPrisonAdminPdf = (
 
   addEmptyLines(doc, 5)
 
-  theCase.defendants?.forEach((defendant, index) => {
-    // Only the latest verdict is relevant
-    const { verdicts } = defendant
-    const verdict = verdicts?.[0]
+  defendants.forEach((defendant, index) => {
+    const { verdict } = defendant
     const isServiceRequired =
       verdict?.serviceRequirement === ServiceRequirement.REQUIRED
 
@@ -163,11 +171,11 @@ export const createRulingSentToPrisonAdminPdf = (
     addEmptyLines(doc)
 
     addNormalPlusText(doc, 'Ákvörðun saksóknara: ', 'Times-Bold', true)
-    // This file shouldn't really ever be made unless the public prosecutor
-    // reviwing the indictment has accepted the verdict
+    // Sending to enforcement means the public prosecution lets the verdict
+    // stand, whether or not it recorded a decision on it first
     addNormalPlusText(doc, 'Unir dómi', 'Times-Roman')
 
-    if (theCase.defendants && index < theCase.defendants.length - 1) {
+    if (index < defendants.length - 1) {
       addEmptyLines(doc, 3)
       addNormalPlusText(doc, '_________________', 'Times-Roman')
       addEmptyLines(doc, 3)
@@ -179,4 +187,103 @@ export const createRulingSentToPrisonAdminPdf = (
   return new Promise<Buffer>((resolve) =>
     doc.on('end', () => resolve(Buffer.concat(sinc))),
   )
+}
+
+const getDefendantsEventLogs = (defendants: Defendant[] | undefined) =>
+  defendants?.flatMap((defendant) => defendant.eventLogs || [])
+
+export const createRulingSentToPrisonAdminPdf = (
+  theCase: Case,
+): Promise<Buffer> => {
+  const defendantsEventLogs = getDefendantsEventLogs(theCase.defendants)
+
+  return createSentToPrisonAdminPdf({
+    courtName: theCase.court?.name,
+    rulingDate: theCase.rulingDate,
+    caseNumber: theCase.courtCaseNumber,
+    sentToPrisonAdminDate: DefendantEventLog.getEventLogDateByEventType(
+      DefendantEventType.SENT_TO_PRISON_ADMIN,
+      defendantsEventLogs,
+    ),
+    reviewDate: DefendantEventLog.getEventLogDateByEventType(
+      DefendantEventType.INDICTMENT_REVIEWED,
+      defendantsEventLogs,
+    ),
+    reviewerName: theCase.indictmentReviewer?.name,
+    defendants: (theCase.defendants ?? []).map((defendant) => ({
+      name: defendant.name,
+      nationalId: defendant.nationalId,
+      // Only the latest verdict is relevant
+      verdict: defendant.verdicts?.[0],
+    })),
+  })
+}
+
+// The defendants who were party to the appeal of the verdict, each with the
+// court of appeals verdict that counts for them
+const getAppealVerdictDefendants = (theCase: Pick<Case, 'defendants'>) =>
+  (theCase.defendants ?? []).flatMap((defendant) => {
+    const appealVerdict = getLatestAppealVerdict(defendant.appealVerdicts)
+
+    return appealVerdict ? [{ defendant, appealVerdict }] : []
+  })
+
+/**
+ * Whether the case went to the prison administration on the court of appeals
+ * verdict rather than the district court verdict: a defendant on the appeal
+ * was sent to enforcement.
+ */
+export const isAppealVerdictSentToPrisonAdmin = (
+  theCase: Pick<Case, 'verdictAppealCase' | 'defendants'>,
+): boolean =>
+  Boolean(theCase.verdictAppealCase) &&
+  getAppealVerdictDefendants(theCase).some(
+    ({ defendant }) => defendant.isSentToPrisonAdmin,
+  )
+
+/**
+ * The reviewing prosecutor's signature on the court of appeals verdict: when
+ * the public prosecution's decision on it was recorded, and by whom. The name
+ * falls back to the case's reviewer when the event does not carry one.
+ */
+export const getAppealVerdictReview = (
+  theCase: Pick<Case, 'defendants' | 'indictmentReviewer'>,
+): { date?: Date; reviewerName?: string } => {
+  const reviewEvent = DefendantEventLog.getEventLogByEventType(
+    DefendantEventType.APPEAL_VERDICT_REVIEWED,
+    getDefendantsEventLogs(
+      getAppealVerdictDefendants(theCase).map(({ defendant }) => defendant),
+    ),
+  )
+
+  return {
+    date: reviewEvent?.created,
+    reviewerName: reviewEvent?.userName ?? theCase.indictmentReviewer?.name,
+  }
+}
+
+export const createAppealVerdictSentToPrisonAdminPdf = (
+  theCase: Case,
+): Promise<Buffer> => {
+  const appealVerdictDefendants = getAppealVerdictDefendants(theCase)
+  const review = getAppealVerdictReview(theCase)
+
+  return createSentToPrisonAdminPdf({
+    courtName: 'Landsréttur',
+    rulingDate: theCase.verdictAppealCase?.appealRulingDate,
+    caseNumber: theCase.verdictAppealCase?.appealCaseNumber,
+    sentToPrisonAdminDate: DefendantEventLog.getEventLogDateByEventType(
+      DefendantEventType.SENT_TO_PRISON_ADMIN,
+      getDefendantsEventLogs(
+        appealVerdictDefendants.map(({ defendant }) => defendant),
+      ),
+    ),
+    reviewDate: review.date,
+    reviewerName: review.reviewerName,
+    defendants: appealVerdictDefendants.map(({ defendant, appealVerdict }) => ({
+      name: defendant.name,
+      nationalId: defendant.nationalId,
+      verdict: appealVerdict,
+    })),
+  })
 }
