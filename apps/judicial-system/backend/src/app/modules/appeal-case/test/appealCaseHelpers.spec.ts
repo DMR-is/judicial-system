@@ -1,6 +1,7 @@
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
+  AppealCaseType,
   AppealCourtSessionType,
   AppealEventType,
   AppealRulingType,
@@ -19,6 +20,7 @@ import {
   changesConfirmedVerdictAppealOutcome,
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
+  getCaseFileDateSentToCourtOfAppeals,
   getVerdictAppealFilesForCourtOfAppeals,
   hasStandingVerdictAppeal,
   isVerdictAppealOver,
@@ -1106,5 +1108,177 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     const verdict = file(CaseFileCategory.RULING)
 
     expect(filesSent([verdict], [])).toEqual([verdict.id])
+  })
+})
+
+describe('getCaseFileDateSentToCourtOfAppeals', () => {
+  const uploaded = new Date('2026-06-01T10:00:00Z')
+  const filed = new Date('2026-06-03T10:00:00Z')
+
+  const file = (
+    category: CaseFileCategory,
+    fields: Partial<CaseFile> = {},
+  ): CaseFile => ({ category, created: uploaded, ...fields } as CaseFile)
+
+  const statementSent = (fields: Partial<AppealEventLog> = {}) =>
+    ({
+      eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+      created: filed,
+      ...fields,
+    } as AppealEventLog)
+
+  const verdictAppeal = (events: AppealEventLog[]): AppealCase =>
+    ({
+      appealType: AppealCaseType.VERDICT,
+      appealEventLogs: events,
+    } as AppealCase)
+
+  it.each([
+    CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+    CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+  ])("dates a defendant's %s by the defendant's filing", (category) => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ defendantId: 'a' })]),
+        file(category, { defendantId: 'a' }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it("dates a civil claimant's statement by the civil claimant's filing", () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ civilClaimantId: 'c' })]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          civilClaimantId: 'c',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it("dates a civil claimant's statement by its own filing, not a defendant's", () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: new Date('2026-06-02T10:00:00Z'),
+          }),
+          statementSent({ civilClaimantId: 'c' }),
+        ]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          civilClaimantId: 'c',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it.each([
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+  ])("dates the prosecution's %s by the prosecution's filing", (category) => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: new Date('2026-06-02T10:00:00Z'),
+          }),
+          statementSent({ userRole: UserRole.PROSECUTOR }),
+        ]),
+        file(category),
+      ),
+    ).toEqual(filed)
+  })
+
+  it('reads the filing as a Date when the event carries a string', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: filed.toISOString() as unknown as Date,
+          }),
+        ]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  // The statement locks at the first filing.
+  it('dates a statement by the earliest filing of its party', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: new Date('2026-06-05T10:00:00Z'),
+          }),
+          statementSent({ defendantId: 'a' }),
+        ]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it('does not date a statement by another party filing', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ defendantId: 'b' }), statementSent()]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toBeUndefined()
+  })
+
+  // A legacy defender event names no party and is not the prosecution's.
+  it('does not date a prosecution statement by a legacy defender event', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ userRole: UserRole.DEFENDER })]),
+        file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT),
+      ),
+    ).toBeUndefined()
+  })
+
+  it('has no date for a statement whose party has not filed', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        { appealType: AppealCaseType.VERDICT } as AppealCase,
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toBeUndefined()
+  })
+
+  it.each([
+    CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+    CaseFileCategory.DEFENDANT_APPEAL_DECLARATION_CASE_FILE,
+    CaseFileCategory.RULING,
+  ])('dates a verdict appeal %s by its upload', (category) => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ defendantId: 'a' })]),
+        file(category, { defendantId: 'a' }),
+      ),
+    ).toEqual(uploaded)
+  })
+
+  it('dates a ruling appeal file by its upload', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        {
+          appealType: AppealCaseType.RULING,
+          appealEventLogs: [statementSent()],
+        } as AppealCase,
+        file(CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT),
+      ),
+    ).toEqual(uploaded)
   })
 })
