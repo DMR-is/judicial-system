@@ -59,6 +59,7 @@ enum RobotEmailType {
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
+  VERDICT_APPEAL_CONCLUSION = 'VERDICT_APPEAL_CONCLUSION',
   NEW_INDICTMENT_INFO = 'INDICTMENT_INFO',
   INDICTMENT_CASE_ASSIGNED_ROLES = 'INDICTMENT_CASE_ASSIGNED_ROLES',
   INDICTMENT_CASE_ARRAIGNMENT_DATE = 'INDICTMENT_CASE_ARRAIGNMENT_DATE',
@@ -1011,20 +1012,31 @@ export class CourtService {
     appealRulingDate?: Date,
   ): Promise<unknown> {
     try {
-      const subject =
-        appealType === AppealCaseType.VERDICT
-          ? `Landsréttur - áfrýjun - ${appealCaseNumber} - lyktir`
-          : `Landsréttur - ${appealCaseNumber} - lyktir`
-      const content = JSON.stringify({
-        isCorrection,
-        appealRulingDecision,
-        appealRulingDate,
-      })
+      const isVerdictAppeal = appealType === AppealCaseType.VERDICT
+      const subject = isVerdictAppeal
+        ? `Landsréttur - áfrýjun - ${appealCaseNumber} - lyktir`
+        : `Landsréttur - ${appealCaseNumber} - lyktir`
+      // The conclusion of a verdict appeal also names the appeal case number
+      // in its content, and is logged with a robot email type of its own.
+      const content = isVerdictAppeal
+        ? JSON.stringify({
+            isCorrection,
+            appealCaseNumber,
+            appealRulingDecision,
+            appealRulingDate,
+          })
+        : JSON.stringify({
+            isCorrection,
+            appealRulingDecision,
+            appealRulingDate,
+          })
 
       return await this.sendToRobot(
         subject,
         content,
-        RobotEmailType.APPEAL_CASE_CONCLUSION,
+        isVerdictAppeal
+          ? RobotEmailType.VERDICT_APPEAL_CONCLUSION
+          : RobotEmailType.APPEAL_CASE_CONCLUSION,
         caseId,
       )
     } catch (error) {

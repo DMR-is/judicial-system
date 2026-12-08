@@ -21,6 +21,7 @@ import type { ConfigType } from '@judicial/nest/config'
 
 import { formatCaseType } from '@judicial/judicial-system/formatters'
 import {
+  AppealCaseType,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
   CaseOrigin,
@@ -1241,6 +1242,15 @@ export class InternalCaseService {
     appealCase: AppealCase,
     user: TUser,
   ): Promise<DeliverResponse> {
+    // The court of appeals robot can only file the conclusion of a verdict
+    // appeal under the case number the court has registered for it.
+    if (
+      appealCase.appealType === AppealCaseType.VERDICT &&
+      !appealCase.appealCaseNumber
+    ) {
+      return { delivered: false }
+    }
+
     return this.courtService
       .updateAppealCaseWithConclusion(
         user,

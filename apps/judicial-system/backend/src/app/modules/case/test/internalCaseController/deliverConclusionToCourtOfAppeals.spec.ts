@@ -1,6 +1,11 @@
 import { v4 as uuid } from 'uuid'
 
-import { AppealCaseType, CaseType, User } from '@judicial/judicial-system/types'
+import {
+  AppealCaseState,
+  AppealCaseType,
+  CaseType,
+  User,
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 
@@ -14,7 +19,10 @@ interface Then {
   error: Error
 }
 
-type GivenWhenThen = (appealType: AppealCaseType) => Promise<Then>
+type GivenWhenThen = (
+  appealType: AppealCaseType,
+  appealCaseUpdate?: Partial<AppealCase>,
+) => Promise<Then>
 
 describe('InternalCaseController - Deliver conclusion to court of appeals', () => {
   const user = { id: uuid() } as User
@@ -48,7 +56,10 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
       mockCourtService.updateAppealCaseWithConclusion as jest.Mock
     mockUpdateAppealCaseWithConclusion.mockResolvedValue(uuid())
 
-    givenWhenThen = async (appealType: AppealCaseType) => {
+    givenWhenThen = async (
+      appealType: AppealCaseType,
+      appealCaseUpdate: Partial<AppealCase> = {},
+    ) => {
       const then = {} as Then
 
       await internalCaseController
@@ -56,7 +67,7 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
           caseId,
           appealCaseId,
           theCase,
-          { ...appealCase, appealType } as AppealCase,
+          { ...appealCase, appealType, ...appealCaseUpdate } as AppealCase,
           {
             user,
           },
@@ -93,4 +104,74 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
       })
     },
   )
+
+  // The robot files the conclusion of a verdict appeal under the case number
+  // the court registered for it.
+  describe('conclusion of a verdict appeal without a case number', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(AppealCaseType.VERDICT, {
+        appealCaseNumber: undefined,
+      })
+    })
+
+    it('should not deliver the conclusion', () => {
+      expect(
+        mockCourtService.updateAppealCaseWithConclusion,
+      ).not.toHaveBeenCalled()
+      expect(then.result).toEqual({ delivered: false })
+    })
+  })
+
+  describe('conclusion of a ruling appeal without a case number', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(AppealCaseType.RULING, {
+        appealCaseNumber: undefined,
+      })
+    })
+
+    it('should still deliver the conclusion', () => {
+      expect(
+        mockCourtService.updateAppealCaseWithConclusion,
+      ).toHaveBeenCalledWith(
+        user,
+        caseId,
+        AppealCaseType.RULING,
+        undefined,
+        false,
+        appealRulingDecision,
+        appealRulingDate,
+      )
+      expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  // Delivery does not depend on the state of the appeal.
+  describe('conclusion of a verdict appeal that is not completed', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(AppealCaseType.VERDICT, {
+        appealState: AppealCaseState.READY_TO_COMPLETE,
+      })
+    })
+
+    it('should deliver the conclusion', () => {
+      expect(
+        mockCourtService.updateAppealCaseWithConclusion,
+      ).toHaveBeenCalledWith(
+        user,
+        caseId,
+        AppealCaseType.VERDICT,
+        appealCaseNumber,
+        false,
+        appealRulingDecision,
+        appealRulingDate,
+      )
+      expect(then.result).toEqual({ delivered: true })
+    })
+  })
 })
