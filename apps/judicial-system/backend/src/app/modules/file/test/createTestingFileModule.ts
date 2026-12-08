@@ -3,7 +3,7 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@judicial/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 import { ConfigModule } from '@judicial/nest/config'
 
 import {
@@ -152,6 +152,8 @@ export const createTestingFileModule = async () => {
 
   const sequelize = fileModule.get<Sequelize>(Sequelize)
 
+  const logger = fileModule.get<Logger>(LOGGER_PROVIDER)
+
   // Every message the module queues goes through the helper, so this is the
   // whole of what a request would send
   const queuedMessagesAfterCommit: Message[] = []
@@ -176,5 +178,6 @@ export const createTestingFileModule = async () => {
     fileController,
     internalFileController,
     limitedAccessFileController,
+    logger,
   }
 }
