@@ -1952,7 +1952,8 @@ export interface UpdateDefendant {
   isAppealDefenderConfirmed?: boolean | null
   isAppealDefenderWaived?: boolean | null
   isSentToPrisonAdmin?: boolean
-  punishmentType?: PunishmentType
+  isRegisteredInPrisonSystem?: boolean | null
+  punishmentType?: PunishmentType | null
   isAlternativeService?: boolean
   alternativeServiceDescription?: string
   indictmentReviewDecision?: IndictmentCaseReviewDecision | null
