@@ -259,7 +259,7 @@ ports of each. The restarted processes are cold.
 PLAYWRIGHT_JSON_OUTPUT_NAME=<scratchpad>/e2e-report.json \
 TEST_ENVIRONMENT=local E2E_RUN_ID=<run id> \
 JUDICIAL_SYSTEM_WEB_PORT=<web port> INTERNAL_API_URL=http://localhost:<api port> \
-  yarn playwright test -c apps/system-e2e/src --project judicial-system --reporter=./.claude/skills/js-e2e/progress-reporter.mjs,json $ARGUMENTS
+  yarn playwright test -c apps/system-e2e/src --project judicial-system --reporter=./apps/system-e2e/src/support/progress-reporter.mjs,json $ARGUMENTS
 ```
 
 `JUDICIAL_SYSTEM_WEB_PORT` and `INTERNAL_API_URL` are required,

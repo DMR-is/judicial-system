@@ -93,7 +93,7 @@ Check all of these before running. Fix what is fixable, report the rest.
 ## 2. Run
 
 ```bash
-yarn playwright test -c apps/system-e2e/src --project judicial-system --reporter=./.claude/skills/js-e2e/progress-reporter.mjs,json $ARGUMENTS
+yarn playwright test -c apps/system-e2e/src --project judicial-system --reporter=./apps/system-e2e/src/support/progress-reporter.mjs,json $ARGUMENTS
 ```
 
 Set `PLAYWRIGHT_JSON_OUTPUT_NAME` to a file in your scratchpad so the JSON report

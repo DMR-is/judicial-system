@@ -1,4 +1,8 @@
-// Playwright reporter for the js-e2e and js-e2e-standalone skills.
+// Playwright progress reporter, used by the js-e2e and js-e2e-standalone
+// skills and usable by hand:
+//
+//   yarn playwright test -c apps/system-e2e/src --project judicial-system \
+//     --reporter=./apps/system-e2e/src/support/progress-reporter.mjs
 //
 // Prints one line when a test starts and one when it ends, so the log of a
 // run reads as its progress:
@@ -28,12 +32,11 @@ const pad = (label) => label.padEnd(10)
 const indent = ' '.repeat(11)
 
 // Escape codes and line breaks would break the one-line-per-event format.
+// eslint-disable-next-line no-control-regex
+const ANSI_COLOUR = /\u001b\[[0-9;]*m/g
+
 const firstLine = (text) =>
-  // eslint-disable-next-line no-control-regex
-  (text ?? '')
-    .replace(/\u001b\[[0-9;]*m/g, '')
-    .split('\n')[0]
-    .trim()
+  (text ?? '').replace(ANSI_COLOUR, '').split('\n')[0].trim()
 
 class ProgressReporter {
   constructor() {
