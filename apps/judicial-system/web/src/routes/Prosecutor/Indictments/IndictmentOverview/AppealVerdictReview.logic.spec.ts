@@ -187,9 +187,14 @@ describe('getAppealVerdictReviewDecisionLabel', () => {
 describe('getAppealVerdictReviewCards', () => {
   const deadlineDate = new Date(2026, 5, 13)
 
-  it('gives each defendant the lines of the office card', () => {
+  it('gives each defendant the lines of the office card, the service decision first', () => {
     const served: Defendant = {
       id: 'served',
+      // What the office did about enforcement is not for this card.
+      isSentToPrisonAdmin: true,
+      sentToPrisonAdminDate: '2026-05-25T10:00:00.000Z',
+      isClosedWithoutEnforcement: true,
+      closedWithoutEnforcementDate: '2026-05-26T10:00:00.000Z',
       appealVerdicts: [
         {
           id: 'appeal_verdict_id',
@@ -249,6 +254,24 @@ describe('getAppealVerdictReviewCards', () => {
         ],
       },
     ])
+  })
+
+  // A defendant who did not appeal has no court of appeals verdict record,
+  // and the enforcement of the district court verdict is not this card's.
+  it('says nothing of enforcement for a defendant who did not appeal', () => {
+    const enforced: Defendant = {
+      id: 'enforced',
+      isSentToPrisonAdmin: true,
+      sentToPrisonAdminDate: '2026-04-01T10:00:00.000Z',
+    }
+
+    expect(getAppealVerdictReviewCards([enforced], deadlineDate)).toEqual([
+      {
+        defendant: enforced,
+        items: [{ text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' }],
+      },
+    ])
+    expect(getAppealVerdictReviewCards([enforced], undefined)).toEqual([])
   })
 
   it('has no card for a defendant with nothing to say', () => {

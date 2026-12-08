@@ -833,8 +833,9 @@ describe('Prosecutor IndictmentOverview', () => {
         const serviceDecision = await screen.findByText(
           '• Birta skal dómfellda dóminn',
         )
-        // Above the prosecution's deadline, as the design has it. The first
-        // deadline in the document belongs to the defendant before this one.
+        // Above the prosecution's deadline: what is to happen to the verdict
+        // is read before the time left to act on it. The first deadline in
+        // the document belongs to the defendant before this one.
         const deadlines = screen.getAllByText(
           `• Áfrýjunarfrestur ákæruvalds: ${formatDate(deadlineDate)}`,
         )

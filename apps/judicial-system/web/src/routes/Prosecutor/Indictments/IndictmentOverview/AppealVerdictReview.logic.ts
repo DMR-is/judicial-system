@@ -1,7 +1,4 @@
-import {
-  formatDate,
-  getServiceRequirementText,
-} from '@judicial/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
@@ -90,29 +87,45 @@ export const getAppealVerdictReviewDecisionLabel = (
     ? 'Áfrýjunarleyfi til Hæstaréttar'
     : 'Una Landsréttardómi'
 
-// The office card opens with the prosecution's deadline and follows it with
-// the service decision. On this page the service decision comes first, as the
-// design has it. The service decision is recognised by its wording, which is
-// all the office's list says about a line.
-const withServiceDecisionFirst = (
+/**
+ * The lines of one defendant's "Dómur Landsréttar" card.
+ *
+ * They come from the public prosecution office's list, read in three parts so
+ * that this page can order them without knowing how any line is worded: the
+ * service decision, the prosecution's deadline, then the rest. The prosecutor
+ * is deciding whether to take the verdict further, and what is to happen to
+ * the verdict is read before the time left to act on it.
+ *
+ * Only the court of appeals verdict's own record is handed over. What the
+ * office did about enforcement stays off this card: every defendant with a
+ * verdict gets one here, and for a defendant who did not appeal, enforcement
+ * is that of the district court verdict.
+ */
+const getAppealVerdictReviewItems = (
   defendant: Pick<Defendant, 'appealVerdicts'>,
-  items: VerdictTimelineItem[],
+  prosecutionAppealDeadline: Date | undefined,
 ): VerdictTimelineItem[] => {
-  const serviceRequirement = defendant.appealVerdicts?.[0]?.serviceRequirement
-  const serviceDecisionText = serviceRequirement
-    ? getServiceRequirementText(serviceRequirement)
-    : undefined
-  const serviceDecisionIndex = serviceDecisionText
-    ? items.findIndex((item) => item.text === serviceDecisionText)
-    : -1
+  const verdictRecord = { appealVerdicts: defendant.appealVerdicts }
+  const deadline = getPublicProsecutorCourtOfAppealsVerdictItems(
+    {},
+    prosecutionAppealDeadline,
+  )
+  const withServiceDecision = getPublicProsecutorCourtOfAppealsVerdictItems(
+    verdictRecord,
+    undefined,
+  )
+  const rest = getPublicProsecutorCourtOfAppealsVerdictItems(
+    verdictRecord,
+    undefined,
+    false,
+  )
+  // The office lists the service decision ahead of what follows it.
+  const serviceDecision = withServiceDecision.slice(
+    0,
+    withServiceDecision.length - rest.length,
+  )
 
-  return serviceDecisionIndex > 0
-    ? [
-        items[serviceDecisionIndex],
-        ...items.slice(0, serviceDecisionIndex),
-        ...items.slice(serviceDecisionIndex + 1),
-      ]
-    : items
+  return [...serviceDecision, ...deadline, ...rest]
 }
 
 export interface AppealVerdictReviewCard {
@@ -121,11 +134,9 @@ export interface AppealVerdictReviewCard {
 }
 
 /**
- * The "Dómur Landsréttar" card of each defendant the prosecutor decides on,
- * with the lines the public prosecution office reads on its own card: the
- * service decision, the prosecution's deadline, when the verdict was served
- * and the stance the defendant took. Here they are only read - the office acts on
- * them from its own page. A defendant with nothing to say gets no card.
+ * The "Dómur Landsréttar" card of each defendant the prosecutor decides on.
+ * The lines are only read here - the office acts on them from its own page.
+ * A defendant with nothing to say gets no card.
  *
  * The service decision is for the public prosecution office and its
  * prosecutors. The appeal prosecutor is always one of them - the backend
@@ -138,13 +149,7 @@ export const getAppealVerdictReviewCards = (
   defendants
     .map((defendant) => ({
       defendant,
-      items: withServiceDecisionFirst(
-        defendant,
-        getPublicProsecutorCourtOfAppealsVerdictItems(
-          defendant,
-          prosecutionAppealDeadline,
-        ),
-      ),
+      items: getAppealVerdictReviewItems(defendant, prosecutionAppealDeadline),
     }))
     .filter(({ items }) => items.length > 0)
 
