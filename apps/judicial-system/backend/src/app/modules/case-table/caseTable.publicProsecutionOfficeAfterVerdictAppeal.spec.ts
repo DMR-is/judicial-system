@@ -28,7 +28,9 @@ import { caseTableWhereOptions } from './caseTable.whereOptions'
  * told apart there by the court of appeals' case number. A defendant leaves the
  * review list when the prosecutor who argued the appeal has decided on the
  * court of appeals verdict: for the reviewed list if the public prosecution
- * accepts it, for the leave to appeal list if it does not. Which list a case is
+ * accepts it, for the leave to appeal list if it does not. An accepted verdict
+ * moves on from the reviewed list to the list of expired appeal periods when
+ * its appeal window has closed. Which list a case is
  * in is decided in SQL the where options only hint at, so that is asserted on
  * the SQL; which rows carry the court of appeals' number is decided when the
  * rows are built, and is asserted on the rows.
@@ -287,6 +289,16 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
   const appealAcquittal = `EXISTS ( SELECT 1 FROM appeal_verdict WHERE appeal_verdict.defendant_id = defendants.id AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE )`
 
+  // Accepted by the public prosecution, and not an acquittal: a court of
+  // appeals verdict that waits for its appeal window to close.
+  const awaitsEnforcement = `(( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND NOT (( ${appealVerdictInEffect} AND ${appealAcquittal})))`
+
+  const cutoff = `((date_trunc('day', NOW() AT TIME ZONE 'UTC') - INTERVAL '28 days') AT TIME ZONE 'UTC')`
+
+  // The appeal window of the court of appeals verdict has closed: the same
+  // text in both lists it moves a defendant between, but for the negation.
+  const appealWindowHasClosed = `EXISTS ( SELECT 1 FROM appeal_verdict JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id WHERE appeal_verdict.defendant_id = "defendants".id AND appeal_verdict.service_decision_confirmed_date IS NOT NULL AND ( ( appeal_verdict.service_requirement = 'NOT_REQUIRED' AND ac."appeal_ruling_date" < ${cutoff} ) OR ( appeal_verdict.service_requirement IN ('REQUIRED', 'NOT_APPLICABLE') AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} ) ) )`
+
   describe('the reviewed list', () => {
     // An accepted court of appeals verdict is an alternative to the district
     // court rule, not an addition to it: the district court review of such a
@@ -305,22 +317,28 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // the defendant. A co-defendant the appeal did not concern is still
     // listed, as before: this rule has never asked what their district court
     // verdict says.
+    //
+    // Nor is a verdict whose appeal window has closed: it is in the list of
+    // expired appeal periods. Anything short of a record that says so - no
+    // appeal verdict, a service decision not confirmed, a verdict not served
+    // - is not a closed window, and the defendant stays here.
     it('lists a defendant whose court of appeals verdict is accepted, beside the district court rule', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
       )
 
       expect(sql).toContain(
-        `("defendants"."is_sent_to_prison_admin" IS NOT true AND "defendants"."is_closed_without_enforcement" IS NOT true AND ((( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND NOT (( ${appealVerdictInEffect} AND ${appealAcquittal}))) OR ("defendants"."indictment_review_decision" = 'ACCEPT' AND `,
+        `("defendants"."is_sent_to_prison_admin" IS NOT true AND "defendants"."is_closed_without_enforcement" IS NOT true AND ((${awaitsEnforcement} AND NOT ${appealWindowHasClosed}) OR ("defendants"."indictment_review_decision" = 'ACCEPT' AND `,
       )
       // The district court rule keeps everything it asked before it became
       // one of two: a judgment, inside its appeal window.
       expect(sql).toContain(
         `>= ((date_trunc('day', NOW() AT TIME ZONE 'UTC') - INTERVAL '28 days') AT TIME ZONE 'UTC')) AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = "defendants".id ) )) AND "Case"."indictment_ruling_decision" = 'RULING')))) WHERE`,
       )
-      // The completed appeal beside the decision, and the standing appeal of
-      // the defendant the acquittal is asked of.
-      expect(sql.split('"appeal_case"')).toHaveLength(3)
+      // The completed appeal beside the decision, the standing appeal of the
+      // defendant the acquittal is asked of, and the appeal whose date the
+      // window of a verdict that needs no service runs from.
+      expect(sql.split('"appeal_case"')).toHaveLength(4)
     })
 
     // What the reviewed list lets go of is what the list of acquittals takes:
@@ -342,6 +360,25 @@ describe('public prosecution office lists after a verdict appeal', () => {
       ).toContain(`(${accepted} AND ${acquittal})`)
     })
 
+    // What the reviewed list lets go of when the appeal window closes is what
+    // the list of expired appeal periods takes: the same verdict and the same
+    // window, to the letter, so that a defendant is in exactly one of the two.
+    // The negation is asserted for its own sake - an Op.not around a bare
+    // literal is dropped without a word, and both lists would then hold the
+    // closed windows and neither the open ones.
+    it('hands a court of appeals verdict over to the list of expired appeal periods when its appeal window has closed', async () => {
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
+        ),
+      ).toContain(`(${awaitsEnforcement} AND NOT ${appealWindowHasClosed})`)
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
+        ),
+      ).toContain(`(${awaitsEnforcement} AND ${appealWindowHasClosed})`)
+    })
+
     it('shows the case number that carries the court of appeals number', () => {
       expect(
         caseTables[CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED]
@@ -353,6 +390,182 @@ describe('public prosecution office lists after a verdict appeal', () => {
           completedCase(),
         ).map((row) => row.completedVerdictAppeal?.appealCaseNumber),
       ).toEqual(['555/2026', '555/2026'])
+    })
+  })
+
+  describe('the list of expired appeal periods', () => {
+    const expiredSql = () =>
+      membershipSql(
+        CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
+      )
+
+    // An accepted court of appeals verdict is an alternative to the district
+    // court rule here too, and for the same reason: the district court review
+    // of a defendant who went to the court of appeals may have been to
+    // appeal, or never made. So the accepted district court review, which
+    // used to be asked of every defendant on the list, is now asked inside
+    // the district court rule only. Not sent to enforcement and not closed
+    // without it apply to both, and stay outside the choice.
+    it('lists a defendant whose accepted court of appeals verdict is past its appeal window, beside the district court rule', async () => {
+      const sql = await expiredSql()
+
+      expect(sql).toContain(
+        `("defendants"."is_sent_to_prison_admin" IS NOT true AND "defendants"."is_closed_without_enforcement" IS NOT true AND ((${awaitsEnforcement} AND ${appealWindowHasClosed}) OR ("defendants"."indictment_review_decision" = 'ACCEPT' AND ("Case"."indictment_ruling_decision" = 'FINE' OR ("Case"."ruling_date" < ${cutoff} AND EXISTS ( SELECT 1 FROM verdict `,
+      )
+      // The district court rule ends as it did: a served verdict past its
+      // window.
+      expect(sql).toContain(
+        `AND verdict.service_date < ${cutoff} AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = "defendants".id ) ))))) WHERE`,
+      )
+      expect(
+        sql.split('"defendants"."indictment_review_decision"'),
+      ).toHaveLength(2)
+      expect(sql.split('"appeal_case"')).toHaveLength(4)
+    })
+
+    // The window is read off the record of the court of appeals verdict, and
+    // only off a service decision the office has confirmed: a draft can still
+    // change which date the window runs from.
+    it('asks for a confirmed service decision', async () => {
+      expect(await expiredSql()).toContain(
+        `WHERE appeal_verdict.defendant_id = "defendants".id AND appeal_verdict.service_decision_confirmed_date IS NOT NULL AND (`,
+      )
+    })
+
+    // A verdict that needs no service: the window runs from the date the
+    // court of appeals recorded for its conclusion, on the appeal the verdict
+    // belongs to.
+    it('counts the window of a verdict that needs no service from the date of the court of appeals verdict', async () => {
+      const sql = await expiredSql()
+
+      expect(sql).toContain(
+        `FROM appeal_verdict JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id`,
+      )
+      expect(sql).toContain(
+        `( appeal_verdict.service_requirement = 'NOT_REQUIRED' AND ac."appeal_ruling_date" < ${cutoff} )`,
+      )
+    })
+
+    // A verdict that is to be served: the window runs from its service, and
+    // an attempt that failed is not a service though it carries a date - the
+    // web says the same in isCourtOfAppealsVerdictServed. The comparison with
+    // a missing date is not true either, so an unserved verdict stays in the
+    // reviewed list.
+    it('counts the window of a verdict that is to be served from a successful service', async () => {
+      const sql = await expiredSql()
+
+      expect(sql).toContain(
+        `( appeal_verdict.service_requirement IN ('REQUIRED', 'NOT_APPLICABLE') AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} )`,
+      )
+      expect(sql).not.toContain(`'FAILED'`)
+    })
+
+    // What the defendant said of appealing the court of appeals verdict moves
+    // nothing, as in the district court round.
+    it('does not ask for the stance of the defendant', async () => {
+      expect(await expiredSql()).not.toContain('appeal_verdict.appeal_decision')
+    })
+
+    it('still asks for a reviewer and a judgment or a fine at the case level', async () => {
+      expect(await expiredSql()).toContain(
+        `("Case"."indictment_reviewer_id" IS NOT NULL AND "Case"."indictment_ruling_decision" IN ('RULING', 'FINE'))`,
+      )
+    })
+
+    // The number and the type are the court of appeals' on a row that carries
+    // a completed verdict appeal - every defendant of such a case, also a
+    // co-defendant the appeal did not concern - and the district court's on
+    // every other row.
+    it('shows the case number and the type that follow the court of appeals', () => {
+      expect(
+        caseTables[
+          CaseTableType
+            .PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED
+        ].columnKeys,
+      ).toEqual([
+        'caseNumberAfterVerdictAppeal',
+        'defendants',
+        'rulingTypeAfterVerdictAppeal',
+      ])
+    })
+
+    const cells = (row: CaseTableRowCase) => [
+      (
+        caseTableCellGenerators.caseNumberAfterVerdictAppeal.generate(
+          row,
+          officeUser,
+        ).value as { strList: string[] }
+      ).strList,
+      (
+        caseTableCellGenerators.rulingTypeAfterVerdictAppeal.generate(
+          row,
+          officeUser,
+        ).value as { text?: string } | undefined
+      )?.text,
+    ]
+
+    it('answers number and type from a completed verdict appeal for every defendant of the case', () => {
+      const rows = rowsOf(
+        CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
+        caseWith({
+          id: 'verdict_appeal_id',
+          appealCaseNumber: '555/2026',
+          appealState: AppealCaseState.COMPLETED,
+          appealRulingType: AppealRulingType.VERDICT,
+        }),
+      )
+
+      expect(rows.map((row) => row.defendants?.map((d) => d.id))).toEqual([
+        ['defendant_1'],
+        ['defendant_2'],
+      ])
+
+      for (const row of rows) {
+        expect(cells(row)).toEqual([
+          ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
+          'Dómur',
+        ])
+        // The row is about the case, not the appeal - see the rows below.
+        expect(row.appeal).toBeUndefined()
+      }
+    })
+
+    it.each([
+      ['a judgment', CaseIndictmentRulingDecision.RULING, 'Dómur'],
+      ['a fine', CaseIndictmentRulingDecision.FINE, 'Viðurlagaákvörðun'],
+    ])(
+      'answers number and type from the district court round for %s that never went to the court of appeals',
+      (_, indictmentRulingDecision, expectedType) => {
+        const rows = rowsOf(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
+          caseWith(undefined, { indictmentRulingDecision }),
+        )
+
+        expect(rows).toHaveLength(2)
+
+        for (const row of rows) {
+          expect(cells(row)).toEqual([
+            ['', 'HDR: S-222/2021', '007-2020-56798'],
+            expectedType,
+          ])
+        }
+      },
+    )
+
+    // The row query has to fetch what the two columns read off the appeal.
+    it('joins the verdict appeal on the row query, not on membership', async () => {
+      expect(await expiredSql()).not.toContain('"verdictAppealCase"')
+
+      const sql = await rowSql(
+        CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
+      )
+
+      expect(sql).toContain(
+        `LEFT OUTER JOIN "appeal_case" AS "verdictAppealCase" ON "Case"."id" = "verdictAppealCase"."case_id" AND "verdictAppealCase"."appeal_type" = 'VERDICT'`,
+      )
+      expect(sql).toContain('"verdictAppealCase"."appeal_case_number"')
+      expect(sql).toContain('"verdictAppealCase"."appeal_state"')
+      expect(sql).toContain('"verdictAppealCase"."appeal_ruling_type"')
     })
   })
 
@@ -439,6 +652,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
   it.each([
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_IN_REVIEW,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
+    CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REQUESTED_APPEAL,
   ])(
     'asks %s for the decision only of a completed verdict appeal',
@@ -454,12 +668,11 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
   // The other lists say nothing about a completed verdict appeal, except the
   // list of acquittals, which caseTable.publicProsecutionOfficeAcquitted.spec
-  // covers, and the list of those sent for enforcement, above. The list of new cases needs no rule: a returning case already has a
-  // reviewer. For the rest, what moves a court of appeals verdict through them
-  // is not recorded yet.
+  // covers, and the lists above. The list of new cases needs no rule: a
+  // returning case already has a reviewer. And closing a defendant without
+  // enforcement is the same whichever verdict was the last.
   it.each([
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_NEW,
-    CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_CLOSED_WITHOUT_ENFORCEMENT,
   ])('leaves %s as it was', async (tableType) => {
     expect(await membershipSql(tableType)).not.toContain('"appeal_case"')
