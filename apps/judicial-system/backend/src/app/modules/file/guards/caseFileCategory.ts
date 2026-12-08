@@ -1,4 +1,5 @@
 import {
+  AppealCaseState,
   type AppealStatementEvent,
   CaseFileCategory,
   CaseState,
@@ -24,15 +25,26 @@ import {
 } from '../../repository'
 import { canDefenceUserViewCivilClaimCaseFile } from './civilClaimFileVisibility'
 
-// The court of appeals' judgment or ruling on a verdict appeal belongs to
-// that court alone: nobody else is shown it, can fetch it, upload it or
-// remove it. It is named in none of the category lists below for that reason.
-export const canUserAccessCaseFileCategory = (
+// The court of appeals' judgment or ruling on a verdict appeal is that
+// court's own document: nobody else can upload it or remove it.
+export const canUserModifyCaseFileCategory = (
   user: User | undefined,
   category?: CaseFileCategory | null,
 ): boolean =>
   category !== CaseFileCategory.VERDICT_APPEAL_RULING ||
   isCourtOfAppealsUser(user)
+
+// Until the verdict appeal is completed, the court of appeals' judgment or
+// ruling is a draft the court can still replace, and only the court sees it.
+// Once the outcome is released, the parties see it on the same terms as the
+// district court verdict.
+export const canUserViewCaseFileCategory = (
+  user: User | undefined,
+  category: CaseFileCategory | null | undefined,
+  verdictAppealState: AppealCaseState | null | undefined,
+): boolean =>
+  canUserModifyCaseFileCategory(user, category) ||
+  verdictAppealState === AppealCaseState.COMPLETED
 
 // A ruling order uploaded during the course of a case is only visible to
 // parties (everyone except district-court users) once it has been added to a
@@ -63,6 +75,7 @@ const defenderCaseFileCategoriesForRequestCases = [
 const defenderDefaultCaseFileCategoriesForIndictmentCases = [
   CaseFileCategory.COURT_RECORD,
   CaseFileCategory.RULING,
+  CaseFileCategory.VERDICT_APPEAL_RULING,
 ]
 
 const defenderCaseFileCategoriesForIndictmentCases =
@@ -104,6 +117,7 @@ const defenderCaseFileCategoriesForIndictmentCases =
 const prisonAdminCaseFileCategories = [
   CaseFileCategory.APPEAL_RULING,
   CaseFileCategory.RULING,
+  CaseFileCategory.VERDICT_APPEAL_RULING,
   CaseFileCategory.SENT_TO_PRISON_ADMIN_FILE,
   CaseFileCategory.COURT_RECORD,
   CaseFileCategory.CRIMINAL_RECORD_UPDATE,
@@ -437,6 +451,7 @@ export const canLimitedAccessUserViewCaseFile = ({
   fileCreated,
   isRulingOrderInConfirmedCourtSession,
   appealEventLogs,
+  verdictAppealState,
 }: {
   user: User
   caseType: CaseType
@@ -451,8 +466,12 @@ export const canLimitedAccessUserViewCaseFile = ({
   fileCreated?: Date
   isRulingOrderInConfirmedCourtSession?: boolean
   appealEventLogs?: AppealStatementEvent[] | null
+  verdictAppealState?: AppealCaseState | null
 }) => {
-  if (!caseFileCategory) {
+  if (
+    !caseFileCategory ||
+    !canUserViewCaseFileCategory(user, caseFileCategory, verdictAppealState)
+  ) {
     return false
   }
 

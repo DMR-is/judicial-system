@@ -262,6 +262,15 @@ const IndictmentOverview = () => {
               ) ?? []
             }
           />
+          <RenderFiles
+            onOpenFile={onOpen}
+            caseFiles={
+              workingCase.caseFiles?.filter(
+                (file) =>
+                  file.category === CaseFileCategory.VERDICT_APPEAL_RULING,
+              ) ?? []
+            }
+          />
           {workingCase.defendants?.map((defendant) => {
             if (
               !defendant.verdict?.serviceDate ||

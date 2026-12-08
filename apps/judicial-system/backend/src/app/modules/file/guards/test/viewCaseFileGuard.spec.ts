@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common'
 
 import {
+  AppealCaseState,
   CaseFileCategory,
   CaseState,
   completedCaseStates,
@@ -49,11 +50,29 @@ describe('View Case File Guard', () => {
   })
 
   describe('verdict appeal ruling', () => {
-    const request = (role: UserRole, type: InstitutionType) => ({
+    const request = (
+      role: UserRole,
+      type: InstitutionType,
+      appealState = AppealCaseState.READY_TO_COMPLETE,
+    ) => ({
       user: { currentUser: { role, institution: { type } } },
-      case: { state: CaseState.COMPLETED },
+      case: {
+        state: CaseState.COMPLETED,
+        verdictAppealCase: { appealState },
+      },
       caseFile: { category: CaseFileCategory.VERDICT_APPEAL_RULING },
     })
+    const otherUsers = [
+      ...prosecutionRoles.map(
+        (role) => [role, InstitutionType.POLICE_PROSECUTORS_OFFICE] as const,
+      ),
+      ...publicProsecutionOfficeRoles.map(
+        (role) => [role, InstitutionType.PUBLIC_PROSECUTORS_OFFICE] as const,
+      ),
+      ...districtCourtRoles.map(
+        (role) => [role, InstitutionType.DISTRICT_COURT] as const,
+      ),
+    ]
 
     describe.each(courtOfAppealsRoles)('role %s', (role) => {
       let then: Then
@@ -71,30 +90,42 @@ describe('View Case File Guard', () => {
       })
     })
 
-    describe.each([
-      ...prosecutionRoles.map(
-        (role) => [role, InstitutionType.POLICE_PROSECUTORS_OFFICE] as const,
-      ),
-      ...publicProsecutionOfficeRoles.map(
-        (role) => [role, InstitutionType.PUBLIC_PROSECUTORS_OFFICE] as const,
-      ),
-      ...districtCourtRoles.map(
-        (role) => [role, InstitutionType.DISTRICT_COURT] as const,
-      ),
-    ])('role %s at %s', (role, type) => {
-      let then: Then
+    describe.each(otherUsers)(
+      'role %s at %s once the appeal is completed',
+      (role, type) => {
+        let then: Then
 
-      beforeEach(() => {
-        mockRequest.mockImplementationOnce(() => request(role, type))
+        beforeEach(() => {
+          mockRequest.mockImplementationOnce(() =>
+            request(role, type, AppealCaseState.COMPLETED),
+          )
 
-        then = givenWhenThen()
-      })
+          then = givenWhenThen()
+        })
 
-      it('should throw ForbiddenException', () => {
-        expect(then.error).toBeInstanceOf(ForbiddenException)
-        expect(then.error.message).toBe(`Forbidden for ${role}`)
-      })
-    })
+        it('should activate', () => {
+          expect(then.result).toBe(true)
+        })
+      },
+    )
+
+    describe.each(otherUsers)(
+      'role %s at %s before the appeal is completed',
+      (role, type) => {
+        let then: Then
+
+        beforeEach(() => {
+          mockRequest.mockImplementationOnce(() => request(role, type))
+
+          then = givenWhenThen()
+        })
+
+        it('should throw ForbiddenException', () => {
+          expect(then.error).toBeInstanceOf(ForbiddenException)
+          expect(then.error.message).toBe(`Forbidden for ${role}`)
+        })
+      },
+    )
   })
 
   describe.each(prosecutionRoles)('role %s', (role) => {

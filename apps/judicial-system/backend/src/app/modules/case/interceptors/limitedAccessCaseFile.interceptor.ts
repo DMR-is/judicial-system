@@ -63,6 +63,7 @@ export class LimitedAccessCaseFileInterceptor implements NestInterceptor {
                     theCase.courtSessions,
                   ),
                 appealEventLogs: theCase.verdictAppealCase?.appealEventLogs,
+                verdictAppealState: theCase.verdictAppealCase?.appealState,
               }),
           )
         }

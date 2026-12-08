@@ -1,4 +1,5 @@
 import {
+  AppealCaseState,
   AppealEventType,
   CaseFileCategory,
   CaseState,
@@ -13,7 +14,8 @@ import {
 import { CivilClaimant, CourtSession, Defendant } from '../../repository'
 import {
   canLimitedAccessUserViewCaseFile,
-  canUserAccessCaseFileCategory,
+  canUserModifyCaseFileCategory,
+  canUserViewCaseFileCategory,
   getConfirmedDefendantsForDefender,
   getDefenceUserCaseFileCategories,
   getDefenceUserVisiblePoliceCaseNumbers,
@@ -585,64 +587,121 @@ describe('getDefenceUserCaseFileCategories - appeal confirmation', () => {
 describe('verdict appeal ruling', () => {
   const nationalId = '1234567890'
   const category = CaseFileCategory.VERDICT_APPEAL_RULING
-
-  it.each(courtOfAppealsRoles)('is accessible to %s', (role) => {
-    const user = {
-      role,
-      institution: { type: InstitutionType.COURT_OF_APPEALS },
-    } as User
-
-    expect(canUserAccessCaseFileCategory(user, category)).toBe(true)
-  })
-
-  it.each([
+  const otherUsers: [UserRole, InstitutionType | undefined][] = [
     [UserRole.PROSECUTOR, InstitutionType.POLICE_PROSECUTORS_OFFICE],
     [UserRole.PROSECUTOR, InstitutionType.PUBLIC_PROSECUTORS_OFFICE],
+    [
+      UserRole.PUBLIC_PROSECUTOR_STAFF,
+      InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+    ],
     [UserRole.DISTRICT_COURT_JUDGE, InstitutionType.DISTRICT_COURT],
     [UserRole.PRISON_SYSTEM_STAFF, InstitutionType.PRISON_ADMIN],
     [UserRole.DEFENDER, undefined],
-  ])('is not accessible to %s at %s', (role, type) => {
-    const user = { role, institution: type ? { type } : undefined } as User
+  ]
+  const toUser = (role: UserRole, type?: InstitutionType) =>
+    ({ role, institution: type ? { type } : undefined } as User)
 
-    expect(canUserAccessCaseFileCategory(user, category)).toBe(false)
+  describe('modify', () => {
+    it.each(courtOfAppealsRoles)('is allowed for %s', (role) => {
+      expect(
+        canUserModifyCaseFileCategory(
+          toUser(role, InstitutionType.COURT_OF_APPEALS),
+          category,
+        ),
+      ).toBe(true)
+    })
+
+    it.each(otherUsers)('is not allowed for %s at %s', (role, type) => {
+      expect(canUserModifyCaseFileCategory(toUser(role, type), category)).toBe(
+        false,
+      )
+    })
+
+    it('is not allowed without a user', () => {
+      expect(canUserModifyCaseFileCategory(undefined, category)).toBe(false)
+    })
+
+    it('leaves every other category alone', () => {
+      const others = Object.values(CaseFileCategory).filter(
+        (other) => other !== category,
+      )
+
+      expect(
+        others.every((other) =>
+          canUserModifyCaseFileCategory(undefined, other),
+        ),
+      ).toBe(true)
+      expect(canUserModifyCaseFileCategory(undefined, undefined)).toBe(true)
+    })
   })
 
-  it('is not accessible without a user', () => {
-    expect(canUserAccessCaseFileCategory(undefined, category)).toBe(false)
-  })
-
-  it('leaves every other category alone', () => {
-    const others = Object.values(CaseFileCategory).filter(
-      (other) => other !== category,
+  describe('view', () => {
+    const notCompletedStates = Object.values(AppealCaseState).filter(
+      (state) => state !== AppealCaseState.COMPLETED,
     )
 
-    expect(
-      others.every((other) => canUserAccessCaseFileCategory(undefined, other)),
-    ).toBe(true)
-    expect(canUserAccessCaseFileCategory(undefined, undefined)).toBe(true)
+    it.each(courtOfAppealsRoles)('is allowed for %s in every state', (role) => {
+      const user = toUser(role, InstitutionType.COURT_OF_APPEALS)
+
+      expect(
+        [...Object.values(AppealCaseState), undefined].every((state) =>
+          canUserViewCaseFileCategory(user, category, state),
+        ),
+      ).toBe(true)
+    })
+
+    it.each(otherUsers)(
+      'is allowed for %s at %s once the appeal is completed',
+      (role, type) => {
+        expect(
+          canUserViewCaseFileCategory(
+            toUser(role, type),
+            category,
+            AppealCaseState.COMPLETED,
+          ),
+        ).toBe(true)
+      },
+    )
+
+    it.each(otherUsers)(
+      'is not allowed for %s at %s before the appeal is completed',
+      (role, type) => {
+        const user = toUser(role, type)
+
+        expect(
+          [...notCompletedStates, undefined].some((state) =>
+            canUserViewCaseFileCategory(user, category, state),
+          ),
+        ).toBe(false)
+      },
+    )
   })
 
-  it('is not among the categories of a confirmed appeal defender', () => {
-    const categories = getDefenceUserCaseFileCategories(
-      nationalId,
-      CaseType.INDICTMENT,
-      [
+  it('is among the categories of every confirmed defender', () => {
+    expect(
+      getDefenceUserCaseFileCategories(nationalId, CaseType.INDICTMENT, [
+        makeDefendant({
+          defenderNationalId: nationalId,
+          isDefenderChoiceConfirmed: true,
+        }),
+      ]),
+    ).toContain(category)
+    expect(
+      getDefenceUserCaseFileCategories(nationalId, CaseType.INDICTMENT, [
         makeDefendant({
           appealDefenderNationalId: nationalId,
           isAppealDefenderConfirmed: true,
         }),
-      ],
-    )
-
-    expect(categories).not.toContain(category)
+      ]),
+    ).toContain(category)
   })
 
-  it.each([
-    [UserRole.DEFENDER, undefined],
-    [UserRole.PRISON_SYSTEM_STAFF, InstitutionType.PRISON],
-    [UserRole.PRISON_SYSTEM_STAFF, InstitutionType.PRISON_ADMIN],
-  ])('cannot be viewed by limited access user %s at %s', (role, type) => {
-    const canView = canLimitedAccessUserViewCaseFile({
+  const viewAsLimitedAccessUser = (
+    role: UserRole,
+    type: InstitutionType | undefined,
+    verdictAppealState?: AppealCaseState,
+  ) =>
+    canLimitedAccessUserViewCaseFile({
       user: {
         nationalId,
         name: 'Limited Access User',
@@ -654,13 +713,46 @@ describe('verdict appeal ruling', () => {
       caseFileCategory: category,
       defendants: [
         makeDefendant({
-          appealDefenderNationalId: nationalId,
-          isAppealDefenderConfirmed: true,
+          defenderNationalId: nationalId,
+          isDefenderChoiceConfirmed: true,
         }),
       ],
+      verdictAppealState,
     })
 
-    expect(canView).toBe(false)
+  it.each([
+    [UserRole.DEFENDER, undefined],
+    [UserRole.PRISON_SYSTEM_STAFF, InstitutionType.PRISON_ADMIN],
+  ])(
+    'can be viewed by limited access user %s at %s once the appeal is completed',
+    (role, type) => {
+      expect(
+        viewAsLimitedAccessUser(role, type, AppealCaseState.COMPLETED),
+      ).toBe(true)
+    },
+  )
+
+  it.each([
+    [UserRole.DEFENDER, undefined],
+    [UserRole.PRISON_SYSTEM_STAFF, InstitutionType.PRISON_ADMIN],
+  ])(
+    'cannot be viewed by limited access user %s at %s before the appeal is completed',
+    (role, type) => {
+      expect(
+        viewAsLimitedAccessUser(role, type, AppealCaseState.READY_TO_COMPLETE),
+      ).toBe(false)
+      expect(viewAsLimitedAccessUser(role, type, undefined)).toBe(false)
+    },
+  )
+
+  it('cannot be viewed by prison staff', () => {
+    expect(
+      viewAsLimitedAccessUser(
+        UserRole.PRISON_SYSTEM_STAFF,
+        InstitutionType.PRISON,
+        AppealCaseState.COMPLETED,
+      ),
+    ).toBe(false)
   })
 })
 

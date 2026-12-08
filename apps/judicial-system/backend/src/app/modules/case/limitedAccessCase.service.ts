@@ -142,6 +142,7 @@ export class LimitedAccessCaseService {
               accessCase.courtSessions,
             ),
           appealEventLogs: accessCase.verdictAppealCase?.appealEventLogs,
+          verdictAppealState: accessCase.verdictAppealCase?.appealState,
         })
       ) {
         accessible.push({ file, owningCase })

@@ -1532,7 +1532,8 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
     )
 
     // A completed appeal has its outcome released to everyone who can open
-    // it; the court's ruling document stays with the court.
+    // it, the court's ruling document included. Limited access users are
+    // narrowed further by their own file rules before this point.
     describe('and the verdict appeal is COMPLETED', () => {
       let then: Then
 
@@ -1553,9 +1554,10 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
         })
       })
 
-      it('leaves the court of appeals ruling out of the case files', () => {
+      it('includes the court of appeals ruling beside the district ruling', () => {
         expect(then.result.caseFiles.map((file) => file.id)).toEqual([
           'district_ruling',
+          'verdict_appeal_ruling',
         ])
       })
     })
