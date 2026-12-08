@@ -85,7 +85,6 @@ import {
   getRequestCaseLevelAppealInfo,
   getVerdictAppealDeclarationFilesOfDefendant,
   getVerdictAppealFilesForCourtOfAppeals,
-  getVerdictAppealStatementFilesOfParty,
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
@@ -94,6 +93,7 @@ import {
   userRulingOrderAppealDecisions,
   type VerdictAppellantSide,
 } from './appealCase.helpers'
+import { queueVerdictAppealStatementDelivery } from './verdictAppealStatementDelivery'
 
 // What a verdict appeal is filed with, beyond the case and the user. A defender
 // appealing in the system supplies the defendant only; the public prosecution
@@ -526,32 +526,6 @@ export class AppealCaseService {
           elementId: [appealCase.id, summons.id],
         })
       }
-    }
-  }
-
-  // A party's statement in a verdict appeal reaches the court of appeals when
-  // the party files it, provided the court has registered its case number.
-  // Before that, registering the number sends it with the rest.
-  private addMessagesForVerdictAppealStatementToQueue(
-    theCase: Case,
-    appealCase: AppealCase,
-    party: { defendantId?: string; civilClaimantId?: string },
-    user: User,
-  ): void {
-    if (!appealCase.appealCaseNumber) {
-      return
-    }
-
-    for (const caseFile of getVerdictAppealStatementFilesOfParty(
-      theCase,
-      party,
-    )) {
-      queueMessagesAfterCommit({
-        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
-        user,
-        caseId: theCase.id,
-        elementId: [appealCase.id, caseFile.id],
-      })
     }
   }
 
@@ -1523,12 +1497,7 @@ export class AppealCaseService {
         transaction,
       )
 
-      this.addMessagesForVerdictAppealStatementToQueue(
-        theCase,
-        appealCase,
-        partyRow,
-        user,
-      )
+      queueVerdictAppealStatementDelivery(theCase, appealCase, partyRow, user)
     } else {
       // The defence of a request case is its defendants' defenders, the same
       // as for the appeal itself.
