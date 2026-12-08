@@ -240,6 +240,7 @@ describe('DefendantService - update', () => {
       const defendant = {
         id: 'defendant-id',
         caseId: indictmentCase.id,
+        isSentToPrisonAdmin: false,
         ...registered,
       } as Defendant
 

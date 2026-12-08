@@ -1423,3 +1423,67 @@ describe('after verdict appeal cell generators for the prison admin', () => {
     })
   })
 })
+
+describe('prison admin receival cell generators', () => {
+  const user = {
+    role: UserRole.PRISON_SYSTEM_STAFF,
+    institution: { type: InstitutionType.PRISON_ADMIN },
+  } as User
+
+  const row = (events: [DefendantEventType, string][]) =>
+    ({
+      defendants: [
+        {
+          id: 'defendant_1',
+          eventLogs: events.map(([eventType, created]) => ({
+            eventType,
+            created: new Date(created),
+          })),
+        },
+      ],
+    } as CaseTableRowCase)
+
+  const cells = (c: CaseTableRowCase) => [
+    caseTableCellGenerators.prisonAdminReceivalDate.generate(c, user).value,
+    caseTableCellGenerators.prisonAdminState.generate(c, user).value,
+  ]
+
+  const received = [{ str: '2.3.2026' }, { color: 'blue', text: 'Móttekið' }]
+  const fresh = [undefined, { color: 'purple', text: 'Nýtt' }]
+
+  it('is new until the prison admin opens the defendant', () => {
+    expect(
+      cells(row([[DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01']])),
+    ).toEqual(fresh)
+  })
+
+  it('is received once the prison admin has opened what was sent', () => {
+    expect(
+      cells(
+        row([
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01'],
+          [DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02'],
+        ]),
+      ),
+    ).toEqual(received)
+  })
+
+  it('is new again when the defendant is sent again after it was opened', () => {
+    expect(
+      cells(
+        row([
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01'],
+          [DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02'],
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-04-01'],
+        ]),
+      ),
+    ).toEqual(fresh)
+  })
+
+  // Defendants were sent before sends were logged.
+  it('is received when opened with no send on record', () => {
+    expect(
+      cells(row([[DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02']])),
+    ).toEqual(received)
+  })
+})
