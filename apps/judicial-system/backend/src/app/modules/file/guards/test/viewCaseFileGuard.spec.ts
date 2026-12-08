@@ -69,10 +69,10 @@ describe('View Case File Guard', () => {
       ...publicProsecutionOfficeRoles.map(
         (role) => [role, InstitutionType.PUBLIC_PROSECUTORS_OFFICE] as const,
       ),
-      ...districtCourtRoles.map(
-        (role) => [role, InstitutionType.DISTRICT_COURT] as const,
-      ),
     ]
+    const districtCourtUsers = districtCourtRoles.map(
+      (role) => [role, InstitutionType.DISTRICT_COURT] as const,
+    )
 
     describe.each(courtOfAppealsRoles)('role %s', (role) => {
       let then: Then
@@ -109,7 +109,26 @@ describe('View Case File Guard', () => {
       },
     )
 
-    describe.each(otherUsers)(
+    describe.each(districtCourtUsers)(
+      'role %s at %s once the appeal is completed',
+      (role, type) => {
+        let then: Then
+
+        beforeEach(() => {
+          mockRequest.mockImplementationOnce(() =>
+            request(role, type, AppealCaseState.COMPLETED),
+          )
+
+          then = givenWhenThen()
+        })
+
+        it('should throw ForbiddenException', () => {
+          expect(then.error).toBeInstanceOf(ForbiddenException)
+        })
+      },
+    )
+
+    describe.each([...otherUsers, ...districtCourtUsers])(
       'role %s at %s before the appeal is completed',
       (role, type) => {
         let then: Then

@@ -9,6 +9,7 @@ import {
   isCompletedCase,
   isCourtOfAppealsUser,
   isDefenceUser,
+  isDistrictCourtUser,
   isIndictmentCase,
   isPrisonAdminUser,
   isPrisonStaffUser,
@@ -36,15 +37,16 @@ export const canUserModifyCaseFileCategory = (
 
 // Until the verdict appeal is completed, the court of appeals' judgment or
 // ruling is a draft the court can still replace, and only the court sees it.
-// Once the outcome is released, the parties see it on the same terms as the
-// district court verdict.
+// Once the outcome is released, the parties see it, but not the district
+// court, whose verdict it reviews.
 export const canUserViewCaseFileCategory = (
   user: User | undefined,
   category: CaseFileCategory | null | undefined,
   verdictAppealState: AppealCaseState | null | undefined,
 ): boolean =>
   canUserModifyCaseFileCategory(user, category) ||
-  verdictAppealState === AppealCaseState.COMPLETED
+  (verdictAppealState === AppealCaseState.COMPLETED &&
+    !isDistrictCourtUser(user))
 
 // A ruling order uploaded during the course of a case is only visible to
 // parties (everyone except district-court users) once it has been added to a
@@ -75,7 +77,6 @@ const defenderCaseFileCategoriesForRequestCases = [
 const defenderDefaultCaseFileCategoriesForIndictmentCases = [
   CaseFileCategory.COURT_RECORD,
   CaseFileCategory.RULING,
-  CaseFileCategory.VERDICT_APPEAL_RULING,
 ]
 
 const defenderCaseFileCategoriesForIndictmentCases =
@@ -331,6 +332,13 @@ const canDefenceUserViewCaseFile = ({
         nationalId,
         civilClaimants,
       )
+
+    // The court of appeals' judgment or ruling goes to the defence on the
+    // appeal, not to district court defenders and spokespersons who did not
+    // carry the case on to the court of appeals.
+    if (caseFileCategory === CaseFileCategory.VERDICT_APPEAL_RULING) {
+      return Boolean(hasConfirmedAppealAppointment)
+    }
 
     if (
       cutoffDate &&

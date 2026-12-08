@@ -1554,11 +1554,13 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
         })
       })
 
-      it('includes the court of appeals ruling beside the district ruling', () => {
-        expect(then.result.caseFiles.map((file) => file.id)).toEqual([
-          'district_ruling',
-          'verdict_appeal_ruling',
-        ])
+      // The district court is not shown the verdict that reviews its own
+      it('includes the court of appeals ruling beside the district ruling, except for the district court', () => {
+        expect(then.result.caseFiles.map((file) => file.id)).toEqual(
+          currentUser.role === UserRole.DISTRICT_COURT_JUDGE
+            ? ['district_ruling']
+            : ['district_ruling', 'verdict_appeal_ruling'],
+        )
       })
     })
 

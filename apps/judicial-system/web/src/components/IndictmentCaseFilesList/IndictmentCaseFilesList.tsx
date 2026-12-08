@@ -371,8 +371,8 @@ const useFilePermissions = (workingCase: CaseFilesListCase, user?: User) => {
         isDistrictCourtUser(user) || isCompletedCase(workingCase.state),
       canViewDefendantRulings: !isDefenceUser(user),
       // The court of appeals has the verdict on its own pages and reaches
-      // this list only for the district court's documents. For everyone else
-      // the server sends it once the appeal is completed.
+      // this list only for the district court's documents. Who else gets it,
+      // and from when, the server decides.
       canViewVerdictAppealRulings: !isCourtOfAppealsUser(user),
       // Not the court of appeals. This certifies service of the verdict, and
       // the only list of theirs this component reaches is the ruling appeal,

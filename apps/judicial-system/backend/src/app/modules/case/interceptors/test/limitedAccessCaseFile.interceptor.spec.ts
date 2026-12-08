@@ -415,8 +415,8 @@ describe('LimitedAccessCaseFileInterceptor', () => {
             defendants: [
               {
                 id: uuid(),
-                defenderNationalId: nationalId,
-                isDefenderChoiceConfirmed: true,
+                appealDefenderNationalId: nationalId,
+                isAppealDefenderConfirmed: true,
               },
             ],
             verdictAppealCase: { appealState },

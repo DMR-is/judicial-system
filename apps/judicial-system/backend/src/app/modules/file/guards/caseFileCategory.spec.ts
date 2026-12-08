@@ -594,7 +594,6 @@ describe('verdict appeal ruling', () => {
       UserRole.PUBLIC_PROSECUTOR_STAFF,
       InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
     ],
-    [UserRole.DISTRICT_COURT_JUDGE, InstitutionType.DISTRICT_COURT],
     [UserRole.PRISON_SYSTEM_STAFF, InstitutionType.PRISON_ADMIN],
     [UserRole.DEFENDER, undefined],
   ]
@@ -611,7 +610,10 @@ describe('verdict appeal ruling', () => {
       ).toBe(true)
     })
 
-    it.each(otherUsers)('is not allowed for %s at %s', (role, type) => {
+    it.each([
+      ...otherUsers,
+      [UserRole.DISTRICT_COURT_JUDGE, InstitutionType.DISTRICT_COURT],
+    ])('is not allowed for %s at %s', (role, type) => {
       expect(canUserModifyCaseFileCategory(toUser(role, type), category)).toBe(
         false,
       )
@@ -663,6 +665,20 @@ describe('verdict appeal ruling', () => {
       },
     )
 
+    it.each([
+      UserRole.DISTRICT_COURT_JUDGE,
+      UserRole.DISTRICT_COURT_REGISTRAR,
+      UserRole.DISTRICT_COURT_ASSISTANT,
+    ])('is not allowed for %s even once the appeal is completed', (role) => {
+      expect(
+        canUserViewCaseFileCategory(
+          toUser(role, InstitutionType.DISTRICT_COURT),
+          category,
+          AppealCaseState.COMPLETED,
+        ),
+      ).toBe(false)
+    })
+
     it.each(otherUsers)(
       'is not allowed for %s at %s before the appeal is completed',
       (role, type) => {
@@ -677,29 +693,31 @@ describe('verdict appeal ruling', () => {
     )
   })
 
-  it('is among the categories of every confirmed defender', () => {
+  it('is not among the district defence categories', () => {
     expect(
       getDefenceUserCaseFileCategories(nationalId, CaseType.INDICTMENT, [
         makeDefendant({
           defenderNationalId: nationalId,
           isDefenderChoiceConfirmed: true,
+          caseFilesSharedWithDefender: true,
         }),
       ]),
-    ).toContain(category)
-    expect(
-      getDefenceUserCaseFileCategories(nationalId, CaseType.INDICTMENT, [
-        makeDefendant({
-          appealDefenderNationalId: nationalId,
-          isAppealDefenderConfirmed: true,
-        }),
-      ]),
-    ).toContain(category)
+    ).not.toContain(category)
   })
 
   const viewAsLimitedAccessUser = (
     role: UserRole,
     type: InstitutionType | undefined,
     verdictAppealState?: AppealCaseState,
+    {
+      defendants = [
+        makeDefendant({
+          appealDefenderNationalId: nationalId,
+          isAppealDefenderConfirmed: true,
+        }),
+      ],
+      civilClaimants,
+    }: { defendants?: Defendant[]; civilClaimants?: CivilClaimant[] } = {},
   ) =>
     canLimitedAccessUserViewCaseFile({
       user: {
@@ -711,12 +729,8 @@ describe('verdict appeal ruling', () => {
       caseType: CaseType.INDICTMENT,
       caseState: CaseState.COMPLETED,
       caseFileCategory: category,
-      defendants: [
-        makeDefendant({
-          defenderNationalId: nationalId,
-          isDefenderChoiceConfirmed: true,
-        }),
-      ],
+      defendants,
+      civilClaimants,
       verdictAppealState,
     })
 
@@ -744,6 +758,85 @@ describe('verdict appeal ruling', () => {
       expect(viewAsLimitedAccessUser(role, type, undefined)).toBe(false)
     },
   )
+
+  it('can be viewed by a confirmed appeal spokesperson', () => {
+    expect(
+      viewAsLimitedAccessUser(
+        UserRole.DEFENDER,
+        undefined,
+        AppealCaseState.COMPLETED,
+        {
+          defendants: [],
+          civilClaimants: [
+            makeCivilClaimant({
+              spokespersonNationalId: '0000000000',
+              appealSpokespersonNationalId: nationalId,
+              isAppealSpokespersonConfirmed: true,
+            }),
+          ],
+        },
+      ),
+    ).toBe(true)
+  })
+
+  it('cannot be viewed by a district defender who is not on the appeal', () => {
+    expect(
+      viewAsLimitedAccessUser(
+        UserRole.DEFENDER,
+        undefined,
+        AppealCaseState.COMPLETED,
+        {
+          defendants: [
+            makeDefendant({
+              defenderNationalId: nationalId,
+              isDefenderChoiceConfirmed: true,
+              caseFilesSharedWithDefender: true,
+            }),
+          ],
+        },
+      ),
+    ).toBe(false)
+  })
+
+  it('cannot be viewed by a district spokesperson who is not on the appeal', () => {
+    expect(
+      viewAsLimitedAccessUser(
+        UserRole.DEFENDER,
+        undefined,
+        AppealCaseState.COMPLETED,
+        {
+          defendants: [],
+          civilClaimants: [
+            makeCivilClaimant({
+              spokespersonNationalId: nationalId,
+              isSpokespersonConfirmed: true,
+              caseFilesSharedWithSpokesperson: true,
+              hasSpokesperson: true,
+            }),
+          ],
+        },
+      ),
+    ).toBe(false)
+  })
+
+  it('cannot be viewed by an appeal defender whose appointment was waived', () => {
+    expect(
+      viewAsLimitedAccessUser(
+        UserRole.DEFENDER,
+        undefined,
+        AppealCaseState.COMPLETED,
+        {
+          defendants: [
+            makeDefendant({
+              appealDefenderNationalId: nationalId,
+              isAppealDefenderConfirmed: true,
+              isAppealDefenderWaived: true,
+            }),
+          ],
+        },
+      ),
+    ).toBe(false)
+  })
 
   it('cannot be viewed by prison staff', () => {
     expect(
