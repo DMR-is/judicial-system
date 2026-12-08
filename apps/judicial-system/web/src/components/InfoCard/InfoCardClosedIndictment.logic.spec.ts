@@ -6,10 +6,14 @@ import {
   AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseType,
+  AppealVerdictReviewDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
+  getAppealVerdictReviewDecisionLines,
+  getAppealVerdictReviewedDate,
   getCourtOfAppealsMemberItems,
+  isPrisonAdminOnCourtOfAppealsVerdict,
   resolveClosedIndictmentAppealCase,
   shouldShowVerdictAppealOutcome,
 } from './InfoCardClosedIndictment.logic'
@@ -29,11 +33,70 @@ const prisonStaff: InstitutionUser = {
   institution: { type: InstitutionType.PRISON },
 }
 
+const prisonAdmin: InstitutionUser = {
+  role: UserRole.PRISON_SYSTEM_STAFF,
+  institution: { type: InstitutionType.PRISON_ADMIN },
+}
+
 const verdictAppeal = {
   appealType: AppealCaseType.VERDICT,
   appealState: AppealCaseState.READY_TO_COMPLETE,
   appealRulingDecision: AppealCaseRulingDecision.ACCEPTING,
 }
+
+describe('isPrisonAdminOnCourtOfAppealsVerdict', () => {
+  const withVerdictAppeal = (appealState: AppealCaseState) =>
+    ({ verdictAppealCase: { id: 'verdict-appeal', appealState } } as Pick<
+      WorkingCase,
+      'verdictAppealCase'
+    >)
+  const completed = withVerdictAppeal(AppealCaseState.COMPLETED)
+
+  it('is true for the prison administration once the verdict appeal is completed', () => {
+    expect(
+      isPrisonAdminOnCourtOfAppealsVerdict(completed, prisonAdmin, true),
+    ).toBe(true)
+  })
+
+  it('is false while verdict appeals are hidden', () => {
+    expect(
+      isPrisonAdminOnCourtOfAppealsVerdict(completed, prisonAdmin, false),
+    ).toBe(false)
+  })
+
+  it.each([
+    AppealCaseState.APPEALED,
+    AppealCaseState.RECEIVED,
+    AppealCaseState.READY_TO_COMPLETE,
+    AppealCaseState.WITHDRAWN,
+  ])('is false for a verdict appeal in state %s', (appealState) => {
+    expect(
+      isPrisonAdminOnCourtOfAppealsVerdict(
+        withVerdictAppeal(appealState),
+        prisonAdmin,
+        true,
+      ),
+    ).toBe(false)
+  })
+
+  it('is false for a case with no verdict appeal', () => {
+    expect(isPrisonAdminOnCourtOfAppealsVerdict({}, prisonAdmin, true)).toBe(
+      false,
+    )
+  })
+
+  it('is false for anyone but the prison administration', () => {
+    expect(
+      isPrisonAdminOnCourtOfAppealsVerdict(completed, prisonStaff, true),
+    ).toBe(false)
+    expect(
+      isPrisonAdminOnCourtOfAppealsVerdict(completed, prosecutor, true),
+    ).toBe(false)
+    expect(
+      isPrisonAdminOnCourtOfAppealsVerdict(completed, undefined, true),
+    ).toBe(false)
+  })
+})
 
 describe('shouldShowVerdictAppealOutcome', () => {
   it.each([AppealCaseState.READY_TO_COMPLETE, AppealCaseState.COMPLETED])(
@@ -69,6 +132,16 @@ describe('shouldShowVerdictAppealOutcome', () => {
         prosecutor,
       ),
     ).toBe(false)
+  })
+
+  it('is false for prison system users also once the appeal is completed', () => {
+    const completed = {
+      ...verdictAppeal,
+      appealState: AppealCaseState.COMPLETED,
+    }
+
+    expect(shouldShowVerdictAppealOutcome(completed, prisonAdmin)).toBe(false)
+    expect(shouldShowVerdictAppealOutcome(completed, prisonStaff)).toBe(false)
   })
 
   it('is false outside the Court of Appeals before the appeal is completed', () => {
@@ -215,13 +288,89 @@ describe('resolveClosedIndictmentAppealCase', () => {
     ).toBeUndefined()
   })
 
-  it('gives a prison system user no completed verdict appeal', () => {
+  it('gives prison staff no completed verdict appeal', () => {
     expect(
       resolveClosedIndictmentAppealCase(
         onlyVerdictAppeal(completedVerdictAppeal),
         undefined,
         undefined,
         prisonStaff,
+      ),
+    ).toBeUndefined()
+    expect(
+      resolveClosedIndictmentAppealCase(
+        onlyVerdictAppeal(completedVerdictAppeal),
+        undefined,
+        undefined,
+        prisonStaff,
+        true,
+      ),
+    ).toBeUndefined()
+  })
+
+  it('gives the prison administration a completed verdict appeal', () => {
+    expect(
+      resolveClosedIndictmentAppealCase(
+        onlyVerdictAppeal(completedVerdictAppeal),
+        undefined,
+        undefined,
+        prisonAdmin,
+        true,
+      ),
+    ).toBe(completedVerdictAppeal)
+  })
+
+  it('gives the prison administration a completed verdict appeal ahead of the case level appeal', () => {
+    expect(
+      resolveClosedIndictmentAppealCase(
+        workingCase,
+        undefined,
+        undefined,
+        prisonAdmin,
+        true,
+      ),
+    ).toBe(completedVerdictAppeal)
+    expect(
+      resolveClosedIndictmentAppealCase(
+        workingCase,
+        undefined,
+        undefined,
+        prisonAdmin,
+      ),
+    ).toBe(caseLevel)
+    expect(
+      resolveClosedIndictmentAppealCase(
+        workingCase,
+        undefined,
+        'ruling-order-appeal',
+        prisonAdmin,
+        true,
+      ),
+    ).toBe(rulingOrder)
+  })
+
+  it('gives the prison administration no verdict appeal while verdict appeals are hidden', () => {
+    expect(
+      resolveClosedIndictmentAppealCase(
+        onlyVerdictAppeal(completedVerdictAppeal),
+        undefined,
+        undefined,
+        prisonAdmin,
+      ),
+    ).toBeUndefined()
+  })
+
+  it('gives the prison administration no verdict appeal before it is completed', () => {
+    expect(
+      resolveClosedIndictmentAppealCase(
+        onlyVerdictAppeal({
+          ...completedVerdictAppeal,
+          appealState: AppealCaseState.READY_TO_COMPLETE,
+        }),
+        undefined,
+        undefined,
+        prisonAdmin,
+        true,
       ),
     ).toBeUndefined()
   })
@@ -311,5 +460,90 @@ describe('getCourtOfAppealsMemberItems', () => {
         items,
       ),
     ).toEqual(['number', 'assistant', 'judges'])
+  })
+})
+
+describe('getAppealVerdictReviewDecisionLines', () => {
+  it('names each defendant with the decision taken for them', () => {
+    expect(
+      getAppealVerdictReviewDecisionLines([
+        {
+          id: 'd1',
+          name: 'Jón Jónsson',
+          appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+        },
+        {
+          id: 'd2',
+          name: 'Anna Önnudóttir',
+          appealVerdictReviewDecision:
+            AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+        },
+      ]),
+    ).toEqual([
+      { defendantId: 'd1', text: 'Jón Jónsson - Una dómi' },
+      {
+        defendantId: 'd2',
+        text: 'Anna Önnudóttir - Áfrýjunarleyfi til Hæstaréttar',
+      },
+    ])
+  })
+
+  it('leaves out a defendant with no decision', () => {
+    expect(
+      getAppealVerdictReviewDecisionLines([
+        { id: 'd1', name: 'Jón Jónsson', appealVerdictReviewDecision: null },
+        {
+          id: 'd2',
+          name: 'Anna Önnudóttir',
+          appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+        },
+      ]),
+    ).toEqual([{ defendantId: 'd2', text: 'Anna Önnudóttir - Una dómi' }])
+  })
+
+  it('is empty with no defendants', () => {
+    expect(getAppealVerdictReviewDecisionLines(undefined)).toEqual([])
+    expect(getAppealVerdictReviewDecisionLines(null)).toEqual([])
+  })
+})
+
+describe('getAppealVerdictReviewedDate', () => {
+  it('is the latest decision taken', () => {
+    expect(
+      getAppealVerdictReviewedDate([
+        {
+          appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+          appealVerdictReviewedDate: '2026-05-20T10:00:00.000Z',
+        },
+        {
+          appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+          appealVerdictReviewedDate: '2026-05-25T10:00:00.000Z',
+        },
+        {
+          appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+          appealVerdictReviewedDate: '2026-05-22T10:00:00.000Z',
+        },
+      ]),
+    ).toBe('2026-05-25T10:00:00.000Z')
+  })
+
+  it('ignores a date on a defendant with no decision', () => {
+    expect(
+      getAppealVerdictReviewedDate([
+        {
+          appealVerdictReviewDecision: null,
+          appealVerdictReviewedDate: '2026-05-25T10:00:00.000Z',
+        },
+      ]),
+    ).toBeUndefined()
+  })
+
+  it('is undefined when no decision has a date', () => {
+    expect(
+      getAppealVerdictReviewedDate([
+        { appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT },
+      ]),
+    ).toBeUndefined()
+    expect(getAppealVerdictReviewedDate(undefined)).toBeUndefined()
   })
 })

@@ -5,6 +5,7 @@ import type { Option } from '@judicial/island-ui/core'
 import { Box, Text } from '@judicial/island-ui/core'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
+  Feature,
   hasGeneratedCourtRecordPdf,
   isCompletedCase,
   isRulingOrDismissalCase,
@@ -21,11 +22,15 @@ import {
   PdfButton,
   RenderFiles,
   UserContext,
+  VerdictAppealConclusion,
 } from '@judicial/judicial-system-web/src/components'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import {
   getIdAndTitleForPdfButtonForRulingSentToPrisonPdf,
   useSentToPrisonAdminDate,
 } from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList'
+import { isPrisonAdminOnCourtOfAppealsVerdict } from '@judicial/judicial-system-web/src/components/InfoCard/InfoCardClosedIndictment.logic'
+import { getVerdictAppealConclusion } from '@judicial/judicial-system-web/src/components/VerdictAppealConclusion/VerdictAppealConclusion.logic'
 import type {
   Defendant,
   PunishmentType,
@@ -43,11 +48,37 @@ import {
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { DefendantPrisonAdminCard } from './DefendantPrisonAdminCard'
+import {
+  getOverviewHeader,
+  getVerdictServiceDate,
+} from './IndictmentOverview.logic'
 
 const IndictmentOverview = () => {
   const { user } = useContext(UserContext)
+  const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
   const { workingCase, setWorkingCase, isLoadingWorkingCase, caseNotFound } =
     useContext(FormContext)
+
+  // Once the verdict appeal is completed the page is about the Court of
+  // Appeals' verdict: its number and date head the page, and its concluding
+  // words follow the district court's.
+  const isIndictmentAppealEnabled = features.includes(Feature.INDICTMENT_APPEAL)
+  const isCourtOfAppealsVerdict = isPrisonAdminOnCourtOfAppealsVerdict(
+    workingCase,
+    user,
+    isIndictmentAppealEnabled,
+  )
+  const { caseNumber, rulingDate } = getOverviewHeader(
+    workingCase,
+    isCourtOfAppealsVerdict,
+  )
+
+  // Until the features are known the page cannot tell which verdict it is
+  // about, and "not loaded yet" reads as hidden. Rather than head the page
+  // with the district court's number and then replace it, the page waits.
+  const isWaitingForFeatures =
+    isLoadingFeatures &&
+    isPrisonAdminOnCourtOfAppealsVerdict(workingCase, user, true)
 
   const { formatMessage } = useIntl()
   const { limitedAccessUpdateDefendant, updateDefendantState } = useDefendants()
@@ -159,7 +190,7 @@ const IndictmentOverview = () => {
   return (
     <PageLayout
       workingCase={workingCase}
-      isLoading={isLoadingWorkingCase}
+      isLoading={isLoadingWorkingCase || isWaitingForFeatures}
       notFound={caseNotFound}
     >
       <PageHeader title="Yfirlit ákæru - Réttarvörslugátt" />
@@ -171,21 +202,21 @@ const IndictmentOverview = () => {
             : 'Dómur til fullnustu'}
         </PageTitle>
         <Box marginBottom={5}>
-          {workingCase.courtCaseNumber && (
+          {caseNumber && (
             <Box marginBottom={1}>
               <Text variant="h2" as="h2">
                 {formatMessage(
                   { id: core.caseNumber, defaultMessage: core.caseNumber },
                   {
-                    caseNumber: workingCase.courtCaseNumber,
+                    caseNumber,
                   },
                 )}
               </Text>
             </Box>
           )}
-          {workingCase.rulingDate && (
+          {rulingDate && (
             <Text variant="h4" as="h3">
-              {`Dómsuppkvaðning ${formatDate(workingCase.rulingDate, 'PPP')}`}
+              {`Dómsuppkvaðning ${formatDate(rulingDate, 'PPP')}`}
             </Text>
           )}
         </Box>
@@ -194,6 +225,11 @@ const IndictmentOverview = () => {
           <DefendantPrisonAdminCard
             key={defendant.id}
             defendant={defendant}
+            verdictServiceDate={getVerdictServiceDate(
+              workingCase,
+              defendant,
+              isIndictmentAppealEnabled,
+            )}
             onToggleRegistration={handleToggleRegistration}
             onPunishmentTypeChange={handlePunishmentTypeChange}
           />
@@ -229,6 +265,11 @@ const IndictmentOverview = () => {
               conclusionText={workingCase.appealCase?.appealConclusion}
             />
           )}
+        {isCourtOfAppealsVerdict && getVerdictAppealConclusion(workingCase) && (
+          <Box component="section" marginBottom={5}>
+            <VerdictAppealConclusion />
+          </Box>
+        )}
         {isNonEmptyArray(criminalRecordUpdateFile) && (
           <Box marginBottom={5}>
             <Text variant="h4" as="h4" marginBottom={1}>

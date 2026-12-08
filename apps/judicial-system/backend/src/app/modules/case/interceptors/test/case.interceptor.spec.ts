@@ -9,6 +9,7 @@ import {
   AppealCaseState,
   AppealEventType,
   AppealRulingType,
+  AppealVerdictReviewDecision,
   CaseFileCategory,
   CaseFileState,
   CaseIndictmentRulingDecision,
@@ -156,6 +157,73 @@ describe('transformDefendants - appealVerdict', () => {
     })
 
     expect(result?.[0]).not.toHaveProperty('appealVerdict')
+  })
+})
+
+describe('transformDefendants - appealVerdictReviewedDate', () => {
+  const firstReview = new Date('2026-05-20')
+  const secondReview = new Date('2026-05-22')
+  const changedReview = new Date('2026-05-25')
+
+  const makeReviewedDefendant = (
+    appealVerdictReviewDecision: AppealVerdictReviewDecision | undefined,
+    eventLogs: DefendantEventLog[],
+  ) => ({
+    ...makeDefendant(nationalId, eventLogs),
+    appealVerdictReviewDecision,
+  })
+
+  it('is the day the decision on the court of appeals verdict was last taken', () => {
+    const result = transformDefendants({
+      defendants: [
+        makeReviewedDefendant(AppealVerdictReviewDecision.ACCEPT, [
+          // The latest review is neither first nor last in the log, so only
+          // ordering by time finds it.
+          makeEventLog(DefendantEventType.APPEAL_VERDICT_REVIEWED, firstReview),
+          makeEventLog(
+            DefendantEventType.APPEAL_VERDICT_REVIEWED,
+            changedReview,
+          ),
+          makeEventLog(
+            DefendantEventType.APPEAL_VERDICT_REVIEWED,
+            secondReview,
+          ),
+          makeEventLog(
+            DefendantEventType.INDICTMENT_REVIEWED,
+            new Date('2026-06-01'),
+          ),
+        ]),
+      ] as unknown as Defendant[],
+    })
+
+    expect(result?.[0].appealVerdictReviewedDate).toEqual(changedReview)
+  })
+
+  it('is undefined for a defendant with no decision on the court of appeals verdict', () => {
+    const result = transformDefendants({
+      defendants: [
+        makeReviewedDefendant(undefined, [
+          makeEventLog(DefendantEventType.APPEAL_VERDICT_REVIEWED, firstReview),
+        ]),
+      ] as unknown as Defendant[],
+    })
+
+    expect(result?.[0].appealVerdictReviewedDate).toBeUndefined()
+  })
+
+  it('is undefined when the decision has no review on record', () => {
+    const result = transformDefendants({
+      defendants: [
+        makeReviewedDefendant(AppealVerdictReviewDecision.ACCEPT, [
+          makeEventLog(
+            DefendantEventType.INDICTMENT_REVIEWED,
+            new Date('2026-06-01'),
+          ),
+        ]),
+      ] as unknown as Defendant[],
+    })
+
+    expect(result?.[0].appealVerdictReviewedDate).toBeUndefined()
   })
 })
 
