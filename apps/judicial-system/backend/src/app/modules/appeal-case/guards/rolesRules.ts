@@ -104,19 +104,6 @@ export const districtCourtRegistrarTransitionRule: RolesRule = {
   dtoFieldValues: [AppealCaseTransition.RECEIVE_APPEAL],
 }
 
-// Prosecutor update rules (statement date)
-export const prosecutorUpdateRule: RolesRule = {
-  role: UserRole.PROSECUTOR,
-  type: RulesType.FIELD,
-  dtoFields: prosecutorFields,
-}
-
-export const prosecutorRepresentativeUpdateRule: RolesRule = {
-  role: UserRole.PROSECUTOR_REPRESENTATIVE,
-  type: RulesType.FIELD,
-  dtoFields: prosecutorFields,
-}
-
 // A ruling appeal belongs to the proceedings in the district court, where the
 // prosecution party is the office that prosecutes the case. A prosecutor at the
 // public prosecutor's office can write a case of another office - as its
@@ -142,6 +129,22 @@ const isProsecutionPartyOfAppeal = (request: {
     appealCase.appealType === AppealCaseType.VERDICT ||
     isProsecutionUserAtOffice(user, theCase.prosecutorsOfficeId)
   )
+}
+
+// Prosecutor update rules. Asking that the court of appeals' ruling not be
+// published is the prosecution party's request to make.
+export const prosecutorUpdateRule: RolesRule = {
+  role: UserRole.PROSECUTOR,
+  type: RulesType.FIELD,
+  dtoFields: prosecutorFields,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
+}
+
+export const prosecutorRepresentativeUpdateRule: RolesRule = {
+  role: UserRole.PROSECUTOR_REPRESENTATIVE,
+  type: RulesType.FIELD,
+  dtoFields: prosecutorFields,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
 // Prosecutor event log rules. Sending a statement is the only event the

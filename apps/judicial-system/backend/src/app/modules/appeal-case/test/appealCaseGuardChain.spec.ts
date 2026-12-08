@@ -226,7 +226,7 @@ const transitionRows: AllowedRow[] = [
 // CaseWriteGuard.
 const routes: [string, boolean, AllowedRow[], string][] = [
   ['create', false, createRows, CaseWriteGuard.name],
-  ['update', true, updateRows, CaseWriteGuard.name],
+  ['update', true, updateRows, RolesGuard.name],
   ['createEventLog', true, createEventLogRows, RolesGuard.name],
   ['transition', true, transitionRows, RolesGuard.name],
 ]
@@ -588,6 +588,7 @@ describe('AppealCaseController - rules that read the locked case', () => {
   // the office that prosecutes it, so CaseWriteGuard lets them through. The
   // rules are what keep them out of a ruling-order appeal still open on it.
   describe.each([
+    ['update', { requestAppealRulingNotToBePublished: true }],
     ['createEventLog', { eventType: AppealEventType.APPEAL_STATEMENT_SENT }],
     ['transition', { transition: AppealCaseTransition.WITHDRAW_APPEAL }],
   ])(

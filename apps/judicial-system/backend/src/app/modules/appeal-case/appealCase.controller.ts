@@ -123,11 +123,11 @@ export class AppealCaseController {
   //
   // CaseExistsForUpdateGuard has to come before RolesGuard, because the
   // transition rules (userAppealedAppealCase,
-  // publicProsecutorStaffTransitionRule) and the event log rules
-  // (isProsecutionPartyOfAppeal) read request.case and request.appealCase and
-  // deny outright when they are missing. The rules on the other two routes
-  // need no case, but the order is the same on every route so there is one
-  // shape to check, not two.
+  // publicProsecutorStaffTransitionRule) and the prosecution's update and
+  // event log rules (isProsecutionPartyOfAppeal) read request.case and
+  // request.appealCase and deny outright when they are missing. The rules on
+  // the create route need no case, but the order is the same on every route
+  // so there is one shape to check, not two.
   //
   // RouteRolesGuard is what keeps that from exposing the lock to everyone. It
   // reads the same roles rules, but decides on the user's role alone, so it
