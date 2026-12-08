@@ -48,6 +48,7 @@ import { hasConfirmableCaseFileCategories } from '../../formatters/confirmation/
 import { queueMessagesAfterCommit, registerAfterCommit } from '../../middleware'
 import {
   findAppealCaseOfCaseFile,
+  getCaseFileDateSentToCourtOfAppeals,
   isVerdictAppealOver,
   transitionAppealCase,
 } from '../appeal-case'
@@ -1271,6 +1272,8 @@ export class FileService {
 
     const url = await this.getCaseFileSignedUrlFromS3(theCase, file, true)
 
+    const dateSent = this.dateSentToCourtOfAppeals(theCase, appealCase, file)
+
     try {
       await this.courtService.updateAppealCaseWithFile(
         user,
@@ -1281,7 +1284,7 @@ export class FileService {
         file.category,
         file.name,
         url,
-        file.created,
+        dateSent,
       )
 
       return { delivered: true }
@@ -1293,6 +1296,28 @@ export class FileService {
 
       return { delivered: false }
     }
+  }
+
+  // A statement file is queued for the court of appeals only once its party
+  // has filed, so a missing filing event means the event log and the queue
+  // disagree. The file still goes, stamped with its upload time, rather than
+  // the message failing on every retry; the error is logged to be looked into.
+  private dateSentToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    file: CaseFile,
+  ): Date {
+    const dateSent = getCaseFileDateSentToCourtOfAppeals(appealCase, file)
+
+    if (dateSent) {
+      return dateSent
+    }
+
+    this.logger.error(
+      `No statement filing event for file ${file.id} of appeal case ${appealCase.id} of case ${theCase.id}; sending its upload time to the court of appeals`,
+    )
+
+    return file.created
   }
 
   // Copies the S3 object behind a case file that was created by duplicating an
