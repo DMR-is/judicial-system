@@ -1,7 +1,10 @@
 import { v4 as uuid } from 'uuid'
 
+import { type Logger } from '@judicial/logging'
+
 import {
   AppealCaseType,
+  AppealEventType,
   CaseFileCategory,
   CaseState,
   CaseType,
@@ -13,7 +16,7 @@ import { createTestingFileModule } from '../createTestingFileModule'
 import { nowFactory } from '../../../../factories'
 import { AwsS3Service } from '../../../aws-s3'
 import { CourtService } from '../../../court'
-import { AppealCase, Case, CaseFile } from '../../../repository'
+import { AppealCase, AppealEventLog, Case, CaseFile } from '../../../repository'
 import { DeliverResponse } from '../../models/deliver.response'
 
 interface Then {
@@ -55,6 +58,7 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
 
   let mockAwsS3Service: AwsS3Service
   let mockCourtService: CourtService
+  let mockLogger: Logger
   let deliver: (
     deliveredCase: Case,
     deliveredFile: CaseFile,
@@ -63,7 +67,7 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
   let givenWhenThen: (deliveredAppealCase?: AppealCase) => Promise<Then>
 
   beforeEach(async () => {
-    const { awsS3Service, courtService, internalFileController } =
+    const { awsS3Service, courtService, internalFileController, logger } =
       await createTestingFileModule()
 
     deliver = (deliveredCase, deliveredFile, deliveredAppealCase) =>
@@ -79,6 +83,7 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
 
     mockAwsS3Service = awsS3Service
     mockCourtService = courtService
+    mockLogger = logger
 
     const mockObjectExists = mockAwsS3Service.objectExists as jest.Mock
     mockObjectExists.mockResolvedValueOnce(true)
@@ -183,6 +188,80 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
     it('should return failure', () => {
       expect(then.error).toBeUndefined()
       expect(then.result).toEqual({ delivered: false })
+    })
+  })
+
+  // A verdict appeal statement, and what was filed with it, was sent to the
+  // court of appeals when its party filed it, not when it was uploaded.
+  describe('verdict appeal statement delivered', () => {
+    const defendantId = uuid()
+    const filed = new Date(created.getTime() + 60 * 60 * 1000)
+    const statement = {
+      id: uuid(),
+      caseId,
+      created,
+      category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+      name,
+      key,
+      defendantId,
+      isKeyAccessible: true,
+    } as CaseFile
+    const indictmentCase = {
+      id: caseId,
+      type: CaseType.INDICTMENT,
+      caseFiles: [statement],
+    } as Case
+    const verdictAppeal = (appealEventLogs: AppealEventLog[]) =>
+      ({
+        ...appealCase,
+        appealType: AppealCaseType.VERDICT,
+        appealEventLogs,
+      } as AppealCase)
+
+    it('should tell the robot when the party filed the statement', async () => {
+      const result = await deliver(
+        indictmentCase,
+        statement,
+        verdictAppeal([
+          {
+            eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+            defendantId,
+            created: filed,
+          } as AppealEventLog,
+        ]),
+      )
+
+      expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
+        user,
+        caseId,
+        statement.id,
+        AppealCaseType.VERDICT,
+        appealCaseNumber,
+        CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+        name,
+        url,
+        filed,
+      )
+      expect(mockLogger.error).not.toHaveBeenCalled()
+      expect(result).toEqual({ delivered: true })
+    })
+
+    it('should send the upload time and log an error when the party has not filed', async () => {
+      const result = await deliver(indictmentCase, statement, verdictAppeal([]))
+
+      expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
+        user,
+        caseId,
+        statement.id,
+        AppealCaseType.VERDICT,
+        appealCaseNumber,
+        CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+        name,
+        url,
+        created,
+      )
+      expect(mockLogger.error).toHaveBeenCalledTimes(1)
+      expect(result).toEqual({ delivered: true })
     })
   })
 

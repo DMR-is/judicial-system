@@ -21,8 +21,8 @@ import { queueMessagesAfterCommit } from '../../middleware'
 import {
   buildStatementDeadlineEvent,
   buildStatementFiledEvent,
-  getVerdictAppealStatementFilesOfParty,
 } from '../appeal-case/appealCase.helpers'
+import { queueVerdictAppealStatementDelivery } from '../appeal-case/verdictAppealStatementDelivery'
 import {
   AppealCase,
   AppealEventLog,
@@ -172,19 +172,7 @@ export class AppealStatementDeadlineService {
     // The statement is filed now, so it goes to the court of appeals robot as
     // the party's own filing would. Without a case number it waits, and is
     // sent when the number is registered.
-    if (appealCase.appealCaseNumber) {
-      for (const caseFile of getVerdictAppealStatementFilesOfParty(
-        theCase,
-        party,
-      )) {
-        queueMessagesAfterCommit({
-          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
-          user,
-          caseId: theCase.id,
-          elementId: [appealCase.id, caseFile.id],
-        })
-      }
-    }
+    queueVerdictAppealStatementDelivery(theCase, appealCase, party, user)
 
     return event
   }
