@@ -28,6 +28,7 @@ import type { AppealSummonsPdfDefendant } from '../../formatters'
 import {
   Confirmation,
   createAppealSummons,
+  createAppealVerdictSentToPrisonAdminPdf,
   createAppealVerdictServiceCertificate,
   createCaseFilesRecord,
   createFineSentToPrisonAdminPdf,
@@ -42,6 +43,7 @@ import {
   getCustodyNoticePdfAsBuffer,
   getRequestPdfAsBuffer,
   getRulingPdfAsBuffer,
+  isAppealVerdictSentToPrisonAdmin,
 } from '../../formatters'
 import { verdictAppellantSide } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
@@ -561,9 +563,15 @@ export class PdfService {
       theCase.indictmentRulingDecision === CaseIndictmentRulingDecision.FINE
     ) {
       return await createFineSentToPrisonAdminPdf(theCase)
-    } else {
-      return await createRulingSentToPrisonAdminPdf(theCase)
     }
+
+    // A case sent on the court of appeals verdict is enforced on that
+    // verdict, so the document describes it rather than the district one
+    if (isAppealVerdictSentToPrisonAdmin(theCase)) {
+      return await createAppealVerdictSentToPrisonAdminPdf(theCase)
+    }
+
+    return await createRulingSentToPrisonAdminPdf(theCase)
   }
 
   async getAppealSummonsPdf(
