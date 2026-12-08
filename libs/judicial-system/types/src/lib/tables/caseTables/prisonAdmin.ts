@@ -35,11 +35,15 @@ export const prisonAdminRequestCasesDone: CaseTable = {
   columns: pickColumns(prisonAdminRequestCasesDoneColumnKeys),
 }
 
+// Both indictment lists hold defendants sent on a court of appeals verdict
+// beside defendants sent on a district court verdict. The court of appeals'
+// case number tells them apart, and the type is that of the conclusion the
+// row is about.
 const prisonAdminIndictmentsSentToPrisonAdminColumnKeys: CaseTableColumnKey[] =
   [
-    'caseNumber',
+    'caseNumberAfterVerdictAppeal',
     'defendants',
-    'rulingType',
+    'rulingTypeAfterVerdictAppeal',
     'punishmentType',
     'prisonAdminReceivalDate',
     'prisonAdminState',
@@ -53,9 +57,9 @@ export const prisonAdminIndictmentsSentToPrisonAdmin: CaseTable = {
 }
 
 const prisonAdminIndictmentsRegisteredRulingColumnKeys: CaseTableColumnKey[] = [
-  'caseNumber',
+  'caseNumberAfterVerdictAppeal',
   'defendants',
-  'rulingType',
+  'rulingTypeAfterVerdictAppeal',
   'punishmentType',
   'prisonAdminReceivalDate',
   'prisonAdminState',

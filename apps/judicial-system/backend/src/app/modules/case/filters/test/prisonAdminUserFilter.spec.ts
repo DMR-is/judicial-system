@@ -1,4 +1,5 @@
 import {
+  AppealCaseState,
   CaseDecision,
   CaseIndictmentRulingDecision,
   CaseState,
@@ -221,6 +222,96 @@ describe.each(prisonSystemRoles)('prison admin user %s', (role) => {
                     } else {
                       verifyReadAccess(theCase, user)
                     }
+                  })
+                },
+              )
+
+              // A defendant sent on a court of appeals verdict has no accepted
+              // district court review to show: the review may have been to
+              // appeal, or never made. The completed verdict appeal of the
+              // case stands in for it.
+              describe.each([
+                undefined,
+                ...Object.values(IndictmentCaseReviewDecision).filter(
+                  (indictmentReviewDecision) =>
+                    !accessibleIndictmentCaseReviewDecisions.includes(
+                      indictmentReviewDecision,
+                    ),
+                ),
+              ])(
+                'indictment case review decision %s after a verdict appeal',
+                (indictmentReviewDecision) => {
+                  describe('the verdict appeal is completed and a defendant has been sent to the prison admin', () => {
+                    const theCase = {
+                      type,
+                      state,
+                      indictmentRulingDecision,
+                      defendants: [
+                        { indictmentReviewDecision },
+                        { indictmentReviewDecision, isSentToPrisonAdmin: true },
+                      ],
+                      verdictAppealCase: {
+                        appealState: AppealCaseState.COMPLETED,
+                      },
+                    } as Case
+
+                    if (type === CaseType.INDICTMENT) {
+                      verifyFullAccess(theCase, user)
+                    } else {
+                      verifyReadAccess(theCase, user)
+                    }
+                  })
+
+                  describe('the verdict appeal is completed and no defendant has been sent to the prison admin', () => {
+                    const theCase = {
+                      type,
+                      state,
+                      indictmentRulingDecision,
+                      defendants: [{ indictmentReviewDecision }],
+                      verdictAppealCase: {
+                        appealState: AppealCaseState.COMPLETED,
+                      },
+                    } as Case
+
+                    verifyNoAccess(theCase, user)
+                  })
+
+                  describe.each(
+                    Object.values(AppealCaseState).filter(
+                      (appealState) =>
+                        appealState !== AppealCaseState.COMPLETED,
+                    ),
+                  )(
+                    'the verdict appeal is %s and a defendant has been sent to the prison admin',
+                    (appealState) => {
+                      const theCase = {
+                        type,
+                        state,
+                        indictmentRulingDecision,
+                        defendants: [
+                          {
+                            indictmentReviewDecision,
+                            isSentToPrisonAdmin: true,
+                          },
+                        ],
+                        verdictAppealCase: { appealState },
+                      } as Case
+
+                      verifyNoAccess(theCase, user)
+                    },
+                  )
+
+                  describe('there is no verdict appeal and a defendant has been sent to the prison admin', () => {
+                    const theCase = {
+                      type,
+                      state,
+                      indictmentRulingDecision,
+                      defendants: [
+                        { indictmentReviewDecision, isSentToPrisonAdmin: true },
+                      ],
+                    } as Case
+
+                    verifyNoAccess(theCase, user)
                   })
                 },
               )

@@ -1298,3 +1298,128 @@ describe('ruling type cell generator', () => {
     })
   })
 })
+
+// The prison admin's indictment lists hold defendants sent on a court of
+// appeals verdict beside defendants sent on a district court verdict, a row
+// per defendant.
+describe('after verdict appeal cell generators for the prison admin', () => {
+  const prisonAdminUser = {
+    role: UserRole.PRISON_SYSTEM_STAFF,
+    institution: { type: InstitutionType.PRISON_ADMIN },
+  } as User
+
+  const row = (overrides: Partial<CaseTableRowCase> = {}) =>
+    ({
+      courtCaseNumber: 'S-222/2021',
+      policeCaseNumbers: ['007-2020-56798'],
+      court: { name: 'Héraðsdómur Reykjavíkur' },
+      indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+      // An expanded row carries the one defendant it is about.
+      defendants: [
+        {
+          id: 'defendant_1',
+          publicProsecutorIsRegisteredInPoliceSystem: true,
+          verdicts: [{ isAcquittedByPublicProsecutionOffice: true }],
+        },
+      ],
+      ...overrides,
+    } as CaseTableRowCase)
+
+  const completed = (appealRulingType?: AppealRulingType) =>
+    ({
+      appealCaseNumber: '555/2026',
+      appealState: AppealCaseState.COMPLETED,
+      appealRulingType,
+    } as AppealCase)
+
+  describe('case number', () => {
+    const generate = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.caseNumberAfterVerdictAppeal.generate(
+        c,
+        prisonAdminUser,
+      )
+
+    it('leads with the court of appeals number of a completed verdict appeal', () => {
+      expect(generate(row({ completedVerdictAppeal: completed() }))).toEqual({
+        value: {
+          strList: ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
+          hasCheckMark: false,
+        },
+        sortValue: 'HDR202100222',
+      })
+    })
+
+    it('is the plain case number without one', () => {
+      const c = row()
+
+      expect(generate(c)).toEqual(
+        caseTableCellGenerators.caseNumber.generate(c, prisonAdminUser),
+      )
+      expect(generate(c).value).toEqual({
+        strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+        hasCheckMark: false,
+      })
+    })
+
+    // The case-level appeal of a ruling is no part of this list.
+    it('does not show the number of another appeal', () => {
+      expect(
+        generate(
+          row({ appeal: { appealCaseNumber: '111/2026' } as AppealCase }),
+        ).value,
+      ).toEqual({
+        strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+        hasCheckMark: false,
+      })
+    })
+  })
+
+  describe('ruling type', () => {
+    const generate = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.rulingTypeAfterVerdictAppeal.generate(
+        c,
+        prisonAdminUser,
+      ).value
+
+    it('follows the outcome of a completed verdict appeal', () => {
+      expect(
+        generate(
+          row({ completedVerdictAppeal: completed(AppealRulingType.VERDICT) }),
+        ),
+      ).toEqual({ color: 'darkerBlue', text: 'Dómur' })
+      expect(
+        generate(
+          row({ completedVerdictAppeal: completed(AppealRulingType.RULING) }),
+        ),
+      ).toEqual({ color: 'blueberry', text: 'Úrskurður' })
+    })
+
+    it('is the district court type without one', () => {
+      // No acquittal tag: that is the public prosecution office's alone.
+      expect(generate(row())).toEqual({ color: 'darkerBlue', text: 'Dómur' })
+      expect(
+        generate(
+          row({
+            defendants: [
+              { id: 'defendant_1', verdicts: [{ isDefaultJudgement: true }] },
+            ] as Defendant[],
+          }),
+        ),
+      ).toEqual(
+        caseTableCellGenerators.rulingType.generate(
+          row({
+            defendants: [
+              { id: 'defendant_1', verdicts: [{ isDefaultJudgement: true }] },
+            ] as Defendant[],
+          }),
+          prisonAdminUser,
+        ).value,
+      )
+      expect(
+        generate(
+          row({ indictmentRulingDecision: CaseIndictmentRulingDecision.FINE }),
+        ),
+      ).toEqual({ color: 'darkerBlue', text: 'Viðurlagaákvörðun' })
+    })
+  })
+})
