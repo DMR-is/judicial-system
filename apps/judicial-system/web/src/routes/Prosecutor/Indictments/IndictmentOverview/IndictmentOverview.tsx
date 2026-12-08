@@ -198,9 +198,13 @@ const IndictmentOverview: FC = () => {
   )
 
   // Where the service of the court of appeals verdict stands, as the public
-  // prosecution office's overview reports it.
+  // prosecution office's overview reports it, in this page's own words for
+  // the time the verdict was sent.
   const appealVerdictServiceBanners = isReviewingAppealVerdict
-    ? getAppealVerdictServiceBanners(defendantsRequiringAppealVerdictReview)
+    ? getAppealVerdictServiceBanners(
+        defendantsRequiringAppealVerdictReview,
+        'Sent í birtingu',
+      )
     : []
 
   const appealVerdictReviewDeadlineText = getAppealVerdictReviewDeadlineText(

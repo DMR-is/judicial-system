@@ -222,6 +222,9 @@ const formatDateAndTime = (date: string): string =>
 // whether it is still in the service process, has been served or failed.
 export const getAppealVerdictServiceBanners = (
   defendants: Pick<Defendant, 'id' | 'name' | 'appealVerdicts'>[],
+  // How the banner of a verdict still in the service process words the time
+  // it was sent. A page may word it its own way.
+  sentToServiceText = 'Dómur fór í birtingu',
 ): AppealVerdictServiceBanner[] => {
   const banners: AppealVerdictServiceBanner[] = []
 
@@ -272,7 +275,7 @@ export const getAppealVerdictServiceBanners = (
         key,
         type: 'info',
         title: `Dómur Landsréttar í birtingarferli${suffix}`,
-        message: `Sent í birtingu ${formatDateAndTime(
+        message: `${sentToServiceText} ${formatDateAndTime(
           appealVerdict.sentToServiceDate,
         )}`,
       })
