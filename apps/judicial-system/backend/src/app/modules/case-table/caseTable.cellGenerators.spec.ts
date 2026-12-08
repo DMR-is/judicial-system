@@ -1349,7 +1349,6 @@ describe('public prosecution office columns after a verdict appeal', () => {
       rulingDate: pastWindow,
       indictmentReviewer: { name: 'District Reviewer' },
       appealProsecutor: { name: 'Appeal Prosecutor' },
-      ...theCase,
       defendants: [
         {
           id: 'defendant_1',
@@ -1358,6 +1357,7 @@ describe('public prosecution office columns after a verdict appeal', () => {
           ...defendant,
         } as Defendant,
       ],
+      ...theCase,
       completedVerdictAppeal,
     } as CaseTableRowCase)
 
@@ -1554,6 +1554,74 @@ describe('public prosecution office columns after a verdict appeal', () => {
       expect(text(c)).toBe('Óbirt')
     })
 
+    // The office's lists have a row per defendant, but the column does not
+    // rely on it.
+    describe('with more than one defendant on the row', () => {
+      const servedLongAgo = {
+        ...confirmed,
+        serviceRequirement: ServiceRequirement.REQUIRED,
+        serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+        serviceDate: pastWindow,
+      }
+
+      const rowWith = (...appealVerdicts: Partial<AppealVerdict>[][]) =>
+        row({
+          defendants: appealVerdicts.map(
+            (defendantAppealVerdicts, index) =>
+              ({
+                id: `defendant_${index}`,
+                verdicts: [servedDistrictVerdict],
+                appealVerdicts: defendantAppealVerdicts,
+              } as Defendant),
+          ),
+          completedVerdictAppeal: completedAppeal({
+            appealRulingDate: withinWindow,
+          }),
+        })
+
+      it('skips a co-defendant who has no appeal verdict', () => {
+        expect(text(rowWith([servedLongAgo], []))).toBe('Frestur liðinn')
+      })
+
+      it('counts the window from the service that came last', () => {
+        expect(
+          text(
+            rowWith(
+              [servedLongAgo],
+              [
+                {
+                  ...confirmed,
+                  serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+                },
+              ],
+            ),
+          ),
+        ).toBe('Á fresti')
+      })
+
+      it('shows the verdict as not served while the decision for one defendant is reopened', () => {
+        expect(
+          text(
+            rowWith(
+              [servedLongAgo],
+              [{ serviceRequirement: ServiceRequirement.NOT_REQUIRED }],
+            ),
+          ),
+        ).toBe('Óbirt')
+      })
+
+      it('is empty while no decision counts for any defendant', () => {
+        expect(
+          text(
+            rowWith(
+              [{ serviceRequirement: ServiceRequirement.NOT_REQUIRED }],
+              [],
+            ),
+          ),
+        ).toBeUndefined()
+      })
+    })
+
     it('keeps the district court service state for a row that never went to the court of appeals', () => {
       expect(text(row({ verdict: servedDistrictVerdict }))).toBe(
         'Frestur liðinn',
@@ -1651,6 +1719,25 @@ describe('public prosecution office columns after a verdict appeal', () => {
         })
       },
     )
+
+    it('shows a request for leave to appeal for any defendant on the row', () => {
+      expect(
+        value(
+          row({
+            defendants: [
+              {
+                appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+              },
+              {
+                appealVerdictReviewDecision:
+                  AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+              },
+            ] as Defendant[],
+            completedVerdictAppeal: completedAppeal(),
+          }),
+        ),
+      ).toEqual({ firstTag: { color: 'darkerBlue', text: 'Áfrýjunarleyfi' } })
+    })
 
     it('keeps the district court decision for a row that never went to the court of appeals', () => {
       expect(

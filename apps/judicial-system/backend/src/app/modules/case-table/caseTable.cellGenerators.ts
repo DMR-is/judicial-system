@@ -1887,12 +1887,17 @@ const getAppealVerdictInfo = (
 ): VerdictInfo[] | undefined => {
   const appealRulingDate = c.completedVerdictAppeal?.appealRulingDate
   const verdictInfo: VerdictInfo[] = []
+  let undecidedCount = 0
 
   for (const defendant of c.defendants ?? []) {
     const appealVerdict = getLatestAppealVerdict(defendant.appealVerdicts)
 
+    if (!appealVerdict) {
+      continue
+    }
+
     if (
-      !appealVerdict?.serviceRequirement ||
+      !appealVerdict.serviceRequirement ||
       // A decision the office reopens after the police took the document
       // cannot change, so it still counts.
       !(
@@ -1900,6 +1905,7 @@ const getAppealVerdictInfo = (
         appealVerdict.externalPoliceDocumentId
       )
     ) {
+      undecidedCount++
       continue
     }
 
@@ -1923,7 +1929,18 @@ const getAppealVerdictInfo = (
     }
   }
 
-  return verdictInfo.length > 0 ? verdictInfo : undefined
+  if (verdictInfo.length === 0) {
+    return undefined
+  }
+
+  // Beside a decision that counts, an appeal verdict still waiting for one is
+  // a verdict not served: the row must not show a window as open or closed
+  // while one of its defendants is undecided.
+  for (let i = 0; i < undecidedCount; i++) {
+    verdictInfo.push({ canAppealVerdict: true })
+  }
+
+  return verdictInfo
 }
 
 const subpoenaServiceStateAfterVerdictAppeal: CaseTableCellGenerator<TagValue> =
