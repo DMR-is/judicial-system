@@ -494,6 +494,7 @@ describe('InternalNotificationController - Send indictment appeal statement noti
       const then = {} as Then
 
       const appealCase = {
+        id: appealCaseId,
         appealType,
         appealCaseNumber,
         appealAssistant: {
@@ -692,7 +693,7 @@ describe('InternalNotificationController - Send indictment appeal statement noti
           expect.objectContaining({
             to: [{ name: recipient.name, address: recipient.email }],
             html: expect.stringContaining(
-              `<a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}">`,
+              `<a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}?appealCaseId=${appealCaseId}">`,
             ),
           }),
         )

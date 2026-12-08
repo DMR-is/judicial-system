@@ -62,6 +62,7 @@ describe('InternalNotificationController - Send appeal judges assigned notificat
       const then = {} as Then
 
       const appealCase = {
+        id: appealCaseId,
         appealType,
         appealCaseNumber,
         appealReceivedByCourtDate: receivedDate,
@@ -175,7 +176,7 @@ describe('InternalNotificationController - Send appeal judges assigned notificat
         expect.objectContaining({
           to: [{ name: judge4.name, address: judge4.email }],
           subject: `Úthlutun máls nr. ${appealCaseNumber}`,
-          html: `Landsréttur hefur skráð þig sem dómara í máli nr. ${appealCaseNumber}. Dómsformaður er ${judge1.name}. Þú getur nálgast yfirlit málsins á <a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}">yfirlitssíðu málsins í Réttarvörslugátt.</a>`,
+          html: `Landsréttur hefur skráð þig sem dómara í máli nr. ${appealCaseNumber}. Dómsformaður er ${judge1.name}. Þú getur nálgast yfirlit málsins á <a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}?appealCaseId=${appealCaseId}">yfirlitssíðu málsins í Réttarvörslugátt.</a>`,
         }),
       )
       expect(then.result).toEqual({ delivered: true })
@@ -220,7 +221,7 @@ describe('InternalNotificationController - Send appeal judges assigned notificat
         expect.objectContaining({
           to: [{ name: judge1.name, address: judge1.email }],
           subject: `Úthlutun máls nr. ${appealCaseNumber}`,
-          html: `Landsréttur hefur skráð þig sem dómsformann í máli nr. ${appealCaseNumber}. Þú getur nálgast yfirlit málsins á <a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}">yfirlitssíðu málsins í Réttarvörslugátt.</a>`,
+          html: `Landsréttur hefur skráð þig sem dómsformann í máli nr. ${appealCaseNumber}. Þú getur nálgast yfirlit málsins á <a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}?appealCaseId=${appealCaseId}">yfirlitssíðu málsins í Réttarvörslugátt.</a>`,
         }),
       )
       expect(then.result).toEqual({ delivered: true })
