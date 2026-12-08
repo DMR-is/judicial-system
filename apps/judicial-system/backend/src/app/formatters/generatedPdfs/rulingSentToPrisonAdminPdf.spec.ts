@@ -1,6 +1,8 @@
 import PDFDocument from 'pdfkit'
 
 import {
+  AppealCaseState,
+  AppealEventType,
   AppealVerdictReviewDecision,
   DefendantEventType,
   ServiceRequirement,
@@ -18,6 +20,7 @@ import {
 const sentDate = new Date('2026-11-30T12:00:00.000Z')
 const indictmentReviewedDate = new Date('2026-06-01T12:00:00.000Z')
 const appealVerdictReviewedDate = new Date('2026-10-10T12:00:00.000Z')
+const appealedDate = new Date('2026-05-10T12:00:00.000Z')
 
 const appealedCase = {
   courtCaseNumber: 'S-1/2026',
@@ -27,6 +30,19 @@ const appealedCase = {
   verdictAppealCase: {
     appealCaseNumber: '123/2026',
     appealRulingDate: new Date('2026-10-02T12:00:00.000Z'),
+    appealState: AppealCaseState.COMPLETED,
+    appealEventLogs: [
+      {
+        defendantId: 'defendant-1',
+        eventType: AppealEventType.APPEALED,
+        created: appealedDate,
+      },
+      {
+        defendantId: 'defendant-3',
+        eventType: AppealEventType.APPEALED,
+        created: appealedDate,
+      },
+    ],
   },
   defendants: [
     {
@@ -73,6 +89,26 @@ const appealedCase = {
       nationalId: '0202303019',
       verdicts: [{ serviceRequirement: ServiceRequirement.NOT_REQUIRED }],
     },
+    {
+      // Party to the appeal but not sent to enforcement
+      id: 'defendant-3',
+      name: 'Defendant Three',
+      nationalId: '0303303019',
+      isSentToPrisonAdmin: false,
+      appealVerdicts: [
+        {
+          created: new Date('2026-10-02T12:00:00.000Z'),
+          serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+        },
+      ],
+      eventLogs: [
+        {
+          eventType: DefendantEventType.APPEAL_VERDICT_REVIEWED,
+          created: new Date('2026-11-20T12:00:00.000Z'),
+          userName: 'Other Reviewer',
+        },
+      ],
+    },
   ],
 } as unknown as Case
 
@@ -112,6 +148,37 @@ describe('isAppealVerdictSentToPrisonAdmin', () => {
     ).toBe(false)
   })
 
+  it('is false when the verdict appeal is not completed', () => {
+    expect(
+      isAppealVerdictSentToPrisonAdmin({
+        ...appealedCase,
+        verdictAppealCase: {
+          ...appealedCase.verdictAppealCase,
+          appealState: AppealCaseState.RECEIVED,
+        },
+      } as Case),
+    ).toBe(false)
+  })
+
+  it('is false when the sent defendant withdrew from the appeal', () => {
+    expect(
+      isAppealVerdictSentToPrisonAdmin({
+        ...appealedCase,
+        verdictAppealCase: {
+          ...appealedCase.verdictAppealCase,
+          appealEventLogs: [
+            ...(appealedCase.verdictAppealCase?.appealEventLogs ?? []),
+            {
+              defendantId: 'defendant-1',
+              eventType: AppealEventType.APPEAL_WITHDRAWN,
+              created: new Date('2026-05-11T12:00:00.000Z'),
+            },
+          ],
+        },
+      } as Case),
+    ).toBe(false)
+  })
+
   it('is false when only a defendant who was not on the appeal was sent', () => {
     expect(
       isAppealVerdictSentToPrisonAdmin({
@@ -119,6 +186,7 @@ describe('isAppealVerdictSentToPrisonAdmin', () => {
         defendants: [
           { ...appealedCase.defendants?.[0], isSentToPrisonAdmin: false },
           { ...appealedCase.defendants?.[1], isSentToPrisonAdmin: true },
+          appealedCase.defendants?.[2],
         ],
       } as Case),
     ).toBe(false)
@@ -126,7 +194,7 @@ describe('isAppealVerdictSentToPrisonAdmin', () => {
 })
 
 describe('getAppealVerdictReview', () => {
-  it('uses the date and name of the decision on the court of appeals verdict', () => {
+  it('uses the date and name of the decision for the defendants sent', () => {
     expect(getAppealVerdictReview(appealedCase)).toEqual({
       date: appealVerdictReviewedDate,
       reviewerName: 'Appeal Verdict Reviewer',
@@ -161,7 +229,7 @@ describe('createAppealVerdictSentToPrisonAdminPdf', () => {
     jest.restoreAllMocks()
   })
 
-  it('describes the court of appeals verdict and only the defendants on the appeal', async () => {
+  it('describes the court of appeals verdict and only the defendants sent on it', async () => {
     const text = await renderedText(() =>
       createAppealVerdictSentToPrisonAdminPdf(appealedCase),
     )
@@ -181,6 +249,8 @@ describe('createAppealVerdictSentToPrisonAdminPdf', () => {
     expect(text).not.toContain('Héraðsdómur Reykjavíkur')
     expect(text).not.toContain('S-1/2026')
     expect(text).not.toContain('Defendant Two')
+    expect(text).not.toContain('Defendant Three')
+    expect(text).not.toContain('Other Reviewer')
   })
 })
 
