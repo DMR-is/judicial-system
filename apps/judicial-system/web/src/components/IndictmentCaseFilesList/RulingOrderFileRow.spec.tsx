@@ -660,5 +660,17 @@ describe("RulingOrderFileRow - prosecutor at the public prosecutor's office", ()
 
       expect(screen.getByText(/Greinargerð send/)).toBeInTheDocument()
     })
+
+    // The twin of the unappealed row above: the office check must not take the
+    // appeal away from the office that prosecutes the case.
+    it('offers the appeal and the appeal deadline on a ruling not yet appealed', async () => {
+      renderRow(publicProsecutorsOffice, unappealedFile, CaseState.RECEIVED)
+
+      expect(screen.getByText(/Kærufrestur/)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByLabelText(`Valmynd fyrir ${fileName}`))
+
+      expect(await screen.findByText('Senda inn kæru')).toBeInTheDocument()
+    })
   })
 })
