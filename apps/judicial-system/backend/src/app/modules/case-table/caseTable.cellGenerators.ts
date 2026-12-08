@@ -1539,28 +1539,6 @@ const punishmentType: CaseTableCellGenerator<TagValue> = {
   },
 }
 
-// When the prison admin received what the defendant is now sent on. A
-// defendant withdrawn and sent again - on the court of appeals verdict in
-// place of the district court verdict - starts afresh, so an opening that
-// predates the latest send no longer counts. An opening with no send on
-// record does: defendants were sent before sends were logged.
-const getDateOpenedByPrisonAdmin = (
-  eventLogs: DefendantEventLog[] | undefined,
-): Date | undefined => {
-  const dateOpened = DefendantEventLog.getEventLogDateByEventType(
-    DefendantEventType.OPENED_BY_PRISON_ADMIN,
-    eventLogs,
-  )
-  const dateSent = DefendantEventLog.getEventLogDateByEventType(
-    DefendantEventType.SENT_TO_PRISON_ADMIN,
-    eventLogs,
-  )
-
-  return dateOpened && dateSent && dateSent > dateOpened
-    ? undefined
-    : dateOpened
-}
-
 const prisonAdminReceivalDate: CaseTableCellGenerator<StringValue> = {
   includes: {
     defendants: {
@@ -1573,7 +1551,9 @@ const prisonAdminReceivalDate: CaseTableCellGenerator<StringValue> = {
       return generateCell()
     }
 
-    const dateOpened = getDateOpenedByPrisonAdmin(c.defendants[0].eventLogs)
+    const dateOpened = DefendantEventLog.getDateOpenedByPrisonAdmin(
+      c.defendants[0].eventLogs,
+    )
 
     return generateDate(dateOpened)
   },
@@ -1591,7 +1571,9 @@ const prisonAdminState: CaseTableCellGenerator<TagValue> = {
       return generateCell({ color: 'red', text: 'Óþekkt' }, 'C') // This should never happen
     }
 
-    const dateOpened = getDateOpenedByPrisonAdmin(c.defendants[0].eventLogs)
+    const dateOpened = DefendantEventLog.getDateOpenedByPrisonAdmin(
+      c.defendants[0].eventLogs,
+    )
 
     if (dateOpened) {
       return generateCell({ color: 'blue', text: 'Móttekið' }, 'B')
