@@ -303,6 +303,20 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       })
   }
 
+  // A verdict appeal has an overview of its own; a ruling appeal is read
+  // from the case overview, also when the case is an indictment case.
+  private getCourtOfAppealOverviewUrl(
+    theCase: Case,
+    appealCase: AppealCase,
+  ): string {
+    const overviewRoute =
+      appealCase.appealType === AppealCaseType.VERDICT
+        ? COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE
+        : COURT_OF_APPEAL_OVERVIEW_ROUTE
+
+    return `${this.config.clientUrl}${overviewRoute}/${theCase.id}`
+  }
+
   private async sendCourtOfAppealJudgeAssignedNotification(
     theCase: Case,
     appealCase: AppealCase,
@@ -312,13 +326,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const judges = getAppealJudges(appealCase)
     const presidingJudge = judges[0]
     const recipientRoles = [appealCase.appealAssistant, ...judges]
-    // A verdict appeal has an overview of its own; a ruling appeal is read
-    // from the case overview, also when the case is an indictment case.
-    const overviewRoute =
-      appealCase.appealType === AppealCaseType.VERDICT
-        ? COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE
-        : COURT_OF_APPEAL_OVERVIEW_ROUTE
-    const overviewUrl = `${this.config.clientUrl}${overviewRoute}/${theCase.id}`
+    const overviewUrl = this.getCourtOfAppealOverviewUrl(theCase, appealCase)
 
     recipientRoles.forEach((recipient) => {
       if (
@@ -888,7 +896,10 @@ export class AppealCaseNotificationService extends BaseNotificationService {
           userHasAccessToRVG: true,
           courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
           appealCaseNumber: appealCase.appealCaseNumber,
-          linkStart: `<a href="${this.config.clientUrl}${COURT_OF_APPEAL_OVERVIEW_ROUTE}/${theCase.id}">`,
+          linkStart: `<a href="${this.getCourtOfAppealOverviewUrl(
+            theCase,
+            appealCase,
+          )}">`,
           linkEnd: '</a>',
         },
       )
