@@ -87,8 +87,13 @@ const successfulVerdictServiceStatusList = Object.values(VerdictServiceStatus)
 //   served. Served is what isCourtOfAppealsVerdictServed says of it on the
 //   web: a service date with a service status that is a successful one. A
 //   failed attempt carries a date too, and closes nothing;
-// - a verdict that needs no service closes it that long after the date the
-//   court of appeals recorded for its conclusion.
+// - a verdict that is not served - it needs no service, or the defendant was
+//   there when it was given - closes it that long after the date the court of
+//   appeals recorded for its conclusion. In the district court round a
+//   defendant who was there has the verdict date written as the service date,
+//   and the window runs from that; nothing writes a service date on a court
+//   of appeals verdict but its service, so the verdict date is read where it
+//   is kept.
 // Only a service decision the office has confirmed counts. A draft can still
 // be changed, and with it which of the two dates the window runs from.
 //
@@ -104,6 +109,9 @@ const successfulVerdictServiceStatusList = Object.values(VerdictServiceStatus)
 //
 // The negation is written into the literal, as in ./conditions: Sequelize
 // drops an Op.not that is put around a bare literal, without a word.
+const notServedRequirementList = `'${ServiceRequirement.NOT_REQUIRED}', '${ServiceRequirement.NOT_APPLICABLE}'`
+const servedRequirement = `'${ServiceRequirement.REQUIRED}'`
+
 const buildCourtOfAppealsVerdictAppealWindowHasClosedCondition = (
   hasClosed: boolean,
 ) =>
@@ -115,15 +123,11 @@ const buildCourtOfAppealsVerdictAppealWindowHasClosedCondition = (
     AND appeal_verdict.service_decision_confirmed_date IS NOT NULL
     AND (
       (
-        appeal_verdict.service_requirement = '${
-          ServiceRequirement.NOT_REQUIRED
-        }'
+        appeal_verdict.service_requirement IN (${notServedRequirementList})
         AND ac."appeal_ruling_date" < ${APPEAL_WINDOW_CUTOFF}
       )
       OR (
-        appeal_verdict.service_requirement IN ('${
-          ServiceRequirement.REQUIRED
-        }', '${ServiceRequirement.NOT_APPLICABLE}')
+        appeal_verdict.service_requirement = ${servedRequirement}
         AND appeal_verdict.service_status IN (${successfulVerdictServiceStatusList})
         AND appeal_verdict.service_date < ${APPEAL_WINDOW_CUTOFF}
       )

@@ -297,7 +297,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
   // The appeal window of the court of appeals verdict has closed: the same
   // text in both lists it moves a defendant between, but for the negation.
-  const appealWindowHasClosed = `EXISTS ( SELECT 1 FROM appeal_verdict JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id WHERE appeal_verdict.defendant_id = "defendants".id AND appeal_verdict.service_decision_confirmed_date IS NOT NULL AND ( ( appeal_verdict.service_requirement = 'NOT_REQUIRED' AND ac."appeal_ruling_date" < ${cutoff} ) OR ( appeal_verdict.service_requirement IN ('REQUIRED', 'NOT_APPLICABLE') AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} ) ) )`
+  const appealWindowHasClosed = `EXISTS ( SELECT 1 FROM appeal_verdict JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id WHERE appeal_verdict.defendant_id = "defendants".id AND appeal_verdict.service_decision_confirmed_date IS NOT NULL AND ( ( appeal_verdict.service_requirement IN ('NOT_REQUIRED', 'NOT_APPLICABLE') AND ac."appeal_ruling_date" < ${cutoff} ) OR ( appeal_verdict.service_requirement = 'REQUIRED' AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} ) ) )`
 
   describe('the reviewed list', () => {
     // An accepted court of appeals verdict is an alternative to the district
@@ -432,17 +432,21 @@ describe('public prosecution office lists after a verdict appeal', () => {
       )
     })
 
-    // A verdict that needs no service: the window runs from the date the
-    // court of appeals recorded for its conclusion, on the appeal the verdict
-    // belongs to.
-    it('counts the window of a verdict that needs no service from the date of the court of appeals verdict', async () => {
+    // A verdict that is not served: the window runs from the date the court
+    // of appeals recorded for its conclusion, on the appeal the verdict
+    // belongs to. That is a verdict that needs no service, and one given with
+    // the defendant there. The district court round writes the verdict date
+    // as the service date of the latter and counts from that; nothing writes
+    // a service date on a court of appeals verdict but its service, so a
+    // window counted from one would never close.
+    it('counts the window of a verdict that is not served from the date of the court of appeals verdict', async () => {
       const sql = await expiredSql()
 
       expect(sql).toContain(
         `FROM appeal_verdict JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id`,
       )
       expect(sql).toContain(
-        `( appeal_verdict.service_requirement = 'NOT_REQUIRED' AND ac."appeal_ruling_date" < ${cutoff} )`,
+        `( appeal_verdict.service_requirement IN ('NOT_REQUIRED', 'NOT_APPLICABLE') AND ac."appeal_ruling_date" < ${cutoff} )`,
       )
     })
 
@@ -455,7 +459,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
       const sql = await expiredSql()
 
       expect(sql).toContain(
-        `( appeal_verdict.service_requirement IN ('REQUIRED', 'NOT_APPLICABLE') AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} )`,
+        `( appeal_verdict.service_requirement = 'REQUIRED' AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} )`,
       )
       expect(sql).not.toContain(`'FAILED'`)
     })
