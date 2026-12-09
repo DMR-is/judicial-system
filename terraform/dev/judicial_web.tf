@@ -3,6 +3,8 @@
 # Source: island.is apps/judicial-system/web/infra/judicial-system-web.ts
 # Single-host path split: web is the "/*" catch-all at listener priority 100,
 # evaluated AFTER api's /api/* rule (10). Same-origin with api (no CORS).
+# Exception: web's own Next.js API routes (/api/geoLocation/*,
+# /api/nationalRegistry/*) are sent to web at priority 5 (rule at the bottom).
 #
 #   API_URL          = https://rettarvorslugatt.dev.dmr-dev.cloud (apex, browser)
 #   INTERNAL_API_URL = http://judicial-system-api.judicial-dmr.local:3333   (server-side, CloudMap)
@@ -107,5 +109,37 @@ module "judicial_web" {
     SUPPORT_EMAIL             = module.infra_outputs.parameter_names["web/SUPPORT_EMAIL"]
     CONFIGCAT_SDK_KEY         = module.infra_outputs.parameter_names["shared/CONFIGCAT_SDK_KEY"]
     AUTH_JWT_SECRET           = module.infra_outputs.parameter_names["shared/AUTH_JWT_SECRET"]
+  }
+}
+
+# web's own Next.js API routes (pages/api/geoLocation, pages/api/nationalRegistry)
+# live under /api/*, which api's rule (priority 10, judicial_api.tf) would
+# otherwise claim -> api answered "Cannot GET /api/geoLocation/getCountryCode"
+# (404). island.is only routed api's own prefixes (/api/graphql, /api/auth,
+# /api/case, /api/feature, /api/defender) to api and left the rest on web; this
+# rule restores that for web's routes by matching them BEFORE api (priority 5).
+resource "aws_lb_listener_rule" "judicial_web_nextjs_api_routes" {
+  listener_arn = module.infra_outputs.alb_https_listener_arn
+  priority     = 5
+
+  action {
+    type             = "forward"
+    target_group_arn = module.judicial_web.service_target_group_arn
+  }
+
+  condition {
+    host_header {
+      values = [local.judicial_host]
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = ["/api/geoLocation/*", "/api/nationalRegistry/*"]
+    }
+  }
+
+  tags = {
+    Name = "judicial-system-web-nextjs-api-routes"
   }
 }

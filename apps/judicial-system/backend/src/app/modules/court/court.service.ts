@@ -60,6 +60,10 @@ enum RobotEmailType {
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
   VERDICT_APPEAL_CONCLUSION = 'VERDICT_APPEAL_CONCLUSION',
+  VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
+  VERDICT_APPEAL_DEFENDANT = 'VERDICT_APPEAL_DEFENDANT',
+  VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO = 'VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO',
+  VERDICT_APPEAL_CASE_APPEAL_SUMMONS_ISSUED_DATE = 'VERDICT_APPEAL_CASE_APPEAL_SUMMONS_ISSUED_DATE',
   NEW_INDICTMENT_INFO = 'INDICTMENT_INFO',
   INDICTMENT_CASE_ASSIGNED_ROLES = 'INDICTMENT_CASE_ASSIGNED_ROLES',
   INDICTMENT_CASE_ARRAIGNMENT_DATE = 'INDICTMENT_CASE_ARRAIGNMENT_DATE',
@@ -79,6 +83,18 @@ export const APPEAL_SUMMONS_ROBOT_CATEGORY = 'APPEAL_SUMMONS'
 export type AppealCaseRobotFileCategory =
   | CaseFileCategory
   | typeof APPEAL_SUMMONS_ROBOT_CATEGORY
+
+// The prosecution party of an appealed criminal case is always the public
+// prosecutor's office (Ríkissaksóknari).
+const VERDICT_APPEAL_PROSECUTION_TYPE = 'Ákæruvaldið'
+// eslint-disable-next-line local-rules/disallow-kennitalas
+const VERDICT_APPEAL_PROSECUTION_NATIONAL_ID = '5301750229'
+const VERDICT_APPEAL_PROSECUTION_NAME = 'Ríkissaksóknari'
+
+// The defence party of an appealed criminal case is a defendant, and the
+// defender who represents them before the court of appeals is a lawyer.
+const VERDICT_APPEAL_DEFENDANT_TYPE = 'Ákærði'
+const VERDICT_APPEAL_DEFENDER_TITLE = 'lögmaður'
 
 const INDICTMENT_JUDGE_ASSIGNMENT_ROLES = [
   UserRole.DISTRICT_COURT_JUDGE,
@@ -1121,6 +1137,216 @@ export class CourtService {
           name,
           url,
           dateSent,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithDistrictCourtInfo(
+    user: User,
+    caseId: string,
+    appealCaseId: string,
+    appealCaseNumber: string | undefined,
+    districtCourtInfo: {
+      districtCourtName?: string
+      districtCourtJudgeName?: string
+      districtCourtJudgeEmail?: string
+      districtCourtCaseNumber?: string
+      districtCourtRulingDate?: Date
+    },
+  ): Promise<unknown> {
+    const {
+      districtCourtName,
+      districtCourtJudgeName,
+      districtCourtJudgeEmail,
+      districtCourtCaseNumber,
+      districtCourtRulingDate,
+    } = districtCourtInfo
+
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - upplýsingar`
+      const content = JSON.stringify({
+        districtCourtName,
+        districtCourtJudgeName,
+        districtCourtJudgeEmail,
+        districtCourtCaseNumber,
+        districtCourtRulingDate,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO,
+        caseId,
+        appealCaseId,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with district court info',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseId,
+          appealCaseNumber,
+          districtCourtName,
+          districtCourtJudgeName,
+          districtCourtJudgeEmail,
+          districtCourtCaseNumber,
+          districtCourtRulingDate,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithAppealSummonsIssuedDate(
+    user: User,
+    caseId: string,
+    appealCaseId: string,
+    appealCaseNumber: string | undefined,
+    appealSummonsIssuedDate: Date,
+  ): Promise<unknown> {
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - dagsetning`
+      const content = JSON.stringify({ appealSummonsIssuedDate })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CASE_APPEAL_SUMMONS_ISSUED_DATE,
+        caseId,
+        appealCaseId,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with appeal summons issued date',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseId,
+          appealCaseNumber,
+          appealSummonsIssuedDate,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithProsecution(
+    user: User,
+    caseId: string,
+    appealCaseNumber: string | undefined,
+    prosecutor:
+      | {
+          nationalId?: string
+          name?: string
+          title?: string
+          institutionName?: string
+          mobileNumber?: string
+          email?: string
+        }
+      | undefined,
+    prosecutionAppealed: boolean,
+  ): Promise<unknown> {
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - ákæruvald`
+      const content = JSON.stringify({
+        type: VERDICT_APPEAL_PROSECUTION_TYPE,
+        nationalId: VERDICT_APPEAL_PROSECUTION_NATIONAL_ID,
+        name: VERDICT_APPEAL_PROSECUTION_NAME,
+        prosecutorNationalId: prosecutor?.nationalId,
+        prosecutorName: prosecutor?.name,
+        prosecutorTitle: prosecutor?.title,
+        prosecutorInstitution: prosecutor?.institutionName,
+        prosecutorPhoneNumber: prosecutor?.mobileNumber,
+        prosecutorEmail: prosecutor?.email,
+        prosecutionAppealed,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_PROSECUTION,
+        caseId,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with prosecution',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseNumber,
+          prosecutionAppealed,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithDefendant(
+    user: User | undefined,
+    caseId: string,
+    appealCaseNumber: string | undefined,
+    defendant: {
+      id: string
+      nationalId?: string
+      name?: string
+    },
+    defender:
+      | {
+          nationalId?: string
+          name?: string
+          practice?: string
+          phoneNumber?: string
+          email?: string
+        }
+      | undefined,
+    defendantAppealed: boolean,
+  ): Promise<unknown> {
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - verjandi varnaraðila`
+      const content = JSON.stringify({
+        type: VERDICT_APPEAL_DEFENDANT_TYPE,
+        nationalId: defendant.nationalId,
+        name: defendant.name,
+        defenderNationalId: defender?.nationalId,
+        defenderName: defender?.name,
+        defenderTitle: defender ? VERDICT_APPEAL_DEFENDER_TITLE : undefined,
+        defenderPractice: defender?.practice,
+        defenderPhoneNumber: defender?.phoneNumber,
+        defenderEmail: defender?.email,
+        defendantAppealed,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_DEFENDANT,
+        caseId,
+        defendant.id,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with defendant',
+        {
+          caseId,
+          actor: user?.name,
+          institution: user?.institution?.name,
+          appealCaseNumber,
+          defendantId: defendant.id,
+          defendantAppealed,
         },
         error,
       )

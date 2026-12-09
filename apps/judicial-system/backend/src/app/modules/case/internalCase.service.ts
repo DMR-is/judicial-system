@@ -32,6 +32,8 @@ import {
   getAppealJudges,
   getIndictmentAppealDeadline,
   getIndictmentCasePoliceState,
+  getStandingVerdictAppealEvents,
+  getVerdictAppellantSide,
   isIndictmentCase,
   isProsecutionUser,
   isRequestCase,
@@ -54,6 +56,7 @@ import {
   stripHtmlTags,
 } from '../../formatters'
 import { courtUpload, formatIcuMessage, notifications } from '../../messages'
+import { getVerdictAppealSummonsIssuedDate } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import {
   CourtDocumentFolder,
@@ -1205,6 +1208,80 @@ export class InternalCaseService {
       })
   }
 
+  async deliverDistrictCourtInfoToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    // The district court info is only sent for a verdict appeal
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithDistrictCourtInfo(
+        user,
+        theCase.id,
+        appealCase.id,
+        appealCase.appealCaseNumber,
+        {
+          districtCourtName: theCase.court?.name,
+          districtCourtJudgeName: theCase.judge?.name,
+          districtCourtJudgeEmail: theCase.judge?.email,
+          districtCourtCaseNumber: theCase.courtCaseNumber,
+          districtCourtRulingDate: theCase.rulingDate,
+        },
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with district court info`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
+  }
+
+  async deliverAppealSummonsIssuedDateToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    // The appeal summons issued date is only sent for a verdict appeal
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    const appealSummonsIssuedDate =
+      getVerdictAppealSummonsIssuedDate(appealCase)
+
+    // Without a summons both confirmed and sent there is no date to send
+    if (!appealSummonsIssuedDate) {
+      return { delivered: true }
+    }
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithAppealSummonsIssuedDate(
+        user,
+        theCase.id,
+        appealCase.id,
+        appealCase.appealCaseNumber,
+        appealSummonsIssuedDate,
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with appeal summons issued date`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
+  }
+
   async deliverAssignedRolesToCourtOfAppeals(
     theCase: Case,
     appealCase: AppealCase,
@@ -1235,6 +1312,53 @@ export class InternalCaseService {
 
         return { delivered: false }
       })
+  }
+
+  // The prosecution party of a verdict appeal. The prosecutor is the one
+  // assigned to the appeal and, until one is, the reviewer who handled the
+  // indictment.
+  async deliverProsecutionToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    const prosecutor = theCase.appealProsecutor ?? theCase.indictmentReviewer
+    const prosecutionAppealed = getStandingVerdictAppealEvents(
+      appealCase.appealEventLogs,
+    ).some(
+      (eventLog) =>
+        getVerdictAppellantSide(eventLog.userRole) === 'PROSECUTION',
+    )
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithProsecution(
+        user,
+        theCase.id,
+        appealCase.appealCaseNumber,
+        prosecutor && {
+          nationalId: prosecutor.nationalId,
+          name: prosecutor.name,
+          title: prosecutor.title,
+          institutionName: prosecutor.institution?.name,
+          mobileNumber: prosecutor.mobileNumber,
+          email: prosecutor.email,
+        },
+        prosecutionAppealed,
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with prosecution`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   async deliverConclusionToCourtOfAppeals(
