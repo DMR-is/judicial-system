@@ -8,6 +8,7 @@ import { ConfigModule } from '@judicial/nest/config'
 
 import { CourtClientService } from '@judicial/judicial-system/court-client'
 
+import { EventService } from '../../event'
 import {
   CaseRepositoryService,
   RobotLogRepositoryService,
@@ -71,6 +72,8 @@ export const createTestingCourtModule = async () => {
     RobotLogRepositoryService,
   )
 
+  const eventService = courtModule.get<EventService>(EventService)
+
   courtModule.close()
 
   return {
@@ -79,5 +82,6 @@ export const createTestingCourtModule = async () => {
     courtService,
     caseRepositoryService,
     robotLogRepositoryService,
+    eventService,
   }
 }
