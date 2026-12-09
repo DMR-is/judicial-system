@@ -28,7 +28,10 @@ locals {
 }
 
 resource "aws_cloudwatch_log_group" "audit" {
-  name              = local.audit_log_group_name
-  retention_in_days = 365
+  name = local.audit_log_group_name
+  # 0 = never expire. Matches the island.is prod source group
+  # (k8s/judicial-system/audit-log, no retention set, verified live 2026-12-07).
+  # Audit records are retained indefinitely by design; do not add an expiry.
+  retention_in_days = 0
   tags              = local.common_tags
 }
