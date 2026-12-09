@@ -11,6 +11,7 @@ import {
 
 import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
+import { sanitizeZipEntryName } from '@judicial/judicial-system/formatters'
 import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
@@ -31,8 +32,10 @@ import { queueMessagesAfterCommit } from '../../middleware'
 import { standingVerdictAppellants } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import { PdfService } from '../case'
+import { APPEAL_SUMMONS_ROBOT_CATEGORY, CourtService } from '../court'
 import { PoliceService } from '../police'
 import {
+  AppealCase,
   AppealCaseRepositoryService,
   AppealEventLogRepositoryService,
   AppealSummons,
@@ -57,6 +60,7 @@ export class AppealSummonsService {
     private readonly pdfService: PdfService,
     private readonly awsS3Service: AwsS3Service,
     private readonly policeService: PoliceService,
+    private readonly courtService: CourtService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
@@ -790,6 +794,18 @@ export class AppealSummonsService {
       },
     })
 
+    // The court of appeals robot files the summons with the appeal. Without a
+    // case number there is nothing to file it with yet, and registering the
+    // number sends every summons sent by then.
+    if (appealCase.appealCaseNumber) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS,
+        user,
+        caseId: theCase.id,
+        elementId: [appealCase.id, summons.id],
+      })
+    }
+
     const result = await this.appealSummonsRepositoryService.findByIdAndCaseId(
       summons.id,
       theCase.id,
@@ -803,6 +819,88 @@ export class AppealSummonsService {
     }
 
     return result
+  }
+
+  // Sends a summons that has been sent to the court of appeals to its robot,
+  // as a link to the PDF frozen when the summons was confirmed. Returns
+  // delivered false, for the message to be retried, when it cannot be sent.
+  async deliverAppealSummonsToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    summons: AppealSummons,
+    user: User,
+  ): Promise<DeliverResponse> {
+    if (summons.appealCaseId !== appealCase.id) {
+      throw new BadRequestException(
+        `Appeal summons ${summons.id} does not belong to appeal case ${appealCase.id} of case ${theCase.id}`,
+      )
+    }
+
+    if (
+      !summons.hash ||
+      !summons.sentToCourtOfAppealsDate ||
+      !appealCase.appealCaseNumber
+    ) {
+      this.logger.error(
+        `Appeal summons ${summons.id} of case ${theCase.id} cannot be delivered to the court of appeals: it must be confirmed and sent, and the appeal must have a case number`,
+      )
+
+      return { delivered: false }
+    }
+
+    try {
+      const key = this.appealSummonsPdfKey(theCase.id, summons.id)
+
+      // A confirmation uploads the PDF after its transaction commits, so the
+      // upload can have failed. Getting the PDF regenerates it, checked
+      // against the frozen hash, and it is stored before the robot is sent a
+      // link to it.
+      const isStored = await this.awsS3Service.objectExists(theCase.type, key)
+
+      if (!isStored) {
+        const pdf = await this.pdfService.getAppealSummonsPdf(
+          theCase,
+          user,
+          summons,
+        )
+
+        await this.pdfService.uploadAppealSummonsPdf(theCase, summons.id, pdf)
+      }
+
+      // A court case number carries a slash, which a file name cannot.
+      const name = sanitizeZipEntryName(
+        theCase.courtCaseNumber
+          ? `Áfrýjunarstefna í máli ${theCase.courtCaseNumber}.pdf`
+          : 'Áfrýjunarstefna.pdf',
+      )
+
+      const url = await this.awsS3Service.getSignedUrlForRobot(
+        theCase.type,
+        key,
+        name,
+      )
+
+      await this.courtService.updateAppealCaseWithFile(
+        user,
+        theCase.id,
+        summons.id,
+        appealCase.appealType,
+        appealCase.appealCaseNumber,
+        APPEAL_SUMMONS_ROBOT_CATEGORY,
+        name,
+        url,
+        summons.sentToCourtOfAppealsDate,
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to deliver appeal summons ${summons.id} of case ${theCase.id} to the court of appeals`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   async resolvePreviewDefendants(
