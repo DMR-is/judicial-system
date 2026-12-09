@@ -8,6 +8,7 @@ import {
   CaseFileCategory,
   CaseFileState,
   CaseType,
+  DefenderChoice,
   InstitutionType,
   User,
   UserRole,
@@ -1520,6 +1521,19 @@ describe('getVerdictAppealDefender', () => {
     expect(
       getVerdictAppealDefender(
         asDefendant({ ...districtDefender, isAppealDefenderConfirmed: true }),
+      ),
+    ).toBeUndefined()
+  })
+
+  // Waiving counsel through the digital mailbox leaves the defender columns
+  // as they were.
+  it('should be no one when the district court confirmed that the defendant has no defender', () => {
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({
+          ...districtDefender,
+          defenderChoice: DefenderChoice.WAIVE,
+        }),
       ),
     ).toBeUndefined()
   })

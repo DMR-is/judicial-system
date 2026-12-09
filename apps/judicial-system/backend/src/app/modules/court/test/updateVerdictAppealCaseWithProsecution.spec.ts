@@ -133,5 +133,12 @@ describe('CourtService - updateVerdictAppealCaseWithProsecution', () => {
       )
       expect(thrown).toBe(error)
     })
+
+    it('leaves the prosecutor out of the error event', () => {
+      const [, info] = (eventService.postErrorEvent as jest.Mock).mock.calls[0]
+
+      expect(info).not.toHaveProperty('prosecutorNationalId')
+      expect(info).not.toHaveProperty('prosecutorName')
+    })
   })
 })

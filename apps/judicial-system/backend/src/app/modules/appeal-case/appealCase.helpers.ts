@@ -9,6 +9,7 @@ import {
   CaseFileCategory,
   CaseFileState,
   CaseIndictmentRulingDecision,
+  DefenderChoice,
   findFiledAppealStatementEvent,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
@@ -858,6 +859,7 @@ type VerdictAppealDefenderSource = Pick<
   | 'defenderNationalId'
   | 'defenderEmail'
   | 'defenderPhoneNumber'
+  | 'defenderChoice'
   | 'isDefenderChoiceConfirmed'
   | 'appealDefenderName'
   | 'appealDefenderNationalId'
@@ -873,7 +875,7 @@ type VerdictAppealDefendantMailSource = VerdictAppealDefenderSource &
 // A column read from the database is null when it is empty, and a cleared
 // form field may be saved as an empty string. Either is left out of what is
 // sent, so both are read as undefined.
-const presentValue = (value?: string | null): string | undefined =>
+export const presentValue = (value?: string | null): string | undefined =>
   value || undefined
 
 const namesVerdictAppealDefender = (defender: VerdictAppealDefender): boolean =>
@@ -897,7 +899,9 @@ const namedDefenderOrNone = (
  * - confirmed by the court of appeals otherwise: the appeal defender columns;
  * - not confirmed by the court of appeals, whatever the appeal columns or the
  *   waiver hold: the district court's defender, when the district court has
- *   confirmed the choice, and no defender when it has not.
+ *   confirmed the choice, and no defender when it has not, or when the choice
+ *   it confirmed is to have none. Waiving counsel leaves the defender columns
+ *   as they were, so the choice is what says there is no defender.
  * A defender with nothing named, in whichever columns are read, is none.
  */
 export const getVerdictAppealDefender = (
@@ -916,7 +920,10 @@ export const getVerdictAppealDefender = (
     })
   }
 
-  if (!defendant.isDefenderChoiceConfirmed) {
+  if (
+    !defendant.isDefenderChoiceConfirmed ||
+    defendant.defenderChoice === DefenderChoice.WAIVE
+  ) {
     return undefined
   }
 

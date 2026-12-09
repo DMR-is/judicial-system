@@ -1149,8 +1149,6 @@ export class CourtService {
           actor: user.name,
           institution: user.institution?.name,
           appealCaseNumber,
-          prosecutorNationalId: prosecutor?.nationalId,
-          prosecutorName: prosecutor?.name,
           prosecutionAppealed,
         },
         error,

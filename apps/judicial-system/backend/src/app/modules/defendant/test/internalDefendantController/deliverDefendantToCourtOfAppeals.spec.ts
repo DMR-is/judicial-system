@@ -383,6 +383,32 @@ describe('InternalDefendantController - Deliver defendant to court of appeals', 
     })
   })
 
+  describe('the lawyer register has no firm for the defender', () => {
+    beforeEach(async () => {
+      const mockGetByNationalId =
+        mockLawyerRegistryService.getByNationalId as jest.Mock
+      mockGetByNationalId.mockResolvedValueOnce({ practice: '' })
+
+      await givenWhenThen(
+        buildDefendant(districtDefender),
+        buildAppealCase([defenceAppealEvent]),
+      )
+    })
+
+    it('should deliver the defender without a firm', () => {
+      expect(
+        mockCourtService.updateVerdictAppealCaseWithDefendant,
+      ).toHaveBeenCalledWith(
+        user,
+        caseId,
+        appealCaseNumber,
+        expectedDefendant,
+        expect.objectContaining({ practice: undefined }),
+        true,
+      )
+    })
+  })
+
   describe('the lawyer register lookup fails', () => {
     let then: Then
 

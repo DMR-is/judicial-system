@@ -35,6 +35,7 @@ import {
   getVerdictAppealDefender,
   hasStandingVerdictAppeal,
   namesADifferentAdvocate,
+  presentValue,
   shouldResendVerdictAppealDefendantMail,
   verdictAppealConcernedDefendantIds,
 } from '../appeal-case/appealCase.helpers'
@@ -1025,7 +1026,7 @@ export class DefendantService {
         nationalId,
       )
 
-      return lawyer.practice ?? undefined
+      return presentValue(lawyer.practice)
     } catch (error) {
       if (error instanceof NotFoundException) {
         return undefined
