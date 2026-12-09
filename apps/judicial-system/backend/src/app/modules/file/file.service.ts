@@ -14,7 +14,6 @@ import {
 
 import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
-import type { ConfigType } from '@judicial/nest/config'
 
 import {
   caseFileDownloadName,
@@ -49,6 +48,7 @@ import { hasConfirmableCaseFileCategories } from '../../formatters/confirmation/
 import { queueMessagesAfterCommit, registerAfterCommit } from '../../middleware'
 import {
   findAppealCaseOfCaseFile,
+  getCaseFileDateSentToCourtOfAppeals,
   isVerdictAppealOver,
   transitionAppealCase,
 } from '../appeal-case'
@@ -79,7 +79,6 @@ import { DeliverResponse } from './models/deliver.response'
 import { PresignedPost } from './models/presignedPost.model'
 import { SignedUrl } from './models/signedUrl.model'
 import { UploadFileToCourtResponse } from './models/uploadFileToCourt.response'
-import { fileModuleConfig } from './file.config'
 
 // Party ids are stamped by the defendant / civil-claimant create routes, not
 // by CreateFileDto (the case-level body). Callers and specs that pass a
@@ -111,8 +110,6 @@ export class FileService {
     private readonly appealCaseRepositoryService: AppealCaseRepositoryService,
     @Inject(forwardRef(() => InternalCaseService))
     private readonly internalCaseService: InternalCaseService,
-    @Inject(fileModuleConfig.KEY)
-    private readonly config: ConfigType<typeof fileModuleConfig>,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
@@ -954,8 +951,7 @@ export class FileService {
   private async getCaseFileSignedUrlFromS3(
     theCase: Case,
     file: CaseFile,
-    timeToLive?: number,
-    useFreshSession = false,
+    forRobot = false,
   ): Promise<string> {
     const downloadFilename = caseFileDownloadName(
       file.name,
@@ -969,8 +965,15 @@ export class FileService {
         !file.hash,
         (content: Buffer) =>
           this.confirmIndictmentCaseFile(theCase, file, content),
-        timeToLive,
-        useFreshSession,
+        downloadFilename,
+        forRobot,
+      )
+    }
+
+    if (forRobot) {
+      return this.awsS3Service.getSignedUrlForRobot(
+        theCase.type,
+        file.key,
         downloadFilename,
       )
     }
@@ -978,8 +981,8 @@ export class FileService {
     return this.awsS3Service.getSignedUrl(
       theCase.type,
       file.key,
-      timeToLive,
-      useFreshSession,
+      undefined,
+      false,
       downloadFilename,
     )
   }
@@ -1283,33 +1286,54 @@ export class FileService {
   ): Promise<DeliverResponse> {
     await this.verifyCaseFile(file, theCase)
 
-    const url = await this.getCaseFileSignedUrlFromS3(
-      theCase,
-      file,
-      this.config.robotS3TimeToLiveGet,
-      true,
-    )
+    const url = await this.getCaseFileSignedUrlFromS3(theCase, file, true)
 
-    return this.courtService
-      .updateAppealCaseWithFile(
+    const dateSent = this.dateSentToCourtOfAppeals(theCase, appealCase, file)
+
+    try {
+      await this.courtService.updateAppealCaseWithFile(
         user,
         theCase.id,
         file.id,
+        appealCase.appealType,
         appealCase.appealCaseNumber,
         file.category,
         file.name,
         url,
-        file.created,
+        dateSent,
       )
-      .then(() => ({ delivered: true }))
-      .catch((reason) => {
-        this.logger.error(
-          `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with file ${file.id}`,
-          { reason },
-        )
 
-        return { delivered: false }
-      })
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with file ${file.id}`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
+  }
+
+  // A statement file is queued for the court of appeals only once its party
+  // has filed, so a missing filing event means the event log and the queue
+  // disagree. The file still goes, stamped with its upload time, rather than
+  // the message failing on every retry; the error is logged to be looked into.
+  private dateSentToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    file: CaseFile,
+  ): Date {
+    const dateSent = getCaseFileDateSentToCourtOfAppeals(appealCase, file)
+
+    if (dateSent) {
+      return dateSent
+    }
+
+    this.logger.error(
+      `No statement filing event for file ${file.id} of appeal case ${appealCase.id} of case ${theCase.id}; sending its upload time to the court of appeals`,
+    )
+
+    return file.created
   }
 
   // Copies the S3 object behind a case file that was created by duplicating an

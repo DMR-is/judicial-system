@@ -516,12 +516,14 @@ describe('InternalNotificationController - Send indictment appeal statement noti
 
     givenWhenThen = async (
       user: User,
-      appealType?: AppealCaseType,
+      appealType = AppealCaseType.RULING,
       hasAppealProsecutor = true,
     ) => {
       const then = {} as Then
+      const isVerdictAppeal = appealType === AppealCaseType.VERDICT
 
       const appealCase = {
+        id: appealCaseId,
         appealType,
         appealCaseNumber,
         appealAssistant: {
@@ -552,8 +554,8 @@ describe('InternalNotificationController - Send indictment appeal statement noti
               : undefined,
             court: { name: 'Héraðsdómur Reykjavíkur' },
             courtCaseNumber,
-            defendants: appealType ? verdictAppealDefendants : defendants,
-            civilClaimants: appealType
+            defendants: isVerdictAppeal ? verdictAppealDefendants : defendants,
+            civilClaimants: isVerdictAppeal
               ? verdictAppealCivilClaimants
               : civilClaimants,
             appealCase,
@@ -812,6 +814,39 @@ describe('InternalNotificationController - Send indictment appeal statement noti
       // 6 emails: assistant + judge1 + judge2 + judge3 + appeal defender +
       // appeal spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
+    })
+  })
+
+  describe('defence submits statement on a verdict appeal', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(
+        {
+          role: UserRole.DEFENDER,
+          nationalId: defender1NationalId,
+        } as User,
+        AppealCaseType.VERDICT,
+      )
+    })
+
+    it('should link the CoA team to the overview of the appeal, not of the case', () => {
+      for (const recipient of [assistant, judge1, judge2, judge3]) {
+        expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+          expect.objectContaining({
+            to: [{ name: recipient.name, address: recipient.email }],
+            html: expect.stringContaining(
+              `<a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}?appealCaseId=${appealCaseId}">`,
+            ),
+          }),
+        )
+      }
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          html: expect.stringContaining(`/landsrettur/yfirlit/${caseId}`),
+        }),
+      )
+      expect(then.result).toEqual({ delivered: true })
     })
   })
 })
