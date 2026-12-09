@@ -1147,6 +1147,87 @@ describe('AppealCaseController - Update', () => {
     })
   })
 
+  describe('the case number of a verdict appeal is changed', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealCaseNumber: '100/2026',
+      appealSummonses: [
+        {
+          id: uuid(),
+          confirmedDate: new Date(),
+          sentToCourtOfAppealsDate: new Date(),
+        },
+      ] as AppealSummons[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '101/2026' })
+    })
+
+    it('should queue the district court info and the appeal summons issued date again', () => {
+      const queuedMessages = (
+        queueMessagesAfterCommit as jest.Mock
+      ).mock.calls.map(([message]) => message)
+
+      expect(
+        queuedMessages.filter(
+          (message) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+        ),
+      ).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+          user,
+          caseId,
+          elementId: appealCaseId,
+        },
+      ])
+      expect(
+        queuedMessages.filter(
+          (message) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        ),
+      ).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+          user,
+          caseId,
+          elementId: appealCaseId,
+        },
+      ])
+    })
+  })
+
+  describe('the case number of a verdict appeal is saved again unchanged', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealCaseNumber: '100/2026',
+      appealSummonses: [
+        {
+          id: uuid(),
+          confirmedDate: new Date(),
+          sentToCourtOfAppealsDate: new Date(),
+        },
+      ] as AppealSummons[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue nothing', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
+    })
+  })
+
   describe('a verdict appeal is given a case number with every role assigned', () => {
     const assistantId = uuid()
     const judgeIds = [uuid(), uuid(), uuid()]
