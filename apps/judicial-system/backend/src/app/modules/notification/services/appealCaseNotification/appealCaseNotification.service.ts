@@ -24,6 +24,7 @@ import {
 import {
   AppealCaseNotificationType,
   AppealCaseRulingDecision,
+  AppealCaseType,
   AppealCourtSessionType,
   appealCourtSessionTypeNames,
   type AppealStatementParty,
@@ -302,6 +303,31 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       })
   }
 
+  // The appeal id in the link is what tells the page which appeal it is
+  // about. Without it the side panel falls back to the case-level ruling
+  // appeal and the steps of the verdict appeal are missing.
+  private getVerdictAppealOverviewUrl(
+    theCase: Case,
+    appealCase: AppealCase,
+  ): string {
+    const overviewUrl = `${this.config.clientUrl}${COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE}/${theCase.id}`
+
+    return appealCase.id
+      ? `${overviewUrl}?appealCaseId=${appealCase.id}`
+      : overviewUrl
+  }
+
+  // A verdict appeal has an overview of its own; a ruling appeal is read
+  // from the case overview, also when the case is an indictment case.
+  private getCourtOfAppealOverviewUrl(
+    theCase: Case,
+    appealCase: AppealCase,
+  ): string {
+    return appealCase.appealType === AppealCaseType.VERDICT
+      ? this.getVerdictAppealOverviewUrl(theCase, appealCase)
+      : `${this.config.clientUrl}${COURT_OF_APPEAL_OVERVIEW_ROUTE}/${theCase.id}`
+  }
+
   private async sendCourtOfAppealJudgeAssignedNotification(
     theCase: Case,
     appealCase: AppealCase,
@@ -311,6 +337,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const judges = getAppealJudges(appealCase)
     const presidingJudge = judges[0]
     const recipientRoles = [appealCase.appealAssistant, ...judges]
+    const overviewUrl = this.getCourtOfAppealOverviewUrl(theCase, appealCase)
 
     recipientRoles.forEach((recipient) => {
       if (
@@ -325,7 +352,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
             recipient.id === presidingJudge.id,
             presidingJudge.name,
             recipient.role,
-            `${this.config.clientUrl}${COURT_OF_APPEAL_OVERVIEW_ROUTE}/${theCase.id}`,
+            overviewUrl,
           )
 
         promises.push(
@@ -880,7 +907,10 @@ export class AppealCaseNotificationService extends BaseNotificationService {
           userHasAccessToRVG: true,
           courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
           appealCaseNumber: appealCase.appealCaseNumber,
-          linkStart: `<a href="${this.config.clientUrl}${COURT_OF_APPEAL_OVERVIEW_ROUTE}/${theCase.id}">`,
+          linkStart: `<a href="${this.getCourtOfAppealOverviewUrl(
+            theCase,
+            appealCase,
+          )}">`,
           linkEnd: '</a>',
         },
       )
@@ -2222,7 +2252,10 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const caseNumber =
       appealCase.appealCaseNumber ?? theCase.courtCaseNumber ?? theCase.id
     const subject = `Áfrýjunarstefna í máli ${caseNumber}`
-    const html = `Ný áfrýjunarstefna er aðgengileg í máli ${caseNumber}. Hægt er að nálgast hana á <a href="${this.config.clientUrl}${COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE}/${theCase.id}">yfirlitssíðu áfrýjunar í Réttarvörslugátt</a>.`
+    const html = `Ný áfrýjunarstefna er aðgengileg í máli ${caseNumber}. Hægt er að nálgast hana á <a href="${this.getVerdictAppealOverviewUrl(
+      theCase,
+      appealCase,
+    )}">yfirlitssíðu áfrýjunar í Réttarvörslugátt</a>.`
     const courtOfAppealsName = formatIcuMessage(
       notifications.emailNames.courtOfAppeals,
     )
