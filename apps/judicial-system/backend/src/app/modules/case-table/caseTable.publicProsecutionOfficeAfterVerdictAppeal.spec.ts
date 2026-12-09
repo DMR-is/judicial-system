@@ -347,6 +347,45 @@ describe('public prosecution office lists after a verdict appeal', () => {
     })
   })
 
+  describe('the sent to prison admin list', () => {
+    // A court of appeals verdict is sent for enforcement without an accepted
+    // district court review to go by: that review may have been to appeal, or
+    // never made. The completed verdict appeal is an alternative to it, so a
+    // defendant sent after the appeal is still on a list of the office - the
+    // reviewed list lets go of anyone sent. Being sent stays outside the
+    // choice.
+    it('lists a sent defendant of a completed verdict appeal, beside the district court rule', async () => {
+      const sql = await membershipSql(
+        CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SENT_TO_PRISON_ADMIN,
+      )
+
+      expect(sql).toContain(
+        `("defendants"."is_sent_to_prison_admin" = true AND ("defendants"."indictment_review_decision" = 'ACCEPT' OR ${completedVerdictAppeal} ))`,
+      )
+      expect(sql.split('"appeal_case"')).toHaveLength(2)
+    })
+
+    // A guard rather than a change: the list never asked what the public
+    // prosecution decided on the court of appeals verdict, and must not start
+    // to - the verdict can be sent once it is served, before there is a
+    // decision.
+    it('does not ask for a decision on the court of appeals verdict', async () => {
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SENT_TO_PRISON_ADMIN,
+        ),
+      ).not.toContain('"appeal_verdict_review_decision"')
+    })
+
+    it('still asks only for a reviewer at the case level', async () => {
+      expect(
+        await membershipSql(
+          CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SENT_TO_PRISON_ADMIN,
+        ),
+      ).toContain('"Case"."indictment_reviewer_id" IS NOT NULL')
+    })
+  })
+
   // A decision is only ever asked about beside the completed verdict appeal.
   // It cannot be taken before the court completes the appeal, but a completed
   // appeal can be reopened, and the decision then describes a verdict that is
@@ -369,13 +408,12 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
   // The other lists say nothing about a completed verdict appeal, except the
   // list of acquittals, which caseTable.publicProsecutionOfficeAcquitted.spec
-  // covers. The list of new cases needs no rule: a returning case already has a
+  // covers, and the list of those sent for enforcement, above. The list of new cases needs no rule: a returning case already has a
   // reviewer. For the rest, what moves a court of appeals verdict through them
   // is not recorded yet.
   it.each([
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_NEW,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
-    CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SENT_TO_PRISON_ADMIN,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_CLOSED_WITHOUT_ENFORCEMENT,
   ])('leaves %s as it was', async (tableType) => {
     expect(await membershipSql(tableType)).not.toContain('"appeal_case"')
