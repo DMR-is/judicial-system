@@ -7,6 +7,7 @@ import { AppealCaseNotificationType } from '@judicial/judicial-system/types'
 // Appeal case notifications that can be initiated directly from the frontend.
 export enum UserInitiatedAppealNotificationType {
   APPEAL_CASE_FILES_UPDATED = AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
+  VERDICT_APPEAL_FILES_SENT = AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
 }
 
 export class AppealNotificationDto {

@@ -37,6 +37,7 @@ export enum CaseFileCategory {
   DEFENDANT_VERDICT_APPEAL_STATEMENT = 'DEFENDANT_VERDICT_APPEAL_STATEMENT', // Verjandi / réttargæslumaður: Greinargerð í áfrýjun til Landsréttar
   PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE = 'PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE', // Ákærandi: Fylgigögn greinargerðar í áfrýjun
   DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE = 'DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE', // Verjandi / réttargæslumaður: Fylgigögn greinargerðar í áfrýjun
+  PROSECUTOR_VERDICT_APPEAL_ABSTRACT = 'PROSECUTOR_VERDICT_APPEAL_ABSTRACT', // Ríkissaksóknari: Ágrip í áfrýjun til Landsréttar
   INDEPENDENT_DEFENDANT_CASE_FILE = 'INDEPENDENT_DEFENDANT_CASE_FILE', // Varnaraðili: Innsend gögn í dómsal
   CIVIL_CLAIMANT_LEGAL_SPOKESPERSON_CASE_FILE = 'CIVIL_CLAIMANT_LEGAL_SPOKESPERSON_CASE_FILE', // Lögmaður: Innsend gögn í dómsal
   CIVIL_CLAIMANT_SPOKESPERSON_CASE_FILE = 'CIVIL_CLAIMANT_SPOKESPERSON_CASE_FILE', // Réttargæslumaður: Innsend gögn í dómsal
@@ -110,10 +111,18 @@ const isVerdictAppealStatementCategory = (category?: string | null): boolean =>
   Boolean(category) &&
   verdictAppealStatementFileCategories.includes(category as CaseFileCategory)
 
-// Everything a party files in a verdict appeal.
+// The ágrip the public prosecution office files in a verdict appeal. It belongs
+// to the appeal as a whole, not to any one party, so the file names no party.
+export const verdictAppealAbstractFileCategories = [
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+]
+
+// Everything a party, or the public prosecution office on the appeal's
+// behalf, files in a verdict appeal.
 export const verdictAppealFileCategories = [
   ...verdictAppealDeclarationFileCategories,
   ...verdictAppealStatementFileCategories,
+  ...verdictAppealAbstractFileCategories,
 ]
 
 // Kæra files are delivered to the court of appeals as soon as it registers its

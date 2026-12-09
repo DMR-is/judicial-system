@@ -1,4 +1,8 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common'
 
 import { MessageType } from '@judicial/judicial-system/message'
 import { CaseState, type User } from '@judicial/judicial-system/types'
@@ -34,6 +38,23 @@ export class NotificationService {
   ): Promise<SendNotificationResponse> {
     switch (type) {
       case UserInitiatedAppealNotificationType.APPEAL_CASE_FILES_UPDATED:
+        queueMessagesAfterCommit({
+          type: MessageType.APPEAL_CASE_NOTIFICATION,
+          user,
+          caseId: theCase.id,
+          elementId: appealCaseId,
+          body: { type },
+        })
+        break
+      case UserInitiatedAppealNotificationType.VERDICT_APPEAL_FILES_SENT:
+        // The route resolves any appeal of the case, and only a verdict appeal
+        // has files the public prosecution office sends.
+        if (appealCaseId !== theCase.verdictAppealCase?.id) {
+          throw new BadRequestException(
+            `Appeal case ${appealCaseId} is not the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
         queueMessagesAfterCommit({
           type: MessageType.APPEAL_CASE_NOTIFICATION,
           user,

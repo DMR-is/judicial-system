@@ -1,0 +1,65 @@
+import { AppealCaseState } from './appealCase'
+import { InstitutionType } from './institution'
+import type { InstitutionUser } from './user'
+import { UserRole } from './user'
+import { canSendVerdictAppealAbstract } from './verdictAppealAbstract'
+
+const staff = {
+  role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+  institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+} as InstitutionUser
+
+const publicProsecutor = {
+  role: UserRole.PROSECUTOR,
+  institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+} as InstitutionUser
+
+const districtProsecutor = {
+  role: UserRole.PROSECUTOR,
+  institution: { type: InstitutionType.DISTRICT_PROSECUTORS_OFFICE },
+} as InstitutionUser
+
+const defender = {
+  role: UserRole.DEFENDER,
+} as InstitutionUser
+
+const courtOfAppealsJudge = {
+  role: UserRole.COURT_OF_APPEALS_JUDGE,
+  institution: { type: InstitutionType.COURT_OF_APPEALS },
+} as InstitutionUser
+
+describe('canSendVerdictAppealAbstract', () => {
+  it.each([
+    AppealCaseState.APPEALED,
+    AppealCaseState.RECEIVED,
+    AppealCaseState.READY_TO_COMPLETE,
+  ])('is true for staff while the appeal is %s', (appealState) => {
+    expect(canSendVerdictAppealAbstract(staff, { appealState })).toBe(true)
+  })
+
+  it('is false when there is no verdict appeal', () => {
+    expect(canSendVerdictAppealAbstract(staff, undefined)).toBe(false)
+    expect(canSendVerdictAppealAbstract(staff, null)).toBe(false)
+  })
+
+  it.each([AppealCaseState.WITHDRAWN, AppealCaseState.COMPLETED])(
+    'is false once the appeal is %s',
+    (appealState) => {
+      expect(canSendVerdictAppealAbstract(staff, { appealState })).toBe(false)
+    },
+  )
+
+  it.each([
+    ['a prosecutor at the public prosecution office', publicProsecutor],
+    ['a district prosecutor', districtProsecutor],
+    ['a defender', defender],
+    ['a court of appeals user', courtOfAppealsJudge],
+    ['no user', undefined],
+  ])('is false for %s', (_, user) => {
+    expect(
+      canSendVerdictAppealAbstract(user, {
+        appealState: AppealCaseState.RECEIVED,
+      }),
+    ).toBe(false)
+  })
+})

@@ -90,6 +90,8 @@ export type {
   AppealSummonsStatusFields,
 } from './lib/appealSummons'
 
+export { canSendVerdictAppealAbstract } from './lib/verdictAppealAbstract'
+
 export {
   AppealCaseState,
   AppealCaseRulingDecision,
@@ -159,6 +161,7 @@ export {
   indictmentAdditionalCaseFileCategories,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
+  verdictAppealAbstractFileCategories,
   verdictAppealFileCategories,
   getAppealFileDeletionLockReason,
   isAppealFileDeletionLocked,

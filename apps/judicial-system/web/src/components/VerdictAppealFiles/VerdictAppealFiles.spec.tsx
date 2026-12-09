@@ -1,17 +1,24 @@
 import { MockedProvider } from '@apollo/client/testing'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import { Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
   CaseFileCategory,
   CaseType,
+  InstitutionType,
   UserRole,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
+import {
+  mockCase,
+  mockUser,
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
@@ -20,10 +27,12 @@ import {
 
 import VerdictAppealFiles from './VerdictAppealFiles'
 
+const mockPush = jest.fn()
+
 jest.mock('next/router', () => ({
   useRouter() {
     return {
-      push: jest.fn(),
+      push: mockPush,
       pathname: '',
       query: {},
     }
@@ -245,6 +254,126 @@ describe('VerdictAppealFiles', () => {
       ).not.toBeInTheDocument()
       expect(
         screen.queryByRole('button', { name: 'Gefa út áfrýjunarstefnu' }),
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  // Who sees the ágrip and the button is covered in the logic spec; what is
+  // left here is that the row and the button reach the page.
+  describe('the ágrip', () => {
+    const abstract = {
+      id: 'abstract_id',
+      name: 'agrip.pdf',
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+      created: '2026-06-05T13:34:00.000Z',
+      isKeyAccessible: true,
+    }
+
+    const appealed = (
+      caseFiles: WorkingCase['caseFiles'],
+      appealState: AppealCaseState = AppealCaseState.RECEIVED,
+    ): WorkingCase => ({
+      ...theCase(caseFiles),
+      id: 'case_id',
+      verdictAppealCase: {
+        id: 'verdict_appeal_id',
+        appealType: AppealCaseType.VERDICT,
+        appealState,
+      },
+    })
+
+    const renderAs = (
+      workingCase: WorkingCase,
+      user: User,
+      features: Feature[] = [Feature.INDICTMENT_APPEAL],
+    ) =>
+      render(
+        <MockedProvider mocks={[]} addTypename={false}>
+          <IntlProviderWrapper>
+            <FeatureContext.Provider value={{ features, isLoading: false }}>
+              <UserContext.Provider value={{ user }}>
+                <FormContextWrapper theCase={workingCase}>
+                  <VerdictAppealFiles />
+                </FormContextWrapper>
+              </UserContext.Provider>
+            </FeatureContext.Provider>
+          </IntlProviderWrapper>
+        </MockedProvider>,
+      )
+
+    const officeProsecutor = (): User => ({
+      ...mockUser(UserRole.PROSECUTOR),
+      institution: {
+        id: '',
+        created: '',
+        modified: '',
+        name: '',
+        active: true,
+        type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      },
+    })
+
+    beforeEach(() => {
+      mockPush.mockClear()
+    })
+
+    it('should list the ágrip with its time and that the prosecution sent it in', async () => {
+      renderAs(
+        appealed([declaration, abstract]),
+        mockUser(UserRole.COURT_OF_APPEALS_JUDGE),
+      )
+
+      const block = await screen.findByTestId('verdictAppealAbstractFiles')
+
+      expect(within(block).getByText('agrip.pdf')).toBeInTheDocument()
+      expect(
+        within(block).getByText(/^05\.06\.2026 kl\. \d{2}:\d{2}$/),
+      ).toBeInTheDocument()
+      expect(within(block).getByText('Ákæruvald sendi inn')).toBeInTheDocument()
+      // One party block and the ágrip: both titled.
+      expect(within(block).getByText('Ágrip')).toBeInTheDocument()
+      expect(screen.getByText('Eigin sakborningur')).toBeInTheDocument()
+      // The declaration row above it still shows the date alone.
+      expect(screen.getByText('04.06.2026')).toBeInTheDocument()
+      expect(screen.getAllByText(/kl\./)).toHaveLength(1)
+    })
+
+    it('should not title the ágrip when it is all there is', async () => {
+      renderAs(appealed([abstract]), mockUser(UserRole.COURT_OF_APPEALS_JUDGE))
+
+      expect(await screen.findByText('agrip.pdf')).toBeInTheDocument()
+      expect(screen.queryByText('Ágrip')).not.toBeInTheDocument()
+    })
+
+    it('should offer staff the button and lead to the upload screen', async () => {
+      renderAs(appealed([]), mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF))
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Bæta við gögnum' }),
+      )
+
+      expect(mockPush).toHaveBeenCalledWith(
+        '/rikissaksoknari/akaera/afryjunargogn/case_id',
+      )
+    })
+
+    it('should hide the button while the feature is hidden', () => {
+      renderAs(appealed([]), mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF), [])
+
+      expect(
+        screen.queryByRole('button', { name: 'Bæta við gögnum' }),
+      ).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
+      ['a prosecutor of the public prosecution office', officeProsecutor()],
+    ])('should hide the button from %s', async (_name, user) => {
+      renderAs(appealed([declaration]), user)
+
+      expect(await screen.findByText('yfirlysing.pdf')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Bæta við gögnum' }),
       ).not.toBeInTheDocument()
     })
   })

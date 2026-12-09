@@ -265,6 +265,55 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
     })
   })
 
+  // The abstract names no party and has no filing event: it was sent when it
+  // was uploaded, whatever the appeal's statements have recorded.
+  describe('verdict appeal abstract delivered', () => {
+    const abstract = {
+      id: uuid(),
+      caseId,
+      created,
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+      name,
+      key,
+      isKeyAccessible: true,
+    } as CaseFile
+
+    it('should tell the robot the upload time and the category', async () => {
+      const result = await deliver(
+        {
+          id: caseId,
+          type: CaseType.INDICTMENT,
+          caseFiles: [abstract],
+        } as Case,
+        abstract,
+        {
+          ...appealCase,
+          appealType: AppealCaseType.VERDICT,
+          appealEventLogs: [
+            {
+              eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+              created: new Date(created.getTime() + 60 * 60 * 1000),
+            } as AppealEventLog,
+          ],
+        } as AppealCase,
+      )
+
+      expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
+        user,
+        caseId,
+        abstract.id,
+        AppealCaseType.VERDICT,
+        appealCaseNumber,
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+        name,
+        url,
+        created,
+      )
+      expect(mockLogger.error).not.toHaveBeenCalled()
+      expect(result).toEqual({ delivered: true })
+    })
+  })
+
   // The verdict of a completed indictment case is served as its confirmed
   // (stamped) copy, with a link the robot can still open later.
   describe('confirmed verdict of an indictment case delivered', () => {

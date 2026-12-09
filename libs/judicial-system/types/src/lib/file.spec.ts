@@ -177,6 +177,15 @@ describe('isAppealFileDeletionLocked', () => {
     ).toBe(false)
   })
 
+  it('should not lock a verdict appeal abstract', () => {
+    expect(
+      isAppealFileDeletionLocked(
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+        { appealCaseNumber: 'LRE-1/2026' },
+      ),
+    ).toBe(false)
+  })
+
   it('should not lock a file that has nothing to do with an appeal', () => {
     expect(
       isAppealFileDeletionLocked(CaseFileCategory.COURT_RECORD, {

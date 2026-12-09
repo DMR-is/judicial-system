@@ -8,6 +8,8 @@ import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSendVerdictAppealAbstract,
+  Feature,
   findFiledAppealStatementEvent,
   isCourtOfAppealsUser,
   isDefenceUser,
@@ -15,6 +17,7 @@ import {
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isSuccessfulVerdictServiceStatus,
+  verdictAppealAbstractFileCategories,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
 } from '@judicial/judicial-system/types'
@@ -272,6 +275,46 @@ export const getVerdictAppealFileGroups = (
   return groups
 }
 
+/**
+ * The ágrip the public prosecution office files for the appeal as a whole,
+ * oldest first. It names no party, so it is listed apart from the party
+ * groups, for everyone who may open verdict appeal files: the office itself,
+ * the court of appeals, prosecution and defence users who can download appeal
+ * files. It is sent in one go from its own screen, so there is no filing event
+ * to wait for, unlike a greinargerð.
+ */
+export const getVerdictAppealAbstractFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles' | 'defendants' | 'civilClaimants'>,
+  user: User | undefined,
+): CaseFile[] => {
+  const canRole =
+    isPublicProsecutionOfficeUser(user) ||
+    isCourtOfAppealsUser(user) ||
+    isProsecutionUser(user) ||
+    canDefenceUserAccessVerdictAppealFiles(workingCase, user)
+
+  if (!canRole) {
+    return []
+  }
+
+  return (workingCase.caseFiles ?? [])
+    .filter(
+      (file) =>
+        Boolean(
+          file.category &&
+            verdictAppealAbstractFileCategories.includes(file.category),
+        ) && (file.rulingFileId ?? null) === null,
+    )
+    .sort(byCreatedAsc)
+}
+
+// The blocks of files are titled only when there is more than one of them, so
+// a lone block reads as the section itself. The ágrip is a block of its own.
+export const showsVerdictAppealFileBlockTitles = (
+  groupCount: number,
+  hasAbstractFiles: boolean,
+): boolean => groupCount + (hasAbstractFiles ? 1 : 0) > 1
+
 export const getVerdictAppealFileGroupKey = (
   group: VerdictAppealFileGroup,
 ): string => group.defendant?.id ?? group.civilClaimant?.id ?? 'prosecution'
@@ -381,15 +424,16 @@ export const canConfirmAppealSummonsRow = (
 ): boolean =>
   canPerformAppealSummonsAction(AppealSummonsAction.CONFIRM, summons, user)
 
-export const formatAppealSummonsConfirmedDate = (
-  confirmedDate?: string | null,
+// dd.MM.y kl. HH:mm, for the rows that show the time of day as well.
+export const formatAppealProcessDateTime = (
+  dateTime?: string | null,
 ): string | undefined => {
-  if (!confirmedDate) {
+  if (!dateTime) {
     return undefined
   }
 
-  const date = formatDate(confirmedDate, 'dd.MM.y')
-  const time = formatDate(confirmedDate, TIME_FORMAT)
+  const date = formatDate(dateTime, 'dd.MM.y')
+  const time = formatDate(dateTime, TIME_FORMAT)
 
   if (!date || !time) {
     return undefined
@@ -418,6 +462,14 @@ export const canShowIssueAppealSummons = (
     user,
     hasStandingVerdictAppeal(workingCase.verdictAppealCase),
   )
+
+export const canShowAddVerdictAppealFiles = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: User | undefined,
+  features: Feature[],
+): boolean =>
+  features.includes(Feature.INDICTMENT_APPEAL) &&
+  canSendVerdictAppealAbstract(user, workingCase.verdictAppealCase)
 
 export const formatAppealSummonsFileName = (
   summons: Pick<AppealSummons, 'created'>,

@@ -20,6 +20,7 @@ import { gridRow } from '@judicial/judicial-system-web/src/components/VerdictApp
 import type { Verdict } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
+  AppealCaseType,
   AppealCourtSessionType,
   AppealEventType,
   AppealVerdictReviewDecision,
@@ -239,7 +240,10 @@ describe('PublicProsecutor Overview', () => {
       ],
     }
 
-    const renderOverview = (features: Feature[]) =>
+    const renderOverview = (
+      features: Feature[],
+      theCase: WorkingCase = appealedCase,
+    ) =>
       render(
         <MockedProvider
           mocks={[
@@ -251,7 +255,7 @@ describe('PublicProsecutor Overview', () => {
           <FeatureContext.Provider value={{ features, isLoading: false }}>
             <UserContextWrapper userRole={UserRole.PUBLIC_PROSECUTOR_STAFF}>
               <IntlProviderWrapper>
-                <FormContextWrapper theCase={appealedCase}>
+                <FormContextWrapper theCase={theCase}>
                   <Overview />
                 </FormContextWrapper>
               </IntlProviderWrapper>
@@ -266,6 +270,23 @@ describe('PublicProsecutor Overview', () => {
       expect(await screen.findByText('Áfrýjunarferli')).toBeInTheDocument()
       expect(screen.getByText('yfirlysing.pdf')).toBeInTheDocument()
       expect(screen.getByText('Verjandi (VD) sendi inn')).toBeInTheDocument()
+    })
+
+    it('should offer staff to add appeal files once the verdict is appealed', async () => {
+      renderOverview([Feature.INDICTMENT_APPEAL], {
+        ...appealedCase,
+        verdictAppealCase: {
+          id: 'verdict_appeal_id',
+          appealType: AppealCaseType.VERDICT,
+          appealState: AppealCaseState.RECEIVED,
+        },
+      })
+
+      const section = await screen.findByTestId('verdictAppealFiles')
+
+      expect(
+        within(section).getByRole('button', { name: 'Bæta við gögnum' }),
+      ).toBeInTheDocument()
     })
 
     it('should stay away while the feature is hidden', async () => {

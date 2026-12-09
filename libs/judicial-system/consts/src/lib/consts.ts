@@ -125,6 +125,8 @@ export const PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE =
   '/rikissaksoknari/akaera/afryjun'
 export const PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE =
   '/rikissaksoknari/akaera/afryjunarstefna'
+export const PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE =
+  '/rikissaksoknari/akaera/afryjunargogn'
 //#endregion Public prosecutor user routes
 
 //#region Prison user routes
