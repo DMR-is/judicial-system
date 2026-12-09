@@ -332,6 +332,11 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
         }),
       )
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        }),
+      )
     })
   })
 
@@ -394,7 +399,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
       ])
     })
 
-    it("should queue delivery of the defendant's declaration files", async () => {
+    it("should queue delivery of the defendant's declaration files and the defendant", async () => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.RECEIVED))
@@ -421,6 +426,14 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
         ],
         [
           {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+        [
+          {
             type: MessageType.NOTIFICATION,
             user: defender,
             caseId,
@@ -434,7 +447,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
 
     // Delivery depends on the court of appeals case number alone, not on the
     // appeal's state, so a completed appeal still receives the declaration.
-    it("should queue delivery of the defendant's declaration files to a completed appeal", async () => {
+    it("should queue delivery of the defendant's declaration files and the defendant to a completed appeal", async () => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.COMPLETED))
@@ -461,6 +474,14 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
         ],
         [
           {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+        [
+          {
             type: MessageType.NOTIFICATION,
             user: defender,
             caseId,
@@ -475,7 +496,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
     // A withdrawn appeal that a defendant joins returns to APPEALED and keeps
     // its case number, so the declaration goes to the robot like any other
     // joining defendant's.
-    it("should queue delivery of the defendant's declaration files to a withdrawn appeal it brings back", async () => {
+    it("should queue delivery of the defendant's declaration files and the defendant to a withdrawn appeal it brings back", async () => {
       ;(
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.WITHDRAWN))
@@ -506,6 +527,14 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
         ],
         [
           {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+        [
+          {
             type: MessageType.NOTIFICATION,
             user: defender,
             caseId,
@@ -515,6 +544,23 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
           },
         ],
       ])
+    })
+
+    // As with the district court, the appeal being over does not stop the
+    // court of appeals from being told the defendant now appeals.
+    it('should still queue the defendant to a completed appeal', async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(numberedAppealCase(AppealCaseState.COMPLETED))
+
+      await givenWhenThen(buildCase({ caseFiles }), dto)
+
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        user: defender,
+        caseId,
+        elementId: [appealCaseId, defendantId],
+      })
     })
   })
 
