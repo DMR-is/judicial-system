@@ -14,17 +14,19 @@
 # dd_enabled = false on purpose: the Datadog agent is an essential sidecar that
 # never exits, so the task would never finish. Logs go to CloudWatch instead.
 #
-# ⚠️ SCHEDULE DISABLED IN PROD (JUD-73). create_schedule = false, so everything
-# is provisioned — task definition, Step Functions state machine, SNS topics,
-# IAM — but the EventBridge rule that fires it at 02:00/09:00 is NOT created.
-# Nothing runs automatically. To enable, flip judicial_scheduler_schedule_enabled
-# to true (one line) and apply. The state machine can still be started manually
-# in the meantime for a verification run.
+# ⚠️ SCHEDULE ENABLED IN CODE (JUD-73, JUD-89). create_schedule = true, so the
+# next `terraform apply` of terraform/prod creates the EventBridge rule that
+# fires the scheduler at 02:00/09:00 UTC. Merge/apply this only as part of the
+# go-live cutover (JUD-92): every prod deploy (release.yml / deploy-prod.yml)
+# applies all of terraform/prod with -auto-approve, so once this is on main the
+# next prod deploy turns the scheduler on. To keep it off, set
+# judicial_scheduler_schedule_enabled back to false. The state machine can
+# always be started manually for a verification run.
 
 variable "judicial_scheduler_schedule_enabled" {
-  description = "Whether EventBridge triggers the scheduler on its cron. Disabled in prod until cutover — the task and its Step Function are still provisioned."
+  description = "Whether EventBridge triggers the scheduler on its cron. Enabled in code for cutover — the first prod apply after this lands creates the rule."
   type        = bool
-  default     = false
+  default     = true
 }
 
 locals {
@@ -47,8 +49,9 @@ module "judicial_scheduler" {
   schedule_expression  = "cron(0 2,9 * * ? *)"
   schedule_description = "Every day at 02:00 and 09:00 UTC"
 
-  # Disabled in prod: provision the task + Step Function but do not create the
-  # EventBridge rule, so nothing fires automatically until cutover (JUD-73).
+  # Controlled by judicial_scheduler_schedule_enabled (default true: creates the
+  # EventBridge rule on the next prod apply, i.e. at cutover). Set it to false to
+  # provision only the task + Step Function with nothing firing automatically.
   create_schedule = var.judicial_scheduler_schedule_enabled
 
   dd_enabled = false

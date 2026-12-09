@@ -1,15 +1,20 @@
 import {
   AppealCaseState,
+  AppealCaseType,
   AppealDecisionPartyRole,
   AppealEventType,
   AppealOrigin,
   type AppealStatementParty,
   CaseAppealDecision,
+  CaseFileCategory,
+  CaseFileState,
   CaseIndictmentRulingDecision,
+  findFiledAppealStatementEvent,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
+  hasFiledAppealStatement,
   isCourtOfAppealsUser,
   isDefenceUser,
   isDefenderOfRequestCaseDefendant,
@@ -17,10 +22,13 @@ import {
   isProsecutionUser,
   isRequestCase,
   isSameAppealBench,
+  isSameAppealStatementParty,
   prosecutionRoles,
   type User,
   UserRole,
+  verdictAppealDeclarationFileCategories,
   verdictAppealFileCategories,
+  verdictAppealStatementFileCategories,
   VerdictAppealStatus,
   type VerdictAppellantSide,
 } from '@judicial/judicial-system/types'
@@ -1157,3 +1165,201 @@ export const getCaseLevelAppealInfo = (theCase: Case): CaseLevelAppealInfo => {
     ? getRequestCaseLevelAppealInfo(theCase)
     : getIndictmentCaseLevelAppealInfo(theCase)
 }
+
+// Whether the court of appeals robot can be sent a case file of a verdict
+// appeal: a case-level file with a document in S3. The district court verdict
+// has usually been delivered to the district court when the case was
+// completed, so a file stored in court counts as well as one stored in RVG.
+const isDeliverableVerdictAppealFile = (file: CaseFile): boolean =>
+  file.isKeyAccessible &&
+  !file.rulingFileId &&
+  (file.state === CaseFileState.STORED_IN_RVG ||
+    file.state === CaseFileState.STORED_IN_COURT)
+
+// The party a verdict appeal statement file belongs to. Prosecution files name
+// no party, the same way the prosecution's statement event does.
+const caseFileParty = (
+  file: Pick<CaseFile, 'defendantId' | 'civilClaimantId'>,
+): AppealStatementParty => ({
+  defendantId: file.defendantId,
+  civilClaimantId: file.civilClaimantId,
+})
+
+// The parties that have filed their statement in a verdict appeal, a party
+// once for each of its filing events. A party counts only if
+// hasFiledAppealStatement agrees, so a legacy defender event naming no party
+// does not make the prosecution a filer.
+const filedStatementParties = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+): AppealStatementParty[] => {
+  const eventLogs = appealCase.appealEventLogs ?? []
+  const parties: AppealStatementParty[] = []
+
+  for (const eventLog of eventLogs) {
+    if (eventLog.eventType !== AppealEventType.APPEAL_STATEMENT_SENT) {
+      continue
+    }
+
+    const party: AppealStatementParty = {
+      defendantId: eventLog.defendantId,
+      civilClaimantId: eventLog.civilClaimantId,
+    }
+
+    if (hasFiledAppealStatement(eventLogs, party)) {
+      parties.push(party)
+    }
+  }
+
+  return parties
+}
+
+/**
+ * The documents of a verdict appeal the court of appeals is sent once it has
+ * registered its case number: the áfrýjunaryfirlýsingar and what was filed with
+ * them, the district court verdict, and the statements (greinargerðir) of the
+ * parties that have already filed theirs. A statement still being prepared is
+ * sent when its party files it.
+ *
+ * A declaration is uploaded before its appeal is registered, so one whose
+ * registration failed is left on the case with no appeal behind it. Only the
+ * declarations of defendants whose own appeal stands are sent.
+ */
+export const getVerdictAppealFilesForCourtOfAppeals = (
+  theCase: Case,
+  appealCase: AppealCase,
+): CaseFile[] => {
+  const appellantIds = standingVerdictAppellantIds(appealCase)
+  // The statement files are the ones the party's own filing sends, so both
+  // paths to the court of appeals pick the same files. The case's file order
+  // is kept, and each file is returned once.
+  const filedStatementFileIds = new Set(
+    filedStatementParties(appealCase).flatMap((party) =>
+      getVerdictAppealStatementFilesOfParty(theCase, party).map(
+        (file) => file.id,
+      ),
+    ),
+  )
+
+  return (theCase.caseFiles ?? []).filter((file) => {
+    if (filedStatementFileIds.has(file.id)) {
+      return true
+    }
+
+    if (!file.category || !isDeliverableVerdictAppealFile(file)) {
+      return false
+    }
+
+    if (verdictAppealDeclarationFileCategories.includes(file.category)) {
+      return Boolean(
+        file.defendantId && appellantIds.includes(file.defendantId),
+      )
+    }
+
+    return file.category === CaseFileCategory.RULING
+  })
+}
+
+/**
+ * The statement (greinargerð) of one party to a verdict appeal and what was
+ * filed with it. The prosecution is the party naming no defendant or civil
+ * claimant, and its files are in the prosecution categories; a defence party's
+ * are in the defence categories and name it.
+ */
+export const getVerdictAppealStatementFilesOfParty = (
+  theCase: Case,
+  party: AppealStatementParty,
+): CaseFile[] => {
+  const categories =
+    party.defendantId || party.civilClaimantId
+      ? [
+          CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+          CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+        ]
+      : [
+          CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+          CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+        ]
+
+  return (theCase.caseFiles ?? []).filter(
+    (file) =>
+      file.category &&
+      categories.includes(file.category) &&
+      isDeliverableVerdictAppealFile(file) &&
+      isSameAppealStatementParty(caseFileParty(file), party),
+  )
+}
+
+/**
+ * The time the court of appeals robot is told a case file was sent. A verdict
+ * appeal statement, and what was filed with it, was sent when its party filed
+ * the statement: the earliest APPEAL_STATEMENT_SENT event of that party, as
+ * the statement locks at the first filing. Every other file was sent when it
+ * was uploaded. Undefined for a statement file whose party has not filed.
+ */
+export const getCaseFileDateSentToCourtOfAppeals = (
+  appealCase: Pick<AppealCase, 'appealType' | 'appealEventLogs'>,
+  file: Pick<
+    CaseFile,
+    'category' | 'created' | 'defendantId' | 'civilClaimantId'
+  >,
+): Date | undefined => {
+  if (
+    appealCase.appealType !== AppealCaseType.VERDICT ||
+    !file.category ||
+    !verdictAppealStatementFileCategories.includes(file.category)
+  ) {
+    return file.created
+  }
+
+  const eventsInOrder = [...(appealCase.appealEventLogs ?? [])].sort(
+    (a, b) => new Date(a.created).getTime() - new Date(b.created).getTime(),
+  )
+
+  const filedEvent = findFiledAppealStatementEvent(
+    eventsInOrder,
+    caseFileParty(file),
+  )
+
+  return filedEvent?.created ? new Date(filedEvent.created) : undefined
+}
+
+/**
+ * The áfrýjunaryfirlýsing of one defendant and what was filed with it. The
+ * files are uploaded before the appeal is registered, so they count as filed
+ * once the defendant's APPEALED event is written.
+ */
+export const getVerdictAppealDeclarationFilesOfDefendant = (
+  theCase: Case,
+  defendantId: string,
+): CaseFile[] =>
+  (theCase.caseFiles ?? []).filter(
+    (file) =>
+      file.category &&
+      verdictAppealDeclarationFileCategories.includes(file.category) &&
+      file.defendantId === defendantId &&
+      isDeliverableVerdictAppealFile(file),
+  )
+
+/**
+ * The date the appeal summons (áfrýjunarstefna) of a verdict appeal was
+ * issued, for the court of appeals: the earliest date the public prosecutor
+ * confirmed a summons that has been sent to the court of appeals. Undefined
+ * when no summons has been both confirmed and sent.
+ */
+export const getVerdictAppealSummonsIssuedDate = (
+  appealCase: Pick<AppealCase, 'appealSummonses'>,
+): Date | undefined =>
+  (appealCase.appealSummonses ?? []).reduce<Date | undefined>(
+    (earliest, summons) => {
+      if (!summons.confirmedDate || !summons.sentToCourtOfAppealsDate) {
+        return earliest
+      }
+
+      const confirmedDate = new Date(summons.confirmedDate)
+
+      return earliest && earliest.getTime() <= confirmedDate.getTime()
+        ? earliest
+        : confirmedDate
+    },
+    undefined,
+  )

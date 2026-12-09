@@ -83,6 +83,9 @@ import {
   changesConfirmedVerdictAppealOutcome,
   findUserRulingOrderAppealDecision,
   getRequestCaseLevelAppealInfo,
+  getVerdictAppealDeclarationFilesOfDefendant,
+  getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
@@ -91,6 +94,7 @@ import {
   userRulingOrderAppealDecisions,
   type VerdictAppellantSide,
 } from './appealCase.helpers'
+import { queueVerdictAppealStatementDelivery } from './verdictAppealStatementDelivery'
 
 // What a verdict appeal is filed with, beyond the case and the user. A defender
 // appealing in the system supplies the defendant only; the public prosecution
@@ -435,6 +439,35 @@ export class AppealCaseService {
     appealCase: AppealCase,
     user: User,
   ): void {
+    if (appealCase.appealType === AppealCaseType.VERDICT) {
+      this.addMessagesForNewVerdictAppealCaseNumberToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    } else {
+      this.addMessagesForNewRulingAppealCaseNumberToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    }
+
+    if (
+      this.allAppealRolesAssigned(
+        appealCase.appealAssistantId,
+        getAppealJudgeUserIds(appealCase),
+      )
+    ) {
+      this.addMessagesForAssignedAppealRolesToQueue(theCase, appealCase, user)
+    }
+  }
+
+  private addMessagesForNewRulingAppealCaseNumberToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
     for (const caseFile of theCase.caseFiles ?? []) {
       if (
         caseFile.isKeyAccessible &&
@@ -463,14 +496,55 @@ export class AppealCaseService {
       caseId: theCase.id,
       elementId: appealCase.id,
     })
+  }
 
-    if (
-      this.allAppealRolesAssigned(
-        appealCase.appealAssistantId,
-        getAppealJudgeUserIds(appealCase),
-      )
-    ) {
-      this.addMessagesForAssignedAppealRolesToQueue(theCase, appealCase, user)
+  // Each document of a verdict appeal goes to the court of appeals robot as an
+  // email of its own: the files the appeal has so far, and every appeal
+  // summons that has been sent to the court of appeals. The robot also gets
+  // the district court info of the case and, when a summons has been sent,
+  // the date the appeal summons was issued. Nothing else triggers those two.
+  private addMessagesForNewVerdictAppealCaseNumberToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
+    for (const caseFile of getVerdictAppealFilesForCourtOfAppeals(
+      theCase,
+      appealCase,
+    )) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+        user,
+        caseId: theCase.id,
+        elementId: [appealCase.id, caseFile.id],
+      })
+    }
+
+    for (const summons of appealCase.appealSummonses ?? []) {
+      if (summons.sentToCourtOfAppealsDate) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS,
+          user,
+          caseId: theCase.id,
+          elementId: [appealCase.id, summons.id],
+        })
+      }
+    }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
+
+    if (getVerdictAppealSummonsIssuedDate(appealCase)) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        user,
+        caseId: theCase.id,
+        elementId: appealCase.id,
+      })
     }
   }
 
@@ -969,6 +1043,24 @@ export class AppealCaseService {
       )
     }
 
+    // A defendant joining an appeal the court of appeals has already given a
+    // case number has missed the delivery that came with the number, so the
+    // declaration goes to the robot now. Without a number it goes with the
+    // number.
+    if (side === 'DEFENCE' && appealCase.appealCaseNumber) {
+      for (const caseFile of getVerdictAppealDeclarationFilesOfDefendant(
+        theCase,
+        defendantId,
+      )) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+          user,
+          caseId: theCase.id,
+          elementId: [appealCase.id, caseFile.id],
+        })
+      }
+    }
+
     // The public prosecution is told when a defender files an appeal through the
     // portal, and only then: an appeal the office registered itself is one it
     // already knows about, and the prosecution's own appeal needs no telling.
@@ -1423,6 +1515,8 @@ export class AppealCaseService {
         [partyRow],
         transaction,
       )
+
+      queueVerdictAppealStatementDelivery(theCase, appealCase, partyRow, user)
     } else {
       // The defence of a request case is its defendants' defenders, the same
       // as for the appeal itself.

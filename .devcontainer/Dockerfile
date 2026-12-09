@@ -86,7 +86,7 @@ RUN \
   # Set vi mode in shell
   echo "set -o vi" | tee -a ~/.${SHELL}rc \
   # Set default AWS_PROFILE
-  echo "export AWS_PROFILE=islandis-dev" | tee -a ~/.${SHELL}rc
+  echo "export AWS_PROFILE=dmr-judev" | tee -a ~/.${SHELL}rc
 
 # The local machine ID is different from the host, so we get NX cache poisoning warnings.
 # This "fixes" it, but not very clean.

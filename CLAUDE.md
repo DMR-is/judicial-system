@@ -1,5 +1,8 @@
 # Judicial System — Agent Guide
 
+App paths that do not start at the repo root (e.g. `backend/src/app/messages`)
+are relative to `apps/judicial-system`.
+
 ## Shared code
 
 **Code used across services must live in the shared libs**
@@ -139,9 +142,7 @@ and makes it look flaky. Do not "fix" that by raising timeouts or rerunning.
   or with a skill in Claude Code: `/js-e2e` runs against the backend and api
   you already have up on the default ports, and `/js-e2e-standalone` prepares
   the checkout and starts its own stack on free ports beside yours. The skills
-  live in `apps/judicial-system/.claude/skills`,
-  so from a session started at the repo root they only appear after Claude has
-  touched a file in this app (or after `/add-dir apps/judicial-system`).
+  live in `.claude/skills` at the repo root.
   The Playwright config builds the production bundle and serves it itself on
   port 4200, or on `JUDICIAL_SYSTEM_WEB_PORT` when that is set; whatever
   already listens on 4200 is reused as-is, so a dev server there is slow
