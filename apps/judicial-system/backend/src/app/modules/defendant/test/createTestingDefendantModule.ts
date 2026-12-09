@@ -16,7 +16,7 @@ import { AppealCaseService } from '../../appeal-case/appealCase.service'
 import { CaseService } from '../../case'
 import { CourtService } from '../../court'
 import { EventLogService } from '../../event-log'
-import { LawyerRegistryService } from '../../lawyer-registry/lawyerRegistry.service'
+import { LawyerRegistryService } from '../../lawyer-registry'
 import {
   AppealEventLogRepositoryService,
   AppealStatementDeadlineRepositoryService,
@@ -109,6 +109,10 @@ export const createTestingDefendantModule = async () => {
           deleteAllForDefendant: jest.fn(),
           deleteAllForCivilClaimant: jest.fn(),
         },
+      },
+      {
+        provide: LawyerRegistryService,
+        useValue: { getByNationalId: jest.fn() },
       },
       {
         provide: AppealVerdictRepositoryService,
