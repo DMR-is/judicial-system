@@ -36,43 +36,30 @@ describe('getAppealAppointmentSubject', () => {
 })
 
 describe('getAppealAppointmentSentence', () => {
-  // The sentence that does the appointing. A defender is appointed to one of
-  // the accused and the sentence names them; a spokesperson to the injured
-  // party, who is not named on the letters this reproduces. The notice about
-  // the deadline runs on from it as one paragraph.
-  it('appoints the right advocate to the right party', () => {
-    expect(
-      getAppealAppointmentSentence(
-        AppealAppointmentKind.DEFENDER,
-        'Gervimanni Jónssyni',
-      ),
-    ).toBe(
-      'Landsréttur hefur skipað þig verjanda ákærða Gervimanni Jónssyni í ' +
-        'ofangreindu máli. Tilkynnt verður síðar um frest til greinargerðar í málinu.',
+  // The sentence that does the appointing, with the notice about the deadline
+  // running on from it as one paragraph. It names nobody: the title above it
+  // already names the accused.
+  it('appoints a defender', () => {
+    expect(getAppealAppointmentSentence(AppealAppointmentKind.DEFENDER)).toBe(
+      'Landsréttur skipar þig hér með verjanda ákærða. Tilkynnt verður ' +
+        'síðar um frest til greinargerðar í málinu.',
     )
+  })
 
+  it('appoints a spokesperson', () => {
     expect(
       getAppealAppointmentSentence(AppealAppointmentKind.SPOKESPERSON),
     ).toBe(
-      'Landsréttur hefur skipað þig réttargæslumann brotaþola í ofangreindu ' +
-        'máli. Tilkynnt verður síðar um frest til greinargerðar í málinu.',
+      'Landsréttur skipar þig hér með réttargæslumann brotaþola. Tilkynnt ' +
+        'verður síðar um frest til greinargerðar í málinu.',
     )
   })
 
-  // The court speaks in its own name now. The old wording addressed the
-  // advocate in the formal plural, which forced a gender on whoever it was
-  // sent to; the registry settled on this instead.
+  // The formal plural forces a gender on whoever the letter is sent to.
   it('does not address the advocate in the formal plural', () => {
     expect(
-      getAppealAppointmentSentence(AppealAppointmentKind.DEFENDER, 'Jón'),
+      getAppealAppointmentSentence(AppealAppointmentKind.DEFENDER),
     ).not.toContain('Þér')
-  })
-
-  it('leaves the accused out when the caller names nobody', () => {
-    expect(getAppealAppointmentSentence(AppealAppointmentKind.DEFENDER)).toBe(
-      'Landsréttur hefur skipað þig verjanda ákærða í ofangreindu máli. ' +
-        'Tilkynnt verður síðar um frest til greinargerðar í málinu.',
-    )
   })
 })
 
@@ -82,18 +69,92 @@ describe('getAppealAppointmentCaseTitleLines', () => {
     expect(
       getAppealAppointmentCaseTitleLines(
         'Ákæruvaldið gegn Gervimanni Jónssyni',
+        1,
       ),
     ).toEqual(['Ákæruvaldið', 'gegn', 'Gervimanni Jónssyni'])
   })
 
+  it('puts two accused on a line each, joined by og', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni og Kristni Kristinssyni',
+        2,
+      ),
+    ).toEqual([
+      'Ákæruvaldið',
+      'gegn',
+      'Jóni Sigurði Jónssyni og',
+      'Kristni Kristinssyni',
+    ])
+  })
+
+  it('puts three accused on a line each, with commas and a final og', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og ' +
+          'Díönu Davíðsdóttur',
+        3,
+      ),
+    ).toEqual([
+      'Ákæruvaldið',
+      'gegn',
+      'Jóni Sigurði Jónssyni,',
+      'Kristni Kristinssyni og',
+      'Díönu Davíðsdóttur',
+    ])
+  })
+
+  it('puts four accused on a line each', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni, ' +
+          'Díönu Davíðsdóttur og Gervimanni Jónssyni',
+        4,
+      ),
+    ).toEqual([
+      'Ákæruvaldið',
+      'gegn',
+      'Jóni Sigurði Jónssyni,',
+      'Kristni Kristinssyni,',
+      'Díönu Davíðsdóttur og',
+      'Gervimanni Jónssyni',
+    ])
+  })
+
+  // A company can carry " og " in its own name, and splitting there would
+  // turn one accused into two.
+  it('keeps a single accused whose name contains og on one line', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Jóni og sonum ehf.',
+        1,
+      ),
+    ).toEqual(['Ákæruvaldið', 'gegn', 'Jóni og sonum ehf.'])
+  })
+
+  // A stored name edited by hand need not list every accused the case
+  // records, and a guess at where to break it could print a wrong list.
+  it('keeps the accused on one line when the names do not match the count', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni og Kristni Kristinssyni',
+        3,
+      ),
+    ).toEqual([
+      'Ákæruvaldið',
+      'gegn',
+      'Jóni Sigurði Jónssyni og Kristni Kristinssyni',
+    ])
+  })
+
   it('keeps a free-form case name on one line', () => {
-    expect(getAppealAppointmentCaseTitleLines('Sérstakt heiti')).toEqual([
+    expect(getAppealAppointmentCaseTitleLines('Sérstakt heiti', 2)).toEqual([
       'Sérstakt heiti',
     ])
   })
 
   it('splits on gegn even when the left side is not Ákæruvaldið', () => {
-    expect(getAppealAppointmentCaseTitleLines('X gegn Y')).toEqual([
+    expect(getAppealAppointmentCaseTitleLines('X gegn Y', 1)).toEqual([
       'X',
       'gegn',
       'Y',
@@ -164,6 +225,7 @@ describe('createAppealAppointmentLetter', () => {
     kind: AppealAppointmentKind.DEFENDER,
     advocateName: 'Þórður Már Jónsson',
     caseName: 'Ákæruvaldið gegn Gervimanni Jónssyni',
+    defendantCount: 1,
     courtName: 'Héraðsdóms Reykjavíkur',
     courtCaseNumber: 'S-4275/2025',
     appealCaseNumber: '593/2026',
@@ -227,6 +289,20 @@ describe('createAppealAppointmentLetter', () => {
         ],
       })
 
+      expect(countPages(pdf)).toBe(1)
+    })
+
+    // Each accused takes a line of the title, which pushes the body down.
+    it('still fits with three accused in the title', async () => {
+      const pdf = await createAppealAppointmentLetter({
+        ...letter,
+        caseName:
+          'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og ' +
+          'Díönu Davíðsdóttur',
+        defendantCount: 3,
+      })
+
+      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
       expect(countPages(pdf)).toBe(1)
     })
   })

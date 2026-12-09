@@ -29,11 +29,12 @@ export interface AppealAppointmentLetter {
   /** Style-of-cause for the appeal ("Ákæruvaldið gegn …" or a free-form edit). */
   caseName: string
   /**
-   * The party this advocate is appointed to, which the appointing sentence
-   * names. Only a defender's letter carries one - the injured party is not
-   * named on the letters this reproduces.
+   * How many accused the case has. The title puts each of them on a line of
+   * its own, but it has only the case name to find them in, and a name can
+   * itself contain " og " - a company such as "Jóni og sonum ehf." - so the
+   * title is split only when it yields exactly this many names.
    */
-  clientName?: string | null
+  defendantCount: number
   /** The district court and its case number, which a completed case always has. */
   courtName: string
   courtCaseNumber: string
@@ -94,10 +95,34 @@ const COPY_BLOCK_GAP = 24
 const COPY_BLOCK_BOTTOM_GAP = 14
 
 /**
- * The same title as the letter heads itself with: three lines when the stored
- * name contains " gegn ", otherwise a single line for free-form edits.
+ * Splits the accused named after " gegn " into one name each: on ", ", and
+ * the last of those on its last " og ".
  */
-export const getAppealAppointmentCaseTitleLines = (caseName: string) => {
+const splitDefendantNames = (names: string): string[] => {
+  const parts = names.split(', ')
+  const last = parts.pop() ?? ''
+  const index = last.lastIndexOf(' og ')
+
+  return index === -1
+    ? [...parts, last]
+    : [...parts, last.slice(0, index), last.slice(index + ' og '.length)]
+}
+
+/**
+ * The same title as the letter heads itself with: the prosecution, "gegn" and
+ * the accused, each on a line of its own, when the stored name contains
+ * " gegn ", otherwise a single line for free-form edits.
+ *
+ * Several accused are set one per line, as court documents head a case: a
+ * comma after each name but the last two, which are joined by "og" at the end
+ * of the line before the last. The accused stay on one line unless splitting
+ * them yields exactly as many names as the case has accused, so a name that
+ * itself contains " og " is never broken up.
+ */
+export const getAppealAppointmentCaseTitleLines = (
+  caseName: string,
+  defendantCount: number,
+) => {
   const separator = ' gegn '
   const index = caseName.indexOf(separator)
 
@@ -105,11 +130,21 @@ export const getAppealAppointmentCaseTitleLines = (caseName: string) => {
     return [caseName]
   }
 
-  return [
-    caseName.slice(0, index),
-    'gegn',
-    caseName.slice(index + separator.length),
-  ]
+  const accused = caseName.slice(index + separator.length)
+  const names = splitDefendantNames(accused)
+
+  const accusedLines =
+    defendantCount > 1 && names.length === defendantCount
+      ? names.map((name, nameIndex) =>
+          nameIndex === names.length - 2
+            ? `${name} og`
+            : nameIndex < names.length - 2
+            ? `${name},`
+            : name,
+        )
+      : [accused]
+
+  return [caseName.slice(0, index), 'gegn', ...accusedLines]
 }
 
 /** The court of appeals number, or what stands in for it until one is recorded. */
@@ -125,24 +160,6 @@ export const getAppealCaseNumberOrPlaceholder = (
  */
 export const getCourtNameInGenitive = (courtName?: string | null) =>
   courtName?.replace('dómur', 'dóms') ?? ''
-
-/**
- * How the letter names the accused. The title names the case, not the party
- * the letter appoints an advocate for, so a case with several accused carries
- * all of them - abbreviated the way court documents abbreviate it once there
- * are more than two.
- */
-export const getAppealAppointmentDefendantNames = (names: string[]): string => {
-  if (names.length === 0) {
-    return ''
-  }
-
-  if (names.length === 1) {
-    return names[0]
-  }
-
-  return names.length === 2 ? `${names[0]} og ${names[1]}` : `${names[0]} o.fl.`
-}
 
 /**
  * Who the letter is addressed to. Every advocate the court appoints is a
@@ -176,24 +193,19 @@ export const getAppealAppointmentSubject = (
  * One paragraph rather than two lines: the notice about the deadline runs on
  * from the appointment in both letters.
  *
- * The court speaks in its own name rather than addressing the advocate in the
- * formal plural. The old wording - "Þér eruð hér með skipaðir ..." - forced a
- * gender on whoever it was sent to, and had no neutral form that courts use;
- * the registry settled on this instead (parent ticket, 2026-10-09).
+ * The court speaks in its own name and addresses the advocate as "þig", which
+ * is gender-neutral, rather than in the formal plural, which has no neutral
+ * form.
  *
- * The defender's letter names the accused they are appointed to, because a
- * case may have several and each gets their own letter. The spokesperson's
- * does not: the injured party is not named on the letters this reproduces.
+ * It names nobody: the title above it already names the accused, and the
+ * injured party is not named on these letters.
  */
-export const getAppealAppointmentSentence = (
-  kind: AppealAppointmentKind,
-  clientName?: string | null,
-) =>
-  `Landsréttur hefur skipað þig ${
+export const getAppealAppointmentSentence = (kind: AppealAppointmentKind) =>
+  `Landsréttur skipar þig hér með ${
     kind === AppealAppointmentKind.DEFENDER
-      ? `verjanda ákærða${clientName ? ` ${clientName}` : ''}`
+      ? 'verjanda ákærða'
       : 'réttargæslumann brotaþola'
-  } í ofangreindu máli. Tilkynnt verður síðar um frest til greinargerðar í málinu.`
+  }. Tilkynnt verður síðar um frest til greinargerðar í málinu.`
 
 /**
  * What reached this court, and how. It carries both values the portal cannot
@@ -379,7 +391,10 @@ export const createAppealAppointmentLetter = (
 
   addEmptyLines(doc)
 
-  for (const line of getAppealAppointmentCaseTitleLines(letter.caseName)) {
+  for (const line of getAppealAppointmentCaseTitleLines(
+    letter.caseName,
+    letter.defendantCount,
+  )) {
     addNormalPlusText(doc, line, 'Times-Bold')
   }
 
@@ -395,7 +410,7 @@ export const createAppealAppointmentLetter = (
 
   addNormalPlusJustifiedText(
     doc,
-    getAppealAppointmentSentence(letter.kind, letter.clientName),
+    getAppealAppointmentSentence(letter.kind),
     'Times-Roman',
   )
 
