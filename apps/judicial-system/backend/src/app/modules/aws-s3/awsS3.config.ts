@@ -10,5 +10,9 @@ export const awsS3ModuleConfig = defineConfig({
     ),
     timeToLivePost: +env.required('S3_TIME_TO_LIVE_POST', '15'), // 15 seconds, convert to number with +
     timeToLiveGet: +env.required('S3_TIME_TO_LIVE_GET', '5'), // 5 seconds, convert to number with +
+    // The court robot fetches a document some time after it is sent the link
+    robotTimeToLiveGet: +(
+      (env.optional('ROBOT_S3_TIME_TO_LIVE_GET') ?? '86400') // 24 hours, convert to number with +
+    ),
   }),
 })
