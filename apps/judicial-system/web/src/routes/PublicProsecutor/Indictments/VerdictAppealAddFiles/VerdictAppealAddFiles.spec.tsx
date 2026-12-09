@@ -1,5 +1,5 @@
 import { MockedProvider } from '@apollo/client/testing'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { FileUploadStatus } from '@judicial/island-ui/core'
@@ -35,6 +35,16 @@ const mockPush = jest.fn()
 const mockHandleUpload = jest.fn()
 const mockSendAppealNotification = jest.fn()
 const mockRefreshCase = jest.fn()
+const mockToastError = jest.fn()
+
+jest.mock('../../../../utils/toast', () => ({
+  toast: {
+    error: (message: string) => mockToastError(message),
+    success: jest.fn(),
+    info: jest.fn(),
+    warning: jest.fn(),
+  },
+}))
 
 jest.mock('next/router', () => ({
   useRouter() {
@@ -187,6 +197,7 @@ describe('VerdictAppealAddFiles', () => {
     mockSendAppealNotification.mockReset()
     mockSendAppealNotification.mockResolvedValue(true)
     mockRefreshCase.mockReset()
+    mockToastError.mockReset()
   })
 
   it('names the appeal by its court of appeals number', async () => {
@@ -304,7 +315,7 @@ describe('VerdictAppealAddFiles', () => {
     expect(mockPush).toHaveBeenCalledWith(overviewUrl)
   })
 
-  it('takes one submit while the upload is in flight', async () => {
+  it('takes one submit when the button is clicked twice in a row', async () => {
     let finishUpload: (result: string) => void = () => undefined
     mockHandleUpload.mockImplementation(
       () => new Promise((resolve) => (finishUpload = resolve)),
@@ -313,19 +324,63 @@ describe('VerdictAppealAddFiles', () => {
 
     await screen.findByTestId('continueButton')
     await choosePdf(container)
-    await userEvent.click(screen.getByTestId('continueButton'))
+    await choosePdf(container, 'fylgiskjal.pdf')
 
-    expect(screen.getByTestId('continueButton')).toBeDisabled()
-    // Past the disabled button, straight at the handler.
-    fireEvent.click(screen.getByTestId('continueButton'))
+    // Both clicks land before the page renders the first one's state, as two
+    // fast clicks in a browser can.
+    const button = screen.getByTestId('continueButton')
+    act(() => {
+      button.click()
+      button.click()
+    })
 
     expect(mockHandleUpload).toHaveBeenCalledTimes(1)
 
-    finishUpload('ALL_SUCCEEDED')
+    await act(async () => finishUpload('ALL_SUCCEEDED'))
 
     await waitFor(() =>
       expect(mockSendAppealNotification).toHaveBeenCalledTimes(1),
     )
+    expect(mockHandleUpload).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells the court again, without uploading again, when telling it failed', async () => {
+    mockHandleUpload.mockImplementation(async (files, updateFile) => {
+      files.forEach((file: { name: string }) =>
+        updateFile(
+          { ...file, key: `s3/${file.name}`, percent: 100 },
+          `id-${file.name}`,
+        ),
+      )
+
+      return 'ALL_SUCCEEDED'
+    })
+    mockSendAppealNotification.mockResolvedValueOnce(false)
+    const { container } = renderPage()
+
+    await screen.findByTestId('continueButton')
+    await choosePdf(container)
+    await userEvent.click(screen.getByTestId('continueButton'))
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(
+        'Ekki tókst að senda tilkynningu um gögnin',
+      ),
+    )
+    expect(mockToastError).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Gögn hafa verið send')).not.toBeInTheDocument()
+    expect(mockRefreshCase).not.toHaveBeenCalled()
+    expect(screen.getByTestId('continueButton')).toHaveTextContent(
+      'Reyna aftur',
+    )
+    expect(screen.getByTestId('continueButton')).toBeEnabled()
+
+    await userEvent.click(screen.getByTestId('continueButton'))
+
+    expect(await screen.findByText('Gögn hafa verið send')).toBeInTheDocument()
+    expect(mockSendAppealNotification).toHaveBeenCalledTimes(2)
+    expect(mockHandleUpload).toHaveBeenCalledTimes(1)
+    expect(mockRefreshCase).toHaveBeenCalledTimes(1)
   })
 
   it('tells the court about the files that got in when others failed', async () => {

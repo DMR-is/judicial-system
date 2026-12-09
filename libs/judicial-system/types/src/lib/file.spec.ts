@@ -1,6 +1,7 @@
 import { AppealEventType } from './eventLog'
 import {
   CaseFileCategory,
+  getAppealFileDeletionLockReason,
   isAppealFileDeletionLocked,
   isRulingOrderWithoutDocument,
   isStoredVerdictAppealRulingPdf,
@@ -177,13 +178,22 @@ describe('isAppealFileDeletionLocked', () => {
     ).toBe(false)
   })
 
-  it('should not lock a verdict appeal abstract', () => {
+  it('should not lock a verdict appeal abstract before the court of appeals has a case number', () => {
     expect(
       isAppealFileDeletionLocked(
         CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
-        { appealCaseNumber: 'LRE-1/2026' },
+        { appealCaseNumber: null },
       ),
     ).toBe(false)
+  })
+
+  it('should lock a verdict appeal abstract once the court of appeals has a case number', () => {
+    expect(
+      getAppealFileDeletionLockReason(
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+        { appealCaseNumber: 'LRE-1/2026' },
+      ),
+    ).toBe('case_number')
   })
 
   it('should not lock a file that has nothing to do with an appeal', () => {

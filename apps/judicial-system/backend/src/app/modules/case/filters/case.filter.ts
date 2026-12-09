@@ -279,7 +279,8 @@ const canAppealsCourtUserAccessRequestCase = (theCase: Case): boolean => {
 // the question.
 const canAppealsCourtUserAccessCaseVerdictAppealCase = (
   theCase: Case,
-): boolean => Boolean(theCase.verdictAppealCase?.sentAppealSummonses?.length)
+): boolean =>
+  AppealCase.isVerdictAppealOpenToCourtOfAppeals(theCase.verdictAppealCase)
 
 const canAppealsCourtUserAccessIndictmentCase = (theCase: Case): boolean => {
   return (

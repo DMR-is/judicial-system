@@ -52,7 +52,7 @@ import { CourtService } from '../../../court'
 import { DefendantService } from '../../../defendant'
 import { EventService } from '../../../event'
 import {
-  type AppealCase,
+  AppealCase,
   type AppealCourtSession,
   type Case,
   NotificationRepositoryService,
@@ -233,6 +233,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     for (const defendant of theCase.defendants ?? []) {
       if (
         defendant.isAppealDefenderConfirmed &&
+        !defendant.isAppealDefenderWaived &&
         defendant.appealDefenderEmail &&
         !seen.has(defendant.appealDefenderEmail)
       ) {
@@ -2331,10 +2332,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
 
   //#region VERDICT_APPEAL_FILES_SENT notifications
   // The public prosecution office has sent new files in a verdict appeal, such
-  // as the appeal's abstract (ágrip). Landsréttur is pointed at the overview of
-  // the appeal, the defence of the appeal at the case on their own pages. A
-  // defence recipient without a national id cannot sign in, so they are told
-  // of the files without a link to them. Each address is mailed once.
+  // as the appeal's abstract (ágrip). Landsréttur is mailed only once the
+  // appeal is open to it - an appeal summons has been sent there - since until
+  // then it cannot open the overview of the appeal the mail points it at. The
+  // defence of the appeal is pointed at the case on their own pages. A defence
+  // recipient without a national id cannot sign in, so they are told of the
+  // files without a link to them. Each address is mailed once.
   private async sendVerdictAppealFilesSentNotifications(
     theCase: Case,
     appealCase: AppealCase,
@@ -2355,9 +2358,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const seen = new Set<string>()
     const promises: Promise<Recipient>[] = []
 
-    for (const recipient of this.getVerdictAppealCourtOfAppealsRecipients(
-      appealCase,
-    )) {
+    const courtOfAppealsRecipients =
+      AppealCase.isVerdictAppealOpenToCourtOfAppeals(appealCase)
+        ? this.getVerdictAppealCourtOfAppealsRecipients(appealCase)
+        : []
+
+    for (const recipient of courtOfAppealsRecipients) {
       seen.add(recipient.email)
       promises.push(
         this.sendEmail({

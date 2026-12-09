@@ -30,7 +30,11 @@ interface Then {
   error: Error
 }
 
-type GivenWhenThen = (appealCaseNumber?: string) => Promise<Then>
+type GivenWhenThen = (options?: {
+  appealCaseNumber?: string
+  summonsSent?: boolean
+  withoutDefence?: boolean
+}) => Promise<Then>
 
 describe('InternalNotificationController - Send verdict appeal files sent notifications', () => {
   const {
@@ -80,6 +84,13 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
         appealDefenderEmail: 'unconfirmed@dummy.dd',
         isAppealDefenderConfirmed: false,
       },
+      {
+        appealDefenderName: 'Afsalaður verjandi',
+        appealDefenderEmail: 'waived@dummy.dd',
+        appealDefenderNationalId: '0000000000',
+        isAppealDefenderConfirmed: true,
+        isAppealDefenderWaived: true,
+      },
     ],
     civilClaimants: [
       {
@@ -123,13 +134,18 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
     mockEmailService = emailService
     mockNotificationRepositoryService = notificationRepositoryService
 
-    givenWhenThen = async (appealCaseNumber?: string) => {
+    givenWhenThen = async ({
+      appealCaseNumber,
+      summonsSent = true,
+      withoutDefence = false,
+    } = {}) => {
       const then = {} as Then
 
       const appealCase = {
         id: appealCaseId,
         appealType: AppealCaseType.VERDICT,
         appealCaseNumber,
+        sentAppealSummonses: summonsSent ? [{ id: uuid() }] : [],
         appealAssistant: {
           name: assistant.name,
           email: assistant.email,
@@ -153,7 +169,13 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
         .sendAppealCaseNotification(
           caseId,
           appealCaseId,
-          { ...theCase, verdictAppealCase: appealCase } as Case,
+          {
+            ...theCase,
+            ...(withoutDefence
+              ? { defendants: [], civilClaimants: [] }
+              : undefined),
+            verdictAppealCase: appealCase,
+          } as Case,
           appealCase,
           {
             user: { id: userId } as User,
@@ -176,7 +198,7 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
     let then: Then
 
     beforeEach(async () => {
-      then = await givenWhenThen(appealCaseNumber)
+      then = await givenWhenThen({ appealCaseNumber })
     })
 
     it.each([
@@ -241,6 +263,7 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
         prosecutor.email,
         districtCourtDefender.email,
         'unconfirmed@dummy.dd',
+        'waived@dummy.dd',
       ]) {
         expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
           expect.objectContaining({
@@ -292,6 +315,69 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
         }),
       )
       expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  // Until a summons has been sent there, the court of appeals cannot open the
+  // appeal the mail would point it at.
+  describe('no appeal summons has been sent to the court of appeals', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen({
+        appealCaseNumber: '555/2026',
+        summonsSent: false,
+      })
+    })
+
+    it('emails the defence only', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(4)
+
+      for (const address of [
+        coaAssistant1.email,
+        coaAssistant2.email,
+        coa.email,
+        assistant.email,
+      ]) {
+        expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+          expect.objectContaining({
+            to: [expect.objectContaining({ address })],
+          }),
+        )
+      }
+
+      // The judge's address belongs to an advocate too, who is still mailed.
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: 'Sami póstur', address: judge1.email }],
+          html: expect.stringContaining(defenderUrl),
+        }),
+      )
+      expect(mockNotificationRepositoryService.create).toHaveBeenCalledWith({
+        caseId,
+        type: AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+        recipients: [
+          appealDefender.email,
+          spokesperson.email,
+          'talsmadur@dummy.dd',
+          judge1.email,
+        ].map((address) => ({ address, success: true })),
+      })
+      expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  describe('no appeal summons has been sent and the appeal has no defence', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen({ summonsSent: false, withoutDefence: true })
+    })
+
+    it('emails nobody', () => {
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalled()
+      expect(mockNotificationRepositoryService.create).not.toHaveBeenCalled()
+      expect(then.result).toEqual({ delivered: false })
     })
   })
 })

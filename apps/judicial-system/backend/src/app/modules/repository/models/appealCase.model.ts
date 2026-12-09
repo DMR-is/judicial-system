@@ -36,6 +36,15 @@ import { User } from './user.model'
   timestamps: true,
 })
 export class AppealCase extends Model {
+  // A verdict appeal opens to the court of appeals with the first appeal
+  // summons sent there, and never closes again. Read off the scoped
+  // sentAppealSummonses association, which only holds sent summonses.
+  static isVerdictAppealOpenToCourtOfAppeals(
+    appealCase?: Pick<AppealCase, 'sentAppealSummonses'> | null,
+  ): boolean {
+    return Boolean(appealCase?.sentAppealSummonses?.length)
+  }
+
   @Column({
     type: DataType.UUID,
     primaryKey: true,

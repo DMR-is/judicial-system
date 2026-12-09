@@ -117,6 +117,10 @@ export const verdictAppealAbstractFileCategories = [
   CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
 ]
 
+const isVerdictAppealAbstractCategory = (category?: string | null): boolean =>
+  Boolean(category) &&
+  verdictAppealAbstractFileCategories.includes(category as CaseFileCategory)
+
 // Everything a party, or the public prosecution office on the appeal's
 // behalf, files in a verdict appeal.
 export const verdictAppealFileCategories = [
@@ -129,7 +133,11 @@ export const verdictAppealFileCategories = [
 // case number, so from that point on they can no longer be deleted. A verdict
 // appeal statement follows the same rule, and also locks once that party has
 // recorded APPEAL_STATEMENT_SENT — otherwise a delete after filing leaves the
-// party marked filed with no PDF and no way to file again.
+// party marked filed with no PDF and no way to file again. The abstract (ágrip)
+// of a verdict appeal follows the kæra rule alone: it locks once the court of
+// appeals has registered its case number, as it has been sent there by then.
+// The appeal case given has to be the one the file belongs to - for the
+// abstract, the verdict appeal - since it is that appeal's number which counts.
 //
 // An áfrýjunaryfirlýsing locks earlier, and for a different reason: the
 // declaration is the appeal itself, not a document filed in support of one, and
@@ -166,7 +174,8 @@ export const getAppealFileDeletionLockReason = (
 
   if (
     (isPartyAppealFileCategory(category) ||
-      isVerdictAppealStatementCategory(category)) &&
+      isVerdictAppealStatementCategory(category) ||
+      isVerdictAppealAbstractCategory(category)) &&
     Boolean(appealCase.appealCaseNumber)
   ) {
     return 'case_number'

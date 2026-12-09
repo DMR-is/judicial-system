@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
@@ -38,8 +38,15 @@ import {
   useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
-import { getVerdictAppealAddFilesCaseNumber } from './VerdictAppealAddFiles.logic'
+import {
+  getPendingUploadFiles,
+  getSubmitButtonState,
+  getVerdictAppealAddFilesCaseNumber,
+  isSubmitComplete,
+  shouldSendNotification,
+} from './VerdictAppealAddFiles.logic'
 
 /**
  * Where the public prosecution office sends the ágrip of a verdict appeal to
@@ -61,6 +68,12 @@ const VerdictAppealAddFiles = () => {
   // Covers the upload and the notification together: the staged rows read as
   // done throughout, so the box's own state cannot tell the button to wait.
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // The state above drives the page; this is what stops a second click that
+  // lands before the page has rendered the first one's state.
+  const isSubmittingRef = useRef(false)
+  // Files went onto the case but the court and the parties were not told, so
+  // the next submit tells them without uploading anything again.
+  const [isNotificationOwed, setIsNotificationOwed] = useState(false)
   const [visibleModal, setVisibleModal] = useState(false)
 
   const verdictAppealCase = workingCase.verdictAppealCase
@@ -90,7 +103,6 @@ const VerdictAppealAddFiles = () => {
   const {
     uploadFiles,
     allFilesDoneOrError,
-    someFilesError,
     addUploadFiles,
     removeUploadFile,
     updateUploadFile,
@@ -109,35 +121,53 @@ const VerdictAppealAddFiles = () => {
     })
   }
 
+  const submitButton = getSubmitButtonState(uploadFiles, isNotificationOwed)
+
   const submit = async () => {
-    if (!verdictAppealCase || isSubmitting) {
+    if (
+      !verdictAppealCase ||
+      isSubmittingRef.current ||
+      !submitButton.hasSomethingToSend
+    ) {
       return
     }
 
+    isSubmittingRef.current = true
     setIsSubmitting(true)
 
     try {
-      const result = await handleUpload(
-        uploadFiles.filter((file) => file.percent === 0),
-        updateUploadFile,
-      )
+      const pendingFiles = getPendingUploadFiles(uploadFiles)
+      const uploadResult =
+        pendingFiles.length > 0
+          ? await handleUpload(pendingFiles, updateUploadFile)
+          : undefined
 
       // The files that did get in are on the case, so the court and the
       // parties are told about them even when others failed. Those stay in
       // the list for another try, which tells them again.
-      if (result !== 'NONE_SUCCEEDED') {
-        await sendAppealNotification(
+      let owed = isNotificationOwed
+
+      if (shouldSendNotification(uploadResult, isNotificationOwed)) {
+        const sent = await sendAppealNotification(
           workingCase.id,
           TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
           verdictAppealCase.id,
         )
+
+        owed = !sent
+        setIsNotificationOwed(owed)
+
+        if (!sent) {
+          toast.error('Ekki tókst að senda tilkynningu um gögnin')
+        }
       }
 
-      if (result === 'ALL_SUCCEEDED') {
+      if (isSubmitComplete(uploadResult, owed)) {
         refreshCase()
         setVisibleModal(true)
       }
     } finally {
+      isSubmittingRef.current = false
       setIsSubmitting(false)
     }
   }
@@ -211,11 +241,11 @@ const VerdictAppealAddFiles = () => {
               previousUrl={overviewUrl}
               actions={[
                 {
-                  text: someFilesError ? 'Reyna aftur' : 'Senda gögn',
-                  colorScheme: someFilesError ? 'destructive' : 'default',
+                  text: submitButton.isRetry ? 'Reyna aftur' : 'Senda gögn',
+                  colorScheme: submitButton.isRetry ? 'destructive' : 'default',
                   onClick: submit,
                   disabled:
-                    uploadFiles.length === 0 ||
+                    !submitButton.hasSomethingToSend ||
                     !allFilesDoneOrError ||
                     isSubmitting,
                   loading: !allFilesDoneOrError || isSubmitting,
