@@ -218,9 +218,8 @@ describe('FileController - Get case file signed url', () => {
           key,
           true,
           expect.any(Function),
-          undefined,
-          false,
           'Gagn.pdf',
+          false,
         )
         expect(mockAwsS3Service.getSignedUrl).not.toHaveBeenCalled()
       })
@@ -281,7 +280,6 @@ describe('FileController - Get case file signed url', () => {
         expect.any(Function),
         undefined,
         false,
-        undefined,
       )
     })
 
@@ -329,7 +327,6 @@ describe('FileController - Get case file signed url', () => {
         expect.any(Function),
         undefined,
         false,
-        undefined,
       )
     })
   })

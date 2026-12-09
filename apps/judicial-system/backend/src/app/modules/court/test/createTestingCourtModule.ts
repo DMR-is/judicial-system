@@ -67,6 +67,10 @@ export const createTestingCourtModule = async () => {
     CaseRepositoryService,
   )
 
+  const robotLogRepositoryService = courtModule.get<RobotLogRepositoryService>(
+    RobotLogRepositoryService,
+  )
+
   courtModule.close()
 
   return {
@@ -74,5 +78,6 @@ export const createTestingCourtModule = async () => {
     emailService,
     courtService,
     caseRepositoryService,
+    robotLogRepositoryService,
   }
 }
