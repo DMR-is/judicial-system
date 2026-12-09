@@ -85,12 +85,14 @@ import {
   getRequestCaseLevelAppealInfo,
   getVerdictAppealDeclarationFilesOfDefendant,
   getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
   resolveDefenceParties,
   standingVerdictAppellants,
   userRulingOrderAppealDecisions,
+  verdictAppealConcernedDefendantIds,
   type VerdictAppellantSide,
 } from './appealCase.helpers'
 import { queueVerdictAppealStatementDelivery } from './verdictAppealStatementDelivery'
@@ -499,8 +501,12 @@ export class AppealCaseService {
 
   // Each document of a verdict appeal goes to the court of appeals robot as an
   // email of its own: the files the appeal has so far, and every appeal
-  // summons that has been sent to the court of appeals. So does every
-  // statement deadline the court has already given, each as a first deadline.
+  // summons that has been sent to the court of appeals. The robot also gets
+  // the district court info of the case and, when a summons has been sent,
+  // the date the appeal summons was issued. Nothing else triggers those two.
+  // It also gets one email describing the prosecution party of the appeal and
+  // one for each defendant the appeal concerns. So does every statement
+  // deadline the court has already given, each as a first deadline.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -537,6 +543,72 @@ export class AppealCaseService {
         elementId: [appealCase.id, statementDeadline.id],
       })
     }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
+
+    if (getVerdictAppealSummonsIssuedDate(appealCase)) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        user,
+        caseId: theCase.id,
+        elementId: appealCase.id,
+      })
+    }
+
+    this.addMessagesForVerdictAppealProsecutionToQueue(
+      theCase,
+      appealCase,
+      user,
+    )
+
+    for (const defendantId of verdictAppealConcernedDefendantIds(appealCase)) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
+        user,
+      )
+    }
+  }
+
+  // The court of appeals robot email on a defendant of a verdict appeal names
+  // their defender and says whether they appealed, so the court of appeals is
+  // sent it when it registers its case number, and again whenever the
+  // defendant becomes a party, appeals or withdraws their appeal after that.
+  private addMessagesForVerdictAppealDefendantToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    defendantId: string,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+      user,
+      caseId: theCase.id,
+      elementId: [appealCase.id, defendantId],
+    })
+  }
+
+  // The court of appeals robot email on the prosecution party of a verdict
+  // appeal says whether the prosecution appealed, so the court of appeals is
+  // sent it when it registers its case number, and again whenever the
+  // prosecution appeals or withdraws its appeal after that.
+  private addMessagesForVerdictAppealProsecutionToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
   }
 
   private addMessagesForAssignedAppealRolesToQueue(
@@ -1050,6 +1122,30 @@ export class AppealCaseService {
           elementId: [appealCase.id, caseFile.id],
         })
       }
+    }
+
+    // A court of appeals that has registered its case number is told that the
+    // prosecution now appeals. Without a number it learns it with the number.
+    if (side === 'PROSECUTION' && appealCase.appealCaseNumber) {
+      this.addMessagesForVerdictAppealProsecutionToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    }
+
+    // An appeal on either side concerns the defendant, so a court of appeals
+    // that has registered its case number is sent the defendant again: the
+    // prosecution's appeal may make them a party, and their own says they
+    // appealed. A defender the office registered with the appeal is not
+    // confirmed, so the court of appeals is told of them once it confirms.
+    if (appealCase.appealCaseNumber) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
+        user,
+      )
     }
 
     // The public prosecution is told when a defender files an appeal through the
@@ -1944,6 +2040,33 @@ export class AppealCaseService {
       for (const file of appealDeclarationFiles) {
         await this.fileService.deleteCaseFile(theCase, file, transaction)
       }
+    }
+
+    // The court of appeals is told the prosecution no longer appeals, also when
+    // this was the last standing appeal and the appeal case is withdrawn. The
+    // number is read from the appeal case as it stands under the lock.
+    if (side === 'PROSECUTION' && lockedAppealCase?.appealCaseNumber) {
+      this.addMessagesForVerdictAppealProsecutionToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    }
+
+    // Likewise the court of appeals is told the defendant no longer appeals,
+    // also when this ends the appeal, and is told the defendant again when any
+    // withdrawal leaves them no standing appeal: that clears their appeal
+    // defender. One message covers both.
+    if (
+      lockedAppealCase?.appealCaseNumber &&
+      (side === 'DEFENCE' || !defendantStillHasStandingAppeal)
+    ) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
+        user,
+      )
     }
 
     if (remainingAppellants.length === 0) {

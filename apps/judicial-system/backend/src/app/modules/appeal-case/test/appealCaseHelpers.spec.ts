@@ -8,6 +8,7 @@ import {
   CaseFileCategory,
   CaseFileState,
   CaseType,
+  DefenderChoice,
   InstitutionType,
   User,
   UserRole,
@@ -18,6 +19,7 @@ import {
   AppealCase,
   AppealEventLog,
   AppealStatementDeadline,
+  AppealSummons,
   Case,
   CaseFile,
   CivilClaimant,
@@ -29,14 +31,19 @@ import {
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
   getCaseFileDateSentToCourtOfAppeals,
+  getVerdictAppealDefender,
   getVerdictAppealFilesForCourtOfAppeals,
   getVerdictAppealStatementDeadlineForCourtOfAppeals,
+  getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
+  isVerdictAppealDefendantMailChanged,
   isVerdictAppealOver,
   nextAppealCourtSession,
+  shouldResendVerdictAppealDefendantMail,
   standingVerdictAppellantIds,
   standingVerdictAppellants,
   userIsAppellant,
+  verdictAppealConcernedDefendantIds,
   verdictAppealProgress,
 } from '../appealCase.helpers'
 
@@ -1431,6 +1438,549 @@ describe('getCaseFileDateSentToCourtOfAppeals', () => {
         file(CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT),
       ),
     ).toEqual(uploaded)
+  })
+})
+
+describe('getVerdictAppealSummonsIssuedDate', () => {
+  const summons = (fields: Partial<AppealSummons>): AppealSummons =>
+    fields as AppealSummons
+
+  const issuedDate = (appealSummonses?: AppealSummons[]) =>
+    getVerdictAppealSummonsIssuedDate({ appealSummonses } as AppealCase)
+
+  it('has no date when there are no summonses', () => {
+    expect(issuedDate([])).toBeUndefined()
+  })
+
+  it('has no date when the summonses are not loaded', () => {
+    expect(issuedDate(undefined)).toBeUndefined()
+  })
+
+  it('is the confirmed date of the one summons sent to the court', () => {
+    expect(
+      issuedDate([
+        summons({
+          confirmedDate: new Date('2026-05-20T13:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-21T09:00:00.000Z'),
+        }),
+      ]),
+    ).toEqual(new Date('2026-05-20T13:00:00.000Z'))
+  })
+
+  it('is the earliest confirmed date of the summonses sent to the court, whatever their order', () => {
+    expect(
+      issuedDate([
+        summons({
+          confirmedDate: new Date('2026-05-27T09:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-28T09:00:00.000Z'),
+        }),
+        summons({
+          confirmedDate: new Date('2026-05-20T13:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-29T09:00:00.000Z'),
+        }),
+        summons({
+          confirmedDate: new Date('2026-05-24T09:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-25T09:00:00.000Z'),
+        }),
+      ]),
+    ).toEqual(new Date('2026-05-20T13:00:00.000Z'))
+  })
+
+  it('ignores a summons that is confirmed but not sent to the court', () => {
+    expect(
+      issuedDate([
+        summons({ confirmedDate: new Date('2026-05-18T09:00:00.000Z') }),
+        summons({
+          confirmedDate: new Date('2026-05-20T13:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-21T09:00:00.000Z'),
+        }),
+      ]),
+    ).toEqual(new Date('2026-05-20T13:00:00.000Z'))
+  })
+
+  it('ignores a summons that is sent to the court but has no confirmed date', () => {
+    expect(
+      issuedDate([
+        summons({
+          sentToCourtOfAppealsDate: new Date('2026-05-21T09:00:00.000Z'),
+        }),
+      ]),
+    ).toBeUndefined()
+  })
+})
+
+const defenderFixtures = {
+  districtDefender: {
+    defenderName: 'Héraðsverjandi Prófsson',
+    defenderNationalId: '0000000001',
+    defenderEmail: 'heradsverjandi@dummy.dd',
+    defenderPhoneNumber: '0000001',
+    isDefenderChoiceConfirmed: true,
+  },
+  appealDefender: {
+    appealDefenderName: 'Áfrýjunarverjandi Prófsson',
+    appealDefenderNationalId: '0000000002',
+    appealDefenderEmail: 'afryjunarverjandi@dummy.dd',
+    appealDefenderPhoneNumber: '0000002',
+  },
+}
+const { districtDefender, appealDefender } = defenderFixtures
+const asDefendant = (fields: Partial<Defendant>) => fields as Defendant
+const districtDefenderResolved = {
+  name: districtDefender.defenderName,
+  nationalId: districtDefender.defenderNationalId,
+  email: districtDefender.defenderEmail,
+  phoneNumber: districtDefender.defenderPhoneNumber,
+}
+const appealDefenderResolved = {
+  name: appealDefender.appealDefenderName,
+  nationalId: appealDefender.appealDefenderNationalId,
+  email: appealDefender.appealDefenderEmail,
+  phoneNumber: appealDefender.appealDefenderPhoneNumber,
+}
+const unconfirmedPick = asDefendant({
+  ...districtDefender,
+  ...appealDefender,
+  isAppealDefenderConfirmed: false,
+})
+const confirmedPick = asDefendant({
+  ...districtDefender,
+  ...appealDefender,
+  isAppealDefenderConfirmed: true,
+})
+const unconfirmedWaiver = asDefendant({
+  ...districtDefender,
+  isAppealDefenderWaived: true,
+  isAppealDefenderConfirmed: false,
+})
+const confirmedWaiver = asDefendant({
+  ...districtDefender,
+  isAppealDefenderWaived: true,
+  isAppealDefenderConfirmed: true,
+})
+
+describe('getVerdictAppealDefender', () => {
+  it('should be the district court defender while nothing is recorded for the appeal', () => {
+    expect(getVerdictAppealDefender(asDefendant(districtDefender))).toEqual(
+      districtDefenderResolved,
+    )
+  })
+
+  // E.g. the defender the public prosecution office registered with the
+  // appeal, which the court of appeals has yet to confirm.
+  it('should be the district court defender while the appeal defender is not confirmed', () => {
+    expect(getVerdictAppealDefender(unconfirmedPick)).toEqual(
+      districtDefenderResolved,
+    )
+  })
+
+  it('should be the appeal defender once it is confirmed', () => {
+    expect(getVerdictAppealDefender(confirmedPick)).toEqual(
+      appealDefenderResolved,
+    )
+  })
+
+  it('should be the district court defender while a waiver is not confirmed', () => {
+    expect(getVerdictAppealDefender(unconfirmedWaiver)).toEqual(
+      districtDefenderResolved,
+    )
+  })
+
+  it('should be no one once a waiver is confirmed', () => {
+    expect(getVerdictAppealDefender(confirmedWaiver)).toBeUndefined()
+  })
+
+  it('should be no one when the confirmed appeal names no one', () => {
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({ ...districtDefender, isAppealDefenderConfirmed: true }),
+      ),
+    ).toBeUndefined()
+  })
+
+  // Waiving counsel through the digital mailbox leaves the defender columns
+  // as they were.
+  it('should be no one when the district court confirmed that the defendant has no defender', () => {
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({
+          ...districtDefender,
+          defenderChoice: DefenderChoice.WAIVE,
+        }),
+      ),
+    ).toBeUndefined()
+  })
+
+  it('should be no one while the district court defender is not confirmed', () => {
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({ ...districtDefender, isDefenderChoiceConfirmed: false }),
+      ),
+    ).toBeUndefined()
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({ ...unconfirmedPick, isDefenderChoiceConfirmed: false }),
+      ),
+    ).toBeUndefined()
+  })
+
+  it('should be the confirmed appeal defender whatever the district court has confirmed', () => {
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({ ...confirmedPick, isDefenderChoiceConfirmed: false }),
+      ),
+    ).toEqual(appealDefenderResolved)
+  })
+
+  it('should be no one when no district court defender is named', () => {
+    expect(
+      getVerdictAppealDefender(asDefendant(appealDefender)),
+    ).toBeUndefined()
+  })
+
+  it('should read empty columns and empty strings as missing', () => {
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({
+          defenderName: districtDefender.defenderName,
+          defenderNationalId: '',
+          defenderEmail: '',
+          defenderPhoneNumber: null,
+          isDefenderChoiceConfirmed: true,
+        } as unknown as Partial<Defendant>),
+      ),
+    ).toEqual({ name: districtDefender.defenderName })
+    expect(
+      getVerdictAppealDefender(
+        asDefendant({ defenderName: '', defenderEmail: '' }),
+      ),
+    ).toBeUndefined()
+  })
+})
+
+describe('isVerdictAppealDefendantMailChanged', () => {
+  it('should not see a change when the email reads the same', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        asDefendant(districtDefender),
+        asDefendant({
+          ...districtDefender,
+          requestedDefenderName: 'Annar Prófsson',
+        }),
+      ),
+    ).toBe(false)
+  })
+
+  it('should not see a change of a district court defender that is not confirmed', () => {
+    const unconfirmedDistrictDefender = {
+      ...districtDefender,
+      isDefenderChoiceConfirmed: false,
+    }
+
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        asDefendant(unconfirmedDistrictDefender),
+        asDefendant({
+          ...unconfirmedDistrictDefender,
+          defenderName: 'Annar Prófsson',
+        }),
+      ),
+    ).toBe(false)
+  })
+
+  it.each([
+    ['name', { defenderName: 'Annar Prófsson' }],
+    ['national id', { defenderNationalId: '0000000003' }],
+    ['email', { defenderEmail: 'annar@dummy.dd' }],
+    ['phone number', { defenderPhoneNumber: '0000003' }],
+  ])('should see a changed district court defender %s', (_, change) => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        asDefendant(districtDefender),
+        asDefendant({ ...districtDefender, ...change }),
+      ),
+    ).toBe(true)
+  })
+
+  it.each([
+    ['national id', { nationalId: '0000000004' }],
+    ['name', { name: 'Ákærði Annarsson' }],
+  ])("should see a change of the defendant's own %s", (_, change) => {
+    const ownDetails = { nationalId: '0000000000', name: 'Ákærði Prófsson' }
+
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        asDefendant({ ...districtDefender, ...ownDetails }),
+        asDefendant({ ...districtDefender, ...ownDetails, ...change }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should not see an unconfirmed pick or waiver', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        asDefendant(districtDefender),
+        unconfirmedPick,
+      ),
+    ).toBe(false)
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        asDefendant(districtDefender),
+        unconfirmedWaiver,
+      ),
+    ).toBe(false)
+  })
+
+  it('should not see a change of a district court defender a confirmed appeal defender replaces', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        confirmedPick,
+        asDefendant({ ...confirmedPick, defenderName: 'Annar Prófsson' }),
+      ),
+    ).toBe(false)
+  })
+
+  it('should not see a change from an empty column to an empty string', () => {
+    expect(
+      isVerdictAppealDefendantMailChanged(
+        asDefendant({ ...districtDefender, name: undefined }),
+        asDefendant({ ...districtDefender, name: '' }),
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('verdictAppealConcernedDefendantIds', () => {
+  it('should name each defendant with a standing appeal on either side once', () => {
+    const defenceAppellantId = 'defence-appellant'
+    const prosecutionAppealedId = 'prosecution-appealed'
+    const withdrawnId = 'withdrawn'
+
+    expect(
+      verdictAppealConcernedDefendantIds(
+        appealCaseWith([
+          appealed({
+            defendantId: defenceAppellantId,
+            userRole: UserRole.DEFENDER,
+            created: new Date('2026-06-01T10:00:00Z'),
+          }),
+          appealed({
+            defendantId: defenceAppellantId,
+            userRole: UserRole.PROSECUTOR,
+            created: new Date('2026-06-01T11:00:00Z'),
+          }),
+          appealed({
+            defendantId: prosecutionAppealedId,
+            userRole: UserRole.PROSECUTOR,
+            created: new Date('2026-06-01T12:00:00Z'),
+          }),
+          appealed({
+            defendantId: withdrawnId,
+            userRole: UserRole.DEFENDER,
+            created: new Date('2026-06-01T13:00:00Z'),
+          }),
+          {
+            defendantId: withdrawnId,
+            eventType: AppealEventType.APPEAL_WITHDRAWN,
+            userRole: UserRole.DEFENDER,
+            created: new Date('2026-06-02T13:00:00Z'),
+          } as AppealEventLog,
+        ]),
+      ),
+    ).toEqual([defenceAppellantId, prosecutionAppealedId])
+  })
+})
+
+describe('shouldResendVerdictAppealDefendantMail', () => {
+  it('should hold back an unconfirmed pick', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant(districtDefender),
+        unconfirmedPick,
+      ),
+    ).toBe(false)
+  })
+
+  it('should hold back an unconfirmed waiver', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant(districtDefender),
+        unconfirmedWaiver,
+      ),
+    ).toBe(false)
+  })
+
+  it('should send a confirmation of the appeal defender', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(unconfirmedPick, confirmedPick),
+    ).toBe(true)
+  })
+
+  it('should send a confirmation of the waiver', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        unconfirmedWaiver,
+        confirmedWaiver,
+      ),
+    ).toBe(true)
+  })
+
+  // A confirmed appeal defender who is the district court defender reads the
+  // same, and is still the court's record once confirmed.
+  it('should send a confirmation even when the email reads as before', () => {
+    const sameAsDistrict = {
+      appealDefenderName: districtDefender.defenderName,
+      appealDefenderNationalId: districtDefender.defenderNationalId,
+      appealDefenderEmail: districtDefender.defenderEmail,
+      appealDefenderPhoneNumber: districtDefender.defenderPhoneNumber,
+    }
+
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant({ ...districtDefender, ...sameAsDistrict }),
+        asDefendant({
+          ...districtDefender,
+          ...sameAsDistrict,
+          isAppealDefenderConfirmed: true,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should not send a confirmation taken back', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(confirmedPick, unconfirmedPick),
+    ).toBe(false)
+  })
+
+  it('should not send a confirmation taken back with a new name', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        confirmedPick,
+        asDefendant({
+          ...unconfirmedPick,
+          appealDefenderName: 'Annar Áfrýjunarverjandi',
+        }),
+      ),
+    ).toBe(false)
+  })
+
+  it.each([
+    ['email', { appealDefenderEmail: 'annar@dummy.dd' }],
+    ['phone number', { appealDefenderPhoneNumber: '0000003' }],
+  ])(
+    'should send a corrected %s of a confirmed appeal defender',
+    (_, change) => {
+      expect(
+        shouldResendVerdictAppealDefendantMail(
+          confirmedPick,
+          asDefendant({ ...confirmedPick, ...change }),
+        ),
+      ).toBe(true)
+    },
+  )
+
+  it('should send a change of the district court defender while nothing is confirmed', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        unconfirmedPick,
+        asDefendant({ ...unconfirmedPick, defenderName: 'Annar Prófsson' }),
+      ),
+    ).toBe(true)
+  })
+
+  // What a new choice through the digital mailbox does: the district court's
+  // confirmation goes with the defender it named.
+  it('should not send a new district court defender that takes the confirmation back', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant(districtDefender),
+        asDefendant({
+          ...districtDefender,
+          defenderName: 'Annar Prófsson',
+          defenderNationalId: '0000000003',
+          isDefenderChoiceConfirmed: false,
+        }),
+      ),
+    ).toBe(false)
+  })
+
+  it('should not send a change of a district court defender that is not confirmed', () => {
+    const unconfirmedDistrictDefender = {
+      ...districtDefender,
+      isDefenderChoiceConfirmed: false,
+    }
+
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant(unconfirmedDistrictDefender),
+        asDefendant({
+          ...unconfirmedDistrictDefender,
+          defenderName: 'Annar Prófsson',
+        }),
+      ),
+    ).toBe(false)
+  })
+
+  it('should send the district court confirming its defender', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant({ ...districtDefender, isDefenderChoiceConfirmed: false }),
+        asDefendant(districtDefender),
+      ),
+    ).toBe(true)
+  })
+
+  // The district court confirming that the defendant has no defender has to
+  // replace a defender the robot was told of before the confirmation was
+  // taken back.
+  it('should send the district court confirming no defender', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant({ isDefenderChoiceConfirmed: false }),
+        asDefendant({ isDefenderChoiceConfirmed: true }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should not send the district court confirming its defender while the appeal defender is confirmed', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant({ ...confirmedPick, isDefenderChoiceConfirmed: false }),
+        confirmedPick,
+      ),
+    ).toBe(false)
+  })
+
+  it("should send a change of the defendant's own name with the district court confirmation taken back while the appeal defender is confirmed", () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant({ ...confirmedPick, name: 'Ákærði Prófsson' }),
+        asDefendant({
+          ...confirmedPick,
+          name: 'Ákærði Annarsson',
+          isDefenderChoiceConfirmed: false,
+        }),
+      ),
+    ).toBe(true)
+  })
+
+  it('should not send a change of the district court defender while the appeal defender is confirmed', () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        confirmedPick,
+        asDefendant({ ...confirmedPick, defenderName: 'Annar Prófsson' }),
+      ),
+    ).toBe(false)
+  })
+
+  it("should send a change of the defendant's own name", () => {
+    expect(
+      shouldResendVerdictAppealDefendantMail(
+        asDefendant({ ...confirmedPick, name: 'Ákærði Prófsson' }),
+        asDefendant({ ...confirmedPick, name: 'Ákærði Annarsson' }),
+      ),
+    ).toBe(true)
   })
 })
 

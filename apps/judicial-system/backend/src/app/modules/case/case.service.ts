@@ -502,6 +502,22 @@ export class CaseService {
     })
   }
 
+  // The prosecution party of a verdict appeal, sent to the court of appeals
+  // robot again when its prosecutor changes after the court registered its
+  // case number.
+  private addMessagesForVerdictAppealProsecutorChangedToQueue(
+    theCase: Case,
+    verdictAppealCase: AppealCase,
+    user: TUser,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      user,
+      caseId: theCase.id,
+      elementId: verdictAppealCase.id,
+    })
+  }
+
   private addMessagesForReceivedCaseToQueue(theCase: Case, user: TUser): void {
     queueMessagesAfterCommit({
       type: MessageType.NOTIFICATION,
@@ -1369,6 +1385,34 @@ export class CaseService {
       isIndictment
     ) {
       this.addMessagesForAppealProsecutorAssignedToQueue(updatedCase, user)
+    }
+
+    // Registering the verdict appeal's case number sends the court of appeals
+    // the prosecutor of the moment, and the number is never set by a case
+    // update, so here only later changes of that prosecutor are sent: the
+    // appeal prosecutor, or the reviewer for as long as no appeal prosecutor
+    // is assigned. As with the district court, the appeal being over does not
+    // stop the update.
+    const verdictAppealCase = updatedCase.verdictAppealCase
+
+    if (isIndictment && verdictAppealCase?.appealCaseNumber) {
+      const appealProsecutorChanged = Boolean(
+        updatedCase.appealProsecutorId &&
+          updatedCase.appealProsecutorId !== theCase.appealProsecutorId,
+      )
+      const standInReviewerChanged = Boolean(
+        !updatedCase.appealProsecutorId &&
+          updatedCase.indictmentReviewerId &&
+          updatedCase.indictmentReviewerId !== theCase.indictmentReviewerId,
+      )
+
+      if (appealProsecutorChanged || standInReviewerChanged) {
+        this.addMessagesForVerdictAppealProsecutorChangedToQueue(
+          updatedCase,
+          verdictAppealCase,
+          user,
+        )
+      }
     }
   }
 

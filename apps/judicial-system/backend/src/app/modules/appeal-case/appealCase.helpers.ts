@@ -9,6 +9,7 @@ import {
   CaseFileCategory,
   CaseFileState,
   CaseIndictmentRulingDecision,
+  DefenderChoice,
   findFiledAppealStatementEvent,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
@@ -494,6 +495,18 @@ export const hasStandingVerdictAppeal = (
       appellant.defendantId === defendantId && appellant.side === side,
   )
 
+// The defendants a verdict appeal concerns: those with a standing appeal on
+// either side, their own or the prosecution's against them. Each once.
+export const verdictAppealConcernedDefendantIds = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+): string[] => [
+  ...new Set(
+    standingVerdictAppellants(appealCase).map(
+      (appellant) => appellant.defendantId,
+    ),
+  ),
+]
+
 // The defendants whose own (defence-side) verdict appeal stands.
 export const standingVerdictAppellantIds = (
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
@@ -834,6 +847,172 @@ export const namesADifferentAdvocate = (
 ): boolean =>
   (update.name !== undefined && update.name !== current.name) ||
   (update.nationalId !== undefined && update.nationalId !== current.nationalId)
+
+export interface VerdictAppealDefender {
+  name?: string
+  nationalId?: string
+  email?: string
+  phoneNumber?: string
+}
+
+type VerdictAppealDefenderSource = Pick<
+  Defendant,
+  | 'defenderName'
+  | 'defenderNationalId'
+  | 'defenderEmail'
+  | 'defenderPhoneNumber'
+  | 'defenderChoice'
+  | 'isDefenderChoiceConfirmed'
+  | 'appealDefenderName'
+  | 'appealDefenderNationalId'
+  | 'appealDefenderEmail'
+  | 'appealDefenderPhoneNumber'
+  | 'isAppealDefenderWaived'
+  | 'isAppealDefenderConfirmed'
+>
+
+type VerdictAppealDefendantMailSource = VerdictAppealDefenderSource &
+  Pick<Defendant, 'nationalId' | 'name'>
+
+// A column read from the database is null when it is empty, and a cleared
+// form field may be saved as an empty string. Either is left out of what is
+// sent, so both are read as undefined.
+export const presentValue = (value?: string | null): string | undefined =>
+  value || undefined
+
+const namesVerdictAppealDefender = (defender: VerdictAppealDefender): boolean =>
+  Boolean(
+    defender.name ||
+      defender.nationalId ||
+      defender.email ||
+      defender.phoneNumber,
+  )
+
+const namedDefenderOrNone = (
+  defender: VerdictAppealDefender,
+): VerdictAppealDefender | undefined =>
+  namesVerdictAppealDefender(defender) ? defender : undefined
+
+/**
+ * The defender the court of appeals robot is told represents a defendant on
+ * their verdict appeal. The robot is only ever told of a defender a court has
+ * confirmed, and the court of appeals' own choice comes first:
+ * - confirmed by the court of appeals, with counsel waived: no defender;
+ * - confirmed by the court of appeals otherwise: the appeal defender columns;
+ * - not confirmed by the court of appeals, whatever the appeal columns or the
+ *   waiver hold: the district court's defender, when the district court has
+ *   confirmed the choice, and no defender when it has not, or when the choice
+ *   it confirmed is to have none. Waiving counsel leaves the defender columns
+ *   as they were, so the choice is what says there is no defender.
+ * A defender with nothing named, in whichever columns are read, is none.
+ */
+export const getVerdictAppealDefender = (
+  defendant: VerdictAppealDefenderSource,
+): VerdictAppealDefender | undefined => {
+  if (defendant.isAppealDefenderConfirmed) {
+    if (defendant.isAppealDefenderWaived) {
+      return undefined
+    }
+
+    return namedDefenderOrNone({
+      name: presentValue(defendant.appealDefenderName),
+      nationalId: presentValue(defendant.appealDefenderNationalId),
+      email: presentValue(defendant.appealDefenderEmail),
+      phoneNumber: presentValue(defendant.appealDefenderPhoneNumber),
+    })
+  }
+
+  if (
+    !defendant.isDefenderChoiceConfirmed ||
+    defendant.defenderChoice === DefenderChoice.WAIVE
+  ) {
+    return undefined
+  }
+
+  return namedDefenderOrNone({
+    name: presentValue(defendant.defenderName),
+    nationalId: presentValue(defendant.defenderNationalId),
+    email: presentValue(defendant.defenderEmail),
+    phoneNumber: presentValue(defendant.defenderPhoneNumber),
+  })
+}
+
+// Whether an update changes what the court of appeals robot email on a
+// defendant of a verdict appeal says about them: the defendant's own national
+// id or name, or the defender it names (getVerdictAppealDefender) being someone
+// else or reached differently. A waiver only counts once it is confirmed, which
+// is when the defender it names goes away.
+export const isVerdictAppealDefendantMailChanged = (
+  oldDefendant: VerdictAppealDefendantMailSource,
+  updatedDefendant: VerdictAppealDefendantMailSource,
+): boolean => {
+  const oldDefender = getVerdictAppealDefender(oldDefendant)
+  const updatedDefender = getVerdictAppealDefender(updatedDefendant)
+
+  return (
+    presentValue(oldDefendant.nationalId) !==
+      presentValue(updatedDefendant.nationalId) ||
+    presentValue(oldDefendant.name) !== presentValue(updatedDefendant.name) ||
+    oldDefender?.name !== updatedDefender?.name ||
+    oldDefender?.nationalId !== updatedDefender?.nationalId ||
+    oldDefender?.email !== updatedDefender?.email ||
+    oldDefender?.phoneNumber !== updatedDefender?.phoneNumber
+  )
+}
+
+/**
+ * Whether an update to a defendant of a verdict appeal sends the court of
+ * appeals robot the defendant again.
+ * - The court of appeals confirming its choice of defender, or the waiver,
+ *   always sends, even when the email reads as before: the confirmation is
+ *   what makes it the court's record.
+ * - The court taking its confirmation back sends nothing, whatever else the
+ *   update changes. The email would fall back to the district court's
+ *   defender, but the court is about to pick and confirm again, and the robot
+ *   keeps what it was told until then.
+ * While the court of appeals has confirmed nothing, the district court's
+ * confirmation is held to the same:
+ * - The district court confirming its choice always sends, even when the
+ *   email reads as before - a confirmed choice of no defender has to replace
+ *   a defender the robot was told of earlier.
+ * - The district court's confirmation being taken back sends nothing. That is
+ *   what a new choice made through the digital mailbox does. The robot is not
+ *   told the defender is gone because of it; the next email, whatever sends
+ *   it, names no defender until a court confirms one.
+ * - Anything else sends when it changes what the email says.
+ */
+export const shouldResendVerdictAppealDefendantMail = (
+  oldDefendant: VerdictAppealDefendantMailSource,
+  updatedDefendant: VerdictAppealDefendantMailSource,
+): boolean => {
+  const wasConfirmed = Boolean(oldDefendant.isAppealDefenderConfirmed)
+  const isConfirmed = Boolean(updatedDefendant.isAppealDefenderConfirmed)
+
+  if (isConfirmed && !wasConfirmed) {
+    return true
+  }
+
+  if (wasConfirmed && !isConfirmed) {
+    return false
+  }
+
+  if (!isConfirmed) {
+    const wasDistrictConfirmed = Boolean(oldDefendant.isDefenderChoiceConfirmed)
+    const isDistrictConfirmed = Boolean(
+      updatedDefendant.isDefenderChoiceConfirmed,
+    )
+
+    if (isDistrictConfirmed && !wasDistrictConfirmed) {
+      return true
+    }
+
+    if (wasDistrictConfirmed && !isDistrictConfirmed) {
+      return false
+    }
+  }
+
+  return isVerdictAppealDefendantMailChanged(oldDefendant, updatedDefendant)
+}
 
 /**
  * The confirmation that currently stands for one party, which is what the
@@ -1340,6 +1519,30 @@ export const getVerdictAppealDeclarationFilesOfDefendant = (
       verdictAppealDeclarationFileCategories.includes(file.category) &&
       file.defendantId === defendantId &&
       isDeliverableVerdictAppealFile(file),
+  )
+
+/**
+ * The date the appeal summons (áfrýjunarstefna) of a verdict appeal was
+ * issued, for the court of appeals: the earliest date the public prosecutor
+ * confirmed a summons that has been sent to the court of appeals. Undefined
+ * when no summons has been both confirmed and sent.
+ */
+export const getVerdictAppealSummonsIssuedDate = (
+  appealCase: Pick<AppealCase, 'appealSummonses'>,
+): Date | undefined =>
+  (appealCase.appealSummonses ?? []).reduce<Date | undefined>(
+    (earliest, summons) => {
+      if (!summons.confirmedDate || !summons.sentToCourtOfAppealsDate) {
+        return earliest
+      }
+
+      const confirmedDate = new Date(summons.confirmedDate)
+
+      return earliest && earliest.getTime() <= confirmedDate.getTime()
+        ? earliest
+        : confirmedDate
+    },
+    undefined,
   )
 
 // The values of one grant of a statement deadline, as the message queued
