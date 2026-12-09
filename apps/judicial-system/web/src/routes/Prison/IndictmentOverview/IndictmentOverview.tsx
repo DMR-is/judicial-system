@@ -78,6 +78,10 @@ const IndictmentOverview = () => {
   const hasRuling = workingCase.caseFiles?.some(
     (file) => file.category === CaseFileCategory.RULING,
   )
+  const verdictAppealRulingFiles =
+    workingCase.caseFiles?.filter(
+      (file) => file.category === CaseFileCategory.VERDICT_APPEAL_RULING,
+    ) ?? []
   const fileCategory = hasRuling
     ? CaseFileCategory.RULING
     : CaseFileCategory.COURT_RECORD
@@ -242,7 +246,9 @@ const IndictmentOverview = () => {
         )}
         <Box marginBottom={5}>
           <Text variant="h4" as="h4" marginBottom={1}>
-            {hasRuling ? 'Dómur' : 'Þingbók'}
+            {hasRuling || isNonEmptyArray(verdictAppealRulingFiles)
+              ? 'Dómur'
+              : 'Þingbók'}
           </Text>
           {showGeneratedCourtRecord && (
             <PdfButton
@@ -261,6 +267,10 @@ const IndictmentOverview = () => {
                 (file) => file.category === fileCategory,
               ) ?? []
             }
+          />
+          <RenderFiles
+            onOpenFile={onOpen}
+            caseFiles={verdictAppealRulingFiles}
           />
           {workingCase.defendants?.map((defendant) => {
             if (

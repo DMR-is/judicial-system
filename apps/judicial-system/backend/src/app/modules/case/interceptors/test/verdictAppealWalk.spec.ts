@@ -169,7 +169,7 @@ describe('CaseInterceptor - a verdict appeal from appeal to completion', () => {
     ])
   })
 
-  it('releases the outcome of a completed appeal, but not the court ruling document', async () => {
+  it('releases the outcome of a completed appeal, the court ruling document included', async () => {
     const afterCompleting = await presentToProsecutor(completed)
 
     expect(afterCompleting.verdictAppealCase).toMatchObject({
@@ -179,6 +179,7 @@ describe('CaseInterceptor - a verdict appeal from appeal to completion', () => {
     })
     expect(afterCompleting.caseFiles.map((file) => file.id)).toEqual([
       'district_ruling',
+      'verdict_appeal_ruling',
     ])
   })
 })

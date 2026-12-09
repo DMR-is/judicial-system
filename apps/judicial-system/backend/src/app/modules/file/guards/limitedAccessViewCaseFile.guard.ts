@@ -60,6 +60,7 @@ export class LimitedAccessViewCaseFileGuard implements CanActivate {
             accessControlCase.courtSessions,
           ),
         appealEventLogs: accessControlCase.verdictAppealCase?.appealEventLogs,
+        verdictAppealState: accessControlCase.verdictAppealCase?.appealState,
       })
     ) {
       return true

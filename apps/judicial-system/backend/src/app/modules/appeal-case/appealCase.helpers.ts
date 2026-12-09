@@ -54,8 +54,9 @@ import {
 // completed reads as under advisement. Statement deadlines are kept: an appeal
 // under advisement still carries the deadlines that ran out, and dropping them
 // at confirmation would tell everyone the court has concluded. Once completed,
-// nothing is withheld or rewritten. The court's ruling document is not part of this: it stays with
-// the court in every state (canUserAccessCaseFileCategory).
+// nothing is withheld or rewritten. The court's ruling document follows the
+// same line: only the court sees it until the appeal is completed
+// (canUserViewCaseFileCategory).
 export const getVerdictAppealOutcomeOverride = (
   verdictAppealCase: AppealCase,
   user: User | undefined,

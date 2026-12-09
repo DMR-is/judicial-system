@@ -55,7 +55,7 @@ import {
 } from '../../appeal-case'
 import { getMostPermissiveRequestSharedWithDefenderForNationalId } from '../../defendant/requestSharedWithDefender.logic'
 import {
-  canUserAccessCaseFileCategory,
+  canUserViewCaseFileCategory,
   isRulingOrderInConfirmedCourtSession,
 } from '../../file/guards/caseFileCategory'
 import { canDefenceUserViewCivilClaimCaseFile } from '../../file/guards/civilClaimFileVisibility'
@@ -1026,7 +1026,13 @@ const transformCase = (
       civilClaimants: theCase.civilClaimants,
     }),
     caseFiles: theCase.caseFiles
-      ?.filter((file) => canUserAccessCaseFileCategory(user, file.category))
+      ?.filter((file) =>
+        canUserViewCaseFileCategory(
+          user,
+          file.category,
+          theCase.verdictAppealCase?.appealState,
+        ),
+      )
       .filter(
         (file) =>
           // The user must be known
