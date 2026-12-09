@@ -38,6 +38,7 @@ import {
   getVerdictAppealFileSentInBy,
   showsAppealSummonses,
 } from './VerdictAppealFiles.logic'
+import * as styles from './AppealProcessFileRow.css'
 
 /**
  * The appeal-process section of a completed indictment: the áfrýjunarstefna
@@ -433,6 +434,7 @@ const VerdictAppealFiles: FC = () => {
                 title={letter.fileName}
                 pdfType="appealAppointmentLetter"
                 elementId={letter.elementId}
+                className={styles.flushPdfRow}
               />
             ))}
           </div>
