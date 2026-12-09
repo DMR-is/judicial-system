@@ -32,6 +32,8 @@ import {
   getAppealJudges,
   getIndictmentAppealDeadline,
   getIndictmentCasePoliceState,
+  getStandingVerdictAppealEvents,
+  getVerdictAppellantSide,
   isIndictmentCase,
   isProsecutionUser,
   isRequestCase,
@@ -1310,6 +1312,53 @@ export class InternalCaseService {
 
         return { delivered: false }
       })
+  }
+
+  // The prosecution party of a verdict appeal. The prosecutor is the one
+  // assigned to the appeal and, until one is, the reviewer who handled the
+  // indictment.
+  async deliverProsecutionToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    const prosecutor = theCase.appealProsecutor ?? theCase.indictmentReviewer
+    const prosecutionAppealed = getStandingVerdictAppealEvents(
+      appealCase.appealEventLogs,
+    ).some(
+      (eventLog) =>
+        getVerdictAppellantSide(eventLog.userRole) === 'PROSECUTION',
+    )
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithProsecution(
+        user,
+        theCase.id,
+        appealCase.appealCaseNumber,
+        prosecutor && {
+          nationalId: prosecutor.nationalId,
+          name: prosecutor.name,
+          title: prosecutor.title,
+          institutionName: prosecutor.institution?.name,
+          mobileNumber: prosecutor.mobileNumber,
+          email: prosecutor.email,
+        },
+        prosecutionAppealed,
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with prosecution`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   async deliverConclusionToCourtOfAppeals(

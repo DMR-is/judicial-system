@@ -53,6 +53,10 @@ export const messageTypeToSuspensionCategory: Partial<
     MessageSuspensionCategory.COURT_OF_APPEALS,
   [MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS]:
     MessageSuspensionCategory.COURT_OF_APPEALS,
+  [MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION]:
+    MessageSuspensionCategory.COURT_OF_APPEALS,
+  [MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT]:
+    MessageSuspensionCategory.COURT_OF_APPEALS,
   [MessageType.DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION]:
     MessageSuspensionCategory.COURT_OF_APPEALS,
   [MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO]:
