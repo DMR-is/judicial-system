@@ -31,7 +31,7 @@ const defendant = (fields: Partial<Defendant> = {}): Defendant =>
     id: 'defendant-id',
     name: 'Kristinn Kristinsson',
     isAppealDefenderConfirmed: true,
-    appealDefenderName: 'Þórður Már Jónsson',
+    appealDefenderName: 'Þórður Prufuson',
     ...fields,
   } as Defendant)
 
@@ -58,7 +58,7 @@ const theCase = (fields: Partial<Case> = {}): Case =>
     courtCaseNumber: 'S-4275/2025',
     court: { name: 'Héraðsdómur Reykjavíkur' },
     indictmentReviewer: {
-      name: 'Hrafnhildur M. Gunnarsdóttir',
+      name: 'Prufa Prufudóttir',
       title: 'saksóknari',
     },
     defendants: [defendant()],
@@ -76,7 +76,7 @@ describe('buildAppealAppointmentLetter', () => {
 
     expect(letter).toEqual({
       kind: AppealAppointmentKind.DEFENDER,
-      advocateName: 'Þórður Már Jónsson',
+      advocateName: 'Þórður Prufuson',
       advocatePractice: undefined,
       caseName: 'Ákæruvaldið gegn Kristni Kristinssyni',
       defendantNames: ['Kristinn Kristinsson'],
@@ -89,7 +89,7 @@ describe('buildAppealAppointmentLetter', () => {
         title: 'aðstoðarmaður dómara',
       },
       appointedDate: new Date('2026-08-13'),
-      copyTo: ['Hrafnhildur M. Gunnarsdóttir saksóknari'],
+      copyTo: ['Prufa Prufudóttir saksóknari'],
     })
   })
 
@@ -190,7 +190,7 @@ describe('buildAppealAppointmentLetter', () => {
     })
 
     expect(letter?.copyTo).toEqual([
-      'Hrafnhildur M. Gunnarsdóttir saksóknari',
+      'Prufa Prufudóttir saksóknari',
       'Ekki skráð',
     ])
   })
@@ -249,8 +249,8 @@ describe('buildAppealAppointmentLetter', () => {
       expect(letter?.kind).toBe(AppealAppointmentKind.SPOKESPERSON)
       expect(letter?.advocateName).toBe('Brynjar Sveinsson')
       expect(letter?.copyTo).toEqual([
-        'Hrafnhildur M. Gunnarsdóttir saksóknari',
-        'Þórður Már Jónsson lögmaður',
+        'Prufa Prufudóttir saksóknari',
+        'Þórður Prufuson lögmaður',
       ])
     })
 
@@ -390,10 +390,10 @@ describe('buildAppealAppointmentLetter', () => {
       const letter = buildAppealAppointmentLetter({
         theCase: theCase(),
         defendant: defendant(),
-        advocatePractice: 'Vivos lögmenn',
+        advocatePractice: 'Prufulögmenn',
       })
 
-      expect(letter?.advocatePractice).toBe('Vivos lögmenn')
+      expect(letter?.advocatePractice).toBe('Prufulögmenn')
     })
 
     it('names a party the case records nobody for', () => {
@@ -418,8 +418,8 @@ describe('buildAppealAppointmentLetter', () => {
       })
 
       expect(letter?.copyTo).toEqual([
-        'Hrafnhildur M. Gunnarsdóttir saksóknari',
-        'Þórður Már Jónsson lögmaður',
+        'Prufa Prufudóttir saksóknari',
+        'Þórður Prufuson lögmaður',
         'Ekki skráð',
       ])
     })
@@ -483,8 +483,8 @@ describe('buildAppealAppointmentLetter', () => {
         })
 
         expect(letter?.copyTo).toEqual([
-          'Hrafnhildur M. Gunnarsdóttir saksóknari',
-          'Þórður Már Jónsson lögmaður',
+          'Prufa Prufudóttir saksóknari',
+          'Þórður Prufuson lögmaður',
         ])
       },
     )

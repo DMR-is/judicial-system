@@ -216,15 +216,15 @@ describe('getAppealAppointmentAddresseeLines', () => {
   // lawyer, and both letters address them as one, with their firm beneath.
   it('addresses the advocate as a lawyer, over their firm', () => {
     expect(
-      getAppealAppointmentAddresseeLines('Þórður Már Jónsson', 'Vivos lögmenn'),
-    ).toEqual(['Þórður Már Jónsson lögmaður', 'Vivos lögmenn'])
+      getAppealAppointmentAddresseeLines('Þórður Prufuson', 'Prufulögmenn'),
+    ).toEqual(['Þórður Prufuson lögmaður', 'Prufulögmenn'])
   })
 
   // The register does not always record one, and a blank line in the address
   // block would look like something failed to print.
   it('leaves out a firm the register does not hold', () => {
-    expect(getAppealAppointmentAddresseeLines('Þórður Már Jónsson')).toEqual([
-      'Þórður Már Jónsson lögmaður',
+    expect(getAppealAppointmentAddresseeLines('Þórður Prufuson')).toEqual([
+      'Þórður Prufuson lögmaður',
     ])
   })
 })
@@ -269,7 +269,7 @@ describe('getAppealAppointmentBody', () => {
 describe('createAppealAppointmentLetter', () => {
   const letter = {
     kind: AppealAppointmentKind.DEFENDER,
-    advocateName: 'Þórður Már Jónsson',
+    advocateName: 'Þórður Prufuson',
     caseName: 'Ákæruvaldið gegn Gervimanni Jónssyni',
     defendantNames: ['Gervimaður Jónsson'],
     courtName: 'Héraðsdóms Reykjavíkur',
@@ -281,7 +281,7 @@ describe('createAppealAppointmentLetter', () => {
       title: 'aðstoðarmaður dómara',
     },
     appointedDate: '2026-08-13T00:00:00.000Z',
-    copyTo: ['Hrafnhildur M. Gunnarsdóttir saksóknari'],
+    copyTo: ['Prufa Prufudóttir saksóknari'],
   }
 
   it('renders a pdf', async () => {
@@ -297,10 +297,7 @@ describe('createAppealAppointmentLetter', () => {
     const pdf = await createAppealAppointmentLetter({
       ...letter,
       kind: AppealAppointmentKind.SPOKESPERSON,
-      copyTo: [
-        'Hrafnhildur M. Gunnarsdóttir saksóknari',
-        'Þórður Már Jónsson lögmaður',
-      ],
+      copyTo: ['Prufa Prufudóttir saksóknari', 'Þórður Prufuson lögmaður'],
     })
 
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
@@ -329,8 +326,8 @@ describe('createAppealAppointmentLetter', () => {
         ...letter,
         kind: AppealAppointmentKind.SPOKESPERSON,
         copyTo: [
-          'Hrafnhildur M. Gunnarsdóttir saksóknari',
-          'Þórður Már Jónsson lögmaður',
+          'Prufa Prufudóttir saksóknari',
+          'Þórður Prufuson lögmaður',
           'Some Person lögmaður',
         ],
       })
@@ -378,7 +375,7 @@ describe('createAppealAppointmentLetter', () => {
           }`,
           defendantNames: names,
           copyTo: [
-            'Hrafnhildur M. Gunnarsdóttir saksóknari',
+            'Prufa Prufudóttir saksóknari',
             ...names.map((_, index) => `Verjandi Númer ${index + 1} lögmaður`),
           ],
         })
