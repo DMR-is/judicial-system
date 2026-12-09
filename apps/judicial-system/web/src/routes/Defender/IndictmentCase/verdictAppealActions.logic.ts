@@ -1,4 +1,5 @@
 import { normalizeAndFormatNationalId } from '@judicial/judicial-system/formatters'
+import type { AppealStatementParty } from '@judicial/judicial-system/types'
 import {
   canDefendantAppealVerdict,
   findAppealStatementDeadline,
@@ -133,25 +134,18 @@ export const isVerdictAppealOpen = (
       appeal.appealState !== AppealCaseState.WITHDRAWN,
   )
 
-// Whether this appeal-confirmed defender may upload a greinargerð for this
-// defendant on the open verdict appeal. Requires a statement deadline (expired
-// is fine — late filing is allowed) and that the party has not already filed.
-export const canDefenderFileVerdictStatementOf = (
-  workingCase: WorkingCase,
-  defendant: Defendant,
-  user: User | undefined,
+// Whether a greinargerð may still be filed for this party on the verdict
+// appeal: the appeal is open, the court of appeals has set the party a
+// deadline (expired is fine — late filing is allowed), and nothing has been
+// filed for the party yet.
+const canFileVerdictStatementFor = (
+  appeal: WorkingCase['verdictAppealCase'],
+  party: AppealStatementParty,
 ): boolean => {
-  const appeal = workingCase.verdictAppealCase
-
   if (!isVerdictAppealOpen(appeal)) {
     return false
   }
 
-  if (!isConfirmedAppealDefenderOf(user, defendant)) {
-    return false
-  }
-
-  const party = { defendantId: defendant.id }
   const statementDeadline = findAppealStatementDeadline(
     appeal?.statementDeadlines,
     party,
@@ -163,6 +157,18 @@ export const canDefenderFileVerdictStatementOf = (
 
   return !hasFiledAppealStatement(appeal?.appealEventLogs, party)
 }
+
+// Whether this appeal-confirmed defender may upload a greinargerð for this
+// defendant on the open verdict appeal.
+export const canDefenderFileVerdictStatementOf = (
+  workingCase: WorkingCase,
+  defendant: Defendant,
+  user: User | undefined,
+): boolean =>
+  isConfirmedAppealDefenderOf(user, defendant) &&
+  canFileVerdictStatementFor(workingCase.verdictAppealCase, {
+    defendantId: defendant.id,
+  })
 
 // The civil claimants this user is the spokesperson of in the verdict appeal:
 // appointed (réttargæslumaður) or confirmed (lögmaður) by the court of appeals.
@@ -184,28 +190,11 @@ export const getAppealSpokespersonCivilClaimants = (
 }
 
 // Whether the appeal spokesperson may upload a greinargerð for this civil
-// claimant: the appeal is open, the court of appeals has set the claimant a
-// deadline (expired is fine — late filing is allowed), and nothing has been
-// filed for the claimant yet.
+// claimant on the open verdict appeal.
 export const canSpokespersonFileVerdictStatementOf = (
   workingCase: WorkingCase,
   civilClaimant: Pick<CivilClaimant, 'id'>,
-): boolean => {
-  const appeal = workingCase.verdictAppealCase
-
-  if (!isVerdictAppealOpen(appeal)) {
-    return false
-  }
-
-  const party = { civilClaimantId: civilClaimant.id }
-  const statementDeadline = findAppealStatementDeadline(
-    appeal?.statementDeadlines,
-    party,
-  )
-
-  if (!statementDeadline?.deadline) {
-    return false
-  }
-
-  return !hasFiledAppealStatement(appeal?.appealEventLogs, party)
-}
+): boolean =>
+  canFileVerdictStatementFor(workingCase.verdictAppealCase, {
+    civilClaimantId: civilClaimant.id,
+  })

@@ -1032,6 +1032,65 @@ describe('Defender IndictmentOverview', () => {
       )
     })
 
+    it('names each claimant in the menu of a spokesperson for more than one', async () => {
+      const theCase = spokespersonCase()
+
+      renderOverview(
+        {
+          ...theCase,
+          verdictAppealCase: theCase.verdictAppealCase && {
+            ...theCase.verdictAppealCase,
+            statementDeadlines: [
+              ...(theCase.verdictAppealCase.statementDeadlines ?? []),
+              {
+                id: 'second_claimant_deadline',
+                civilClaimantId: 'second_claimant_id',
+                deadline: '2026-09-21T00:00:00.000Z',
+                isExpired: false,
+              },
+            ],
+          },
+          civilClaimants: [
+            ...(theCase.civilClaimants ?? []),
+            {
+              id: 'second_claimant_id',
+              name: 'Krafa Tvö',
+              hasSpokesperson: true,
+              isSpokespersonConfirmed: true,
+              spokespersonNationalId,
+              isAppealSpokespersonConfirmed: true,
+              appealSpokespersonNationalId: spokespersonNationalId,
+            },
+          ],
+        },
+        [],
+        [],
+        undefined,
+        spokespersonNationalId,
+      )
+
+      const [card] = await screen.findAllByTestId(
+        'spokespersonVerdictTimelineCard',
+      )
+      const menuButton = spokespersonMenuButtonOf(card)
+
+      if (!menuButton) {
+        throw new Error('The card has no menu')
+      }
+
+      await userEvent.click(menuButton)
+
+      expect(
+        await screen.findByText('Senda greinargerð – Krafa Eitt'),
+      ).toBeInTheDocument()
+
+      await userEvent.click(screen.getByText('Senda greinargerð – Krafa Tvö'))
+
+      expect(mockRouterPush).toHaveBeenCalledWith(
+        expect.stringMatching(/\?civilClaimantId=second_claimant_id$/),
+      )
+    })
+
     it('asks for confirmation before sending a statement after the deadline', async () => {
       renderOverview(
         spokespersonCase({ deadlineExpired: true }),
