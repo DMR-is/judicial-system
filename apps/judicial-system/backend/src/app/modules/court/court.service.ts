@@ -61,6 +61,8 @@ enum RobotEmailType {
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
   VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
   VERDICT_APPEAL_DEFENDANT = 'VERDICT_APPEAL_DEFENDANT',
+  VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO = 'VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO',
+  VERDICT_APPEAL_CASE_APPEAL_SUMMONS_ISSUED_DATE = 'VERDICT_APPEAL_CASE_APPEAL_SUMMONS_ISSUED_DATE',
   NEW_INDICTMENT_INFO = 'INDICTMENT_INFO',
   INDICTMENT_CASE_ASSIGNED_ROLES = 'INDICTMENT_CASE_ASSIGNED_ROLES',
   INDICTMENT_CASE_ARRAIGNMENT_DATE = 'INDICTMENT_CASE_ARRAIGNMENT_DATE',
@@ -958,9 +960,23 @@ export class CourtService {
     }
   }
 
+  // A verdict appeal (áfrýjun) is told apart from a ruling appeal (kæra) in
+  // the subject of the aðilar, lyktir and skjal mails, so the robot can update
+  // the right kind of case at the court of appeals.
+  private getAppealSubject(
+    appealType: AppealCaseType,
+    appealCaseNumber: string | undefined,
+    kind: string,
+  ): string {
+    return appealType === AppealCaseType.VERDICT
+      ? `Landsréttur - áfrýjun - ${appealCaseNumber} - ${kind}`
+      : `Landsréttur - ${appealCaseNumber} - ${kind}`
+  }
+
   async updateAppealCaseWithAssignedRoles(
     user: User,
     caseId: string,
+    appealType: AppealCaseType,
     appealCaseNumber: string | undefined,
     appealAssistantNationalId: string | undefined,
     appealAssistantName: string | undefined,
@@ -975,7 +991,11 @@ export class CourtService {
     )
 
     try {
-      const subject = `Landsréttur - ${appealCaseNumber} - aðilar`
+      const subject = this.getAppealSubject(
+        appealType,
+        appealCaseNumber,
+        'aðilar',
+      )
       const content = JSON.stringify({
         appealAssistantNationalId,
         appealAssistantName,
@@ -995,6 +1015,7 @@ export class CourtService {
           caseId,
           actor: user.name,
           institution: user.institution?.name,
+          appealType,
           appealCaseNumber,
           appealAssistantNationalId,
           appealAssistantName,
@@ -1010,13 +1031,18 @@ export class CourtService {
   async updateAppealCaseWithConclusion(
     user: User,
     caseId: string,
+    appealType: AppealCaseType,
     appealCaseNumber?: string,
     isCorrection?: boolean,
     appealRulingDecision?: AppealCaseRulingDecision,
     appealRulingDate?: Date,
   ): Promise<unknown> {
     try {
-      const subject = `Landsréttur - ${appealCaseNumber} - lyktir`
+      const subject = this.getAppealSubject(
+        appealType,
+        appealCaseNumber,
+        'lyktir',
+      )
       const content = JSON.stringify({
         isCorrection,
         appealRulingDecision,
@@ -1036,6 +1062,7 @@ export class CourtService {
           caseId,
           actor: user.name,
           institution: user.institution?.name,
+          appealType,
           appealCaseNumber,
           isCorrection,
           appealRulingDecision,
@@ -1048,9 +1075,8 @@ export class CourtService {
     }
   }
 
-  // A verdict appeal (áfrýjun) is told apart from a ruling appeal (kæra) in
-  // the subject, so the robot can file the document with the right kind of
-  // case at the court of appeals.
+  // The email with a document of a verdict appeal is also logged with a robot
+  // email type of its own.
   async updateAppealCaseWithFile(
     user: User,
     caseId: string,
@@ -1064,9 +1090,11 @@ export class CourtService {
   ): Promise<unknown> {
     try {
       const isVerdictAppeal = appealType === AppealCaseType.VERDICT
-      const subject = isVerdictAppeal
-        ? `Landsréttur - áfrýjun - ${appealCaseNumber} - skjal`
-        : `Landsréttur - ${appealCaseNumber} - skjal`
+      const subject = this.getAppealSubject(
+        appealType,
+        appealCaseNumber,
+        'skjal',
+      )
       const content = JSON.stringify({
         category,
         name,
@@ -1096,6 +1124,102 @@ export class CourtService {
           name,
           url,
           dateSent,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithDistrictCourtInfo(
+    user: User,
+    caseId: string,
+    appealCaseId: string,
+    appealCaseNumber: string | undefined,
+    districtCourtInfo: {
+      districtCourtName?: string
+      districtCourtJudgeName?: string
+      districtCourtJudgeEmail?: string
+      districtCourtCaseNumber?: string
+      districtCourtRulingDate?: Date
+    },
+  ): Promise<unknown> {
+    const {
+      districtCourtName,
+      districtCourtJudgeName,
+      districtCourtJudgeEmail,
+      districtCourtCaseNumber,
+      districtCourtRulingDate,
+    } = districtCourtInfo
+
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - upplýsingar`
+      const content = JSON.stringify({
+        districtCourtName,
+        districtCourtJudgeName,
+        districtCourtJudgeEmail,
+        districtCourtCaseNumber,
+        districtCourtRulingDate,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO,
+        caseId,
+        appealCaseId,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with district court info',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseId,
+          appealCaseNumber,
+          districtCourtName,
+          districtCourtJudgeName,
+          districtCourtJudgeEmail,
+          districtCourtCaseNumber,
+          districtCourtRulingDate,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  async updateVerdictAppealCaseWithAppealSummonsIssuedDate(
+    user: User,
+    caseId: string,
+    appealCaseId: string,
+    appealCaseNumber: string | undefined,
+    appealSummonsIssuedDate: Date,
+  ): Promise<unknown> {
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - dagsetning`
+      const content = JSON.stringify({ appealSummonsIssuedDate })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CASE_APPEAL_SUMMONS_ISSUED_DATE,
+        caseId,
+        appealCaseId,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with appeal summons issued date',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseId,
+          appealCaseNumber,
+          appealSummonsIssuedDate,
         },
         error,
       )

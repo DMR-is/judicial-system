@@ -28,6 +28,8 @@ export enum MessageType {
   DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION = 'DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION',
   DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT = 'DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT',
   DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION = 'DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION',
+  DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO = 'DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO',
+  DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE = 'DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE',
   // The case update and the documents of a completed case are delivered separately,
   // so that each of them can be retried on its own
   DELIVERY_TO_POLICE_CASE = 'DELIVERY_TO_POLICE_CASE', // Only updates the case
@@ -98,6 +100,10 @@ export const messageEndpoint: { [key in MessageType]: string } = {
     'deliverProsecutionToCourtOfAppeals',
   DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT: 'deliverDefendantToCourtOfAppeals',
   DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION: 'deliverConclusionToCourtOfAppeals',
+  DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO:
+    'deliverDistrictCourtInfoToCourtOfAppeals',
+  DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE:
+    'deliverAppealSummonsIssuedDateToCourtOfAppeals',
   DELIVERY_TO_POLICE_CASE: 'deliverCaseToPolice',
   DELIVERY_TO_POLICE_INDICTMENT_CASE: 'deliverIndictmentCaseToPolice',
   DELIVERY_TO_POLICE_INDICTMENT: 'deliverIndictmentToPolice',

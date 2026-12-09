@@ -18,6 +18,7 @@ import {
 import {
   AppealCase,
   AppealEventLog,
+  AppealSummons,
   Case,
   CaseFile,
   Defendant,
@@ -30,6 +31,7 @@ import {
   getCaseFileDateSentToCourtOfAppeals,
   getVerdictAppealDefender,
   getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
   isVerdictAppealDefendantMailChanged,
   isVerdictAppealOver,
@@ -1433,6 +1435,74 @@ describe('getCaseFileDateSentToCourtOfAppeals', () => {
         file(CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT),
       ),
     ).toEqual(uploaded)
+  })
+})
+
+describe('getVerdictAppealSummonsIssuedDate', () => {
+  const summons = (fields: Partial<AppealSummons>): AppealSummons =>
+    fields as AppealSummons
+
+  const issuedDate = (appealSummonses?: AppealSummons[]) =>
+    getVerdictAppealSummonsIssuedDate({ appealSummonses } as AppealCase)
+
+  it('has no date when there are no summonses', () => {
+    expect(issuedDate([])).toBeUndefined()
+  })
+
+  it('has no date when the summonses are not loaded', () => {
+    expect(issuedDate(undefined)).toBeUndefined()
+  })
+
+  it('is the confirmed date of the one summons sent to the court', () => {
+    expect(
+      issuedDate([
+        summons({
+          confirmedDate: new Date('2026-05-20T13:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-21T09:00:00.000Z'),
+        }),
+      ]),
+    ).toEqual(new Date('2026-05-20T13:00:00.000Z'))
+  })
+
+  it('is the earliest confirmed date of the summonses sent to the court, whatever their order', () => {
+    expect(
+      issuedDate([
+        summons({
+          confirmedDate: new Date('2026-05-27T09:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-28T09:00:00.000Z'),
+        }),
+        summons({
+          confirmedDate: new Date('2026-05-20T13:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-29T09:00:00.000Z'),
+        }),
+        summons({
+          confirmedDate: new Date('2026-05-24T09:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-25T09:00:00.000Z'),
+        }),
+      ]),
+    ).toEqual(new Date('2026-05-20T13:00:00.000Z'))
+  })
+
+  it('ignores a summons that is confirmed but not sent to the court', () => {
+    expect(
+      issuedDate([
+        summons({ confirmedDate: new Date('2026-05-18T09:00:00.000Z') }),
+        summons({
+          confirmedDate: new Date('2026-05-20T13:00:00.000Z'),
+          sentToCourtOfAppealsDate: new Date('2026-05-21T09:00:00.000Z'),
+        }),
+      ]),
+    ).toEqual(new Date('2026-05-20T13:00:00.000Z'))
+  })
+
+  it('ignores a summons that is sent to the court but has no confirmed date', () => {
+    expect(
+      issuedDate([
+        summons({
+          sentToCourtOfAppealsDate: new Date('2026-05-21T09:00:00.000Z'),
+        }),
+      ]),
+    ).toBeUndefined()
   })
 })
 

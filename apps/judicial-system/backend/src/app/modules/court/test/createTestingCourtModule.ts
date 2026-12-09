@@ -62,8 +62,6 @@ export const createTestingCourtModule = async () => {
 
   const emailService = courtModule.get<EmailService>(EmailService)
 
-  const eventService = courtModule.get<EventService>(EventService)
-
   const courtService = courtModule.get<CourtService>(CourtService)
 
   const caseRepositoryService = courtModule.get<CaseRepositoryService>(
@@ -74,14 +72,16 @@ export const createTestingCourtModule = async () => {
     RobotLogRepositoryService,
   )
 
+  const eventService = courtModule.get<EventService>(EventService)
+
   courtModule.close()
 
   return {
     courtClientService,
     emailService,
-    eventService,
     courtService,
     caseRepositoryService,
     robotLogRepositoryService,
+    eventService,
   }
 }

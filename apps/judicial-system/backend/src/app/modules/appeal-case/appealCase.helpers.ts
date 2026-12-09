@@ -1518,3 +1518,27 @@ export const getVerdictAppealDeclarationFilesOfDefendant = (
       file.defendantId === defendantId &&
       isDeliverableVerdictAppealFile(file),
   )
+
+/**
+ * The date the appeal summons (áfrýjunarstefna) of a verdict appeal was
+ * issued, for the court of appeals: the earliest date the public prosecutor
+ * confirmed a summons that has been sent to the court of appeals. Undefined
+ * when no summons has been both confirmed and sent.
+ */
+export const getVerdictAppealSummonsIssuedDate = (
+  appealCase: Pick<AppealCase, 'appealSummonses'>,
+): Date | undefined =>
+  (appealCase.appealSummonses ?? []).reduce<Date | undefined>(
+    (earliest, summons) => {
+      if (!summons.confirmedDate || !summons.sentToCourtOfAppealsDate) {
+        return earliest
+      }
+
+      const confirmedDate = new Date(summons.confirmedDate)
+
+      return earliest && earliest.getTime() <= confirmedDate.getTime()
+        ? earliest
+        : confirmedDate
+    },
+    undefined,
+  )
