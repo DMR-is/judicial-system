@@ -37,7 +37,6 @@ import {
   getVerdictAppealFileSentInBy,
   showsAppealSummonses,
 } from './VerdictAppealFiles.logic'
-import * as styles from './AppealProcessFileRow.css'
 
 /**
  * The appeal-process section of a completed indictment: the áfrýjunarstefna
@@ -280,6 +279,7 @@ const VerdictAppealFiles: FC = () => {
               display="flex"
               justifyContent="spaceBetween"
               alignItems="center"
+              paddingX={2}
               paddingBottom={2}
               borderBottomWidth="standard"
               borderColor="blue200"
@@ -382,13 +382,15 @@ const VerdictAppealFiles: FC = () => {
         {groups.map((group, index) => (
           <Box key={getVerdictAppealFileGroupKey(group)}>
             {groups.length > 1 && (
-              <Text
-                variant="eyebrow"
+              <Box
+                paddingX={2}
                 marginTop={index > 0 || showSummonses ? 2 : 0}
                 marginBottom={1}
               >
-                {getVerdictAppealFileGroupTitle(group)}
-              </Text>
+                <Text variant="eyebrow">
+                  {getVerdictAppealFileGroupTitle(group)}
+                </Text>
+              </Box>
             )}
             {group.files.map((file) => (
               <AppealProcessFileRow
@@ -437,7 +439,6 @@ const VerdictAppealFiles: FC = () => {
                 title={letter.fileName}
                 pdfType="appealAppointmentLetter"
                 elementId={letter.elementId}
-                className={styles.flushPdfRow}
               />
             ))}
           </div>
