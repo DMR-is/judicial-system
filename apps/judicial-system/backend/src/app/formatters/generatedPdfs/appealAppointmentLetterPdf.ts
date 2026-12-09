@@ -29,12 +29,12 @@ export interface AppealAppointmentLetter {
   /** Style-of-cause for the appeal ("Ákæruvaldið gegn …" or a free-form edit). */
   caseName: string
   /**
-   * How many accused the case has. The title puts each of them on a line of
-   * its own, but it has only the case name to find them in, and a name can
-   * itself contain " og " - a company such as "Jóni og sonum ehf." - so the
-   * title is split only when it yields exactly this many names.
+   * The names of the accused on the case, as the case records them. The title
+   * puts each accused on a line of its own, finding them in the case name by
+   * its separators; a name that itself contains one - a company such as
+   * "Jón og synir ehf." - makes that impossible, and these are what tell.
    */
-  defendantCount: number
+  defendantNames: string[]
   /** The district court and its case number, which a completed case always has. */
   courtName: string
   courtCaseNumber: string
@@ -108,6 +108,10 @@ const splitDefendantNames = (names: string): string[] => {
     : [...parts, last.slice(0, index), last.slice(index + ' og '.length)]
 }
 
+// What separates the accused in a case name, and so what no name may contain
+// for the case name to be split on it.
+const NAME_SEPARATORS = [', ', ' og ']
+
 /**
  * The same title as the letter heads itself with: the prosecution, "gegn" and
  * the accused, each on a line of its own, when the stored name contains
@@ -115,13 +119,18 @@ const splitDefendantNames = (names: string): string[] => {
  *
  * Several accused are set one per line, as court documents head a case: a
  * comma after each name but the last two, which are joined by "og" at the end
- * of the line before the last. The accused stay on one line unless splitting
- * them yields exactly as many names as the case has accused, so a name that
- * itself contains " og " is never broken up.
+ * of the line before the last. The case name need not list every accused on
+ * the case - often only those who appealed - so any number of names found
+ * there is split.
+ *
+ * The exception is a case where one of the accused has ", " or " og " in their
+ * own name. Then a separator cannot be told from part of a name, and the
+ * accused stay on one line. Declension leaves both in place, so the names as
+ * the case records them answer that for the declined names in the title too.
  */
 export const getAppealAppointmentCaseTitleLines = (
   caseName: string,
-  defendantCount: number,
+  defendantNames: string[],
 ) => {
   const separator = ' gegn '
   const index = caseName.indexOf(separator)
@@ -132,9 +141,12 @@ export const getAppealAppointmentCaseTitleLines = (
 
   const accused = caseName.slice(index + separator.length)
   const names = splitDefendantNames(accused)
+  const separatorInAName = defendantNames.some((name) =>
+    NAME_SEPARATORS.some((nameSeparator) => name.includes(nameSeparator)),
+  )
 
   const accusedLines =
-    defendantCount > 1 && names.length === defendantCount
+    names.length > 1 && !separatorInAName
       ? names.map((name, nameIndex) =>
           nameIndex === names.length - 2
             ? `${name} og`
@@ -298,22 +310,31 @@ const drawStationery = (doc: PDFKit.PDFDocument) => {
 /**
  * The copy line, anchored to the foot of the page as the letters have it -
  * unless the body has already run that far, in which case it follows the
- * signature instead of being overprinted by it.
+ * signature instead of being overprinted by it, and when that would carry it
+ * into the stationery, it starts the next page.
  */
 const drawCopyRecipients = (doc: PDFKit.PDFDocument, copyTo: string[]) => {
   const lines = ['Afrit:', ...copyTo]
+  const height = lines.length * COPY_LINE_HEIGHT
+  const bottom = FOOTER_RULE_Y - COPY_BLOCK_BOTTOM_GAP
 
   // Where the letters put it, unless the list is long enough to reach the
   // stationery - a case with several accused names a party per line - in which
   // case it starts higher so it still ends above the rule. A body that has
   // already run that far pushes it down regardless.
-  const top = Math.max(
+  let top = Math.max(
     doc.y + COPY_BLOCK_GAP,
-    Math.min(
-      COPY_BLOCK_Y,
-      FOOTER_RULE_Y - COPY_BLOCK_BOTTOM_GAP - lines.length * COPY_LINE_HEIGHT,
-    ),
+    Math.min(COPY_BLOCK_Y, bottom - height),
   )
+
+  // The title also sets a line per accused, so with enough of them the body
+  // and the list together no longer fit above the footer. Drawn at an exact
+  // spot, the list would overprint it rather than flow on; it moves to the
+  // head of a page of its own instead.
+  if (top + height > bottom) {
+    doc.addPage()
+    top = TEXT_TOP
+  }
 
   drawAbsolute(doc, () => {
     doc.font('Times-Roman').fontSize(basePlusFontSize).fillColor('black')
@@ -393,7 +414,7 @@ export const createAppealAppointmentLetter = (
 
   for (const line of getAppealAppointmentCaseTitleLines(
     letter.caseName,
-    letter.defendantCount,
+    letter.defendantNames,
   )) {
     addNormalPlusText(doc, line, 'Times-Bold')
   }

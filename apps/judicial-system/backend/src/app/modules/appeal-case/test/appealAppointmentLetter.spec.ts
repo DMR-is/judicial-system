@@ -79,7 +79,7 @@ describe('buildAppealAppointmentLetter', () => {
       advocateName: 'Þórður Már Jónsson',
       advocatePractice: undefined,
       caseName: 'Ákæruvaldið gegn Kristni Kristinssyni',
-      defendantCount: 1,
+      defendantNames: ['Kristinn Kristinsson'],
       courtName: 'Héraðsdóms Reykjavíkur',
       courtCaseNumber: 'S-4275/2025',
       appealCaseNumber: '593/2026',
@@ -331,7 +331,7 @@ describe('buildAppealAppointmentLetter', () => {
       })
 
       expect(letter?.caseName).toBe(expected)
-      expect(letter?.defendantCount).toBe(names.length)
+      expect(letter?.defendantNames).toEqual(names)
     })
 
     it('prefers a case name stored on the appeal case', () => {
@@ -347,14 +347,16 @@ describe('buildAppealAppointmentLetter', () => {
       expect(letter?.caseName).toBe('Ákæruvaldið gegn Páli Pálssyni')
     })
 
-    // The count is what lets the title put each accused on a line of its own,
-    // and it counts the case, not the one accused this letter is about.
-    it('counts every accused in the case', () => {
+    // The names are what tell the title whether a separator in it may be part
+    // of a name, so they are every accused on the case, not the one this
+    // letter is about, and a defendant with no name recorded adds nothing.
+    it('carries the name of every accused in the case', () => {
       const letter = buildAppealAppointmentLetter({
         theCase: theCase({
           defendants: [
             defendant({ id: 'first-id', name: 'Fyrsti Ákærði' }),
             defendant({ id: 'second-id', name: 'Annar Ákærði' }),
+            defendant({ id: 'third-id', name: undefined }),
           ],
           verdictAppealCase: appealCase({
             caseName: 'Ákæruvaldið gegn Fyrsta Ákærða og Öðrum Ákærða',
@@ -364,7 +366,7 @@ describe('buildAppealAppointmentLetter', () => {
         defendant: defendant({ id: 'second-id', name: 'Annar Ákærði' }),
       })
 
-      expect(letter?.defendantCount).toBe(2)
+      expect(letter?.defendantNames).toEqual(['Fyrsti Ákærði', 'Annar Ákærði'])
     })
   })
 

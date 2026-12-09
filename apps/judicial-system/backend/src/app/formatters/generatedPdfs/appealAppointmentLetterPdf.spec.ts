@@ -69,7 +69,7 @@ describe('getAppealAppointmentCaseTitleLines', () => {
     expect(
       getAppealAppointmentCaseTitleLines(
         'Ákæruvaldið gegn Gervimanni Jónssyni',
-        1,
+        ['Gervimaður Jónsson'],
       ),
     ).toEqual(['Ákæruvaldið', 'gegn', 'Gervimanni Jónssyni'])
   })
@@ -78,7 +78,7 @@ describe('getAppealAppointmentCaseTitleLines', () => {
     expect(
       getAppealAppointmentCaseTitleLines(
         'Ákæruvaldið gegn Jóni Sigurði Jónssyni og Kristni Kristinssyni',
-        2,
+        ['Jón Sigurður Jónsson', 'Kristinn Kristinsson'],
       ),
     ).toEqual([
       'Ákæruvaldið',
@@ -93,7 +93,7 @@ describe('getAppealAppointmentCaseTitleLines', () => {
       getAppealAppointmentCaseTitleLines(
         'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og ' +
           'Díönu Davíðsdóttur',
-        3,
+        ['Jón Sigurður Jónsson', 'Kristinn Kristinsson', 'Díana Davíðsdóttir'],
       ),
     ).toEqual([
       'Ákæruvaldið',
@@ -109,7 +109,12 @@ describe('getAppealAppointmentCaseTitleLines', () => {
       getAppealAppointmentCaseTitleLines(
         'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni, ' +
           'Díönu Davíðsdóttur og Gervimanni Jónssyni',
-        4,
+        [
+          'Jón Sigurður Jónsson',
+          'Kristinn Kristinsson',
+          'Díana Davíðsdóttir',
+          'Gervimaður Jónsson',
+        ],
       ),
     ).toEqual([
       'Ákæruvaldið',
@@ -121,40 +126,88 @@ describe('getAppealAppointmentCaseTitleLines', () => {
     ])
   })
 
+  // The stored name often names only the accused who appealed, so the title
+  // can list fewer accused than the case has.
+  it('splits a title that names only some of the accused', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni og Kristni Kristinssyni',
+        ['Jón Sigurður Jónsson', 'Kristinn Kristinsson', 'Díana Davíðsdóttir'],
+      ),
+    ).toEqual([
+      'Ákæruvaldið',
+      'gegn',
+      'Jóni Sigurði Jónssyni og',
+      'Kristni Kristinssyni',
+    ])
+  })
+
   // A company can carry " og " in its own name, and splitting there would
   // turn one accused into two.
   it('keeps a single accused whose name contains og on one line', () => {
     expect(
       getAppealAppointmentCaseTitleLines(
         'Ákæruvaldið gegn Jóni og sonum ehf.',
-        1,
+        ['Jón og synir ehf.'],
       ),
     ).toEqual(['Ákæruvaldið', 'gegn', 'Jóni og sonum ehf.'])
   })
 
-  // A stored name edited by hand need not list every accused the case
-  // records, and a guess at where to break it could print a wrong list.
-  it('keeps the accused on one line when the names do not match the count', () => {
+  // Listed last, the company's own " og " is the last one in the title, which
+  // is exactly where the list would be broken.
+  it('keeps every accused on one line when one of them is such a company', () => {
     expect(
       getAppealAppointmentCaseTitleLines(
-        'Ákæruvaldið gegn Jóni Sigurði Jónssyni og Kristni Kristinssyni',
-        3,
+        'Ákæruvaldið gegn Kristni Kristinssyni og Jóni og sonum ehf.',
+        ['Kristinn Kristinsson', 'Jón og synir ehf.'],
       ),
     ).toEqual([
       'Ákæruvaldið',
       'gegn',
-      'Jóni Sigurði Jónssyni og Kristni Kristinssyni',
+      'Kristni Kristinssyni og Jóni og sonum ehf.',
+    ])
+  })
+
+  it('keeps every accused on one line when a name contains a comma', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Byggingum, viðhaldi ehf. og Kristni Kristinssyni',
+        ['Byggingar, viðhald ehf.', 'Kristinn Kristinsson'],
+      ),
+    ).toEqual([
+      'Ákæruvaldið',
+      'gegn',
+      'Byggingum, viðhaldi ehf. og Kristni Kristinssyni',
+    ])
+  })
+
+  // With no names to check against, there is nothing to say a separator is
+  // part of a name.
+  it('splits when the case records no names', () => {
+    expect(
+      getAppealAppointmentCaseTitleLines(
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni og Kristni Kristinssyni',
+        [],
+      ),
+    ).toEqual([
+      'Ákæruvaldið',
+      'gegn',
+      'Jóni Sigurði Jónssyni og',
+      'Kristni Kristinssyni',
     ])
   })
 
   it('keeps a free-form case name on one line', () => {
-    expect(getAppealAppointmentCaseTitleLines('Sérstakt heiti', 2)).toEqual([
-      'Sérstakt heiti',
-    ])
+    expect(
+      getAppealAppointmentCaseTitleLines('Sérstakt heiti', [
+        'Jón Sigurður Jónsson',
+        'Kristinn Kristinsson',
+      ]),
+    ).toEqual(['Sérstakt heiti'])
   })
 
   it('splits on gegn even when the left side is not Ákæruvaldið', () => {
-    expect(getAppealAppointmentCaseTitleLines('X gegn Y', 1)).toEqual([
+    expect(getAppealAppointmentCaseTitleLines('X gegn Y', ['Y'])).toEqual([
       'X',
       'gegn',
       'Y',
@@ -225,7 +278,7 @@ describe('createAppealAppointmentLetter', () => {
     kind: AppealAppointmentKind.DEFENDER,
     advocateName: 'Þórður Már Jónsson',
     caseName: 'Ákæruvaldið gegn Gervimanni Jónssyni',
-    defendantCount: 1,
+    defendantNames: ['Gervimaður Jónsson'],
     courtName: 'Héraðsdóms Reykjavíkur',
     courtCaseNumber: 'S-4275/2025',
     appealCaseNumber: '593/2026',
@@ -299,11 +352,47 @@ describe('createAppealAppointmentLetter', () => {
         caseName:
           'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og ' +
           'Díönu Davíðsdóttur',
-        defendantCount: 3,
+        defendantNames: [
+          'Jón Sigurður Jónsson',
+          'Kristinn Kristinsson',
+          'Díana Davíðsdóttir',
+        ],
       })
 
       expect(pdf.subarray(0, 5).toString()).toBe('%PDF-')
       expect(countPages(pdf)).toBe(1)
     })
+
+    // A spokesperson's letter sets a title line and a copy line per accused,
+    // and from seven of them the two no longer fit above the footer. The copy
+    // list then starts a page of its own rather than overprinting it.
+    it.each([
+      [6, 1],
+      [7, 2],
+      [8, 2],
+    ])(
+      'sets a spokesperson letter with %i accused on %i page(s)',
+      async (accused, pages) => {
+        const names = Array.from(
+          { length: accused },
+          (_, index) => `Ákærða Númer ${index + 1}`,
+        )
+
+        const pdf = await createAppealAppointmentLetter({
+          ...letter,
+          kind: AppealAppointmentKind.SPOKESPERSON,
+          caseName: `Ákæruvaldið gegn ${names.slice(0, -1).join(', ')} og ${
+            names[names.length - 1]
+          }`,
+          defendantNames: names,
+          copyTo: [
+            'Hrafnhildur M. Gunnarsdóttir saksóknari',
+            ...names.map((_, index) => `Verjandi Númer ${index + 1} lögmaður`),
+          ],
+        })
+
+        expect(countPages(pdf)).toBe(pages)
+      },
+    )
   })
 })

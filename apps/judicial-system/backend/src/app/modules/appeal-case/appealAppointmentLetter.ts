@@ -91,9 +91,8 @@ const getCopyRecipients = (
  * replaces the first.
  *
  * A spokesperson's letter is about the case, so it wants the date the appeal
- * was first lodged: the earliest confirmed summons. That keeps the date in a
- * letter already issued from moving when a summons against another of the
- * accused is confirmed later.
+ * was first lodged: the earliest confirmed summons. That way the date does
+ * not move when a summons against another of the accused is confirmed later.
  */
 export const getAppealSummonsDate = (
   appealSummonses: AppealSummons[],
@@ -219,7 +218,9 @@ export const buildAppealAppointmentLetter = (params: {
       (theCase.defendants ?? []).map((d) => d.name),
       { decline: true },
     ),
-    defendantCount: (theCase.defendants ?? []).length,
+    defendantNames: (theCase.defendants ?? [])
+      .map((d) => d.name)
+      .filter((name): name is string => Boolean(name)),
     courtName: getCourtNameInGenitive(theCase.court?.name),
     courtCaseNumber: theCase.courtCaseNumber ?? '',
     appealCaseNumber: appealCase.appealCaseNumber,
