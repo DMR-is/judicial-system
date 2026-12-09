@@ -922,6 +922,22 @@ describe('AppealCaseController - Update', () => {
       ])
     })
 
+    it('should not queue the district court info, which is a verdict appeal message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+        }),
+      )
+    })
+
+    it('should not queue the appeal summons issued date, which is a verdict appeal message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        }),
+      )
+    })
+
     it('should queue delivery of the accessible appeal statement file', () => {
       expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1053,7 +1069,11 @@ describe('AppealCaseController - Update', () => {
         { eventType: AppealEventType.APPEALED, defendantId: otherDefendantId },
       ] as AppealEventLog[],
       appealSummonses: [
-        { id: sentSummonsId, sentToCourtOfAppealsDate: new Date() },
+        {
+          id: sentSummonsId,
+          confirmedDate: new Date(),
+          sentToCourtOfAppealsDate: new Date(),
+        },
         { id: unsentSummonsId },
       ] as AppealSummons[],
     } as AppealCase
@@ -1063,7 +1083,7 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, update)
     })
 
-    it('should queue each document, and the summonses sent to the court, and nothing else', () => {
+    it('should queue each document, the summonses sent to the court, the district court info and the appeal summons issued date, and nothing else', () => {
       const fileMessage = (caseFile: CaseFile) => [
         {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
@@ -1089,7 +1109,33 @@ describe('AppealCaseController - Update', () => {
             elementId: [appealCaseId, sentSummonsId],
           },
         ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
       ])
+    })
+
+    it('should queue the appeal summons issued date exactly once', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        ),
+      ).toHaveLength(1)
     })
 
     it('should not queue the received date, which is a kæra message', () => {
@@ -1098,6 +1144,87 @@ describe('AppealCaseController - Update', () => {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
         }),
       )
+    })
+  })
+
+  describe('the case number of a verdict appeal is changed', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealCaseNumber: '100/2026',
+      appealSummonses: [
+        {
+          id: uuid(),
+          confirmedDate: new Date(),
+          sentToCourtOfAppealsDate: new Date(),
+        },
+      ] as AppealSummons[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '101/2026' })
+    })
+
+    it('should queue the district court info and the appeal summons issued date again', () => {
+      const queuedMessages = (
+        queueMessagesAfterCommit as jest.Mock
+      ).mock.calls.map(([message]) => message)
+
+      expect(
+        queuedMessages.filter(
+          (message) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+        ),
+      ).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+          user,
+          caseId,
+          elementId: appealCaseId,
+        },
+      ])
+      expect(
+        queuedMessages.filter(
+          (message) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        ),
+      ).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+          user,
+          caseId,
+          elementId: appealCaseId,
+        },
+      ])
+    })
+  })
+
+  describe('the case number of a verdict appeal is saved again unchanged', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealCaseNumber: '100/2026',
+      appealSummonses: [
+        {
+          id: uuid(),
+          confirmedDate: new Date(),
+          sentToCourtOfAppealsDate: new Date(),
+        },
+      ] as AppealSummons[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue nothing', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
     })
   })
 
@@ -1111,14 +1238,26 @@ describe('AppealCaseController - Update', () => {
       appealType: AppealCaseType.VERDICT,
       appealAssistantId: assistantId,
       appealJudges: bench(judgeIds),
+      // Confirmed by the prosecutor but not yet sent to the court of appeals.
+      appealSummonses: [
+        { id: uuid(), confirmedDate: new Date() },
+      ] as AppealSummons[],
     } as AppealCase
 
     beforeEach(async () => {
       await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
     })
 
-    it('should queue delivery of the assigned roles as for a kæra', () => {
+    it('should queue delivery of the district court info and of the assigned roles as for a kæra', () => {
       expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+            user,
+            caseId,
+            elementId: appealCaseId,
+          },
+        ],
         [
           {
             type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_ASSIGNED_ROLES,
@@ -1128,6 +1267,14 @@ describe('AppealCaseController - Update', () => {
           },
         ],
       ])
+    })
+
+    it('should not queue the appeal summons issued date without a summons confirmed and sent', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        }),
+      )
     })
   })
 

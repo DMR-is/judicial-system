@@ -85,6 +85,7 @@ import {
   getRequestCaseLevelAppealInfo,
   getVerdictAppealDeclarationFilesOfDefendant,
   getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
@@ -499,7 +500,9 @@ export class AppealCaseService {
 
   // Each document of a verdict appeal goes to the court of appeals robot as an
   // email of its own: the files the appeal has so far, and every appeal
-  // summons that has been sent to the court of appeals.
+  // summons that has been sent to the court of appeals. The robot also gets
+  // the district court info of the case and, when a summons has been sent,
+  // the date the appeal summons was issued. Nothing else triggers those two.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -526,6 +529,22 @@ export class AppealCaseService {
           elementId: [appealCase.id, summons.id],
         })
       }
+    }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
+
+    if (getVerdictAppealSummonsIssuedDate(appealCase)) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        user,
+        caseId: theCase.id,
+        elementId: appealCase.id,
+      })
     }
   }
 

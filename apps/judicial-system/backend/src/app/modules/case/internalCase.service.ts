@@ -21,6 +21,7 @@ import type { ConfigType } from '@judicial/nest/config'
 
 import { formatCaseType } from '@judicial/judicial-system/formatters'
 import {
+  AppealCaseType,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
   CaseOrigin,
@@ -53,6 +54,7 @@ import {
   stripHtmlTags,
 } from '../../formatters'
 import { courtUpload, formatIcuMessage, notifications } from '../../messages'
+import { getVerdictAppealSummonsIssuedDate } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import {
   CourtDocumentFolder,
@@ -1202,6 +1204,80 @@ export class InternalCaseService {
 
         return { delivered: false }
       })
+  }
+
+  async deliverDistrictCourtInfoToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    // The district court info is only sent for a verdict appeal
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithDistrictCourtInfo(
+        user,
+        theCase.id,
+        appealCase.id,
+        appealCase.appealCaseNumber,
+        {
+          districtCourtName: theCase.court?.name,
+          districtCourtJudgeName: theCase.judge?.name,
+          districtCourtJudgeEmail: theCase.judge?.email,
+          districtCourtCaseNumber: theCase.courtCaseNumber,
+          districtCourtRulingDate: theCase.rulingDate,
+        },
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with district court info`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
+  }
+
+  async deliverAppealSummonsIssuedDateToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+  ): Promise<DeliverResponse> {
+    // The appeal summons issued date is only sent for a verdict appeal
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    const appealSummonsIssuedDate =
+      getVerdictAppealSummonsIssuedDate(appealCase)
+
+    // Without a summons both confirmed and sent there is no date to send
+    if (!appealSummonsIssuedDate) {
+      return { delivered: true }
+    }
+
+    try {
+      await this.courtService.updateVerdictAppealCaseWithAppealSummonsIssuedDate(
+        user,
+        theCase.id,
+        appealCase.id,
+        appealCase.appealCaseNumber,
+        appealSummonsIssuedDate,
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with appeal summons issued date`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   async deliverAssignedRolesToCourtOfAppeals(
