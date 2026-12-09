@@ -1559,11 +1559,10 @@ export interface StatementDeadlineGrant {
  *
  * The values of the grant, when the message carries them, win over the row:
  * the row may have been extended again by the time the message is delivered.
- * A message without them, queued when the case number is registered, tells of
- * the deadline as a first one, whatever has happened to it since, since the
- * robot must see every deadline as new first: not extended, granted when the
- * row was created, with the deadline the row holds. Should a message say it is
- * an extension without its dates, the row's last change and deadline stand in.
+ * A message without them tells of the deadline as a first one: not extended,
+ * granted when the row was created, with the deadline the row holds. Should a
+ * message say it is an extension without its dates, the row's last change and
+ * deadline stand in.
  *
  * A party that is no longer on the case is still named as a defendant or a
  * civil claimant, with no name or national id.
@@ -1595,8 +1594,8 @@ export const getVerdictAppealStatementDeadlineForCourtOfAppeals = (
   return {
     id: statementDeadline.id,
     grantedTo: party.grantedTo,
-    name: party.person?.name,
-    nationalId: party.person?.nationalId,
+    name: presentValue(party.person?.name),
+    nationalId: presentValue(party.person?.nationalId),
     grantedDate:
       grant.grantedDate ??
       (extended ? statementDeadline.modified : statementDeadline.created),

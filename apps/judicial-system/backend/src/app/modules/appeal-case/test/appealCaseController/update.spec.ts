@@ -1370,14 +1370,28 @@ describe('AppealCaseController - Update', () => {
   describe('a verdict appeal with statement deadlines is given a case number', () => {
     const prosecutionDeadlineId = uuid()
     const defendantDeadlineId = uuid()
+    const prosecutionCreated = new Date('2026-06-01T10:00:00.000Z')
+    const prosecutionDeadline = new Date('2026-06-22T00:00:00.000Z')
+    const defendantCreated = new Date('2026-06-02T10:00:00.000Z')
+    const defendantDeadline = new Date('2026-06-29T00:00:00.000Z')
     const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
     const appealCase = {
       id: appealCaseId,
       caseId,
       appealType: AppealCaseType.VERDICT,
       statementDeadlines: [
-        { id: prosecutionDeadlineId },
-        { id: defendantDeadlineId, defendantId: uuid() },
+        {
+          id: prosecutionDeadlineId,
+          created: prosecutionCreated,
+          deadline: prosecutionDeadline,
+        },
+        {
+          id: defendantDeadlineId,
+          defendantId: uuid(),
+          created: defendantCreated,
+          modified: new Date('2026-06-10T10:00:00.000Z'),
+          deadline: defendantDeadline,
+        },
       ] as AppealStatementDeadline[],
     } as AppealCase
 
@@ -1385,7 +1399,7 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
     })
 
-    it('should queue one delivery per deadline', () => {
+    it('should queue one delivery per deadline, each as a first deadline as it stands', () => {
       expect(
         (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
           ([message]) =>
@@ -1399,6 +1413,11 @@ describe('AppealCaseController - Update', () => {
             user,
             caseId,
             elementId: [appealCaseId, prosecutionDeadlineId],
+            body: {
+              extended: false,
+              deadline: prosecutionDeadline,
+              grantedDate: prosecutionCreated,
+            },
           },
         ],
         [
@@ -1407,6 +1426,11 @@ describe('AppealCaseController - Update', () => {
             user,
             caseId,
             elementId: [appealCaseId, defendantDeadlineId],
+            body: {
+              extended: false,
+              deadline: defendantDeadline,
+              grantedDate: defendantCreated,
+            },
           },
         ],
       ])

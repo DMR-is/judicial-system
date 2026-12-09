@@ -2026,6 +2026,27 @@ describe('getVerdictAppealStatementDeadlineForCourtOfAppeals', () => {
     })
   })
 
+  it('leaves out a name and national id the database holds as null', () => {
+    const unnamed = {
+      defendants: [{ id: defendantId, name: null, nationalId: null }],
+    } as unknown as Case
+
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        unnamed,
+        row({ defendantId }),
+      ),
+    ).toEqual({
+      id: 'deadline',
+      grantedTo: 'Ákærði',
+      name: undefined,
+      nationalId: undefined,
+      grantedDate: created,
+      deadline: rowDeadline,
+      extended: false,
+    })
+  })
+
   it('names the defendant', () => {
     expect(
       getVerdictAppealStatementDeadlineForCourtOfAppeals(
