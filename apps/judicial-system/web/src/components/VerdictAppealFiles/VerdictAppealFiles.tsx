@@ -19,7 +19,6 @@ import {
   useAppealSummons,
   useFileList,
 } from '@judicial/judicial-system-web/src/utils/hooks'
-import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import AppealProcessFileRow from './AppealProcessFileRow'
 import {
@@ -274,7 +273,7 @@ const VerdictAppealFiles: FC = () => {
   return (
     <Box component="section" dataTestId="verdictAppealFiles">
       <SectionHeading title="Áfrýjunarferli" marginBottom={2} />
-      <div className={stack({ gap: 2 })}>
+      <div>
         {showSummonses && (
           <Box dataTestId="appealSummonses">
             <Box
@@ -380,10 +379,14 @@ const VerdictAppealFiles: FC = () => {
             })}
           </Box>
         )}
-        {groups.map((group) => (
+        {groups.map((group, index) => (
           <Box key={getVerdictAppealFileGroupKey(group)}>
             {groups.length > 1 && (
-              <Text variant="eyebrow" marginBottom={1}>
+              <Text
+                variant="eyebrow"
+                marginTop={index > 0 || showSummonses ? 2 : 0}
+                marginBottom={1}
+              >
                 {getVerdictAppealFileGroupTitle(group)}
               </Text>
             )}
