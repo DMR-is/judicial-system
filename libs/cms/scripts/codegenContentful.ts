@@ -2,7 +2,7 @@ import 'isomorphic-fetch'
 
 import { writeFileSync } from 'fs'
 import { format, resolveConfig } from 'prettier'
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 
 const targetFileName = 'libs/cms/src/lib/generated/contentfulTypes.d.ts'
 const environment = process.env.CONTENTFUL_ENVIRONMENT || 'master'

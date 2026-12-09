@@ -1,9 +1,9 @@
 import { useContext } from 'react'
 import { useRouter } from 'next/router'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
 
 // Resolves which AppealCase a Court of Appeals detail page should operate on.
 // COA list rows route with `?appealCaseId=…` — the appeal id

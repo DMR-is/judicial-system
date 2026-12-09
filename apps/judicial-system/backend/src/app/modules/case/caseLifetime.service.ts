@@ -9,9 +9,9 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { CaseState, isRequestCase } from '@island.is/judicial-system/types'
+import { CaseState, isRequestCase } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { DefendantService } from '../defendant'

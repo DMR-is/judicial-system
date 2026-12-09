@@ -5,14 +5,14 @@ import type { Sequelize as TypedSequelize } from 'sequelize-typescript'
 
 import type { CallHandler, ExecutionContext } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import {
   Message,
   MessageMiddleware,
   MessageService,
   MessageType,
-} from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/message'
 
 import { TransactionCommitInterceptor } from '../../interceptors'
 import { queueMessagesAfterCommit } from '../queueMessagesAfterCommit'

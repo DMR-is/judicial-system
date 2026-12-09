@@ -3,7 +3,7 @@ import merge from 'lodash/merge'
 import * as AWS from 'aws-sdk'
 import AwsConnector from 'aws-elasticsearch-connector'
 import { Injectable } from '@nestjs/common'
-import { logger } from '@island.is/logging'
+import { logger } from '@judicial/logging'
 import { autocompleteTermQuery } from '../queries/autocomplete'
 import { searchQuery } from '../queries/search'
 import { documentByMetaDataQuery } from '../queries/documentByMetaData'
@@ -28,8 +28,8 @@ import {
   GetByIdResponse,
   RankEvaluationResponse,
   SearchResponse,
-} from '@island.is/shared/types'
-import { MappedData } from '@island.is/content-search-indexer/types'
+} from '@judicial/shared/types'
+import { MappedData } from '@judicial/content-search-indexer/types'
 import { environment } from '../environments/environment'
 import { dateAggregationQuery } from '../queries/dateAggregation'
 import { tagAggregationQuery } from '../queries/tagAggregation'

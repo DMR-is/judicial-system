@@ -14,20 +14,20 @@ import {
   RadioButton,
   Select,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_COURT_RECORD_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_SUMMARY_ROUTE,
   getStandardUserDashboardRoute,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   courtSessionTypeNames,
   hasGeneratedCourtRecordPdf,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
-import type { FormFooterAction } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
+import type { FormFooterAction } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   CheckboxList,
@@ -44,9 +44,9 @@ import {
   SectionHeading,
   useCourtArrangements,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import InputDate from '@island.is/judicial-system-web/src/components/Inputs/InputDate'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import InputDate from '@judicial/judicial-system-web/src/components/Inputs/InputDate'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFileCategory,
   CaseIndictmentRulingDecision,
@@ -54,11 +54,11 @@ import {
   CourtSessionRulingType,
   CourtSessionType,
   IndictmentDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CourtCaseNumberInput } from '@island.is/judicial-system-web/src/routes/Court/components'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import type { UpdateCase } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CourtCaseNumberInput } from '@judicial/judicial-system-web/src/routes/Court/components'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import type { UpdateCase } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   formatDateForServer,
   useCase,
@@ -66,14 +66,14 @@ import {
   useFileList,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import useVerdict from '@island.is/judicial-system-web/src/utils/hooks/useVerdict'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   isGeneratedIndictmentCourtRecordValid,
   isNoGeneratedIndictmentCourtRecord,
   validate,
-} from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/validate'
 
 import SelectCandidateMergeCase from './SelectCandidateMergeCase'
 import { strings } from './Conclusion.strings'

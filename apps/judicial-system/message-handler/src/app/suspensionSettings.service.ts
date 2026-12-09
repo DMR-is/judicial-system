@@ -7,16 +7,16 @@ import {
   OnModuleInit,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
 import type {
   Message,
   SuspensionDecision,
-} from '@island.is/judicial-system/message'
-import { getMessageSuspensionCategory } from '@island.is/judicial-system/message'
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/message'
+import { getMessageSuspensionCategory } from '@judicial/judicial-system/message'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 import { appModuleConfig } from './app.config'
 

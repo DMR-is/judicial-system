@@ -3,7 +3,7 @@ import { Field, ID, ObjectType, registerEnumType } from '@nestjs/graphql'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 registerEnumType(AppealDecisionPartyRole, {
   name: 'AppealDecisionPartyRole',

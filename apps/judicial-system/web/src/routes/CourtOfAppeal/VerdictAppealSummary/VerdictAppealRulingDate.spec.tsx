@@ -3,17 +3,17 @@ import { useState } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   AppealCaseType,
   CaseType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { formatDateForServer } from '@island.is/judicial-system-web/src/utils/hooks/useCase/useCase.logic'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
-import { UserContextWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { formatDateForServer } from '@judicial/judicial-system-web/src/utils/hooks/useCase/useCase.logic'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
+import { UserContextWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import VerdictAppealRulingDate from './VerdictAppealRulingDate'
 
@@ -23,7 +23,7 @@ const mockUpdateAppealCase = jest.fn()
 let mockPickerMounts = 0
 
 jest.mock(
-  '@island.is/judicial-system-web/src/utils/hooks/useAppealCase',
+  '@judicial/judicial-system-web/src/utils/hooks/useAppealCase',
   () => ({
     __esModule: true,
     default: () => ({ updateAppealCase: mockUpdateAppealCase }),
@@ -41,7 +41,7 @@ let mockReportedDates: {
 }[] = []
 
 jest.mock(
-  '@island.is/judicial-system-web/src/components/DateTime/DateTime',
+  '@judicial/judicial-system-web/src/components/DateTime/DateTime',
   () => {
     const MockDateTime = ({
       selectedDate,

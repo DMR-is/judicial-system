@@ -4,15 +4,15 @@ import type { MockedResponse } from '@apollo/client/testing'
 import { MockedProvider } from '@apollo/client/testing'
 import { act, renderHook } from '@testing-library/react'
 
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { CreateDefendantDocument } from './createDefendant.generated'
 import { DeleteDefendantDocument } from './deleteDefendant.generated'
 import useDefendants from './index'
 import { UpdateDefendantsDocument } from './updateDefendants.generated'
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: { error: jest.fn(), success: jest.fn() },
 }))
 

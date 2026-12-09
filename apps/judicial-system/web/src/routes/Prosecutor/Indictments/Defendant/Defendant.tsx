@@ -1,12 +1,12 @@
 import { useCallback, useContext } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box } from '@island.is/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import {
   getStandardUserDashboardRoute,
   PROSECUTION_INDICTMENT_CASE_POLICE_CASE_FILES_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -15,10 +15,10 @@ import {
   PageLayout,
   PageTitle,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { ProsecutorSection } from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { isDefendantStepValidIndictments } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/components'
+import { ProsecutorSection } from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { isDefendantStepValidIndictments } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { DefendantList } from './DefendantList/DefendantList'
 import { PoliceCaseList } from './PoliceCaseList/PoliceCaseList'

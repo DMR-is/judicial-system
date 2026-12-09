@@ -1,7 +1,7 @@
-import { Box, SkeletonLoader } from '@island.is/island-ui/core'
-import { theme } from '@island.is/island-ui/theme'
-import * as styles from '@island.is/judicial-system-web/src/components/Table/Table.css'
-import { useViewport } from '@island.is/judicial-system-web/src/utils/hooks'
+import { Box, SkeletonLoader } from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
+import * as styles from '@judicial/judicial-system-web/src/components/Table/Table.css'
+import { useViewport } from '@judicial/judicial-system-web/src/utils/hooks'
 
 const TableSkeleton = () => {
   const { width } = useViewport()

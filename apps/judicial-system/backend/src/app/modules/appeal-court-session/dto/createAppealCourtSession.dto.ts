@@ -3,7 +3,7 @@ import { IsDate, IsEnum, IsNotEmpty, IsString } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { AppealCourtSessionType } from '@island.is/judicial-system/types'
+import { AppealCourtSessionType } from '@judicial/judicial-system/types'
 
 export class CreateAppealCourtSessionDto {
   @IsEnum(AppealCourtSessionType)

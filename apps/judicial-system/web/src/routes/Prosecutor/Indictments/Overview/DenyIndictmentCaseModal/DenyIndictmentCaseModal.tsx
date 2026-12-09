@@ -1,12 +1,12 @@
 import type { Dispatch, FC, SetStateAction } from 'react'
 import { useState } from 'react'
 
-import { Box, Input } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { Modal } from '@island.is/judicial-system-web/src/components'
-import { CaseTransition } from '@island.is/judicial-system-web/src/graphql/schema'
-import useCase from '@island.is/judicial-system-web/src/utils/hooks/useCase'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+import { Box, Input } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { Modal } from '@judicial/judicial-system-web/src/components'
+import { CaseTransition } from '@judicial/judicial-system-web/src/graphql/schema'
+import useCase from '@judicial/judicial-system-web/src/utils/hooks/useCase'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { strings } from './DenyIndictmentCaseModal.strings'
 

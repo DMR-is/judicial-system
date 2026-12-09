@@ -5,7 +5,7 @@ import {
   IdsUserGuard,
   Auth,
   MockAuthGuard,
-} from '@island.is/auth-nest-tools'
+} from '@judicial/auth-nest-tools'
 
 interface UseAuth {
   auth: Auth

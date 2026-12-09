@@ -1,12 +1,12 @@
 import { useContext, useRef } from 'react'
 import { useApolloClient } from '@apollo/client'
 
-import { isRestrictionCase } from '@island.is/judicial-system/types'
-import { FormContext } from '@island.is/judicial-system-web/src/components'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
-import { PoliceCaseInfoDocument } from '@island.is/judicial-system-web/src/routes/Prosecutor/Indictments/Defendant/PoliceCaseList/PoliceCaseInfo/policeCaseInfo.generated'
-import { useDefendants } from '@island.is/judicial-system-web/src/utils/hooks'
-import { mapStringToGender } from '@island.is/judicial-system-web/src/utils/utils'
+import { isRestrictionCase } from '@judicial/judicial-system/types'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
+import { PoliceCaseInfoDocument } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/Defendant/PoliceCaseList/PoliceCaseInfo/policeCaseInfo.generated'
+import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
+import { mapStringToGender } from '@judicial/judicial-system-web/src/utils/utils'
 
 import type { PoliceDefendantsQuery } from './policeDefendants.generated'
 import { usePoliceDefendantsQuery } from './policeDefendants.generated'

@@ -9,19 +9,19 @@ import {
   CaseType,
   TrackedNotificationType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { SendNotificationDocument } from '@island.is/judicial-system-web/src/utils/hooks/useCase/sendNotification.generated'
-import { TransitionCaseDocument } from '@island.is/judicial-system-web/src/utils/hooks/useCase/transitionCase.generated'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { SendNotificationDocument } from '@judicial/judicial-system-web/src/utils/hooks/useCase/sendNotification.generated'
+import { TransitionCaseDocument } from '@judicial/judicial-system-web/src/utils/hooks/useCase/transitionCase.generated'
 import {
   mockCase,
   mockCaseTableMembershipQuery,
-} from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import Overview from './Overview'
 
@@ -34,7 +34,7 @@ jest.mock('next/router', () => ({
   },
 }))
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: { error: jest.fn(), success: jest.fn() },
 }))
 

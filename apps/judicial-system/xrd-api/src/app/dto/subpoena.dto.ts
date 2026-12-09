@@ -2,7 +2,7 @@ import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator'
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { DefenderChoice } from '@island.is/judicial-system/types'
+import { DefenderChoice } from '@judicial/judicial-system/types'
 
 export class UpdateSubpoenaDto {
   @IsOptional()

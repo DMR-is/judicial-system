@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 import {
   IndictmentCaseNotificationType,
   ServiceRequirement,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingVerdictModule } from '../createTestingVerdictModule'
 

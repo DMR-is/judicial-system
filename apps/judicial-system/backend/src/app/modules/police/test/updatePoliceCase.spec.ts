@@ -4,13 +4,13 @@ import { v4 as uuid } from 'uuid'
 
 import { PayloadTooLargeException } from '@nestjs/common'
 
-import { ConfigType } from '@island.is/nest/config'
+import { ConfigType } from '@judicial/nest/config'
 import {
   createXRoadAPIPath,
   XRoadMemberClass,
-} from '@island.is/shared/utils/server'
+} from '@judicial/shared/utils/server'
 
-import { CaseState, CaseType, User } from '@island.is/judicial-system/types'
+import { CaseState, CaseType, User } from '@judicial/judicial-system/types'
 
 import { createTestingPoliceModule } from './createTestingPoliceModule'
 

@@ -1,6 +1,6 @@
 import type { FC, PropsWithChildren } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
 
 interface AccordionListItemProps {
   title: string

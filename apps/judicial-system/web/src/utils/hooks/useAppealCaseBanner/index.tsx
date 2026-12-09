@@ -2,38 +2,38 @@ import type { ReactElement } from 'react'
 import { useContext } from 'react'
 import router from 'next/router'
 
-import { Box, Button, Text, Tooltip } from '@island.is/island-ui/core'
+import { Box, Button, Text, Tooltip } from '@judicial/island-ui/core'
 import {
   DEFENDER_APPEAL_CASE_APPEAL_ROUTE,
   DEFENDER_APPEAL_CASE_STATEMENT_ROUTE,
   PROSECUTION_APPEAL_CASE_APPEAL_ROUTE,
   PROSECUTION_APPEAL_CASE_STATEMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   isDefenceUser,
   isDistrictCourtUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import { appealRuling } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { appealRuling } from '@judicial/judicial-system-web/messages'
 import {
   AlertBanner,
   FormContext,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseTransition,
   InstitutionType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import useAppealCase from '@island.is/judicial-system-web/src/utils/hooks/useAppealCase'
-import useAppealCaseModals from '@island.is/judicial-system-web/src/utils/hooks/useAppealCaseModals'
-import useTargetAppealCaseByAppealCaseId from '@island.is/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import useAppealCase from '@judicial/judicial-system-web/src/utils/hooks/useAppealCase'
+import useAppealCaseModals from '@judicial/judicial-system-web/src/utils/hooks/useAppealCaseModals'
+import useTargetAppealCaseByAppealCaseId from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
 import {
   getAppealActorText,
   getCurrentUserStatementDate,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import * as styles from './useAppealCaseBanner.css'
 

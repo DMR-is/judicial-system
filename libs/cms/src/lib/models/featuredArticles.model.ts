@@ -1,8 +1,8 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
-import { SortField } from '@island.is/content-search-toolkit'
-import { CacheField } from '@island.is/nest/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
+import { SortField } from '@judicial/content-search-toolkit'
+import { CacheField } from '@judicial/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
 
 import {
   IArticle,

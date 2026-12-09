@@ -1,3 +1,3 @@
-import StatisticsOverview from '@island.is/judicial-system-web/src/routes/Admin/Statistics/new/StatisticsOverview'
+import StatisticsOverview from '@judicial/judicial-system-web/src/routes/Admin/Statistics/new/StatisticsOverview'
 
 export default StatisticsOverview

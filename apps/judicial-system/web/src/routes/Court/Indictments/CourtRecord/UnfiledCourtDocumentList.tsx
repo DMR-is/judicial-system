@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 
-import { Box, Icon, Tag, Text } from '@island.is/island-ui/core'
-import { stripPdfExtension } from '@island.is/judicial-system/formatters'
-import type { CourtDocumentResponse } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Box, Icon, Tag, Text } from '@judicial/island-ui/core'
+import { stripPdfExtension } from '@judicial/judicial-system/formatters'
+import type { CourtDocumentResponse } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import * as styles from './UnfiledCourtDocumentList.css'
 

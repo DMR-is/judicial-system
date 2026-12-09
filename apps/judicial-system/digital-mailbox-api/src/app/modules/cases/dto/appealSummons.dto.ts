@@ -2,9 +2,9 @@ import { IsEnum, IsIn, IsNotEmpty, IsOptional } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { IsNationalId } from '@island.is/nest/core'
+import { IsNationalId } from '@judicial/nest/core'
 
-import { DefenderChoice } from '@island.is/judicial-system/types'
+import { DefenderChoice } from '@judicial/judicial-system/types'
 
 const appealSummonsCounselChoices = [
   DefenderChoice.CHOOSE,

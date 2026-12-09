@@ -1,12 +1,12 @@
 import type { IntlShape } from 'react-intl'
 
-import { TIME_FORMAT } from '@island.is/judicial-system/consts'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import {
   capitalize,
   formatDate,
   lowercase,
-} from '@island.is/judicial-system/formatters'
-import { signedVerdictOverview as m } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/formatters'
+import { signedVerdictOverview as m } from '@judicial/judicial-system-web/messages'
 
 export const createCaseModifiedExplanation = (
   formatMessage: IntlShape['formatMessage'],

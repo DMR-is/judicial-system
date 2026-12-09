@@ -3,11 +3,11 @@ import type { IntlFormatters, IntlShape } from 'react-intl'
 import {
   enumerate,
   getSupportedCaseCustodyRestrictions,
-} from '@island.is/judicial-system/formatters'
-import { restrictionsV2 as m } from '@island.is/judicial-system-web/messages'
-import type { CheckboxInfo } from '@island.is/judicial-system-web/src/components'
-import type { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseCustodyRestrictions } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/formatters'
+import { restrictionsV2 as m } from '@judicial/judicial-system-web/messages'
+import type { CheckboxInfo } from '@judicial/judicial-system-web/src/components'
+import type { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseCustodyRestrictions } from '@judicial/judicial-system-web/src/graphql/schema'
 
 const makeCheckboxInfo = (
   restriction: CaseCustodyRestrictions,

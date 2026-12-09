@@ -2,14 +2,14 @@ import type { FC, PropsWithChildren } from 'react'
 import { createContext, useEffect, useState } from 'react'
 import Cookies from 'js-cookie'
 
-import { CSRF_COOKIE_NAME } from '@island.is/judicial-system/consts'
+import { CSRF_COOKIE_NAME } from '@judicial/judicial-system/consts'
 import {
   isCourtOfAppealsUser,
   isDistrictCourtUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
-} from '@island.is/judicial-system/types'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system/types'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { useCurrentUserQuery } from './currentUser.generated'
 

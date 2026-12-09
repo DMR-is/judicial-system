@@ -6,7 +6,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { CaseState, isCompletedCase } from '@island.is/judicial-system/types'
+import { CaseState, isCompletedCase } from '@judicial/judicial-system/types'
 
 import { Case } from '../../repository'
 

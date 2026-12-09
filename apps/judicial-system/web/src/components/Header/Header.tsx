@@ -17,25 +17,25 @@ import {
   Logo,
   Text,
   UserMenu,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   FEEDBACK_FORM_URL,
   getUserDashboardRoute,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   capitalize,
   formatPhoneNumber,
-} from '@island.is/judicial-system/formatters'
-import type { Lawyer } from '@island.is/judicial-system/types'
-import { isAdminUser, isDefenceUser } from '@island.is/judicial-system/types'
-import { getPublicRuntimeEnv } from '@island.is/judicial-system-web/environments/runtimeEnvironment'
-import { SearchModal } from '@island.is/judicial-system-web/src/components'
-import { LawyerRegistryContext } from '@island.is/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
-import MarkdownWrapper from '@island.is/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import { api } from '@island.is/judicial-system-web/src/services'
-import { useGeoLocation } from '@island.is/judicial-system-web/src/utils/hooks'
-import { useKeyboardCombo } from '@island.is/judicial-system-web/src/utils/hooks/useKeyboardCombo/useKeyboardCombo'
+} from '@judicial/judicial-system/formatters'
+import type { Lawyer } from '@judicial/judicial-system/types'
+import { isAdminUser, isDefenceUser } from '@judicial/judicial-system/types'
+import { getPublicRuntimeEnv } from '@judicial/judicial-system-web/environments/runtimeEnvironment'
+import { SearchModal } from '@judicial/judicial-system-web/src/components'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
+import MarkdownWrapper from '@judicial/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import { api } from '@judicial/judicial-system-web/src/services'
+import { useGeoLocation } from '@judicial/judicial-system-web/src/utils/hooks'
+import { useKeyboardCombo } from '@judicial/judicial-system-web/src/utils/hooks/useKeyboardCombo/useKeyboardCombo'
 
 import { header } from './Header.strings'
 import * as styles from './Header.css'

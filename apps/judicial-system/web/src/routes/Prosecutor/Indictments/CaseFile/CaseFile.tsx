@@ -3,12 +3,12 @@ import { useIntl } from 'react-intl'
 import { LayoutGroup } from 'motion/react'
 import router from 'next/router'
 
-import { Accordion, AlertMessage, Box } from '@island.is/island-ui/core'
+import { Accordion, AlertMessage, Box } from '@judicial/island-ui/core'
 import {
   PROSECUTION_INDICTMENT_CASE_CASE_FILES_ROUTE,
   PROSECUTION_INDICTMENT_CASE_POLICE_CASE_FILES_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -19,13 +19,13 @@ import {
   PageTitle,
   PdfButton,
   ProsecutorCaseInfo,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile as TCaseFile,
   PoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
-import { usePoliceDigitalCaseFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import { usePoliceDigitalCaseFile } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { caseFile as m } from './CaseFile.strings'
 

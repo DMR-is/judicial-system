@@ -11,9 +11,9 @@ export default [
         {
           paths: [
             {
-              name: '@island.is/island-ui/core',
+              name: '@judicial/island-ui/core',
               message:
-                'Cannot self reference library. Please us a relative import within @island.is/island-ui/core',
+                'Cannot self reference library. Please us a relative import within @judicial/island-ui/core',
             },
           ],
         },

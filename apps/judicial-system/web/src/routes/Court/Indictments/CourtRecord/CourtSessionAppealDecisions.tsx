@@ -7,20 +7,20 @@ import {
   GridRow,
   Input,
   RadioButton,
-} from '@island.is/island-ui/core'
-import { appealCorrectionLock } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/island-ui/core'
+import { appealCorrectionLock } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import type { CourtSessionResponse } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { CourtSessionResponse } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCourtSessions } from '@island.is/judicial-system-web/src/utils/hooks'
-import { rulingOrderAppealCase } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCourtSessions } from '@judicial/judicial-system-web/src/utils/hooks'
+import { rulingOrderAppealCase } from '@judicial/judicial-system-web/src/utils/utils'
 
 interface Props {
   courtSession: CourtSessionResponse

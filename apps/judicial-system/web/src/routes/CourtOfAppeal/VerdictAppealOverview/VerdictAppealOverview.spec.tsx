@@ -2,8 +2,8 @@ import type { PropsWithChildren } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { COURT_OF_APPEAL_VERDICT_APPEAL_REGISTRATION_ROUTE } from '@island.is/judicial-system/consts'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { COURT_OF_APPEAL_VERDICT_APPEAL_REGISTRATION_ROUTE } from '@judicial/judicial-system/consts'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -12,14 +12,14 @@ import {
   CaseType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   ApolloProviderWrapper,
   FormContextWrapper,
   IntlProviderWrapper,
   UserContextWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import VerdictAppealOverview from './VerdictAppealOverview'
 

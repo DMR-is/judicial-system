@@ -2,13 +2,13 @@ import { CacheModule } from '@nestjs/cache-manager'
 import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 
-import { AuthModule } from '@island.is/auth-nest-tools'
-import { ProblemModule } from '@island.is/nest/problem'
+import { AuthModule } from '@judicial/auth-nest-tools'
+import { ProblemModule } from '@judicial/nest/problem'
 
 import {
   AuditTrailModule,
   auditTrailModuleConfig,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 
 import environment from './environments/environment'
 import { CaseController } from './modules/cases/case.controller'

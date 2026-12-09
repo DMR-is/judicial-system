@@ -1,6 +1,6 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql'
 
-import { UserRole } from '@island.is/judicial-system/types'
+import { UserRole } from '@judicial/judicial-system/types'
 
 import { Institution } from '../../institution'
 

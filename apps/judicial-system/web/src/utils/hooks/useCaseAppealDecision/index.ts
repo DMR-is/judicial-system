@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 
-import type { UpdateCaseAppealDecisionInput } from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import type { UpdateCaseAppealDecisionInput } from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { normalizeBlankStrings } from '../../formatters'
 import { useUpdateCaseAppealDecisionMutation } from './updateCaseAppealDecision.generated'

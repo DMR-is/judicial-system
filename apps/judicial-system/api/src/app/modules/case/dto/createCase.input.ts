@@ -12,16 +12,16 @@ import { GraphQLJSONObject } from 'graphql-type-json'
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import { POLICE_CASE_NUMBER_REGEX } from '@island.is/judicial-system/consts'
+import { POLICE_CASE_NUMBER_REGEX } from '@judicial/judicial-system/consts'
 import type {
   CrimeSceneMap,
   IndictmentSubtypeMap,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   CaseType,
   Gender,
   RequestSharedWithDefender,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 // A defendant created together with the case. The same fields a prosecutor
 // can enter for a defendant before the case exists.

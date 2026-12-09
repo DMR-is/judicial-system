@@ -1,16 +1,16 @@
 import type { Dispatch, SetStateAction } from 'react'
 import React, { useContext } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { isDistrictCourtUser } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box, Text } from '@judicial/island-ui/core'
+import { isDistrictCourtUser } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   InputAdvocate,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { Victim } from '@island.is/judicial-system-web/src/graphql/schema'
-import { RequestSharedWhen } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useVictim } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import type { Victim } from '@judicial/judicial-system-web/src/graphql/schema'
+import { RequestSharedWhen } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useVictim } from '@judicial/judicial-system-web/src/utils/hooks'
 
 export const LegalRightsProtectorInputFields = ({
   victim,

@@ -1,6 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css'
 
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 // The width the card's content needs before the party and the date fit side
 // by side: the party's column, the picker at its narrowest, the menu button

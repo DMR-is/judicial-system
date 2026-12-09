@@ -4,7 +4,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { CaseFileCategory, UserRole } from '@island.is/judicial-system/types'
+import { CaseFileCategory, UserRole } from '@judicial/judicial-system/types'
 
 import { LimitedAccessCreateDefendantCaseFileGuard } from '../limitedAccessCreateDefendantCaseFile.guard'
 

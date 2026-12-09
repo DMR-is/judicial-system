@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common'
 
-import { LoggingModule } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { LoggingModule } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
 import {
   MessageModule,
   messageModuleConfig,
-} from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/message'
 
 import { appModuleConfig } from './app.config'
 import { HealthController } from './health.controller'

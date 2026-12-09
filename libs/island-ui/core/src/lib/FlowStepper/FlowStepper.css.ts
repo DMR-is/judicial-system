@@ -1,5 +1,5 @@
 import { style } from '@vanilla-extract/css'
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 const belowMd = `screen and (max-width: ${theme.breakpoints.md - 1}px)`
 const belowSm = `screen and (max-width: ${theme.breakpoints.sm - 1}px)`

@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import AppealRulingModifiedAlert from './AppealRulingModifiedAlert'
 

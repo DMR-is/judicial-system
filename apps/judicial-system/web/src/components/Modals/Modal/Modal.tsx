@@ -5,9 +5,9 @@ import FocusLock from 'react-focus-lock'
 import cn from 'classnames'
 import { motion, useIsPresent } from 'motion/react'
 
-import type { BoxProps, IconMapIcon } from '@island.is/island-ui/core'
-import { Box, Button, Checkbox, Icon, Text } from '@island.is/island-ui/core'
-import { useKeyboardCombo } from '@island.is/judicial-system-web/src/utils/hooks/useKeyboardCombo/useKeyboardCombo'
+import type { BoxProps, IconMapIcon } from '@judicial/island-ui/core'
+import { Box, Button, Checkbox, Icon, Text } from '@judicial/island-ui/core'
+import { useKeyboardCombo } from '@judicial/judicial-system-web/src/utils/hooks/useKeyboardCombo/useKeyboardCombo'
 
 import * as styles from './Modal.css'
 

@@ -11,15 +11,15 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
 import { Inject, Injectable } from '@nestjs/common'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
-import { buildInlineContentDisposition } from '@island.is/judicial-system/formatters'
+import { buildInlineContentDisposition } from '@judicial/judicial-system/formatters'
 import {
   CaseType,
   isIndictmentCase,
   isRequestCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { awsS3ModuleConfig } from './awsS3.config'
 

@@ -1,9 +1,9 @@
 import { MockedProvider } from '@apollo/client/testing'
 import { render, screen } from '@testing-library/react'
 
-import { Header } from '@island.is/judicial-system-web/src/components'
-import { mockJudgeQuery } from '@island.is/judicial-system-web/src/utils/mocks'
-import { LocaleProvider } from '@island.is/localization'
+import { Header } from '@judicial/judicial-system-web/src/components'
+import { mockJudgeQuery } from '@judicial/judicial-system-web/src/utils/mocks'
+import { LocaleProvider } from '@judicial/localization'
 
 import { UserProvider } from './UserProvider'
 

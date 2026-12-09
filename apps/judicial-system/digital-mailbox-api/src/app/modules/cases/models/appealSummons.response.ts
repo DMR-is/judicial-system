@@ -5,11 +5,11 @@ import { ApiProperty } from '@nestjs/swagger'
 import {
   formatDate,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   DefenderChoice,
   isSuccessfulVerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { InternalCaseResponse } from './internal/internalCase.response'
 import { Groups } from './shared/groups.model'

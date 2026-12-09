@@ -3,7 +3,7 @@ import { GraphQLJSONObject } from 'graphql-type-json'
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import type { SubstanceMap } from '@island.is/judicial-system/types'
+import type { SubstanceMap } from '@judicial/judicial-system/types'
 
 @InputType()
 export class UpdateOffenseInput {

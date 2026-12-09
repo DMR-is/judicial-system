@@ -1,4 +1,4 @@
-import { ProblemType } from '@island.is/shared/problem'
+import { ProblemType } from '@judicial/shared/problem'
 import { GraphQLError } from 'graphql'
 import { CreateRequest, setup } from './test/setup'
 import { expectGraphqlProblem } from './test/expectGraphqlProblem'

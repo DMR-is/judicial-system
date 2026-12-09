@@ -6,7 +6,7 @@ import { InternalServerErrorException } from '@nestjs/common'
 import {
   CourtSessionStringType,
   EventType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCourtSessionModule } from '../createTestingCourtSessionModule'
 

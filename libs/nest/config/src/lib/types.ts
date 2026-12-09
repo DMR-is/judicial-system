@@ -1,7 +1,7 @@
 import { DynamicModule } from '@nestjs/common'
 import { ZodEffects, ZodType } from 'zod'
 
-import { ServerSideFeature } from '@island.is/feature-flags'
+import { ServerSideFeature } from '@judicial/feature-flags'
 import { ConfigFactoryKeyHost } from '@nestjs/config'
 
 export interface EnvLoader {

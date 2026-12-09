@@ -1,3 +1,3 @@
-import IndictmentCasesDataExport from '@island.is/judicial-system-web/src/routes/Admin/Statistics/new/IndictmentCasesDataExport'
+import IndictmentCasesDataExport from '@judicial/judicial-system-web/src/routes/Admin/Statistics/new/IndictmentCasesDataExport'
 
 export default IndictmentCasesDataExport

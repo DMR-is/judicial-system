@@ -1,6 +1,6 @@
 import React, { FC } from 'react'
 import cn from 'classnames'
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 import { Box } from '../../Box/Box'
 import { ResponsiveSpace } from '../../Box/useBoxStyles'

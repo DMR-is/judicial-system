@@ -1,5 +1,5 @@
-import { JwtAuthUserGuard, RolesGuard } from '@island.is/judicial-system/auth'
-import { investigationCases } from '@island.is/judicial-system/types'
+import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
+import { investigationCases } from '@judicial/judicial-system/types'
 
 import { verifyGuards } from '../../../test'
 import {

@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 
-import { AccordionItem } from '@island.is/island-ui/core'
-import type { MergedCase } from '@island.is/judicial-system-web/src/components'
-import { IndictmentCaseFilesList } from '@island.is/judicial-system-web/src/components'
+import { AccordionItem } from '@judicial/island-ui/core'
+import type { MergedCase } from '@judicial/judicial-system-web/src/components'
+import { IndictmentCaseFilesList } from '@judicial/judicial-system-web/src/components'
 
 interface Props {
   connectedCaseParentId: string

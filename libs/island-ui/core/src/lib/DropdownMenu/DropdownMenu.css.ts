@@ -1,4 +1,4 @@
-import { theme, zIndex } from '@island.is/island-ui/theme'
+import { theme, zIndex } from '@judicial/island-ui/theme'
 import { style, globalStyle } from '@vanilla-extract/css'
 
 export const menu = style({

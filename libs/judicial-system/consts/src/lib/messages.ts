@@ -1,4 +1,4 @@
-import { Gender } from '@island.is/judicial-system/types'
+import { Gender } from '@judicial/judicial-system/types'
 
 const strings = {
   intro:

@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { Box, LinkV2, Text } from '@island.is/island-ui/core'
+import { Box, LinkV2, Text } from '@judicial/island-ui/core'
 
 import * as styles from './StatisticsCard.css'
 

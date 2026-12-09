@@ -1,9 +1,9 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseType,
   Gender,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { UpdateCase } from './useCase.logic'
 import { createCaseInput, formatUpdates, update } from './useCase.logic'

@@ -1,12 +1,12 @@
 import type { FC } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { requestCourtDate as m } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box, Text } from '@judicial/island-ui/core'
+import { requestCourtDate as m } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   DateTime,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 
 interface Props {
   workingCase: WorkingCase

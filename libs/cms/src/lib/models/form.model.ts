@@ -1,7 +1,7 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
 import GraphQLJSON from 'graphql-type-json'
-import { CacheField } from '@island.is/nest/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { CacheField } from '@judicial/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
 import { IForm } from '../generated/contentfulTypes'
 import { FormField, mapFormField } from './formField.model'
 

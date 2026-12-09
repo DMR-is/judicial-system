@@ -1,15 +1,15 @@
 import { v4 as uuid } from 'uuid'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseDecision,
   CaseState,
   CaseType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { createFormatMessage } from '@island.is/judicial-system-web/src/utils/testHelpers.logic'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { createFormatMessage } from '@judicial/judicial-system-web/src/utils/testHelpers.logic'
 
 import {
   getExtensionInfoText,

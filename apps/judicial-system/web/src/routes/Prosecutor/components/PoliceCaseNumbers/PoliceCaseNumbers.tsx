@@ -2,16 +2,16 @@ import type { Dispatch, FC, SetStateAction } from 'react'
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 
-import { Box, Icon, Tag, Text } from '@island.is/island-ui/core'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import { Box, Icon, Tag, Text } from '@judicial/island-ui/core'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   MultipleValueList,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseOrigin } from '@island.is/judicial-system-web/src/graphql/schema'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { validate } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseOrigin } from '@judicial/judicial-system-web/src/graphql/schema'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 import { policeCaseNumber as m } from './PoliceCaseNumbers.strings'
 

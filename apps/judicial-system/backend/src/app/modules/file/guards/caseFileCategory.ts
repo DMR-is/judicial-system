@@ -14,7 +14,7 @@ import {
   isRequestCase,
   User,
   verdictAppealStatementFileCategories,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   CivilClaimant,

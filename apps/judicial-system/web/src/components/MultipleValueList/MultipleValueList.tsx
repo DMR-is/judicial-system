@@ -2,9 +2,9 @@ import type { FC, FocusEvent, KeyboardEvent, PropsWithChildren } from 'react'
 import { useRef, useState } from 'react'
 import { InputMask } from '@react-input/mask'
 
-import { Button, Input } from '@island.is/island-ui/core'
-import { POLICE_CASE_NUMBER } from '@island.is/judicial-system/consts'
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
+import { Button, Input } from '@judicial/island-ui/core'
+import { POLICE_CASE_NUMBER } from '@judicial/judicial-system/consts'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
 
 import * as styles from './MultipleValueList.css'
 

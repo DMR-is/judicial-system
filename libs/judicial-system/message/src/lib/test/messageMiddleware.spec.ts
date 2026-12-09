@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { InternalServerErrorException } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
 import { Message, MessageType } from '../message'
 import {

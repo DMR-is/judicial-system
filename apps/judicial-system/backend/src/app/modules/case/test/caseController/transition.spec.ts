@@ -8,7 +8,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { Message, MessageType } from '@island.is/judicial-system/message'
+import { Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
@@ -32,7 +32,7 @@ import {
   restrictionCases,
   User,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

@@ -1,7 +1,7 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common'
 
-import { MessageType } from '@island.is/judicial-system/message'
-import { CaseState, type User } from '@island.is/judicial-system/types'
+import { MessageType } from '@judicial/judicial-system/message'
+import { CaseState, type User } from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { type Case } from '../../repository'

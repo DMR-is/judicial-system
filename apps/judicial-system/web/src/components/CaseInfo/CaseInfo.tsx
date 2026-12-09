@@ -3,23 +3,23 @@ import type { IntlShape } from 'react-intl'
 import { useIntl } from 'react-intl'
 import flatMap from 'lodash/flatMap'
 
-import { Box, Tag, Text } from '@island.is/island-ui/core'
+import { Box, Tag, Text } from '@judicial/island-ui/core'
 import {
   capitalize,
   enumerate,
   formatDate,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   isCompletedCase,
   isIndictmentCase,
-} from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseType,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { getAppealActorText } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { getAppealActorText } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { strings } from './CaseInfo.strings'
 

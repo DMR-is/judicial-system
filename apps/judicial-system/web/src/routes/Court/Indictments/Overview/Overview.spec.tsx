@@ -2,20 +2,20 @@ import type { ReactNode } from 'react'
 import { MockedProvider } from '@apollo/client/testing'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import {
   CaseState,
   CaseType,
   UserRole,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   mockCase,
   mockCaseTableMembershipQuery,
   mockUser,
-} from '@island.is/judicial-system-web/src/utils/mocks'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+} from '@judicial/judicial-system-web/src/utils/mocks'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import Overview from './Overview'
 

@@ -1,4 +1,4 @@
-import { DefendantEventType } from '@island.is/judicial-system/types'
+import { DefendantEventType } from '@judicial/judicial-system/types'
 
 import { Case, Defendant } from '../repository'
 import { expandCasesWithDefendants } from './caseTable.types'

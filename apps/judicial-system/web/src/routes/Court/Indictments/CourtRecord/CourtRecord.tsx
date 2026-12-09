@@ -2,13 +2,13 @@ import type { FC } from 'react'
 import { useCallback, useContext, useEffect, useState } from 'react'
 import router from 'next/router'
 
-import { Accordion, AlertMessage, Box, Button } from '@island.is/island-ui/core'
+import { Accordion, AlertMessage, Box, Button } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_CASE_CONCLUSION_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_DEFENDER_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { hasGeneratedCourtRecordPdf } from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { hasGeneratedCourtRecordPdf } from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   CourtCaseInfo,
   FormContentContainer,
@@ -19,12 +19,12 @@ import {
   PageTitle,
   PdfButton,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { useCourtSessions } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import { useCourtSessions } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   isGeneratedIndictmentCourtRecordValid,
   isNoGeneratedIndictmentCourtRecord,
-} from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/validate'
 
 import CourtSessionAccordionItem from './CourtSessionAccordionItem'
 import { alertContainer } from './CourtRecord.css'

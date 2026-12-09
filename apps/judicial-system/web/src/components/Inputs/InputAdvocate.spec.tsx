@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
-import type { Lawyer } from '@island.is/judicial-system/types'
-import { LawyerRegistryContext } from '@island.is/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
+import type { Lawyer } from '@judicial/judicial-system/types'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
 
 import InputAdvocate from './InputAdvocate'
 

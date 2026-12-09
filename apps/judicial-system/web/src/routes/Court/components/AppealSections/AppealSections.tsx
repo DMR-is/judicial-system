@@ -7,28 +7,28 @@ import {
   Box,
   Input,
   RadioButton,
-} from '@island.is/island-ui/core'
-import { appealCorrectionLock } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/island-ui/core'
+import { appealCorrectionLock } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   BlueBox,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   AppealDecisionPartyRole,
   CaseAppealDecision,
   SessionArrangements,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { normalizeBlankString } from '@island.is/judicial-system-web/src/utils/formatters'
-import useCaseAppealDecision from '@island.is/judicial-system-web/src/utils/hooks/useCaseAppealDecision'
-import useSerializedSave from '@island.is/judicial-system-web/src/utils/hooks/useSerializedSave'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { normalizeBlankString } from '@judicial/judicial-system-web/src/utils/formatters'
+import useCaseAppealDecision from '@judicial/judicial-system-web/src/utils/hooks/useCaseAppealDecision'
+import useSerializedSave from '@judicial/judicial-system-web/src/utils/hooks/useSerializedSave'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   caseLevelAppealDecision,
   caseLevelAppealDecisionRow,
   revertCaseLevelAppealDecision,
   withCaseLevelAppealDecision,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import type { DebouncedAppealAnnouncement } from './useDebouncedAppealAnnouncement'
 import useDebouncedAppealAnnouncement from './useDebouncedAppealAnnouncement'

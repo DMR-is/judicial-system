@@ -7,16 +7,16 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import { type ConfigType } from '@island.is/nest/config'
+import { type ConfigType } from '@judicial/nest/config'
 
 import {
   AuditedAction,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 import {
   DefenderChoice,
   isCompletedCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { appModuleConfig } from '../../app.config'
 import { UpdateAppealSummonsDto } from './dto/appealSummons.dto'

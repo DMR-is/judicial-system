@@ -2,7 +2,7 @@ import React, { FC, ReactNode, isValidElement } from 'react'
 import { Text } from '../Text/Text'
 import { Icon } from '../IconRC/Icon'
 import { Icon as IconType } from '../IconRC/iconMap'
-import { Colors } from '@island.is/island-ui/theme'
+import { Colors } from '@judicial/island-ui/theme'
 import { Box } from '../Box/Box'
 
 export type AlertMessageType =

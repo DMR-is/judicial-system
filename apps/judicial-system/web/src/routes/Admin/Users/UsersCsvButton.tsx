@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import { Button } from '@island.is/island-ui/core'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Button } from '@judicial/island-ui/core'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { downloadUsersCsv } from './usersCsv'
 

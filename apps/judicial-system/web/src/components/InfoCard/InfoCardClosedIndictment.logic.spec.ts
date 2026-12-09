@@ -1,12 +1,12 @@
-import type { InstitutionUser } from '@island.is/judicial-system/types'
-import { InstitutionType, UserRole } from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import type { AppealCase } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { InstitutionUser } from '@judicial/judicial-system/types'
+import { InstitutionType, UserRole } from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getCourtOfAppealsMemberItems,

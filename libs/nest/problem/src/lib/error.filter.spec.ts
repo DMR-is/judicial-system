@@ -1,5 +1,5 @@
-import { HttpProblem, ProblemType } from '@island.is/shared/problem'
-import { Logger } from '@island.is/logging'
+import { HttpProblem, ProblemType } from '@judicial/shared/problem'
+import { Logger } from '@judicial/logging'
 import { ProblemError } from './ProblemError'
 import { CreateRequest, setup } from './test/setup'
 import { expectGraphqlProblem } from './test/expectGraphqlProblem'

@@ -15,7 +15,7 @@ import { usePreventBodyScroll } from './usePreventBodyScroll'
 import * as styles from './Filter.css'
 import { useWindowSize } from 'react-use'
 import { FilterDrawerAriakit } from './FilterMobileDrawer'
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 export interface FilterProps {
   /** Label for the clear all button. Should be used for localization. */

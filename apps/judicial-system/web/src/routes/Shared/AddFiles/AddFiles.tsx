@@ -2,21 +2,21 @@ import type { FC } from 'react'
 import { useCallback, useContext, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box, FileUploadStatus } from '@island.is/island-ui/core'
+import { Box, FileUploadStatus } from '@judicial/island-ui/core'
 import {
   DEFENDER_INDICTMENT_CASE_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE,
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   type InstitutionUser,
   isDefenceUser,
   isDistrictCourtUser,
   isProsecutionUser,
   isProsecutorUser,
-} from '@island.is/judicial-system/types'
-import { titles } from '@island.is/judicial-system-web/messages'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import { titles } from '@judicial/judicial-system-web/messages'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   CourtCaseInfo,
   FormContentContainer,
@@ -29,25 +29,25 @@ import {
   ProsecutorCaseInfo,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { FileWithPreviewURL } from '@island.is/judicial-system-web/src/components/UploadFiles/UploadFiles'
-import UploadFiles from '@island.is/judicial-system-web/src/components/UploadFiles/UploadFiles'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { FileWithPreviewURL } from '@judicial/judicial-system-web/src/components/UploadFiles/UploadFiles'
+import UploadFiles from '@judicial/judicial-system-web/src/components/UploadFiles/UploadFiles'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFileCategory,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   formatDateForServer,
   useCase,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   isCaseCivilClaimantLegalSpokesperson,
   isCaseCivilClaimantSpokesperson,
   isCaseDefendantDefender,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import { SelectCaseFileRepresentative } from './SelectCaseFileRepresentative'
 import { strings } from './AddFiles.strings'

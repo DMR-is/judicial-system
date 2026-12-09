@@ -1,6 +1,6 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
 import GraphQLJSON from 'graphql-type-json'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { IVacancy } from '../generated/contentfulTypes'
 import { Organization, mapOrganization } from './organization.model'
 import { Html, mapHtml } from './html.model'

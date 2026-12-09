@@ -21,23 +21,23 @@ const restrictedImportPaths = [
   'styled-components',
   '.',
   {
-    name: '@island.is/island-ui/core',
+    name: '@judicial/island-ui/core',
     importNames: ['toast'],
     message:
-      "Import toast from '@island.is/judicial-system-web/src/utils/toast' so that user-facing errors are logged.",
+      "Import toast from '@judicial/judicial-system-web/src/utils/toast' so that user-facing errors are logged.",
   },
   {
     name: 'react-toastify',
     message:
-      "Import toast from '@island.is/judicial-system-web/src/utils/toast' so that user-facing errors are logged.",
+      "Import toast from '@judicial/judicial-system-web/src/utils/toast' so that user-facing errors are logged.",
   },
 ]
 
 const caseSchemaTypeImport = {
-  name: '@island.is/judicial-system-web/src/graphql/schema',
+  name: '@judicial/judicial-system-web/src/graphql/schema',
   importNames: ['Case'],
   message:
-    "Type the case as WorkingCase from '@island.is/judicial-system-web/src/components' instead. Case is the full schema type, so it lets code read fields the case query never fetches.",
+    "Type the case as WorkingCase from '@judicial/judicial-system-web/src/components' instead. Case is the full schema type, so it lets code read fields the case query never fetches.",
 }
 
 export default [
@@ -99,8 +99,8 @@ export default [
         'error',
         {
           groups: [
-            ['^react', '^\\w', '^@(?!island).+'],
-            ['^(@island.is).*'],
+            ['^react', '^\\w', '^@(?!judicial).+'],
+            ['^(@judicial).*'],
             [
               '^\\.\\.(?!/?$)',
               '^\\.\\./?$',
@@ -113,14 +113,6 @@ export default [
           ],
         },
       ],
-    },
-  },
-  {
-    // nx runs eslint from the workspace root, so this must not be cwd-relative
-    files: ['**/infra/**'],
-    rules: {
-      'import/no-relative-parent-imports': 'off',
-      '@typescript-eslint/consistent-type-imports': 'off',
     },
   },
   {

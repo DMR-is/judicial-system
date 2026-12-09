@@ -1,14 +1,14 @@
 import { useContext } from 'react'
 
-import { AlertBanner } from '@island.is/island-ui/core'
-import { isNonBlank } from '@island.is/judicial-system/formatters'
+import { AlertBanner } from '@judicial/island-ui/core'
+import { isNonBlank } from '@judicial/judicial-system/formatters'
 import {
   isCourtOfAppealsUser,
   isDistrictCourtUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import { useServiceInterruptionBannerQuery } from '@island.is/judicial-system-web/src/routes/Admin/ServiceInterruptionBanner/serviceInterruptionBanner.generated'
+} from '@judicial/judicial-system/types'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import { useServiceInterruptionBannerQuery } from '@judicial/judicial-system-web/src/routes/Admin/ServiceInterruptionBanner/serviceInterruptionBanner.generated'
 
 const DEFAULT_TITLE = 'Mikilvæg skilaboð'
 

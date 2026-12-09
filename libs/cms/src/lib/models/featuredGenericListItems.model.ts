@@ -1,13 +1,13 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
-import { CacheField } from '@island.is/nest/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
+import { CacheField } from '@judicial/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
 
 import type { IFeaturedGenericListItems } from '../generated/contentfulTypes'
 
 import { GenericListItem, mapGenericListItem } from './genericListItem.model'
 import { GetGenericListItemsInput } from '../dto/getGenericListItems.input'
-import { getOrganizationPageUrlPrefix } from '@island.is/shared/utils'
+import { getOrganizationPageUrlPrefix } from '@judicial/shared/utils'
 
 @ObjectType()
 class FeaturedGenericListItemsField {

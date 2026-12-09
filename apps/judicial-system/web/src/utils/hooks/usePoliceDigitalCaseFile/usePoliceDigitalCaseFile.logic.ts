@@ -3,7 +3,7 @@ import {
   isCourtOfAppealsUser,
   isDistrictCourtUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 // Mirrors the role rules on the backend's policeDigitalCaseFiles endpoints.
 // Prison staff, public prosecutor staff and defenders are rejected with a 403

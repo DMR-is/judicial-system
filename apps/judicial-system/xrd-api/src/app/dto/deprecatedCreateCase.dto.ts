@@ -2,7 +2,7 @@ import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator'
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { CaseType, Gender } from '@island.is/judicial-system/types'
+import { CaseType, Gender } from '@judicial/judicial-system/types'
 
 export class DeprecatedCreateCaseDto {
   @IsNotEmpty()

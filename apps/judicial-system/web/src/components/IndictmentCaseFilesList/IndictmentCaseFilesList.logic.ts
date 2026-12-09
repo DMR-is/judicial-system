@@ -1,19 +1,19 @@
 import {
   formatDate,
   normalizeAndFormatNationalId,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import type {
   MergedCase,
   WorkingCase,
-} from '@island.is/judicial-system-web/src/components'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
-import { isNonEmptyArray } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
+} from '@judicial/judicial-system-web/src/components'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
+import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
 
 // The list renders the working case and, through
 // ConnectedCaseFilesAccordionItem, each case merged into it. A merged case is

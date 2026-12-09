@@ -1,7 +1,7 @@
 import { ValidationFailed } from './ValidationFailed'
 import { CreateRequest, setup } from './test/setup'
 import { expectGraphqlProblem } from './test/expectGraphqlProblem'
-import { ProblemType } from '@island.is/shared/problem'
+import { ProblemType } from '@judicial/shared/problem'
 
 const handler = () => {
   throw new ValidationFailed({ field: 'error' })

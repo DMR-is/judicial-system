@@ -1,7 +1,7 @@
 import DataLoader from 'dataloader'
 import { Injectable } from '@nestjs/common'
 
-import { NestDataLoader } from '@island.is/nest/dataloader'
+import { NestDataLoader } from '@judicial/nest/dataloader'
 import { CmsContentfulService } from '../cms.contentful.service'
 
 export type OrganizationLogoByEntryIdDataLoader = DataLoader<

@@ -4,12 +4,12 @@ import {
   formatDate,
   formatDOB,
   getVerdictAppealDecision,
-} from '@island.is/judicial-system/formatters'
-import { hasTimestamp } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/formatters'
+import { hasTimestamp } from '@judicial/judicial-system/types'
 import {
   UserRole,
   VerdictServiceStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { serviceCertificate as strings } from '../../messages'
 import { Case, Defendant, Verdict } from '../../modules/repository'

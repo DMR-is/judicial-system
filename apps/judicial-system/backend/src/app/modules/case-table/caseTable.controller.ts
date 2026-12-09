@@ -10,15 +10,15 @@ import {
 } from '@nestjs/common'
 import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
   JwtAuthUserGuard,
   RolesGuard,
   RolesRules,
-} from '@island.is/judicial-system/auth'
-import { CaseTableType, type User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import { CaseTableType, type User } from '@judicial/judicial-system/types'
 
 import {
   courtOfAppealsAssistantRule,

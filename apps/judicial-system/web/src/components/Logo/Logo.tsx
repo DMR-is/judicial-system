@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { Box } from '@island.is/island-ui/core'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import { InstitutionType } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Box } from '@judicial/island-ui/core'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import { InstitutionType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import LandWightsLogo from './LandWightsLogo'
 import PoliceStar from './PoliceStar'

@@ -1,11 +1,11 @@
 import {
   formatDate,
   getVerdictAppealDecision,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import type {
   AppealCase,
   Defendant,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
 import {

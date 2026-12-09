@@ -1,4 +1,4 @@
-import { JwtAuthUserGuard } from '@island.is/judicial-system/auth'
+import { JwtAuthUserGuard } from '@judicial/judicial-system/auth'
 
 import { verifyGuards } from '../../../../test'
 import { FileController } from '../../file.controller'

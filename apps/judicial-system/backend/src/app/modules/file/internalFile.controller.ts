@@ -8,14 +8,14 @@ import {
 } from '@nestjs/common'
 import { ApiCreatedResponse, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { TokenGuard } from '@island.is/judicial-system/auth'
+import { TokenGuard } from '@judicial/judicial-system/auth'
 import {
   messageEndpoint,
   MessageType,
-} from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/message'
 
 import { AppealCaseExistsGuard, CurrentAppealCase } from '../appeal-case'
 import { CaseExistsGuard, CurrentCase } from '../case'

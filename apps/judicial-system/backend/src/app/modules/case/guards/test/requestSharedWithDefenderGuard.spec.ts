@@ -9,7 +9,7 @@ import {
   completedRequestCaseStates,
   DateType,
   RequestSharedWithDefender,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { RequestSharedWithDefenderGuard } from '../requestSharedWithDefender.guard'
 

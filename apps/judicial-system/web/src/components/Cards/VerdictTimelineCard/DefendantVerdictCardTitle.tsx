@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 
-import { Box, Icon } from '@island.is/island-ui/core'
-import PopIn from '@island.is/judicial-system-web/src/components/Motion/PopIn'
-import SectionHeading from '@island.is/judicial-system-web/src/components/SectionHeading/SectionHeading'
-import type { Defendant } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Box, Icon } from '@judicial/island-ui/core'
+import PopIn from '@judicial/judicial-system-web/src/components/Motion/PopIn'
+import SectionHeading from '@judicial/judicial-system-web/src/components/SectionHeading/SectionHeading'
+import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 
 interface Props {
   defendant: Pick<

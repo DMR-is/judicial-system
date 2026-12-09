@@ -1,6 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common'
 
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 
 export const CurrentHttpUser = createParamDecorator(
   (data, context: ExecutionContext): User =>

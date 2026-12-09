@@ -4,7 +4,7 @@
  * is used to expose only the types and not import JSX code inside
  * libraries that are not allowing it.
  *
- * Usage: `import { BoxProps } from @island.is/island-ui/core/types`
+ * Usage: `import { BoxProps } from @judicial/island-ui/core/types`
  */
 
 export type { BoxProps } from './src/lib/Box/types'

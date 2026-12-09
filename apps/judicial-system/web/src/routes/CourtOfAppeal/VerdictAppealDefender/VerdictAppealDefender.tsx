@@ -1,12 +1,12 @@
 import { useContext } from 'react'
 import { useRouter } from 'next/router'
 
-import { Box, Text } from '@island.is/island-ui/core'
+import { Box, Text } from '@judicial/island-ui/core'
 import {
   COURT_OF_APPEAL_VERDICT_APPEAL_REGISTRATION_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_DEADLINES_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   AppealAppointmentLetterButtons,
   FormContentContainer,
@@ -16,9 +16,9 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { appendAppealCaseIdQuery } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/components'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { appendAppealCaseIdQuery } from '@judicial/judicial-system-web/src/utils/utils'
 
 import SelectAppealCivilClaimantAdvocate from './SelectAppealCivilClaimantAdvocate'
 import SelectAppealDefender from './SelectAppealDefender'

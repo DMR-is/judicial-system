@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import differenceInHours from 'date-fns/differenceInHours'
 
-import type { Lawyer } from '@island.is/judicial-system/types'
-import { useGetLawyers } from '@island.is/judicial-system-web/src/utils/hooks/useLawyers/useLawyers'
+import type { Lawyer } from '@judicial/judicial-system/types'
+import { useGetLawyers } from '@judicial/judicial-system-web/src/utils/hooks/useLawyers/useLawyers'
 
 export const Database = {
   lawyerTable: 'lawyers',

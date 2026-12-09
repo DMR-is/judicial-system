@@ -1,6 +1,6 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql'
 
-import { IndictmentSubtype } from '@island.is/judicial-system/types'
+import { IndictmentSubtype } from '@judicial/judicial-system/types'
 
 import { Offense } from './offense.model'
 

@@ -1,5 +1,5 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { GraphQLJSONObject } from 'graphql-type-json'
 import {
   GetGrantsInput,
@@ -7,9 +7,9 @@ import {
   GrantsSortBy,
 } from '../dto/getGrants.input'
 import { GrantList } from './grantList.model'
-import { SystemMetadata } from '@island.is/shared/types'
+import { SystemMetadata } from '@judicial/shared/types'
 import { ILastCallsForGrants } from '../generated/contentfulTypes'
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
 
 @ObjectType()
 export class LastCallsForGrants {

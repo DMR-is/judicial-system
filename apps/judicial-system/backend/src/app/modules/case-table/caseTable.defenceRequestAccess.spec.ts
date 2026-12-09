@@ -1,9 +1,9 @@
 import { Model, Sequelize } from 'sequelize-typescript'
 
-import { getOptions } from '@island.is/nest/sequelize'
+import { getOptions } from '@judicial/nest/sequelize'
 
-import type { User } from '@island.is/judicial-system/types'
-import { CaseTableType, UserRole } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
+import { CaseTableType, UserRole } from '@judicial/judicial-system/types'
 
 import * as repository from '../repository'
 import { getGlobalIncludes } from './caseTable.utils'

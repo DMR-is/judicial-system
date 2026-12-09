@@ -3,17 +3,17 @@ import type { MockedResponse } from '@apollo/client/testing'
 import { MockedProvider } from '@apollo/client/testing'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import { CaseType } from '@island.is/judicial-system-web/src/graphql/schema'
-import { RequestCourtRecordSignatureDocument } from '@island.is/judicial-system-web/src/routes/Shared/SignedVerdictOverview/requestCourtRecordSignature.generated'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { CaseType } from '@judicial/judicial-system-web/src/graphql/schema'
+import { RequestCourtRecordSignatureDocument } from '@judicial/judicial-system-web/src/routes/Shared/SignedVerdictOverview/requestCourtRecordSignature.generated'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { RequestRulingSignatureDocument } from './requestRulingSignature.generated'
 import type { SignatureType } from './SigningMethodSelectionModal'
 import { SigningMethodSelectionModal } from './SigningMethodSelectionModal'
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: { error: jest.fn(), success: jest.fn() },
 }))
 

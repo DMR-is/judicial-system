@@ -1,9 +1,9 @@
 import { getModelToken } from '@nestjs/sequelize'
 import { Test } from '@nestjs/testing'
 
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 import { MessageSuspension } from '../models/messageSuspension.model'
 import { MessageSuspensionRepositoryService } from '../services/messageSuspensionRepository.service'

@@ -3,7 +3,7 @@ import PDFDocument from 'pdfkit'
 import {
   AppealSummonsAppellantSide,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../../modules/repository'
 import { createAppealSummons } from './appealSummonsPdf'

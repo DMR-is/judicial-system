@@ -1,4 +1,4 @@
-import { MappedData } from '@island.is/content-search-indexer/types'
+import { MappedData } from '@judicial/content-search-indexer/types'
 import { registerEnumType } from '@nestjs/graphql'
 
 export enum SortDirection {

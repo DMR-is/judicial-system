@@ -1,4 +1,4 @@
-import { ProblemType, AlternativeSubject } from '@island.is/shared/problem'
+import { ProblemType, AlternativeSubject } from '@judicial/shared/problem'
 import { ProblemError, ProblemOptions } from './ProblemError'
 
 export class BadSubject extends ProblemError {

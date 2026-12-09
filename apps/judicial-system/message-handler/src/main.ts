@@ -3,11 +3,11 @@ import express from 'express'
 import { Logger } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 
-import { LoggingModule } from '@island.is/logging'
+import { LoggingModule } from '@judicial/logging'
 
 import { AppModule, appModuleConfig, MessageHandlerService } from './app'
 
-import '@island.is/infra-tracing'
+import '@judicial/infra-tracing'
 
 const bootstrap = async () => {
   const port = process.env.PORT || 3366

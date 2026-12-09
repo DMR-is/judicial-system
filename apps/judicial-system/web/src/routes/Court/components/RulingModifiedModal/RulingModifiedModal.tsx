@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 
-import { RulingModifiedModal as BaseModal } from '@island.is/judicial-system-web/src/components'
+import { RulingModifiedModal as BaseModal } from '@judicial/judicial-system-web/src/components'
 
 import { strings } from './RulingModifiedModal.strings'
 

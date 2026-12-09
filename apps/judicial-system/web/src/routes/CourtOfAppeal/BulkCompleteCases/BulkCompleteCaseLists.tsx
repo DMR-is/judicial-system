@@ -8,24 +8,24 @@ import {
   Text,
   ToggleSwitchCheckbox,
   VisuallyHidden,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   Modal,
   SectionHeading,
   useOpenCaseInNewTab,
-} from '@island.is/judicial-system-web/src/components'
-import ExpandingSection from '@island.is/judicial-system-web/src/components/Motion/ExpandingSection'
-import { GenericTable } from '@island.is/judicial-system-web/src/components/Table'
-import type { CaseTableRow } from '@island.is/judicial-system-web/src/graphql/schema'
-import * as caseTableStyles from '@island.is/judicial-system-web/src/routes/Shared/CaseTable/CaseTable.css'
+} from '@judicial/judicial-system-web/src/components'
+import ExpandingSection from '@judicial/judicial-system-web/src/components/Motion/ExpandingSection'
+import { GenericTable } from '@judicial/judicial-system-web/src/components/Table'
+import type { CaseTableRow } from '@judicial/judicial-system-web/src/graphql/schema'
+import * as caseTableStyles from '@judicial/judicial-system-web/src/routes/Shared/CaseTable/CaseTable.css'
 import {
   compare,
   render,
-} from '@island.is/judicial-system-web/src/routes/Shared/CaseTable/caseTableCells'
-import { compareArrays } from '@island.is/judicial-system-web/src/utils/arrayHelpers'
-import { useCaseList } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/routes/Shared/CaseTable/caseTableCells'
+import { compareArrays } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
+import { useCaseList } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import {
   formatCaseCountDative,

@@ -1,16 +1,16 @@
 import { Controller, Get, Inject, Query, UseGuards } from '@nestjs/common'
 import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   CurrentHttpUser,
   JwtAuthUserGuard,
   RolesGuard,
   RolesRules,
-} from '@island.is/judicial-system/auth'
-import type { User } from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/auth'
+import type { User } from '@judicial/judicial-system/types'
 
 import { adminRule, localAdminRule } from '../../guards'
 import { CaseStatistics } from './models/caseStatistics.response'

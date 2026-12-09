@@ -1,11 +1,11 @@
 import type { IntlShape } from 'react-intl'
 
-import type { Substance, SubstanceMap } from '@island.is/judicial-system/types'
+import type { Substance, SubstanceMap } from '@judicial/judicial-system/types'
 import type {
   Gender,
   Offense,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { IndictmentCountOffense } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { IndictmentCountOffense } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { strings } from './getIncidentDescriptionReason.strings'
 

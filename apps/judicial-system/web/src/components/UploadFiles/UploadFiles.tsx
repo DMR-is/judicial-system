@@ -2,12 +2,12 @@ import type { Dispatch, FC, SetStateAction } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
 import { useDropzone } from 'react-dropzone'
 
-import { Box, Button, Text } from '@island.is/island-ui/core'
-import type { EditableFields } from '@island.is/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
+import { Box, Button, Text } from '@judicial/island-ui/core'
+import type { EditableFields } from '@judicial/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
 import EditableCaseFile, {
   editableFields,
-} from '@island.is/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components/EditableCaseFile/EditableCaseFile'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { strings } from './UploadFiles.strings'
 import * as styles from './UploadFiles.css'

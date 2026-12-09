@@ -1,19 +1,19 @@
 import { useContext, useMemo } from 'react'
 
-import { Box } from '@island.is/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import {
   PROSECUTION_CREATE_CUSTODY_CASE_ROUTE,
   PROSECUTION_CREATE_INDICTMENT_ROUTE,
   PROSECUTION_CREATE_INVESTIGATION_CASE_ROUTE,
   PROSECUTION_CREATE_TRAVEL_BAN_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { capitalize } from '@island.is/judicial-system/formatters'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/consts'
+import { capitalize } from '@judicial/judicial-system/formatters'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   ContextMenu,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import { UserRole } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { UserRole } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const CreateCaseButton = () => {
   const { user } = useContext(UserContext)

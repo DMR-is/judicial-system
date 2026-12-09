@@ -13,20 +13,20 @@ import {
   UseGuards,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { type ConfigType } from '@island.is/nest/config'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { type ConfigType } from '@judicial/nest/config'
 
 import {
   AuditedAction,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 import {
   CurrentHttpUser,
   CurrentHttpUserNationalId,
   JwtAuthGuard,
   SharedAuthService,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 import {
   ACCESS_TOKEN_COOKIE_NAME,
   CODE_VERIFIER_COOKIE_NAME,
@@ -37,7 +37,7 @@ import {
   IDS_ID_TOKEN_NAME,
   IDS_SESSION_COOKIE_NAME,
   REFRESH_TOKEN_EXPIRES_IN_MILLISECONDS,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   EventType,
   isAdminUser,
@@ -48,7 +48,7 @@ import {
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { authModuleConfig } from './auth.config'
 import { AuthService } from './auth.service'

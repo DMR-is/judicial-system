@@ -1,4 +1,4 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 
 import { Alignment, PdfDocument } from '../pdfHelpers/pdf'
 

@@ -17,7 +17,7 @@ import {
 } from '@tanstack/react-table'
 import AnimateHeight from 'react-animate-height'
 import cn from 'classnames'
-import { helperStyles } from '@island.is/island-ui/theme'
+import { helperStyles } from '@judicial/island-ui/theme'
 
 import { Box } from '../Box/Box'
 import type { UseBoxStylesProps } from '../Box/useBoxStyles'

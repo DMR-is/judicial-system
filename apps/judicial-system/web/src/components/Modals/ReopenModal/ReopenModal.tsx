@@ -7,28 +7,28 @@ import {
   DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE,
   DISTRICT_COURT_INVESTIGATION_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
   DISTRICT_COURT_RESTRICTION_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isCourtOfAppealsUser,
   isInvestigationCase,
   isRequestCase,
   isRestrictionCase,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 import {
   FormContext,
   Modal,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseTransition,
   CaseTransition,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useAppealCase,
   useCase,
   useTargetAppealCaseByAppealCaseId,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { appendAppealCaseIdQuery } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { appendAppealCaseIdQuery } from '@judicial/judicial-system-web/src/utils/utils'
 
 interface Props {
   onClose: () => void

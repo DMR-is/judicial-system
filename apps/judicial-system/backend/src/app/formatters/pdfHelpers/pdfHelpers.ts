@@ -2,7 +2,7 @@ import type { ChildNode, Element, Text } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
 import { PDFFont, PDFPage } from 'pdf-lib'
 
-import { formatDate, lowercase } from '@island.is/judicial-system/formatters'
+import { formatDate, lowercase } from '@judicial/judicial-system/formatters'
 
 import { coatOfArms } from '../svgs/coatOfArms'
 import { policeStar } from '../svgs/policeStar'

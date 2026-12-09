@@ -8,7 +8,7 @@ import {
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { MAX_COMPLETED_VERDICT_APPEALS } from '@island.is/judicial-system/types'
+import { MAX_COMPLETED_VERDICT_APPEALS } from '@judicial/judicial-system/types'
 
 export class CompleteVerdictAppealsDto {
   @IsArray()

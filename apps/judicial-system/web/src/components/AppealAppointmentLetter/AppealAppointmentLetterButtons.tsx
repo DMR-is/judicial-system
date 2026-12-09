@@ -1,11 +1,11 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import { Box } from '@island.is/island-ui/core'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
-import PdfButton from '@island.is/judicial-system-web/src/components/PdfButton/PdfButton'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+import { Box } from '@judicial/island-ui/core'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import PdfButton from '@judicial/judicial-system-web/src/components/PdfButton/PdfButton'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { getAppealAppointmentLetters } from './AppealAppointmentLetter.logic'
 

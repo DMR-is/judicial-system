@@ -8,14 +8,14 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   formatDate,
   formatRulingOrderPronouncedOrallyName,
-} from '@island.is/judicial-system/formatters'
-import { type Message, MessageType } from '@island.is/judicial-system/message'
+} from '@judicial/judicial-system/formatters'
+import { type Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
   AppealCaseState,
@@ -31,7 +31,7 @@ import {
   IndictmentCaseNotificationType,
   isRulingOrderWithoutDocument,
   type User as TUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
 import { queueMessagesAfterCommit } from '../../middleware'

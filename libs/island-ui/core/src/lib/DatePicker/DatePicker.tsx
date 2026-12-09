@@ -4,7 +4,7 @@ import {
   dateFormat,
   dateFormatWithTime,
   timeFormat,
-} from '@island.is/shared/constants'
+} from '@judicial/shared/constants'
 import cn from 'classnames'
 import getYear from 'date-fns/getYear'
 import isValid from 'date-fns/isValid'
@@ -23,7 +23,7 @@ import { Icon } from '../IconRC/Icon'
 import { ErrorMessage } from '../Input/ErrorMessage'
 import { Text } from '../Text/Text'
 
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 import { Box } from '../Box/Box'
 import { Input } from '../Input/Input'
 import { InputProps } from '../Input/types'

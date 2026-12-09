@@ -2,7 +2,7 @@
 import { IsObject } from 'class-validator'
 import graphqlTypeJson from 'graphql-type-json'
 import { Field, ObjectType, ID } from '@nestjs/graphql'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 
 @ObjectType()
 export class TextFieldLocales {

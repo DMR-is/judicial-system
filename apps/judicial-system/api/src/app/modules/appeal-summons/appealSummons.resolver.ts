@@ -1,24 +1,24 @@
 import { ForbiddenException, Inject, UseGuards } from '@nestjs/common'
 import { Args, Mutation, Parent, ResolveField, Resolver } from '@nestjs/graphql'
 
-import type { Logger } from '@island.is/logging'
-import { LOGGER_PROVIDER } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
+import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
   AuditedAction,
   AuditTrailService,
-} from '@island.is/judicial-system/audit-trail'
+} from '@judicial/judicial-system/audit-trail'
 import {
   CurrentGraphQlUser,
   JwtGraphQlAuthUserGuard,
-} from '@island.is/judicial-system/auth'
+} from '@judicial/judicial-system/auth'
 import {
   Feature,
   isCourtOfAppealsUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase } from '../appeal-case'
 import { BackendService } from '../backend'

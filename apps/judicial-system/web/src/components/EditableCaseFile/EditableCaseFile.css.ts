@@ -1,6 +1,6 @@
 import { style, styleVariants } from '@vanilla-extract/css'
 
-import { theme, transparent } from '@island.is/island-ui/theme'
+import { theme, transparent } from '@judicial/island-ui/theme'
 
 export const caseFileWrapper = style({
   display: 'flex',

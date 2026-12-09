@@ -5,9 +5,9 @@ import {
 } from '@nestjs/common'
 import { InjectModel } from '@nestjs/sequelize'
 
-import { type Logger, LOGGER_PROVIDER } from '@island.is/logging'
+import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 import { MessageSuspension } from '../models/messageSuspension.model'
 

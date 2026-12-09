@@ -1,5 +1,5 @@
-import type { RolesRule } from '@island.is/judicial-system/auth'
-import { UserRole } from '@island.is/judicial-system/types'
+import type { RolesRule } from '@judicial/judicial-system/auth'
+import { UserRole } from '@judicial/judicial-system/types'
 
 // Allows prosecutors to perform any action
 export const prosecutorRule: RolesRule = UserRole.PROSECUTOR

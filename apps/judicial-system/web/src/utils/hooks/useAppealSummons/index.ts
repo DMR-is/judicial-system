@@ -1,9 +1,9 @@
 import { useCallback } from 'react'
 import Cookie from 'js-cookie'
 
-import { CSRF_COOKIE_NAME } from '@island.is/judicial-system/consts'
-import { api } from '@island.is/judicial-system-web/src/services'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { CSRF_COOKIE_NAME } from '@judicial/judicial-system/consts'
+import { api } from '@judicial/judicial-system-web/src/services'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useConfirmAppealSummonsMutation } from './confirmAppealSummons.generated'
 import { useCreateAppealSummonsMutation } from './createAppealSummons.generated'

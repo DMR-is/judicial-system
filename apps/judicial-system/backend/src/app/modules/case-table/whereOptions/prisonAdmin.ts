@@ -1,6 +1,6 @@
 import { fn, Op } from 'sequelize'
 
-import { IndictmentCaseReviewDecision } from '@island.is/judicial-system/types'
+import { IndictmentCaseReviewDecision } from '@judicial/judicial-system/types'
 
 import { CaseWhereOptions, expandCasesWithDefendants } from '../caseTable.types'
 import {

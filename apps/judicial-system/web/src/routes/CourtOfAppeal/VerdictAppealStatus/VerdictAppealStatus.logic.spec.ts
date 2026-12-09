@@ -1,4 +1,4 @@
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -6,7 +6,7 @@ import {
   AppealEventType,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { AppealCourtSessionDraft } from './VerdictAppealStatus.logic'
 import {

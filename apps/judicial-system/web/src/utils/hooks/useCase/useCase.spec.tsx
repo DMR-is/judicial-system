@@ -3,14 +3,14 @@ import type { MockedResponse } from '@apollo/client/testing'
 import { MockedProvider } from '@apollo/client/testing'
 import { act, renderHook } from '@testing-library/react'
 
-import { CaseTransition } from '@island.is/judicial-system-web/src/graphql/schema'
-import { IntlProviderWrapper } from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+import { CaseTransition } from '@judicial/judicial-system-web/src/graphql/schema'
+import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import useCase from './index'
 import { TransitionCaseDocument } from './transitionCase.generated'
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: { error: jest.fn(), success: jest.fn() },
 }))
 

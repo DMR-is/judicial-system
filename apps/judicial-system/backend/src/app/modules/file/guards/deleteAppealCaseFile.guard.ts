@@ -10,7 +10,7 @@ import {
   AppealCaseState,
   CaseFileCategory,
   getAppealFileDeletionLockReason,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
 import { Case, CaseFile } from '../../repository'

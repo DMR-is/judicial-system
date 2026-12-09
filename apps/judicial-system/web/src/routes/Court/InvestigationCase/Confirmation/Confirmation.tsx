@@ -2,16 +2,16 @@ import type { FC } from 'react'
 import { useContext, useState } from 'react'
 import { useRouter } from 'next/router'
 
-import { Accordion, Box, Text } from '@island.is/island-ui/core'
+import { Accordion, Box, Text } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INVESTIGATION_CASE_COURT_RECORD_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   isAcceptingCaseDecision,
   isCompletedCase,
-} from '@island.is/judicial-system/types'
-import { core, titles } from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system/types'
+import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
   BlueBox,
   CourtCaseInfo,
@@ -28,19 +28,19 @@ import {
   SignatureConfirmationModal,
   SigningMethodSelectionModal,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { RequestSignatureResponse } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { RequestSignatureResponse } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseDecision,
   CaseTransition,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   JudgeRequestRulingSignatureModal,
   RegistrarRequestRulingSignatureModal,
   RulingModifiedModal,
-} from '@island.is/judicial-system-web/src/routes/Court/components'
-import { useCase } from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/routes/Court/components'
+import { useCase } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import { confirmation as strings } from './Confirmation.strings'
 

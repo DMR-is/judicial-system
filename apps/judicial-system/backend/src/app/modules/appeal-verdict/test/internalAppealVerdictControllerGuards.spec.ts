@@ -1,5 +1,5 @@
-import { TokenGuard } from '@island.is/judicial-system/auth'
-import { indictmentCases } from '@island.is/judicial-system/types'
+import { TokenGuard } from '@judicial/judicial-system/auth'
+import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { verifyGuards } from '../../../test'
 import {

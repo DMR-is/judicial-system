@@ -4,17 +4,17 @@ import App from 'next/app'
 import type { Router } from 'next/router'
 import { render, screen } from '@testing-library/react'
 
-import JudicialSystemApplication from '@island.is/judicial-system-web/pages/_app'
+import JudicialSystemApplication from '@judicial/judicial-system-web/pages/_app'
 
 // Keep the real ErrorBoundary and swap the data-fetching providers and chrome
 // for pass-throughs so the app shell renders without a network or a session.
-jest.mock('@island.is/judicial-system-web/src/components', () => {
+jest.mock('@judicial/judicial-system-web/src/components', () => {
   const passthrough = ({ children }: PropsWithChildren) => children
   const nothing = () => null
 
   return {
     ErrorBoundary: jest.requireActual(
-      '@island.is/judicial-system-web/src/components/ErrorBoundary/ErrorBoundary',
+      '@judicial/judicial-system-web/src/components/ErrorBoundary/ErrorBoundary',
     ).default,
     FeatureProvider: passthrough,
     FormProvider: passthrough,
@@ -26,22 +26,22 @@ jest.mock('@island.is/judicial-system-web/src/components', () => {
   }
 })
 
-jest.mock('@island.is/localization', () => ({
+jest.mock('@judicial/localization', () => ({
   LocaleProvider: ({ children }: PropsWithChildren) => children,
 }))
 
-jest.mock('@island.is/judicial-system-web/graphql/client', () => {
+jest.mock('@judicial/judicial-system-web/graphql/client', () => {
   const { ApolloClient, InMemoryCache } = jest.requireActual('@apollo/client')
 
   return { default: new ApolloClient({ cache: new InMemoryCache() }) }
 })
 
 jest.mock(
-  '@island.is/judicial-system-web/environments/runtimeEnvironment',
+  '@judicial/judicial-system-web/environments/runtimeEnvironment',
   () => ({ getPublicRuntimeEnv: () => ({}) }),
 )
 
-jest.mock('@island.is/user-monitoring', () => ({
+jest.mock('@judicial/user-monitoring', () => ({
   userMonitoring: { initDdLogs: jest.fn() },
 }))
 

@@ -2,7 +2,7 @@ import { Allow } from 'class-validator'
 
 import { Field, InputType, registerEnumType } from '@nestjs/graphql'
 
-import { CaseTableType } from '@island.is/judicial-system/types'
+import { CaseTableType } from '@judicial/judicial-system/types'
 
 registerEnumType(CaseTableType, {
   name: 'CaseTableType',

@@ -1,13 +1,13 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback, useRef, useState } from 'react'
 
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealVerdict,
   UpdateAppealVerdictAcquittalInput,
   UpdateAppealVerdictInput,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { useClearAppealVerdictServiceDecisionConfirmationMutation } from './clearAppealVerdictServiceDecisionConfirmation.generated'
 import { useConfirmAppealVerdictServiceDecisionMutation } from './confirmAppealVerdictServiceDecision.generated'

@@ -2,7 +2,7 @@ import { Allow, IsOptional } from 'class-validator'
 
 import { Field, ID, InputType } from '@nestjs/graphql'
 
-import { Gender } from '@island.is/judicial-system/types'
+import { Gender } from '@judicial/judicial-system/types'
 
 @InputType()
 export class CreateDefendantInput {

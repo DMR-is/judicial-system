@@ -27,7 +27,7 @@ import {
   stringTypes,
   SubpoenaType,
   trackedNotificationTypes,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { AppealCase } from '../models/appealCase.model'
 import { AppealCaseJudge } from '../models/appealCaseJudge.model'

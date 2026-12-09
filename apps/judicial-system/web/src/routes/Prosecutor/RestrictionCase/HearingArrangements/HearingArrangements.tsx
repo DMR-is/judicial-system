@@ -2,17 +2,17 @@ import { useCallback, useContext, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { Box, Input } from '@island.is/island-ui/core'
+import { Box, Input } from '@judicial/island-ui/core'
 import {
   PROSECUTION_RESTRICTION_CASE_DEFENDANT_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_DEMANDS_ROUTE,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   core,
   errors,
   rcRequestedHearingArrangements,
   titles,
-} from '@island.is/judicial-system-web/messages'
+} from '@judicial/judicial-system-web/messages'
 import {
   FormContentContainer,
   FormContext,
@@ -23,26 +23,26 @@ import {
   PageTitle,
   ProsecutorCaseInfo,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system-web/src/components'
 import {
   CaseState,
   CaseTransition,
   TrackedNotificationType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   ProsecutorSectionHeightenedSecurity,
   RequestCourtDate,
   SelectCourt,
-} from '@island.is/judicial-system-web/src/routes/Prosecutor/components'
-import type { stepValidationsType } from '@island.is/judicial-system-web/src/utils/formHelper'
+} from '@judicial/judicial-system-web/src/routes/Prosecutor/components'
+import type { stepValidationsType } from '@judicial/judicial-system-web/src/utils/formHelper'
 import {
   formatDateForServer,
   useCase,
   useDebouncedInput,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
-import { hasSentNotification } from '@island.is/judicial-system-web/src/utils/utils'
-import { isHearingArrangementsStepValidRC } from '@island.is/judicial-system-web/src/utils/validate'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { hasSentNotification } from '@judicial/judicial-system-web/src/utils/utils'
+import { isHearingArrangementsStepValidRC } from '@judicial/judicial-system-web/src/utils/validate'
 
 import ArrestDate from './ArrestDate'
 

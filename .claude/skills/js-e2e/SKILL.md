@@ -21,7 +21,8 @@ Check all of these before running. Fix what is fixable, report the rest.
 - **The database on 5432 is the local container**: `docker port db_judicial_system 5432/tcp`
   must report host port 5432. `sequelize.config.js` hardcodes `localhost:5432`
   for development, so whatever holds that port is what `db:migrate` and the
-  seeders write to - and `yarn proxies db` forwards it to the dev cluster.
+  seeders write to - an SSM tunnel to the dev database on that port would
+  get the writes instead.
   Only one thing can bind the port, so the container publishing it is proof
   the local database is the target. If the command prints nothing or a
   different host port, stop and tell the user; never run `db:migrate` or

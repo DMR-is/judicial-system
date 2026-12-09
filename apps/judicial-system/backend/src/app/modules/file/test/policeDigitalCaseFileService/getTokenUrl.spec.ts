@@ -2,9 +2,9 @@ import { Sequelize } from 'sequelize-typescript'
 
 import { NotFoundException } from '@nestjs/common'
 
-import type { Logger } from '@island.is/logging'
+import type { Logger } from '@judicial/logging'
 
-import { type User } from '@island.is/judicial-system/types'
+import { type User } from '@judicial/judicial-system/types'
 
 import { AwsS3Service } from '../../../aws-s3'
 import { PoliceService } from '../../../police/police.service'

@@ -3,11 +3,11 @@ import graphqlTypeJson from 'graphql-type-json'
 import {
   calculatorConfigSchema,
   TaxCalculatorType,
-} from '@island.is/tax-calculators'
-import type { CalculatorConfig } from '@island.is/tax-calculators'
-import { logger } from '@island.is/logging'
-import { CacheField } from '@island.is/nest/graphql'
-import { SystemMetadata } from '@island.is/shared/types'
+} from '@judicial/tax-calculators'
+import type { CalculatorConfig } from '@judicial/tax-calculators'
+import { logger } from '@judicial/logging'
+import { CacheField } from '@judicial/nest/graphql'
+import { SystemMetadata } from '@judicial/shared/types'
 import { ICalculator, ICalculatorFields } from '../generated/contentfulTypes'
 
 registerEnumType(TaxCalculatorType, {

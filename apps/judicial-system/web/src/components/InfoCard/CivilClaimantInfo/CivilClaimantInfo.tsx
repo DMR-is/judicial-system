@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import { formatDOB } from '@island.is/judicial-system/formatters'
-import RenderPersonalData from '@island.is/judicial-system-web/src/components/InfoCard/RenderPersonalInfo/RenderPersonalInfo'
-import { strings as infoCardStrings } from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems.strings'
-import type { CivilClaimant } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Box, Text } from '@judicial/island-ui/core'
+import { formatDOB } from '@judicial/judicial-system/formatters'
+import RenderPersonalData from '@judicial/judicial-system-web/src/components/InfoCard/RenderPersonalInfo/RenderPersonalInfo'
+import { strings as infoCardStrings } from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems.strings'
+import type { CivilClaimant } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { strings } from './CivilClaimantInfo.strings'
 

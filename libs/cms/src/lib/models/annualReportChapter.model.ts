@@ -1,7 +1,7 @@
 import { Field, ObjectType, ID } from '@nestjs/graphql'
 import { IAnnualReportChapter } from '../generated/contentfulTypes'
 import { Image, mapImage } from './image.model'
-import { CacheField } from '@island.is/nest/graphql'
+import { CacheField } from '@judicial/nest/graphql'
 import { SliceUnion, mapDocument } from '../unions/slice.union'
 
 @ObjectType()

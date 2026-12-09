@@ -2,11 +2,11 @@ import { mock } from 'jest-mock-extended'
 
 import { Test } from '@nestjs/testing'
 
-import { EmailService } from '@island.is/email-service'
-import { LOGGER_PROVIDER } from '@island.is/logging'
-import { ConfigModule } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import { LOGGER_PROVIDER } from '@judicial/logging'
+import { ConfigModule } from '@judicial/nest/config'
 
-import { CourtClientService } from '@island.is/judicial-system/court-client'
+import { CourtClientService } from '@judicial/judicial-system/court-client'
 
 import {
   CaseRepositoryService,

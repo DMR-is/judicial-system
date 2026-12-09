@@ -11,7 +11,7 @@ import {
   Gender,
   RequestSharedWithDefender,
   User as TUser,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 

@@ -1,16 +1,16 @@
 import type { FC, PropsWithChildren } from 'react'
 import { createContext, useContext } from 'react'
 
-import type { Lawyer } from '@island.is/judicial-system/types'
+import type { Lawyer } from '@judicial/judicial-system/types'
 import {
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
-} from '@island.is/judicial-system/types'
-import { UserContext } from '@island.is/judicial-system-web/src/components/UserProvider/UserProvider'
-import { useLawyerRegistry } from '@island.is/judicial-system-web/src/utils/hooks/useLawyerRegistry/useLawyerRegistry'
+} from '@judicial/judicial-system/types'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import { useLawyerRegistry } from '@judicial/judicial-system-web/src/utils/hooks/useLawyerRegistry/useLawyerRegistry'
 
 interface LawyerRegistryContextValue {
   lawyers?: Lawyer[]

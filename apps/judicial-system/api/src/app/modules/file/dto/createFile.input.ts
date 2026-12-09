@@ -2,7 +2,7 @@ import { Allow, IsNumber, IsOptional, Min, ValidateIf } from 'class-validator'
 
 import { Field, ID, InputType, Int } from '@nestjs/graphql'
 
-import { CaseFileCategory } from '@island.is/judicial-system/types'
+import { CaseFileCategory } from '@judicial/judicial-system/types'
 
 @InputType()
 export class CreateFileInput {

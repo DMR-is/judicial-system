@@ -1,4 +1,4 @@
-import { AppealCaseState } from '@island.is/judicial-system-web/src/graphql/schema'
+import { AppealCaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
 

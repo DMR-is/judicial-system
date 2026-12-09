@@ -8,7 +8,7 @@ import {
   CaseType,
   completedIndictmentCaseStates,
   DateType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingRepositoryModule } from './createTestingRepositoryModule'
 

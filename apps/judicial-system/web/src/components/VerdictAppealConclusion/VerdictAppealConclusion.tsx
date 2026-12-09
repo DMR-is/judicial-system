@@ -1,8 +1,8 @@
 import type { FC } from 'react'
 import { useContext } from 'react'
 
-import Conclusion from '@island.is/judicial-system-web/src/components/Conclusion/Conclusion'
-import { FormContext } from '@island.is/judicial-system-web/src/components/FormProvider/FormProvider'
+import Conclusion from '@judicial/judicial-system-web/src/components/Conclusion/Conclusion'
+import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 
 import { getVerdictAppealConclusion } from './VerdictAppealConclusion.logic'
 

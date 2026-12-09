@@ -1,8 +1,8 @@
 import type { FC, PropsWithChildren } from 'react'
 
-import { Box, LinkV2, Text } from '@island.is/island-ui/core'
-import IconButton from '@island.is/judicial-system-web/src/components/IconButton/IconButton'
-import { link } from '@island.is/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper.css'
+import { Box, LinkV2, Text } from '@judicial/island-ui/core'
+import IconButton from '@judicial/judicial-system-web/src/components/IconButton/IconButton'
+import { link } from '@judicial/judicial-system-web/src/components/MarkdownWrapper/MarkdownWrapper.css'
 
 interface RenderItemProps {
   breakSpaces: boolean

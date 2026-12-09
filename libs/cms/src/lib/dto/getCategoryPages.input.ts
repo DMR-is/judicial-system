@@ -1,6 +1,6 @@
-import { ElasticsearchIndexLocale } from '@island.is/content-search-index-manager'
-import { SortField } from '@island.is/content-search-toolkit'
-import { CacheField } from '@island.is/nest/graphql'
+import { ElasticsearchIndexLocale } from '@judicial/content-search-index-manager'
+import { SortField } from '@judicial/content-search-toolkit'
+import { CacheField } from '@judicial/nest/graphql'
 import { Field, InputType, Int } from '@nestjs/graphql'
 import { IsString, IsOptional, IsInt, Min, Max } from 'class-validator'
 

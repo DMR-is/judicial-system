@@ -1,10 +1,10 @@
 import type { FC } from 'react'
 import router from 'next/router'
 
-import type { ButtonTypes, IconMapIcon } from '@island.is/island-ui/core'
-import { Box, Button } from '@island.is/island-ui/core'
-import { core } from '@island.is/judicial-system-web/messages'
-import InfoBox from '@island.is/judicial-system-web/src/components/InfoBox/InfoBox'
+import type { ButtonTypes, IconMapIcon } from '@judicial/island-ui/core'
+import { Box, Button } from '@judicial/island-ui/core'
+import { core } from '@judicial/judicial-system-web/messages'
+import InfoBox from '@judicial/judicial-system-web/src/components/InfoBox/InfoBox'
 
 import * as styles from './FormFooter.css'
 

@@ -5,9 +5,9 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { Cache as CacheManager } from 'cache-manager'
 import { CmsTranslationConfig } from './cms-translations.config'
 import { ConfigType } from '@nestjs/config'
-import { logger } from '@island.is/logging'
-import { ContentfulRepository } from '@island.is/cms'
-import { Locale } from '@island.is/shared/types'
+import { logger } from '@judicial/logging'
+import { ContentfulRepository } from '@judicial/cms'
+import { Locale } from '@judicial/shared/types'
 
 export type TranslationsDict = Record<string, string>
 

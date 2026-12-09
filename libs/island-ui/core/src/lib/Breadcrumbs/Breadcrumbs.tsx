@@ -3,7 +3,7 @@ import { Text } from '../Text/Text'
 import { Tag } from '../Tag/Tag'
 import { TagVariant } from '../Tag/types'
 import { Box } from '../Box/Box'
-import { Colors } from '@island.is/island-ui/theme'
+import { Colors } from '@judicial/island-ui/theme'
 import cn from 'classnames'
 import * as styles from './Breadcrumbs.css'
 

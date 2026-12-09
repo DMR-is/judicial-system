@@ -10,7 +10,7 @@ import {
 
 import { ApiPropertyOptional } from '@nestjs/swagger'
 
-import { RequestSharedWhen } from '@island.is/judicial-system/types'
+import { RequestSharedWhen } from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

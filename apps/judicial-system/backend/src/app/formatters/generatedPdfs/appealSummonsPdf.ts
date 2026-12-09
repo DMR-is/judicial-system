@@ -1,7 +1,7 @@
 import PDFDocument from 'pdfkit'
 
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { AppealSummonsAppellantSide } from '@island.is/judicial-system/types'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { AppealSummonsAppellantSide } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories/date.factory'
 import { Case } from '../../modules/repository'

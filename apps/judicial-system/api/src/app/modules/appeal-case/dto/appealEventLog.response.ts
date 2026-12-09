@@ -4,7 +4,7 @@ import {
   AppealEventType,
   AppealOrigin,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 registerEnumType(AppealOrigin, { name: 'AppealOrigin' })
 

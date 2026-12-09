@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { ConflictException } from '@nestjs/common'
 
-import { UserRole } from '@island.is/judicial-system/types'
+import { UserRole } from '@judicial/judicial-system/types'
 
 import { createTestingUserModule } from './createTestingUserModule'
 

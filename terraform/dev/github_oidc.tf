@@ -15,7 +15,6 @@ locals {
   github_org_id = "151839245"
   github_repos = {
     "judicial-system" = "1483317249"
-    "island.is"       = "1387616580" # old fork; remove after cutover
   }
 }
 

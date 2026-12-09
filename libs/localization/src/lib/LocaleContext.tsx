@@ -4,8 +4,8 @@ import { useApolloClient } from '@apollo/client/react'
 import gql from 'graphql-tag'
 import difference from 'lodash/difference'
 import isEmpty from 'lodash/isEmpty'
-import { Locale } from '@island.is/shared/types'
-import { defaultLanguage, supportedLocales } from '@island.is/shared/constants'
+import { Locale } from '@judicial/shared/types'
+import { defaultLanguage, supportedLocales } from '@judicial/shared/constants'
 
 import { polyfill } from './polyfills'
 

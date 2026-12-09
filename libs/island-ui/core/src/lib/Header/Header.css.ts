@@ -1,7 +1,7 @@
 import { style } from '@vanilla-extract/css'
 
-import { theme, themeUtils } from '@island.is/island-ui/theme'
-import { responsiveStyleMap } from '@island.is/island-ui/vanilla-extract-utils'
+import { theme, themeUtils } from '@judicial/island-ui/theme'
+import { responsiveStyleMap } from '@judicial/island-ui/vanilla-extract-utils'
 
 export const container = responsiveStyleMap({
   height: { xs: 80, md: 112 },

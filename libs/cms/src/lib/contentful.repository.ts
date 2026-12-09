@@ -7,8 +7,8 @@ import {
   ClientLogLevel,
 } from 'contentful'
 import Agent, { HttpsAgent } from 'agentkeepalive'
-import { logger } from '@island.is/logging'
-import { AGENT_DEFAULTS } from '@island.is/shared/constants'
+import { logger } from '@judicial/logging'
+import { AGENT_DEFAULTS } from '@judicial/shared/constants'
 
 const space = '8k0h54kbe6bj'
 const accessToken = process.env.CONTENTFUL_ACCESS_TOKEN

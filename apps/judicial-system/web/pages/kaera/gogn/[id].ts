@@ -1,3 +1,3 @@
-import AppealFiles from '@island.is/judicial-system-web/src/routes/Shared/AppealToCourtOfAppeals/AppealCaseFiles'
+import AppealFiles from '@judicial/judicial-system-web/src/routes/Shared/AppealToCourtOfAppeals/AppealCaseFiles'
 
 export default AppealFiles

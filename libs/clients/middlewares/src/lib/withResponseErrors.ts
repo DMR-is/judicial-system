@@ -1,4 +1,4 @@
-import { OrganizationSlugType } from '@island.is/shared/constants'
+import { OrganizationSlugType } from '@judicial/shared/constants'
 
 import { MiddlewareAPI, FetchMiddlewareOptions } from './nodeFetch'
 import { FetchError } from './FetchError'

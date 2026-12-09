@@ -3,10 +3,10 @@ import { useCallback, useContext, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useParams, useRouter } from 'next/navigation'
 
-import type { UploadFile } from '@island.is/island-ui/core'
-import { FileUploadStatus, InputFileUpload } from '@island.is/island-ui/core'
-import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@island.is/judicial-system/consts'
-import { core, errors } from '@island.is/judicial-system-web/messages'
+import type { UploadFile } from '@judicial/island-ui/core'
+import { FileUploadStatus, InputFileUpload } from '@judicial/island-ui/core'
+import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
+import { core, errors } from '@judicial/judicial-system-web/messages'
 import {
   CourtCaseInfo,
   FormContentContainer,
@@ -17,14 +17,14 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
-} from '@island.is/judicial-system-web/src/components'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useDefendants,
   useFileList,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/utils/hooks'
 
 import { strings } from './SendToPrisonAdmin.strings'
 

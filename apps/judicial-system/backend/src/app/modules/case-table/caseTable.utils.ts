@@ -13,7 +13,7 @@ import {
   isProsecutionUser,
   isRequestCase,
   type User,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { canWithdrawCaseLevelAppeal } from '../appeal-case/appealCase.helpers'
 import { Case } from '../repository'

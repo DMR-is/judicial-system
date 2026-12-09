@@ -1,13 +1,13 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
-import { prosecutionRoles } from '@island.is/judicial-system/types'
+import { formatDate } from '@judicial/judicial-system/formatters'
+import { prosecutionRoles } from '@judicial/judicial-system/types'
 import type {
   AppealCase,
   AppealEventLog,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealEventType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 

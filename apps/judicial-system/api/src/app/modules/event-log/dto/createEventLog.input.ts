@@ -2,7 +2,7 @@ import { Allow, IsOptional } from 'class-validator'
 
 import { Field, InputType, registerEnumType } from '@nestjs/graphql'
 
-import { EventType } from '@island.is/judicial-system/types'
+import { EventType } from '@judicial/judicial-system/types'
 
 registerEnumType(EventType, { name: 'EventType' })
 

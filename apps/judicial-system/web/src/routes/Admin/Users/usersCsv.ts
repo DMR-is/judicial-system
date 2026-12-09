@@ -1,9 +1,9 @@
 import {
   formatDate,
   formatNationalId,
-} from '@island.is/judicial-system/formatters'
-import type { User } from '@island.is/judicial-system-web/src/graphql/schema'
-import { userRoleToString } from '@island.is/judicial-system-web/src/routes/Admin/userRoleToString'
+} from '@judicial/judicial-system/formatters'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
+import { userRoleToString } from '@judicial/judicial-system-web/src/routes/Admin/userRoleToString'
 
 export const USERS_CSV_FILENAME = 'notendur.csv'
 

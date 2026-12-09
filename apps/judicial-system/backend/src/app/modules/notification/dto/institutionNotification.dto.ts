@@ -2,7 +2,7 @@ import { IsEnum, IsNotEmpty, IsUUID } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { InstitutionNotificationType } from '@island.is/judicial-system/types'
+import { InstitutionNotificationType } from '@judicial/judicial-system/types'
 
 export class InstitutionNotificationDto {
   @IsNotEmpty()

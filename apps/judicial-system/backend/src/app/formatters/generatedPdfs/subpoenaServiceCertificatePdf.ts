@@ -7,13 +7,13 @@ import {
   formatNationalId,
   getWordByGender,
   Word,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   DefenderChoice,
   ServiceStatus,
   SubpoenaType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { serviceCertificate as strings } from '../../messages'
 import { Case, Defendant, Subpoena } from '../../modules/repository'

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 
-import type { CourtDocumentResponse } from '@island.is/judicial-system-web/src/graphql/schema'
+import type { CourtDocumentResponse } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { UnfiledCourtDocumentList } from './UnfiledCourtDocumentList'
 

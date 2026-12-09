@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 
-import { Box, Text } from '@island.is/island-ui/core'
-import BlueBox from '@island.is/judicial-system-web/src/components/BlueBox/BlueBox'
+import { Box, Text } from '@judicial/island-ui/core'
+import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
 
 interface Props {
   title: string

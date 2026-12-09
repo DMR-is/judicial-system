@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useWindowSize } from 'react-use'
 
-import { theme } from '@island.is/island-ui/theme'
+import { theme } from '@judicial/island-ui/theme'
 
 import { Box } from '../Box/Box'
 import { Text } from '../Text/Text'

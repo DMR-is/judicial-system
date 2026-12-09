@@ -2,14 +2,14 @@ import { ICalendar } from 'datebook'
 
 import { Injectable } from '@nestjs/common'
 
-import { EmailService } from '@island.is/email-service'
-import type { Logger } from '@island.is/logging'
-import type { ConfigType } from '@island.is/nest/config'
+import { EmailService } from '@judicial/email-service'
+import type { Logger } from '@judicial/logging'
+import type { ConfigType } from '@judicial/nest/config'
 
 import {
   TrackedNotificationType,
   UserDescriptor,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import {
   filterWhitelistEmails,

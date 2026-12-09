@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException } from '@nestjs/common'
 
-import { ServiceRequirement } from '@island.is/judicial-system/types'
+import { ServiceRequirement } from '@judicial/judicial-system/types'
 
 import { createTestingVerdictModule } from '../createTestingVerdictModule'
 

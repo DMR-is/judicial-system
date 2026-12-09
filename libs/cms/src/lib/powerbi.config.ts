@@ -1,4 +1,4 @@
-import { defineConfig } from '@island.is/nest/config'
+import { defineConfig } from '@judicial/nest/config'
 import { z } from 'zod'
 
 const schema = z.object({

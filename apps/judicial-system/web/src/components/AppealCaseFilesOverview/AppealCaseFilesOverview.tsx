@@ -2,24 +2,24 @@ import { useContext, useEffect, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import router from 'next/router'
 
-import type { IconMapIcon } from '@island.is/island-ui/core'
-import { Box, Button, Text } from '@island.is/island-ui/core'
+import type { IconMapIcon } from '@judicial/island-ui/core'
+import { Box, Button, Text } from '@judicial/island-ui/core'
 import {
   DEFENDER_APPEAL_CASE_ADD_FILES_ROUTE,
   PROSECUTION_APPEAL_CASE_ADD_FILES_ROUTE,
   TIME_FORMAT,
-} from '@island.is/judicial-system/consts'
+} from '@judicial/judicial-system/consts'
 import {
   formatDate,
   formatFileSubmittedBy,
-} from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/formatters'
 import {
   isAppealFileDeletionLocked,
   isDefenceUser,
   isIndictmentCase,
   isProsecutionUser,
-} from '@island.is/judicial-system/types'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
+} from '@judicial/judicial-system/types'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   ContextMenu,
   FileNotFoundModal,
@@ -28,23 +28,23 @@ import {
   PdfButton,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import type { CaseFile } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   CaseFileCategory,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useFileList,
   useS3Upload,
   useTargetAppealCaseByAppealCaseId,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { stack } from '@island.is/judicial-system-web/src/utils/styles/recipes.css'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import {
   isAppealFileCategoryVisible,
   isMatchingAppealCaseFile,
-} from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/utils'
 
 import { strings } from './AppealCaseFilesOverview.strings'
 import * as styles from './AppealCaseFilesOverview.css'

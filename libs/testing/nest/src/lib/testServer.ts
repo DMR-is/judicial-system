@@ -4,7 +4,7 @@ import { TestingModuleBuilder } from '@nestjs/testing/testing-module.builder'
 
 // Intentional circular dependency as infra-nest-server has tests which use this function.
 // eslint-disable-next-line @nx/enforce-module-boundaries
-import { InfraModule, HealthCheckOptions } from '@island.is/infra-nest-server'
+import { InfraModule, HealthCheckOptions } from '@judicial/infra-nest-server'
 
 import cookieParser from 'cookie-parser'
 

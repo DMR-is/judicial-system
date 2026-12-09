@@ -7,15 +7,15 @@ import type {
 } from 'react-select'
 import Select from 'react-select'
 
-import type { Option as CoreOption } from '@island.is/island-ui/core'
-import { theme } from '@island.is/island-ui/theme'
+import type { Option as CoreOption } from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
 import {
   DropdownIndicator,
   Option,
   Placeholder,
   SingleValue,
-} from '@island.is/judicial-system-web/src/components/SelectComponents/SelectComponents'
-import type { ReactSelectOption } from '@island.is/judicial-system-web/src/types'
+} from '@judicial/judicial-system-web/src/components/SelectComponents/SelectComponents'
+import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
 
 interface Props {
   options: ReactSelectOption[]

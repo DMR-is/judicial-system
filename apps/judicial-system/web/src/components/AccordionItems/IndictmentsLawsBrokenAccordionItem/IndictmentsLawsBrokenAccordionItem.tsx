@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 
-import { Accordion, AccordionItem, Text } from '@island.is/island-ui/core'
-import { lawsBrokenAccordion } from '@island.is/judicial-system-web/messages/Core/lawsBrokenAccordion'
-import type { WorkingCase } from '@island.is/judicial-system-web/src/components'
-import { useLawTag } from '@island.is/judicial-system-web/src/utils/hooks'
+import { Accordion, AccordionItem, Text } from '@judicial/island-ui/core'
+import { lawsBrokenAccordion } from '@judicial/judicial-system-web/messages/Core/lawsBrokenAccordion'
+import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { useLawTag } from '@judicial/judicial-system-web/src/utils/hooks'
 
 interface Props {
   workingCase: WorkingCase

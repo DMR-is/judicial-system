@@ -9,7 +9,7 @@ import {
   AppealCaseType,
   CaseFileCategory,
   CaseType,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingFileModule } from '../createTestingFileModule'
 

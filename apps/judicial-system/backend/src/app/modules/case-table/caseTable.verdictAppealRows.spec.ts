@@ -1,9 +1,9 @@
-import type { User } from '@island.is/judicial-system/types'
+import type { User } from '@judicial/judicial-system/types'
 import {
   CaseTableType,
   InstitutionType,
   UserRole,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { Case } from '../repository'
 import { caseTableWhereOptions } from './caseTable.whereOptions'

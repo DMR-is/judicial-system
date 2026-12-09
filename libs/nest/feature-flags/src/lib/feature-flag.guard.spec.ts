@@ -2,9 +2,9 @@ import request from 'supertest'
 import { Controller, Get, INestApplication, UseGuards } from '@nestjs/common'
 import { ApolloDriver } from '@nestjs/apollo'
 import { Test } from '@nestjs/testing'
-import { ConfigModule } from '@island.is/nest/config'
-import { IdsUserGuard, MockAuthGuard } from '@island.is/auth-nest-tools'
-import { createCurrentUser } from '@island.is/testing/fixtures'
+import { ConfigModule } from '@judicial/nest/config'
+import { IdsUserGuard, MockAuthGuard } from '@judicial/auth-nest-tools'
+import { createCurrentUser } from '@judicial/testing/fixtures'
 
 import {
   FeatureFlagGuard,

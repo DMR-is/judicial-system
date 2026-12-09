@@ -1,4 +1,4 @@
-import { MessageSuspensionCategory } from '@island.is/judicial-system/types'
+import { MessageSuspensionCategory } from '@judicial/judicial-system/types'
 
 import { createTestingMessageSuspensionModule } from './createTestingMessageSuspensionModule'
 

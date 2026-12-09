@@ -9,19 +9,19 @@ import {
   Box,
   Button,
   Text,
-} from '@island.is/island-ui/core'
+} from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_RESTRICTION_CASE_COURT_HEARING_ARRANGEMENTS_ROUTE,
   DISTRICT_COURT_RESTRICTION_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
-} from '@island.is/judicial-system/consts'
-import { formatDate } from '@island.is/judicial-system/formatters'
+} from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   core,
   rcCourtOverview,
   restrictionsV2,
   titles,
-} from '@island.is/judicial-system-web/messages'
-import { lawsBrokenAccordion } from '@island.is/judicial-system-web/messages/Core/lawsBrokenAccordion'
+} from '@judicial/judicial-system-web/messages'
+import { lawsBrokenAccordion } from '@judicial/judicial-system-web/messages/Core/lawsBrokenAccordion'
 import {
   AccordionListItem,
   CaseFilesAccordionItem,
@@ -39,21 +39,21 @@ import {
   PdfButton,
   PoliceDigitalCaseFilesAccordionItem,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import useInfoCardItems from '@island.is/judicial-system-web/src/components/InfoCard/useInfoCardItems'
-import type { CaseLegalProvisions } from '@island.is/judicial-system-web/src/graphql/schema'
+} from '@judicial/judicial-system-web/src/components'
+import useInfoCardItems from '@judicial/judicial-system-web/src/components/InfoCard/useInfoCardItems'
+import type { CaseLegalProvisions } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseOrigin,
   CaseState,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { DraftConclusionModal } from '@island.is/judicial-system-web/src/routes/Court/components'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { DraftConclusionModal } from '@judicial/judicial-system-web/src/routes/Court/components'
 import {
   UploadState,
   useCourtUpload,
   usePoliceDigitalCaseFile,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { getLegalProvisionTitle } from '@island.is/judicial-system-web/src/utils/laws'
-import { formatRequestedCustodyRestrictions } from '@island.is/judicial-system-web/src/utils/restrictions'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { getLegalProvisionTitle } from '@judicial/judicial-system-web/src/utils/laws'
+import { formatRequestedCustodyRestrictions } from '@judicial/judicial-system-web/src/utils/restrictions'
 
 export const JudgeOverview = () => {
   const { workingCase, setWorkingCase, isLoadingWorkingCase, caseNotFound } =

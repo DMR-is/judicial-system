@@ -1,6 +1,6 @@
 import { CanActivate } from '@nestjs/common'
 
-import { JwtAuthUserGuard, RolesGuard } from '@island.is/judicial-system/auth'
+import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
 
 import {
   CaseExistsGuard,

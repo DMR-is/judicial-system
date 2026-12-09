@@ -12,7 +12,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { UserRole } from '@island.is/judicial-system/types'
+import { UserRole } from '@judicial/judicial-system/types'
 
 import { nationalIdTransformer } from '../../../transformers'
 

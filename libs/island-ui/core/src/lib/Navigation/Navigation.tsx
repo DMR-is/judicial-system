@@ -9,7 +9,7 @@ import React, {
 import cn from 'classnames'
 import AnimateHeight from 'react-animate-height'
 import { useMenuState, Menu, MenuButton, MenuStateReturn } from 'reakit/Menu'
-import { theme, Colors } from '@island.is/island-ui/theme'
+import { theme, Colors } from '@judicial/island-ui/theme'
 import { Text } from '../Text/Text'
 import { Box } from '../Box/Box'
 import { BoxProps } from '../Box/types'

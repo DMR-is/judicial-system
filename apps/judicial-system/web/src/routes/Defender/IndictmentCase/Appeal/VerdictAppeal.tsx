@@ -2,16 +2,16 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import type { UploadFile } from '@island.is/island-ui/core'
+import type { UploadFile } from '@judicial/island-ui/core'
 import {
   Box,
   FileUploadStatus,
   InputFileUpload,
   Text,
-} from '@island.is/island-ui/core'
-import { DEFENDER_INDICTMENT_CASE_ROUTE } from '@island.is/judicial-system/consts'
-import { Feature } from '@island.is/judicial-system/types'
-import { core } from '@island.is/judicial-system-web/messages'
+} from '@judicial/island-ui/core'
+import { DEFENDER_INDICTMENT_CASE_ROUTE } from '@judicial/judicial-system/consts'
+import { Feature } from '@judicial/judicial-system/types'
+import { core } from '@judicial/judicial-system-web/messages'
 import {
   FeatureContext,
   FormContentContainer,
@@ -23,17 +23,17 @@ import {
   PageTitle,
   SectionHeading,
   UserContext,
-} from '@island.is/judicial-system-web/src/components'
-import DateLabel from '@island.is/judicial-system-web/src/components/DateLabel/DateLabel'
-import { CaseFileCategory } from '@island.is/judicial-system-web/src/graphql/schema'
-import type { TUploadFile } from '@island.is/judicial-system-web/src/utils/hooks'
+} from '@judicial/judicial-system-web/src/components'
+import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useAppealCase,
   useFileList,
   useS3Upload,
   useUploadFiles,
-} from '@island.is/judicial-system-web/src/utils/hooks'
-import { isMatchingAppealCaseFile } from '@island.is/judicial-system-web/src/utils/utils'
+} from '@judicial/judicial-system-web/src/utils/hooks'
+import { isMatchingAppealCaseFile } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { canDefenderAppealVerdictOf } from '../verdictAppealActions.logic'
 

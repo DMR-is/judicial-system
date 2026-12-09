@@ -10,7 +10,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-import { DateType } from '@island.is/judicial-system/types'
+import { DateType } from '@judicial/judicial-system/types'
 
 import { Case } from './case.model'
 

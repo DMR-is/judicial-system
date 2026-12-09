@@ -4,8 +4,8 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException, ForbiddenException } from '@nestjs/common'
 
-import { capitalize, formatDate } from '@island.is/judicial-system/formatters'
-import { MessageType } from '@island.is/judicial-system/message'
+import { capitalize, formatDate } from '@judicial/judicial-system/formatters'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
   AppealCaseRulingDecision,
@@ -18,7 +18,7 @@ import {
   User,
   UserRole,
   VerdictAppealStatus,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 import { createTestingAppealCaseModule } from '../createTestingAppealCaseModule'
 

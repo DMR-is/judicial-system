@@ -1,4 +1,4 @@
-import { CodeOwners } from '@island.is/shared/constants'
+import { CodeOwners } from '@judicial/shared/constants'
 import { includeContextFormatter, withLoggingContext } from './context'
 
 describe('Winston context', () => {

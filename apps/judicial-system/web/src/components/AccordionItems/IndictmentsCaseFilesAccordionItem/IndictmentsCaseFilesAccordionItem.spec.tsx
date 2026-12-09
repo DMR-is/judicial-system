@@ -3,17 +3,17 @@ import { MockedProvider } from '@apollo/client/testing'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { FileUploadStatus } from '@island.is/island-ui/core'
+import { FileUploadStatus } from '@judicial/island-ui/core'
 import {
   CaseFileState,
   CaseType,
-} from '@island.is/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@island.is/judicial-system-web/src/utils/mocks'
+} from '@judicial/judicial-system-web/src/graphql/schema'
+import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
-} from '@island.is/judicial-system-web/src/utils/testHelpers'
-import { toast } from '@island.is/judicial-system-web/src/utils/toast'
+} from '@judicial/judicial-system-web/src/utils/testHelpers'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import type { ReorderableItem } from './IndictmentsCaseFilesAccordionItem'
 import IndictmentsCaseFilesAccordionItem, {
@@ -384,7 +384,7 @@ jest.mock('./updatePoliceDigitalCaseFiles.generated', () => ({
   useUpdatePoliceDigitalCaseFilesMutation: () => [jest.fn()],
 }))
 
-jest.mock('@island.is/judicial-system-web/src/utils/toast', () => ({
+jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
   toast: { error: jest.fn(), success: jest.fn(), warning: jest.fn() },
 }))
 

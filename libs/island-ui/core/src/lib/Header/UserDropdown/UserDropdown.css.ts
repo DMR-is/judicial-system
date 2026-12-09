@@ -1,6 +1,6 @@
 import { style } from '@vanilla-extract/css'
 
-import { spacing, theme, themeUtils } from '@island.is/island-ui/theme'
+import { spacing, theme, themeUtils } from '@judicial/island-ui/theme'
 
 export const dropdown = style({
   position: 'fixed',

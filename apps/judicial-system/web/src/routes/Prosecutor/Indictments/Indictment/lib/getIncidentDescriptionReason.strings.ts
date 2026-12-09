@@ -1,5 +1,5 @@
-import { Substance } from '@island.is/judicial-system/types'
-import { Gender } from '@island.is/judicial-system-web/src/graphql/schema'
+import { Substance } from '@judicial/judicial-system/types'
+import { Gender } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export const strings = {
   incidentDescriptionDrunkDrivingAutofill: 'undir áhrifum áfengis',

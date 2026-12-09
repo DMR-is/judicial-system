@@ -1,8 +1,8 @@
-import { formatDate } from '@island.is/judicial-system/formatters'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   type AppealStatementParty,
   isSameAppealStatementParty,
-} from '@island.is/judicial-system/types'
+} from '@judicial/judicial-system/types'
 
 // Imported from the module that owns it rather than the formatters barrel,
 // for the reason the advocate mail gives: the placeholder is a decision about
