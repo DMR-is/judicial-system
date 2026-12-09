@@ -948,6 +948,16 @@ export class CourtService {
   // A verdict appeal (áfrýjun) is told apart from a ruling appeal (kæra) in
   // the subject of the aðilar, lyktir and skjal mails, so the robot can update
   // the right kind of case at the court of appeals.
+  private getAppealSubject(
+    appealType: AppealCaseType,
+    appealCaseNumber: string | undefined,
+    kind: string,
+  ): string {
+    return appealType === AppealCaseType.VERDICT
+      ? `Landsréttur - áfrýjun - ${appealCaseNumber} - ${kind}`
+      : `Landsréttur - ${appealCaseNumber} - ${kind}`
+  }
+
   async updateAppealCaseWithAssignedRoles(
     user: User,
     caseId: string,
@@ -966,10 +976,11 @@ export class CourtService {
     )
 
     try {
-      const subject =
-        appealType === AppealCaseType.VERDICT
-          ? `Landsréttur - áfrýjun - ${appealCaseNumber} - aðilar`
-          : `Landsréttur - ${appealCaseNumber} - aðilar`
+      const subject = this.getAppealSubject(
+        appealType,
+        appealCaseNumber,
+        'aðilar',
+      )
       const content = JSON.stringify({
         appealAssistantNationalId,
         appealAssistantName,
@@ -1013,9 +1024,11 @@ export class CourtService {
   ): Promise<unknown> {
     try {
       const isVerdictAppeal = appealType === AppealCaseType.VERDICT
-      const subject = isVerdictAppeal
-        ? `Landsréttur - áfrýjun - ${appealCaseNumber} - lyktir`
-        : `Landsréttur - ${appealCaseNumber} - lyktir`
+      const subject = this.getAppealSubject(
+        appealType,
+        appealCaseNumber,
+        'lyktir',
+      )
       // The conclusion of a verdict appeal also names the appeal case number
       // in its content, and is logged with a robot email type of its own.
       const content = isVerdictAppeal
@@ -1074,9 +1087,11 @@ export class CourtService {
   ): Promise<unknown> {
     try {
       const isVerdictAppeal = appealType === AppealCaseType.VERDICT
-      const subject = isVerdictAppeal
-        ? `Landsréttur - áfrýjun - ${appealCaseNumber} - skjal`
-        : `Landsréttur - ${appealCaseNumber} - skjal`
+      const subject = this.getAppealSubject(
+        appealType,
+        appealCaseNumber,
+        'skjal',
+      )
       const content = JSON.stringify({
         category,
         name,
