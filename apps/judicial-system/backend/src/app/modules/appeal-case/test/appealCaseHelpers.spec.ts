@@ -1,10 +1,12 @@
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
+  AppealCaseType,
   AppealCourtSessionType,
   AppealEventType,
   AppealRulingType,
   CaseFileCategory,
+  CaseFileState,
   CaseType,
   InstitutionType,
   User,
@@ -18,6 +20,8 @@ import {
   changesConfirmedVerdictAppealOutcome,
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
+  getCaseFileDateSentToCourtOfAppeals,
+  getVerdictAppealFilesForCourtOfAppeals,
   hasStandingVerdictAppeal,
   isVerdictAppealOver,
   nextAppealCourtSession,
@@ -987,5 +991,436 @@ describe('changesConfirmedVerdictAppealOutcome', () => {
         appealConclusion: null,
       }),
     ).toBe(false)
+  })
+})
+
+describe('getVerdictAppealFilesForCourtOfAppeals', () => {
+  const file = (
+    category: CaseFileCategory,
+    fields: Partial<CaseFile> = {},
+  ): CaseFile =>
+    ({
+      id: `${category}-${fields.defendantId ?? 'none'}`,
+      category,
+      state: CaseFileState.STORED_IN_RVG,
+      isKeyAccessible: true,
+      ...fields,
+    } as CaseFile)
+
+  const event = (
+    defendantId: string,
+    eventType: AppealEventType,
+    created: string,
+    userRole: UserRole = UserRole.DEFENDER,
+  ) =>
+    ({
+      defendantId,
+      eventType,
+      created: new Date(created),
+      userRole,
+    } as AppealEventLog)
+
+  const filesSent = (caseFiles: CaseFile[], events: AppealEventLog[]) =>
+    getVerdictAppealFilesForCourtOfAppeals(
+      { caseFiles } as Case,
+      appealCaseWith(events),
+    ).map((caseFile) => caseFile.id)
+
+  it('sends the declaration files of a defendant whose appeal stands', () => {
+    const declaration = file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+      defendantId: 'a',
+    })
+    const declarationCaseFile = file(
+      CaseFileCategory.DEFENDANT_APPEAL_DECLARATION_CASE_FILE,
+      { defendantId: 'a' },
+    )
+
+    expect(
+      filesSent(
+        [declaration, declarationCaseFile],
+        [event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z')],
+      ),
+    ).toEqual([declaration.id, declarationCaseFile.id])
+  })
+
+  // The file was uploaded and the registration of the appeal failed.
+  it('does not send the declaration of a defendant who never appealed', () => {
+    expect(
+      filesSent(
+        [
+          file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+            defendantId: 'b',
+          }),
+        ],
+        [event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z')],
+      ),
+    ).toEqual([])
+  })
+
+  it('does not send the declaration of a defendant who withdrew', () => {
+    expect(
+      filesSent(
+        [
+          file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+            defendantId: 'a',
+          }),
+        ],
+        [
+          event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z'),
+          event('a', AppealEventType.APPEAL_WITHDRAWN, '2026-06-05T10:00:00Z'),
+        ],
+      ),
+    ).toEqual([])
+  })
+
+  // The prosecution's appeal regarding a defendant is not the defendant's.
+  it('does not send a declaration when only the prosecution appealed', () => {
+    expect(
+      filesSent(
+        [
+          file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION, {
+            defendantId: 'a',
+          }),
+        ],
+        [
+          event(
+            'a',
+            AppealEventType.APPEALED,
+            '2026-06-04T10:00:00Z',
+            UserRole.PROSECUTOR,
+          ),
+        ],
+      ),
+    ).toEqual([])
+  })
+
+  it('does not send a declaration that names no defendant', () => {
+    expect(
+      filesSent(
+        [file(CaseFileCategory.DEFENDANT_APPEAL_DECLARATION)],
+        [event('a', AppealEventType.APPEALED, '2026-06-04T10:00:00Z')],
+      ),
+    ).toEqual([])
+  })
+
+  // The district court verdict goes whoever appealed.
+  it('sends the verdict', () => {
+    const verdict = file(CaseFileCategory.RULING)
+
+    expect(filesSent([verdict], [])).toEqual([verdict.id])
+  })
+
+  describe('statements', () => {
+    const statementSent = (fields: Partial<AppealEventLog> = {}) =>
+      ({
+        eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+        created: new Date('2026-06-04T10:00:00Z'),
+        ...fields,
+      } as AppealEventLog)
+
+    const defendantStatement = file(
+      CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+      { id: 'defendant-statement', defendantId: 'a' },
+    )
+    const defendantStatementCaseFile = file(
+      CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+      { id: 'defendant-statement-case-file', defendantId: 'a' },
+    )
+    const otherDefendantStatement = file(
+      CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+      { id: 'other-defendant-statement', defendantId: 'b' },
+    )
+    const civilClaimantStatement = file(
+      CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+      { id: 'civil-claimant-statement', civilClaimantId: 'c' },
+    )
+    const prosecutionStatement = file(
+      CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+      { id: 'prosecution-statement' },
+    )
+    const prosecutionStatementCaseFile = file(
+      CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+      { id: 'prosecution-statement-case-file' },
+    )
+
+    it('sends the statement files of the parties that have filed', () => {
+      expect(
+        filesSent(
+          [
+            defendantStatement,
+            otherDefendantStatement,
+            defendantStatementCaseFile,
+            civilClaimantStatement,
+            prosecutionStatement,
+            prosecutionStatementCaseFile,
+          ],
+          [
+            statementSent({ civilClaimantId: 'c' }),
+            statementSent({ userRole: UserRole.PROSECUTOR }),
+            statementSent({ defendantId: 'a' }),
+          ],
+        ),
+      ).toEqual([
+        defendantStatement.id,
+        defendantStatementCaseFile.id,
+        civilClaimantStatement.id,
+        prosecutionStatement.id,
+        prosecutionStatementCaseFile.id,
+      ])
+    })
+
+    it('sends a statement once when its party has two filing events', () => {
+      expect(
+        filesSent(
+          [defendantStatement, defendantStatementCaseFile],
+          [
+            statementSent({ defendantId: 'a' }),
+            statementSent({ defendantId: 'a' }),
+          ],
+        ),
+      ).toEqual([defendantStatement.id, defendantStatementCaseFile.id])
+    })
+
+    it('keeps the statement files in the order of the case files', () => {
+      const verdict = file(CaseFileCategory.RULING)
+
+      expect(
+        filesSent(
+          [prosecutionStatementCaseFile, verdict, defendantStatement],
+          [
+            statementSent({ defendantId: 'a' }),
+            statementSent({ userRole: UserRole.PROSECUTOR }),
+          ],
+        ),
+      ).toEqual([
+        prosecutionStatementCaseFile.id,
+        verdict.id,
+        defendantStatement.id,
+      ])
+    })
+
+    it('does not send a statement whose party has not filed', () => {
+      expect(filesSent([defendantStatement, prosecutionStatement], [])).toEqual(
+        [],
+      )
+    })
+
+    // A legacy defender event names no party and is not the prosecution's.
+    it('does not send the prosecution statement for a legacy defender event', () => {
+      expect(
+        filesSent(
+          [prosecutionStatement],
+          [statementSent({ userRole: UserRole.DEFENDER })],
+        ),
+      ).toEqual([])
+    })
+
+    it('does not send a defence statement that names no party', () => {
+      expect(
+        filesSent(
+          [
+            file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+              id: 'unnamed-defence-statement',
+            }),
+          ],
+          [statementSent({ userRole: UserRole.PROSECUTOR })],
+        ),
+      ).toEqual([])
+    })
+
+    it('does not send a prosecution statement that names a defendant', () => {
+      expect(
+        filesSent(
+          [
+            file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT, {
+              id: 'misnamed-prosecution-statement',
+              defendantId: 'a',
+            }),
+          ],
+          [statementSent({ defendantId: 'a' })],
+        ),
+      ).toEqual([])
+    })
+
+    it('does not send a statement whose document is not accessible', () => {
+      expect(
+        filesSent(
+          [{ ...defendantStatement, isKeyAccessible: false } as CaseFile],
+          [statementSent({ defendantId: 'a' })],
+        ),
+      ).toEqual([])
+    })
+  })
+})
+
+describe('getCaseFileDateSentToCourtOfAppeals', () => {
+  const uploaded = new Date('2026-06-01T10:00:00Z')
+  const filed = new Date('2026-06-03T10:00:00Z')
+
+  const file = (
+    category: CaseFileCategory,
+    fields: Partial<CaseFile> = {},
+  ): CaseFile => ({ category, created: uploaded, ...fields } as CaseFile)
+
+  const statementSent = (fields: Partial<AppealEventLog> = {}) =>
+    ({
+      eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+      created: filed,
+      ...fields,
+    } as AppealEventLog)
+
+  const verdictAppeal = (events: AppealEventLog[]): AppealCase =>
+    ({
+      appealType: AppealCaseType.VERDICT,
+      appealEventLogs: events,
+    } as AppealCase)
+
+  it.each([
+    CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+    CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+  ])("dates a defendant's %s by the defendant's filing", (category) => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ defendantId: 'a' })]),
+        file(category, { defendantId: 'a' }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it("dates a civil claimant's statement by the civil claimant's filing", () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ civilClaimantId: 'c' })]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          civilClaimantId: 'c',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it("dates a civil claimant's statement by its own filing, not a defendant's", () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: new Date('2026-06-02T10:00:00Z'),
+          }),
+          statementSent({ civilClaimantId: 'c' }),
+        ]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          civilClaimantId: 'c',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it.each([
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+  ])("dates the prosecution's %s by the prosecution's filing", (category) => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: new Date('2026-06-02T10:00:00Z'),
+          }),
+          statementSent({ userRole: UserRole.PROSECUTOR }),
+        ]),
+        file(category),
+      ),
+    ).toEqual(filed)
+  })
+
+  it('reads the filing as a Date when the event carries a string', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: filed.toISOString() as unknown as Date,
+          }),
+        ]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  // The statement locks at the first filing.
+  it('dates a statement by the earliest filing of its party', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([
+          statementSent({
+            defendantId: 'a',
+            created: new Date('2026-06-05T10:00:00Z'),
+          }),
+          statementSent({ defendantId: 'a' }),
+        ]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toEqual(filed)
+  })
+
+  it('does not date a statement by another party filing', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ defendantId: 'b' }), statementSent()]),
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toBeUndefined()
+  })
+
+  // A legacy defender event names no party and is not the prosecution's.
+  it('does not date a prosecution statement by a legacy defender event', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ userRole: UserRole.DEFENDER })]),
+        file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT),
+      ),
+    ).toBeUndefined()
+  })
+
+  it('has no date for a statement whose party has not filed', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        { appealType: AppealCaseType.VERDICT } as AppealCase,
+        file(CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT, {
+          defendantId: 'a',
+        }),
+      ),
+    ).toBeUndefined()
+  })
+
+  it.each([
+    CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+    CaseFileCategory.DEFENDANT_APPEAL_DECLARATION_CASE_FILE,
+    CaseFileCategory.RULING,
+  ])('dates a verdict appeal %s by its upload', (category) => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        verdictAppeal([statementSent({ defendantId: 'a' })]),
+        file(category, { defendantId: 'a' }),
+      ),
+    ).toEqual(uploaded)
+  })
+
+  it('dates a ruling appeal file by its upload', () => {
+    expect(
+      getCaseFileDateSentToCourtOfAppeals(
+        {
+          appealType: AppealCaseType.RULING,
+          appealEventLogs: [statementSent()],
+        } as AppealCase,
+        file(CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT),
+      ),
+    ).toEqual(uploaded)
   })
 })

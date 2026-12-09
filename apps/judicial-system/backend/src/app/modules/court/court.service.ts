@@ -23,6 +23,7 @@ import type {
 } from '@judicial/judicial-system/types'
 import {
   AppealCaseRulingDecision,
+  AppealCaseType,
   CaseDecision,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
@@ -57,6 +58,7 @@ enum RobotEmailType {
   APPEAL_CASE_ASSIGNED_ROLES = 'APPEAL_CASE_ASSIGNED_ROLES',
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
+  VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
   NEW_INDICTMENT_INFO = 'INDICTMENT_INFO',
   INDICTMENT_CASE_ASSIGNED_ROLES = 'INDICTMENT_CASE_ASSIGNED_ROLES',
   INDICTMENT_CASE_ARRAIGNMENT_DATE = 'INDICTMENT_CASE_ARRAIGNMENT_DATE',
@@ -67,6 +69,15 @@ enum RobotEmailType {
   // The value predates the name: it is what earlier robot log rows carry
   REQUEST_CASE_DEFENDANT = 'REQUEST_CASE_DEFENDER_INFO',
 }
+
+// The category the robot receives for an appeal summons (áfrýjunarstefna).
+// The summons is a generated document, not a case file, so it has no case file
+// category of its own.
+export const APPEAL_SUMMONS_ROBOT_CATEGORY = 'APPEAL_SUMMONS'
+
+export type AppealCaseRobotFileCategory =
+  | CaseFileCategory
+  | typeof APPEAL_SUMMONS_ROBOT_CATEGORY
 
 const INDICTMENT_JUDGE_ASSIGNMENT_ROLES = [
   UserRole.DISTRICT_COURT_JUDGE,
@@ -1023,18 +1034,25 @@ export class CourtService {
     }
   }
 
+  // A verdict appeal (áfrýjun) is told apart from a ruling appeal (kæra) in
+  // the subject, so the robot can file the document with the right kind of
+  // case at the court of appeals.
   async updateAppealCaseWithFile(
     user: User,
     caseId: string,
     fileId: string,
+    appealType: AppealCaseType,
     appealCaseNumber?: string,
-    category?: CaseFileCategory,
+    category?: AppealCaseRobotFileCategory,
     name?: string,
     url?: string,
     dateSent?: Date,
   ): Promise<unknown> {
     try {
-      const subject = `Landsréttur - ${appealCaseNumber} - skjal`
+      const isVerdictAppeal = appealType === AppealCaseType.VERDICT
+      const subject = isVerdictAppeal
+        ? `Landsréttur - áfrýjun - ${appealCaseNumber} - skjal`
+        : `Landsréttur - ${appealCaseNumber} - skjal`
       const content = JSON.stringify({
         category,
         name,
@@ -1045,7 +1063,9 @@ export class CourtService {
       return await this.sendToRobot(
         subject,
         content,
-        RobotEmailType.APPEAL_CASE_FILE,
+        isVerdictAppeal
+          ? RobotEmailType.VERDICT_APPEAL_CASE_FILE
+          : RobotEmailType.APPEAL_CASE_FILE,
         caseId,
         fileId,
       )
@@ -1056,6 +1076,7 @@ export class CourtService {
           caseId,
           actor: user.name,
           institution: user.institution?.name,
+          appealType,
           appealCaseNumber,
           category,
           name,
