@@ -2,12 +2,17 @@ import addDays from 'date-fns/addDays'
 
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
+  AppealCaseState,
+  AppealEventType,
+  AppealVerdictReviewDecision,
   ServiceRequirement,
+  UserRole,
   VerdictAppealDecision,
   VerdictServiceStatus,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
+  canSendCourtOfAppealsVerdictToPrisonAdmin,
   getPublicProsecutorCourtOfAppealsVerdictItems,
   isCourtOfAppealsVerdictServed,
 } from './PublicProsecutorCourtOfAppealsVerdictCard.logic'
@@ -58,6 +63,143 @@ describe('isCourtOfAppealsVerdictServed', () => {
     ],
   ])('is false for %s', (_, defendant) => {
     expect(isCourtOfAppealsVerdictServed(defendant)).toBe(false)
+  })
+})
+
+describe('canSendCourtOfAppealsVerdictToPrisonAdmin', () => {
+  // The court of appeals verdict counts for the defendant: the verdict appeal
+  // is completed and the defendant stands as its appellant.
+  const workingCase = {
+    verdictAppealCase: {
+      id: 'verdict_appeal_case_id',
+      appealState: AppealCaseState.COMPLETED,
+      appealEventLogs: [
+        {
+          id: 'appealed_event_id',
+          created: addDays(new Date(), -30).toISOString(),
+          eventType: AppealEventType.APPEALED,
+          defendantId: 'defendant_id',
+          userRole: UserRole.DEFENDER,
+        },
+      ],
+    },
+  }
+
+  const served = withAppealVerdict({
+    serviceRequirement: ServiceRequirement.REQUIRED,
+    serviceStatus: VerdictServiceStatus.IN_PERSON,
+    serviceDate: new Date().toISOString(),
+  })
+
+  const decided = {
+    appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+  }
+
+  type DefendantFields = Omit<
+    Parameters<typeof canSendCourtOfAppealsVerdictToPrisonAdmin>[1],
+    'id'
+  >
+
+  const canSend = (defendant: DefendantFields) =>
+    canSendCourtOfAppealsVerdictToPrisonAdmin(workingCase, {
+      id: 'defendant_id',
+      ...defendant,
+    })
+
+  it('is true once the public prosecution has accepted the verdict', () => {
+    expect(canSend(decided)).toBe(true)
+  })
+
+  // Leave to appeal to the Supreme Court keeps the verdict from enforcement,
+  // whether or not it has been served on the defendant.
+  it.each([
+    ['not served', {}],
+    ['served', served],
+  ])(
+    'is false while the public prosecution wants leave to appeal a verdict %s',
+    (_, defendant) => {
+      expect(
+        canSend({
+          ...defendant,
+          appealVerdictReviewDecision:
+            AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+        }),
+      ).toBe(false)
+    },
+  )
+
+  it('is true once the verdict is served, before any position is taken', () => {
+    expect(canSend(served)).toBe(true)
+  })
+
+  it.each([
+    ['nothing has happened yet', {}],
+    [
+      'the verdict is sent for service but not served',
+      withAppealVerdict({ serviceRequirement: ServiceRequirement.REQUIRED }),
+    ],
+    [
+      'the service failed',
+      withAppealVerdict({
+        serviceRequirement: ServiceRequirement.REQUIRED,
+        serviceStatus: VerdictServiceStatus.FAILED,
+        serviceDate: new Date().toISOString(),
+      }),
+    ],
+    [
+      'the verdict needs no service',
+      withAppealVerdict({
+        serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+        serviceDecisionConfirmedDate: new Date().toISOString(),
+      }),
+    ],
+  ])('is false while %s', (_, defendant) => {
+    expect(canSend(defendant)).toBe(false)
+  })
+
+  it.each<[string, DefendantFields]>([
+    ['already sent', { isSentToPrisonAdmin: true }],
+    ['closed without enforcement', { isClosedWithoutEnforcement: true }],
+    [
+      'asking for leave to appeal',
+      { verdict: { id: 'verdict_id', defendantHasRequestedAppeal: true } },
+    ],
+    [
+      'acquitted on the court of appeals verdict',
+      {
+        appealVerdicts: [
+          {
+            id: 'appeal_verdict_id',
+            isAcquittedByPublicProsecutionOffice: true,
+          },
+        ],
+      },
+    ],
+  ])('is false for a defendant %s', (_, guard) => {
+    expect(canSend({ ...decided, ...guard })).toBe(false)
+    expect(
+      canSend({
+        ...served,
+        ...guard,
+        appealVerdicts: [
+          { ...served.appealVerdicts[0], ...guard.appealVerdicts?.[0] },
+        ],
+      }),
+    ).toBe(false)
+  })
+
+  // The acquittal is read off the verdict that counts: one recorded on the
+  // district court verdict before the appeal no longer stands in the way.
+  it('ignores an acquittal recorded on the district court verdict', () => {
+    expect(
+      canSend({
+        ...decided,
+        verdict: {
+          id: 'verdict_id',
+          isAcquittedByPublicProsecutionOffice: true,
+        },
+      }),
+    ).toBe(true)
   })
 })
 

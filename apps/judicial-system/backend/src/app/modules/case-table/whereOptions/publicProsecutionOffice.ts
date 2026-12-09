@@ -282,6 +282,13 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
     displayCases: expandCasesWithDefendants,
   })
 
+// Sent for enforcement, on either verdict. The district court verdict is sent
+// once the reviewer has accepted it. A court of appeals verdict is sent with
+// no such decision on record: the district court review of a defendant who
+// went to the court of appeals may have been to appeal, or never made - the
+// defence can appeal before the reviewer decides. The completed verdict appeal
+// stands in for it, so that a defendant sent after it does not drop off every
+// list of the office - the reviewed list lets go of anyone sent.
 export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -289,8 +296,18 @@ export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
         attributes: [],
         required: true,
         where: {
-          indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT,
-          is_sent_to_prison_admin: true,
+          [Op.and]: [
+            { is_sent_to_prison_admin: true },
+            {
+              [Op.or]: [
+                {
+                  indictment_review_decision:
+                    IndictmentCaseReviewDecision.ACCEPT,
+                },
+                buildHasCompletedVerdictAppealCondition(true),
+              ],
+            },
+          ],
         },
       },
     },
