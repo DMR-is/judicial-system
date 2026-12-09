@@ -41,8 +41,7 @@ describe('getAppealAppointmentSentence', () => {
   // already names the accused.
   it('appoints a defender', () => {
     expect(getAppealAppointmentSentence(AppealAppointmentKind.DEFENDER)).toBe(
-      'Landsréttur skipar þig hér með verjanda ákærða. Tilkynnt verður ' +
-        'síðar um frest til greinargerðar í málinu.',
+      'Landsréttur skipar þig hér með verjanda ákærða. Tilkynnt verður síðar um frest til greinargerðar í málinu.',
     )
   })
 
@@ -50,8 +49,7 @@ describe('getAppealAppointmentSentence', () => {
     expect(
       getAppealAppointmentSentence(AppealAppointmentKind.SPOKESPERSON),
     ).toBe(
-      'Landsréttur skipar þig hér með réttargæslumann brotaþola. Tilkynnt ' +
-        'verður síðar um frest til greinargerðar í málinu.',
+      'Landsréttur skipar þig hér með réttargæslumann brotaþola. Tilkynnt verður síðar um frest til greinargerðar í málinu.',
     )
   })
 
@@ -91,8 +89,7 @@ describe('getAppealAppointmentCaseTitleLines', () => {
   it('puts three accused on a line each, with commas and a final og', () => {
     expect(
       getAppealAppointmentCaseTitleLines(
-        'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og ' +
-          'Díönu Davíðsdóttur',
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og Díönu Davíðsdóttur',
         ['Jón Sigurður Jónsson', 'Kristinn Kristinsson', 'Díana Davíðsdóttir'],
       ),
     ).toEqual([
@@ -107,8 +104,7 @@ describe('getAppealAppointmentCaseTitleLines', () => {
   it('puts four accused on a line each', () => {
     expect(
       getAppealAppointmentCaseTitleLines(
-        'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni, ' +
-          'Díönu Davíðsdóttur og Gervimanni Jónssyni',
+        'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni, Díönu Davíðsdóttur og Gervimanni Jónssyni',
         [
           'Jón Sigurður Jónsson',
           'Kristinn Kristinsson',
@@ -244,10 +240,7 @@ describe('getAppealAppointmentBody', () => {
 
   it('reads as the letter it reproduces', () => {
     expect(getAppealAppointmentBody(letter)).toBe(
-      'Landsrétti hefur borist dómur Héraðsdóms Reykjavíkur í máli nr. ' +
-        'S-4275/2025; Ákæruvaldið gegn Gervimanni Jónssyni sem áfrýjað var ' +
-        'með áfrýjunarstefnu útgefinni 22. júní 2026. Málsnúmer fyrir ' +
-        'Landsrétti er 593/2026.',
+      'Landsrétti hefur borist dómur Héraðsdóms Reykjavíkur í máli nr. S-4275/2025; Ákæruvaldið gegn Gervimanni Jónssyni sem áfrýjað var með áfrýjunarstefnu útgefinni 22. júní 2026. Málsnúmer fyrir Landsrétti er 593/2026.',
     )
   })
 
@@ -350,8 +343,7 @@ describe('createAppealAppointmentLetter', () => {
       const pdf = await createAppealAppointmentLetter({
         ...letter,
         caseName:
-          'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og ' +
-          'Díönu Davíðsdóttur',
+          'Ákæruvaldið gegn Jóni Sigurði Jónssyni, Kristni Kristinssyni og Díönu Davíðsdóttur',
         defendantNames: [
           'Jón Sigurður Jónsson',
           'Kristinn Kristinsson',
