@@ -1295,6 +1295,7 @@ export class InternalCaseService {
       .updateAppealCaseWithAssignedRoles(
         user,
         theCase.id,
+        appealCase.appealType,
         appealCase.appealCaseNumber,
         appealCase.appealAssistant?.nationalId,
         appealCase.appealAssistant?.name,
@@ -1320,6 +1321,7 @@ export class InternalCaseService {
       .updateAppealCaseWithConclusion(
         user,
         theCase.id,
+        appealCase.appealType,
         appealCase.appealCaseNumber,
         Boolean(appealCase.appealRulingModifiedHistory),
         appealCase.appealRulingDecision,
