@@ -70,7 +70,10 @@ import { AttachRulingOrderDocumentDto } from './dto/attachRulingOrderDocument.dt
 import { CreateFileDto } from './dto/createFile.dto'
 import { CreatePresignedPostDto } from './dto/createPresignedPost.dto'
 import { UpdateFileDto } from './dto/updateFile.dto'
-import { canUserAccessCaseFileCategory } from './guards/caseFileCategory'
+import {
+  canUploadProsecutionVerdictAppealStatement,
+  canUserAccessCaseFileCategory,
+} from './guards/caseFileCategory'
 import { DeleteFileResponse } from './models/deleteFile.response'
 import { DeliverResponse } from './models/deliver.response'
 import { PresignedPost } from './models/presignedPost.model'
@@ -658,6 +661,19 @@ export class FileService {
       } else if (hasDefendantId || hasCivilClaimantId) {
         throw new BadRequestException(
           `Verdict appeal prosecution statement files for case ${theCase.id} must not name a defendant or civil claimant`,
+        )
+      }
+
+      // The prosecution's statement is the appeal prosecutor's to file, and
+      // sending it accepts whatever prosecution statement file is on the case,
+      // so nobody else may put one there. The Court of Appeals may still
+      // upload it on the prosecution's behalf.
+      if (
+        !isDefenceStatementCategory &&
+        !canUploadProsecutionVerdictAppealStatement(theCase, user)
+      ) {
+        throw new ForbiddenException(
+          `Only the appeal prosecutor can upload the prosecution verdict appeal statement for case ${theCase.id}`,
         )
       }
 

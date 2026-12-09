@@ -78,6 +78,29 @@ const civilClaimants = [
   },
 ]
 
+// A verdict appeal where defendant1 has a different defender for the appeal
+// and the civil claimant a confirmed spokesperson for it.
+const verdictAppealDefendants = [
+  {
+    ...defendants[0],
+    isAppealDefenderConfirmed: true,
+    appealDefenderName: 'Appeal Defender',
+    appealDefenderEmail: 'appeal@omnitrix.is',
+    appealDefenderNationalId: '4444444444',
+  },
+  defendants[1],
+]
+
+const verdictAppealCivilClaimants = [
+  {
+    ...civilClaimants[0],
+    isAppealSpokespersonConfirmed: true,
+    appealSpokespersonName: 'Appeal Spokesperson',
+    appealSpokespersonEmail: 'appeal-spokesperson@omnitrix.is',
+    appealSpokespersonNationalId: '5555555555',
+  },
+]
+
 // ─── 1. APPEAL_TO_COURT_OF_APPEALS for indictment case ─────────────────────
 
 describe('InternalNotificationController - Send indictment appeal to court of appeals notifications', () => {
@@ -481,6 +504,7 @@ describe('InternalNotificationController - Send indictment appeal statement noti
   type GivenWhenThen = (
     user: User,
     appealType?: AppealCaseType,
+    hasAppealProsecutor?: boolean,
   ) => Promise<Then>
   let givenWhenThen: GivenWhenThen
 
@@ -490,8 +514,13 @@ describe('InternalNotificationController - Send indictment appeal statement noti
 
     mockEmailService = emailService
 
-    givenWhenThen = async (user: User, appealType = AppealCaseType.RULING) => {
+    givenWhenThen = async (
+      user: User,
+      appealType = AppealCaseType.RULING,
+      hasAppealProsecutor = true,
+    ) => {
       const then = {} as Then
+      const isVerdictAppeal = appealType === AppealCaseType.VERDICT
 
       const appealCase = {
         id: appealCaseId,
@@ -517,10 +546,18 @@ describe('InternalNotificationController - Send indictment appeal statement noti
             type: CaseType.INDICTMENT,
             indictmentRulingDecision: CaseIndictmentRulingDecision.DISMISSAL,
             prosecutor: { name: prosecutor.name, email: prosecutor.email },
+            appealProsecutor: hasAppealProsecutor
+              ? {
+                  name: 'Appeal Prosecutor',
+                  email: 'appeal-prosecutor@omnitrix.is',
+                }
+              : undefined,
             court: { name: 'Héraðsdómur Reykjavíkur' },
             courtCaseNumber,
-            defendants,
-            civilClaimants,
+            defendants: isVerdictAppeal ? verdictAppealDefendants : defendants,
+            civilClaimants: isVerdictAppeal
+              ? verdictAppealCivilClaimants
+              : civilClaimants,
             appealCase,
           } as Case,
           appealCase,
@@ -671,6 +708,112 @@ describe('InternalNotificationController - Send indictment appeal statement noti
       // 7 emails: assistant + judge1 + judge2 + judge3 + defender1 + defender2 + spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(7)
       expect(then.result).toEqual({ delivered: true })
+    })
+  })
+  describe('appeal defender submits a verdict-appeal statement', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        { role: UserRole.DEFENDER, nationalId: '4444444444' } as User,
+        AppealCaseType.VERDICT,
+      )
+    })
+
+    it('should send emails to the CoA team, the appeal prosecutor and the rest of the appeal defence', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [
+            {
+              name: 'Appeal Prosecutor',
+              address: 'appeal-prosecutor@omnitrix.is',
+            },
+          ],
+          html: expect.stringContaining(`/beinir/${caseId}`),
+        }),
+      )
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [
+            {
+              name: 'Appeal Spokesperson',
+              address: 'appeal-spokesperson@omnitrix.is',
+            },
+          ],
+        }),
+      )
+      for (const notified of [
+        { name: prosecutor.name, address: prosecutor.email },
+        { name: 'Appeal Defender', address: 'appeal@omnitrix.is' },
+        { name: 'Defender Two', address: 'defender2@omnitrix.is' },
+      ]) {
+        expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+          expect.objectContaining({ to: [notified] }),
+        )
+      }
+      // 6 emails: assistant + judge1 + judge2 + judge3 + appeal prosecutor +
+      // appeal spokesperson
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
+    })
+  })
+
+  describe('appeal defender submits a verdict-appeal statement before an appeal prosecutor is assigned', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(
+        { role: UserRole.DEFENDER, nationalId: '4444444444' } as User,
+        AppealCaseType.VERDICT,
+        false,
+      )
+    })
+
+    it('should notify the rest without a failed prosecutor delivery', () => {
+      // 5 emails: assistant + judge1 + judge2 + judge3 + appeal spokesperson
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(5)
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: prosecutor.name, address: prosecutor.email }],
+        }),
+      )
+      expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  describe('public prosecution office submits a verdict-appeal statement', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        {
+          role: UserRole.PROSECUTOR,
+          institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+        } as User,
+        AppealCaseType.VERDICT,
+      )
+    })
+
+    it('should send emails to the CoA team and the appeal defence only', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: 'Appeal Defender', address: 'appeal@omnitrix.is' }],
+          html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
+        }),
+      )
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [
+            {
+              name: 'Appeal Spokesperson',
+              address: 'appeal-spokesperson@omnitrix.is',
+            },
+          ],
+        }),
+      )
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: 'Defender One', address: 'defender1@omnitrix.is' }],
+        }),
+      )
+      // 6 emails: assistant + judge1 + judge2 + judge3 + appeal defender +
+      // appeal spokesperson
+      expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
     })
   })
 

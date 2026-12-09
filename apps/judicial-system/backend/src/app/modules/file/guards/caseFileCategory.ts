@@ -17,6 +17,7 @@ import {
 } from '@judicial/judicial-system/types'
 
 import {
+  Case,
   CivilClaimant,
   CourtSession,
   Defendant,
@@ -33,6 +34,30 @@ export const canUserAccessCaseFileCategory = (
 ): boolean =>
   category !== CaseFileCategory.VERDICT_APPEAL_RULING ||
   isCourtOfAppealsUser(user)
+
+// The prosecution's verdict-appeal statement belongs to the appeal
+// prosecutor: sending it accepts any such file on the case, so only they may
+// add or remove one. The Court of Appeals may act on the prosecution's behalf.
+const prosecutionVerdictAppealStatementCategories = [
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+]
+
+export const canUploadProsecutionVerdictAppealStatement = (
+  theCase: Pick<Case, 'appealProsecutorId'>,
+  user: User | undefined,
+): boolean =>
+  isCourtOfAppealsUser(user) ||
+  Boolean(user?.id && user.id === theCase.appealProsecutorId)
+
+export const canChangeProsecutionVerdictAppealStatementFile = (
+  theCase: Pick<Case, 'appealProsecutorId'>,
+  user: User | undefined,
+  category?: CaseFileCategory | null,
+): boolean =>
+  !category ||
+  !prosecutionVerdictAppealStatementCategories.includes(category) ||
+  canUploadProsecutionVerdictAppealStatement(theCase, user)
 
 // A ruling order uploaded during the course of a case is only visible to
 // parties (everyone except district-court users) once it has been added to a

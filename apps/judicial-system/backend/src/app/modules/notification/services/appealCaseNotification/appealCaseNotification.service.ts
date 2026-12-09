@@ -898,6 +898,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     })
 
     const promises: Promise<Recipient>[] = []
+    const isVerdictAppeal = appealCase.appealType === AppealCaseType.VERDICT
 
     // CoA team notification (case-type-agnostic)
     if (appealCase.appealCaseNumber) {
@@ -950,19 +951,34 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         },
       )
 
-      promises.push(
-        this.sendEmail({
-          subject,
-          html: prosecutorHtml,
-          recipientName: theCase.prosecutor?.name,
-          recipientEmail: theCase.prosecutor?.email,
-        }),
-      )
+      // A verdict appeal is argued by the public prosecution office's appeal
+      // prosecutor and the defence the parties have for the appeal, not the
+      // district court ones.
+      const prosecutor = isVerdictAppeal
+        ? theCase.appealProsecutor
+        : theCase.prosecutor
 
-      const defenceRecipients = this.getIndictmentDefenceRecipients(
-        theCase,
-        new Set([user.nationalId]),
-      )
+      // A verdict appeal may not have an appeal prosecutor assigned yet;
+      // there is then nobody to tell rather than a failed delivery.
+      if (prosecutor?.email) {
+        promises.push(
+          this.sendEmail({
+            subject,
+            html: prosecutorHtml,
+            recipientName: prosecutor.name,
+            recipientEmail: prosecutor.email,
+          }),
+        )
+      }
+
+      const defenceRecipients = isVerdictAppeal
+        ? this.getVerdictAppealDefenceRecipients(theCase).filter(
+            (recipient) => recipient.nationalId !== user.nationalId,
+          )
+        : this.getIndictmentDefenceRecipients(
+            theCase,
+            new Set([user.nationalId]),
+          )
 
       for (const recipient of defenceRecipients) {
         const defenderUrl = recipient.nationalId
@@ -995,7 +1011,9 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     }
 
     if (isProsecutionUser(user)) {
-      const defenceRecipients = this.getIndictmentDefenceRecipients(theCase)
+      const defenceRecipients = isVerdictAppeal
+        ? this.getVerdictAppealDefenceRecipients(theCase)
+        : this.getIndictmentDefenceRecipients(theCase)
 
       for (const recipient of defenceRecipients) {
         const defenderUrl = recipient.nationalId

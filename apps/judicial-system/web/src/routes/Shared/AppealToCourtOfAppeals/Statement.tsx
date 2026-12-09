@@ -13,16 +13,17 @@ import {
   DEFENDER_REQUEST_CASE_ROUTE,
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   SIGNED_VERDICT_OVERVIEW_ROUTE,
 } from '@judicial/judicial-system/consts'
 import {
-  findAppealStatementDeadline,
-  hasFiledAppealStatement,
   isAppealFileDeletionLocked,
   isCompletedCase,
   isDefenceUser,
   isIndictmentCase,
   isProsecutionUser,
+  isPublicProsecutionOfficeUser,
+  isPublicProsecutionUser,
 } from '@judicial/judicial-system/types'
 import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
@@ -38,18 +39,12 @@ import {
   RulingFileLabel,
   SectionHeading,
   UserContext,
-  type WorkingCase,
 } from '@judicial/judicial-system-web/src/components'
 import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
-import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealEventType,
   CaseFileCategory,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import {
-  canDefenderFileVerdictStatementOf,
-  isVerdictAppealOpen,
-} from '@judicial/judicial-system-web/src/routes/Defender/IndictmentCase/verdictAppealActions.logic'
 import type { TUploadFile } from '@judicial/judicial-system-web/src/utils/hooks'
 import {
   useAppealCase,
@@ -60,13 +55,15 @@ import {
 } from '@judicial/judicial-system-web/src/utils/hooks'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 import {
-  type DefenceUserPartyIds,
   getAppealActorText,
-  getDefenceUserAppealConfirmedPartyIds,
   getDefenceUserPartyIds,
-  getVerdictAppealStatementParty,
   isMatchingAppealCaseFile,
 } from '@judicial/judicial-system-web/src/utils/utils'
+
+import {
+  canAccessVerdictAppealStatementPage,
+  resolveVerdictAppealParty,
+} from './Statement.logic'
 
 interface Props {
   /**
@@ -74,96 +71,6 @@ interface Props {
    * statement categories instead of the kæra appeal-case row.
    */
   isVerdictAppeal?: boolean
-}
-
-const resolveVerdictAppealParty = (
-  workingCase: WorkingCase,
-  user: User | undefined,
-  query: {
-    defendantId?: string | string[]
-    civilClaimantId?: string | string[]
-  },
-): DefenceUserPartyIds => {
-  const queryDefendantId = Array.isArray(query.defendantId)
-    ? query.defendantId[0]
-    : query.defendantId
-  const queryCivilClaimantId = Array.isArray(query.civilClaimantId)
-    ? query.civilClaimantId[0]
-    : query.civilClaimantId
-
-  const appealParties = getDefenceUserAppealConfirmedPartyIds(workingCase, user)
-
-  // An explicit party query that does not match an appeal-confirmed party
-  // fails closed — never remap to another client.
-  if (queryDefendantId) {
-    return (
-      appealParties.find((party) => party.defendantId === queryDefendantId) ??
-      {}
-    )
-  }
-
-  if (queryCivilClaimantId) {
-    return (
-      appealParties.find(
-        (party) => party.civilClaimantId === queryCivilClaimantId,
-      ) ?? {}
-    )
-  }
-
-  // No party query: pick among appeal-confirmed parties by earliest deadline.
-  // Do not fall back to getDefenceUserPartyIds (district-or-appeal).
-  return getVerdictAppealStatementParty(workingCase, user) ?? {}
-}
-
-const canAccessVerdictAppealStatementPage = (
-  workingCase: WorkingCase,
-  user: User | undefined,
-  party: DefenceUserPartyIds,
-): boolean => {
-  const appeal = workingCase.verdictAppealCase
-
-  if (!isVerdictAppealOpen(appeal)) {
-    return false
-  }
-
-  if (party.defendantId) {
-    const defendant = workingCase.defendants?.find(
-      (entry) => entry.id === party.defendantId,
-    )
-
-    return Boolean(
-      defendant &&
-        canDefenderFileVerdictStatementOf(workingCase, defendant, user),
-    )
-  }
-
-  if (party.civilClaimantId) {
-    const isAppealConfirmedSpokesperson = getDefenceUserAppealConfirmedPartyIds(
-      workingCase,
-      user,
-    ).some(
-      (confirmedParty) =>
-        confirmedParty.civilClaimantId === party.civilClaimantId,
-    )
-
-    if (!isAppealConfirmedSpokesperson) {
-      return false
-    }
-
-    const statementDeadline = findAppealStatementDeadline(
-      appeal?.statementDeadlines,
-      party,
-    )
-
-    // An expired deadline still allows access — late filing is accepted.
-    if (!statementDeadline?.deadline) {
-      return false
-    }
-
-    return !hasFiledAppealStatement(appeal?.appealEventLogs, party)
-  }
-
-  return false
 }
 
 const Statement = ({ isVerdictAppeal = false }: Props) => {
@@ -175,9 +82,21 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
   const router = useRouter()
   const [visibleModal, setVisibleModal] = useState<'STATEMENT_SENT'>()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const { defendantId, civilClaimantId } = isVerdictAppeal
+  // The prosecution files one statement for the whole verdict appeal, so it
+  // names no party; the defence files one per represented party.
+  const isProsecutionVerdictAppeal =
+    isVerdictAppeal && isPublicProsecutionUser(user)
+  const { defendantId, civilClaimantId } = isProsecutionVerdictAppeal
+    ? {}
+    : isVerdictAppeal
     ? resolveVerdictAppealParty(workingCase, user, router.query)
     : getDefenceUserPartyIds(workingCase, user)
+  // Defence verdict-appeal statements must name the party they are for.
+  const isMissingVerdictAppealParty =
+    isVerdictAppeal &&
+    !isProsecutionVerdictAppeal &&
+    !defendantId &&
+    !civilClaimantId
   const filingPartyName = (() => {
     if (!isVerdictAppeal) {
       return undefined
@@ -228,22 +147,29 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     rulingFileId,
   )
 
-  // Verdict-appeal Statement is only mounted under /verjandi, so prosecutor
-  // verdict-appeal categories are unreachable here.
-  const appealStatementType = isVerdictAppeal
+  const appealStatementType = isProsecutionVerdictAppeal
+    ? CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT
+    : isVerdictAppeal
     ? CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT
     : isDefenceUser(user)
     ? CaseFileCategory.DEFENDANT_APPEAL_STATEMENT
     : CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT
 
-  const appealCaseFilesType = isVerdictAppeal
+  const appealCaseFilesType = isProsecutionVerdictAppeal
+    ? CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE
+    : isVerdictAppeal
     ? CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE
     : isDefenceUser(user)
     ? CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE
     : CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT_CASE_FILE
 
+  // Anyone from the public prosecution office who lands here goes back to the
+  // office's own overview, including staff the page turns away.
   const previousUrl = `${
-    isDefenceUser(user)
+    isVerdictAppeal &&
+    (isPublicProsecutionUser(user) || isPublicProsecutionOfficeUser(user))
+      ? PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
+      : isDefenceUser(user)
       ? isIndictmentCase(workingCase.type)
         ? DEFENDER_INDICTMENT_CASE_ROUTE
         : DEFENDER_REQUEST_CASE_ROUTE
@@ -254,6 +180,13 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       : SIGNED_VERDICT_OVERVIEW_ROUTE
   }/${workingCase.id}`
 
+  const canAccessVerdictAppealStatement =
+    Boolean(user) &&
+    canAccessVerdictAppealStatementPage(workingCase, user, {
+      defendantId,
+      civilClaimantId,
+    })
+
   // Overview already hides the CTA once the appeal is over; keep the direct
   // route from becoming a back door for completed / withdrawn appeals.
   useEffect(() => {
@@ -261,21 +194,14 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       return
     }
 
-    if (
-      !canAccessVerdictAppealStatementPage(workingCase, user, {
-        defendantId,
-        civilClaimantId,
-      })
-    ) {
+    if (!canAccessVerdictAppealStatement) {
       router.replace(previousUrl)
     }
   }, [
     isVerdictAppeal,
     isLoadingWorkingCase,
     user,
-    workingCase,
-    defendantId,
-    civilClaimantId,
+    canAccessVerdictAppealStatement,
     router,
     previousUrl,
   ])
@@ -294,7 +220,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       return
     }
 
-    if (isVerdictAppeal && !defendantId && !civilClaimantId) {
+    if (isMissingVerdictAppealParty) {
       return
     }
 
@@ -327,6 +253,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     isSubmitting,
     isVerdictAppeal,
     isLoadingWorkingCase,
+    isMissingVerdictAppealParty,
     handleUpload,
     uploadFiles,
     updateUploadFile,
@@ -375,10 +302,12 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
   const filter = (file: TUploadFile, category: CaseFileCategory): boolean => {
     // Verdict-appeal statements are per selected party. Do not show another
     // client's files on this page — that would enable send for the wrong party.
+    // The prosecution's statement names no party.
     if (isVerdictAppeal) {
-      const belongsToSelectedParty =
-        (Boolean(defendantId) && file.defendantId === defendantId) ||
-        (Boolean(civilClaimantId) && file.civilClaimantId === civilClaimantId)
+      const belongsToSelectedParty = isProsecutionVerdictAppeal
+        ? !file.defendantId && !file.civilClaimantId
+        : (Boolean(defendantId) && file.defendantId === defendantId) ||
+          (Boolean(civilClaimantId) && file.civilClaimantId === civilClaimantId)
 
       if (!belongsToSelectedParty) {
         return false
@@ -397,8 +326,11 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     filter(file, appealStatementType),
   )
 
+  // A user the page turns away sees no upload controls while the redirect
+  // runs.
   const showFilingControls =
-    !isVerdictAppeal || (!isLoadingWorkingCase && !caseNotFound)
+    !isVerdictAppeal ||
+    (!isLoadingWorkingCase && !caseNotFound && canAccessVerdictAppealStatement)
 
   return (
     <PageLayout
@@ -550,7 +482,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
                     !allFilesDoneOrError ||
                     isCreatingAppealEventLog ||
                     isSubmitting ||
-                    (isVerdictAppeal && !defendantId && !civilClaimantId),
+                    isMissingVerdictAppealParty,
                   loading:
                     !allFilesDoneOrError ||
                     isCreatingAppealEventLog ||
@@ -565,7 +497,9 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       {visibleModal === 'STATEMENT_SENT' && (
         <Modal
           title="Greinargerð hefur verið send Landsrétti"
-          text="Tilkynning um greinargerð hefur verið send Landsrétti og aðilum máls."
+          text={`Tilkynning um greinargerð hefur verið send Landsrétti og ${
+            isProsecutionVerdictAppeal ? 'öðrum málflytjendum' : 'aðilum máls'
+          }.`}
           buttons={[
             {
               text: core.closeModal,

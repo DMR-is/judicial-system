@@ -1519,12 +1519,41 @@ export class AppealCaseService {
       )
     }
 
-    // Verdict-appeal statements are per party. Require an explicit party so we
-    // never fall back to writing one row for every party the defence user
-    // represents. File create requires Landsréttur confirmation for these
-    // categories — the event log must match that bar.
+    // Verdict-appeal statements are per party. The defence must name its
+    // party so we never fall back to writing one row for every party the
+    // defence user represents, and file create requires Landsréttur
+    // confirmation for these categories — the event log must match that bar.
+    // The prosecution files one case-level statement, recorded as a row with
+    // no party, and only the public prosecution office argues the appeal.
     if (requiresScopedParty) {
-      if (!party?.defendantId && !party?.civilClaimantId) {
+      const isProsecutionStatement = isProsecutionUser(user)
+
+      if (!isProsecutionStatement && !isDefenceUser(user)) {
+        throw new ForbiddenException(
+          `Only the parties can record their statement on appeal case ${appealCase.id} of case ${theCase.id}`,
+        )
+      }
+
+      if (isProsecutionStatement) {
+        // The statement belongs to the prosecutor arguing the appeal, whom
+        // the Court of Appeals names as the prosecution's party. The case's
+        // write access also admits the reviewer and, on cases the office
+        // prosecutes itself, its other prosecutors.
+        if (
+          !isPublicProsecutionUser(user) ||
+          user.id !== theCase.appealProsecutorId
+        ) {
+          throw new ForbiddenException(
+            `Only the appeal prosecutor can record the prosecution statement on appeal case ${appealCase.id} of case ${theCase.id}`,
+          )
+        }
+
+        if (party?.defendantId || party?.civilClaimantId) {
+          throw new BadRequestException(
+            'Prosecution verdict appeal statement events must not name a defendant or civil claimant',
+          )
+        }
+      } else if (!party?.defendantId && !party?.civilClaimantId) {
         throw new BadRequestException(
           'Verdict appeal statement events require defendantId or civilClaimantId',
         )
@@ -1536,11 +1565,9 @@ export class AppealCaseService {
         )
       }
 
-      const partyRow = this.resolveScopedDefenceParty(
-        theCase,
-        user,
-        party ?? {},
-      )
+      const partyRow = isProsecutionStatement
+        ? {}
+        : this.resolveScopedDefenceParty(theCase, user, party ?? {})
 
       const statementDeadline = findAppealStatementDeadline(
         appealCase.statementDeadlines,
@@ -1565,7 +1592,9 @@ export class AppealCaseService {
       const hasStatementFile = (theCase.caseFiles ?? []).some(
         (caseFile) =>
           caseFile.category ===
-            CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT &&
+            (isProsecutionStatement
+              ? CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT
+              : CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT) &&
           caseFile.state === CaseFileState.STORED_IN_RVG &&
           caseFile.isKeyAccessible &&
           (caseFile.rulingFileId ?? null) === null &&
