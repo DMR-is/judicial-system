@@ -1,6 +1,12 @@
 import { forwardRef, Module } from '@nestjs/common'
 
-import { AppealCaseModule, CaseModule, CourtModule, RepositoryModule } from '..'
+import {
+  AppealCaseModule,
+  CaseModule,
+  CourtModule,
+  LawyerRegistryModule,
+  RepositoryModule,
+} from '..'
 import { CivilClaimantController } from './civilClaimant.controller'
 import { CivilClaimantService } from './civilClaimant.service'
 import { DefendantController } from './defendant.controller'
@@ -14,6 +20,7 @@ import { LimitedAccessDefendantController } from './limitedAccessDefendant.contr
     forwardRef(() => CourtModule),
     forwardRef(() => CaseModule),
     forwardRef(() => AppealCaseModule),
+    forwardRef(() => LawyerRegistryModule),
     forwardRef(() => RepositoryModule),
   ],
   controllers: [
