@@ -1068,9 +1068,8 @@ export class AppealCaseService {
     // standing appellant. It returns to RECEIVED when the court of appeals has
     // registered its case number, as the court already has it, keeping the date
     // stamped when that number was stored; without a number it returns to
-    // APPEALED. Only from
-    // WITHDRAWN: an appeal that has not been withdrawn is left in its state, so
-    // a late appellant does not reset it under the court.
+    // APPEALED. Only from WITHDRAWN: an appeal that has not been withdrawn is
+    // left in its state, so a late appellant does not reset it under the court.
     if (existingAppealCase?.appealState === AppealCaseState.WITHDRAWN) {
       appealCase = await this.appealCaseRepositoryService.update(
         existingAppealCase.id,
