@@ -445,10 +445,16 @@ describe('AppealCaseController - Transition', () => {
         )
       })
 
-      // The court's ruling document stays with the court, so nothing goes
-      // out with the release.
-      it('should queue nothing and deliver nothing', () => {
-        expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
+      // The court's ruling document stays with the court and the parties are
+      // not notified, so only the conclusion goes out, to the court's robot.
+      it('should queue only the conclusion for the court of appeals robot', () => {
+        expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(1)
+        expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION,
+          user,
+          caseId,
+          elementId: appealCaseId,
+        })
       })
 
       it('should leave the police system registration alone when no one appealed', () => {

@@ -8,6 +8,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
@@ -306,8 +307,19 @@ describe('AppealCaseController - Complete verdict appeals', () => {
       ).toEqual(appeals.map(({ appealCase }) => appealCase.appealRulingDate))
     })
 
-    it('should queue nothing and deliver nothing', () => {
-      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
+    // The ruling documents stay with the court and the parties are not
+    // notified, so only each conclusion goes out, to the court's robot.
+    it('should queue only the conclusion of each appeal for the court of appeals robot', () => {
+      expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(3)
+
+      for (const { theCase, appealCase } of appeals) {
+        expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION,
+          user,
+          caseId: theCase.id,
+          elementId: appealCase.id,
+        })
+      }
     })
 
     // Each is an áfrýjun, announced as the per-appeal route announces it.
@@ -446,11 +458,16 @@ describe('AppealCaseController - Complete verdict appeals', () => {
     })
 
     // Appeals completed before the refusal are written in the transaction,
-    // which the refusal rolls back; nothing is announced or queued.
-    it('should announce nothing and queue nothing', () => {
-      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
+    // which the refusal rolls back; nothing is announced. Their conclusions
+    // are queued after commit, so the rollback drops them as well. The helper
+    // is mocked here and does not model the rollback, so the calls for those
+    // appeals are recorded, but none is made for the refused one.
+    it('should announce nothing and queue nothing for the refused appeal', () => {
       expect(transactionContext?.afterCommit ?? []).toHaveLength(0)
       expect(mockEventService.postEvent).not.toHaveBeenCalled()
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({ elementId: appeals[2].appealCase.id }),
+      )
     })
 
     it('should not complete the refused appeal', () => {

@@ -2214,7 +2214,9 @@ export class AppealCaseService {
   // release is recorded as an event of the court, naming the user who made it.
   // It does not go through applyTransition, where completing an appeal
   // notifies the parties and delivers the ruling: the court's ruling document
-  // stays with the court, so nothing is queued or delivered here.
+  // stays with the court, so the parties are not notified and the ruling is
+  // not delivered here. Only the conclusion goes to the court's own robot,
+  // filed under the court's case number, which the record check requires.
   //
   // Completing one appeal and completing many come through here alike.
   private async releaseVerdictAppeal(
@@ -2256,7 +2258,24 @@ export class AppealCaseService {
       transaction,
     )
 
+    this.addMessagesForReleasedVerdictAppealToQueue(theCase, appealCase, user)
+
     return { caseUpdate, appealCaseUpdate, appealCase: updatedAppealCase }
+  }
+
+  // The court of appeals robot files the conclusion under the case number the
+  // court registered.
+  private addMessagesForReleasedVerdictAppealToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
   }
 
   // The public prosecutor's office registered the district court's verdict in
