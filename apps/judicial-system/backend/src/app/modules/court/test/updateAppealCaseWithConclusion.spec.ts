@@ -16,6 +16,7 @@ import { CourtService } from '../court.service'
 describe('CourtService - updateAppealCaseWithConclusion', () => {
   const user = { name: 'Test User' } as User
   const caseId = uuid()
+  const appealCaseId = uuid()
   const appealCaseNumber = '100/2026'
   const isCorrection = false
   const appealRulingDecision = AppealCaseRulingDecision.ACCEPTING
@@ -41,6 +42,7 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
     courtService.updateAppealCaseWithConclusion(
       user,
       caseId,
+      appealCaseId,
       appealType,
       appealCaseNumber,
       isCorrection,
@@ -48,11 +50,13 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
       appealRulingDate,
     )
 
-  const expectedContent = JSON.stringify({
-    isCorrection,
-    appealRulingDecision,
-    appealRulingDate,
-  })
+  // The content the robot already reads for a ruling appeal, exactly.
+  const expectedRulingAppealContent =
+    '{"isCorrection":false,"appealRulingDecision":"ACCEPTING","appealRulingDate":"2026-06-05T09:15:00.000Z"}'
+
+  // The content of a verdict appeal also names the appeal case number.
+  const expectedVerdictAppealContent =
+    '{"isCorrection":false,"appealCaseNumber":"100/2026","appealRulingDecision":"ACCEPTING","appealRulingDate":"2026-06-05T09:15:00.000Z"}'
 
   describe('a ruling appeal (kæra)', () => {
     beforeEach(async () => {
@@ -63,7 +67,7 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
       expect(emailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           subject: `Landsréttur - ${appealCaseNumber} - lyktir - 7`,
-          text: expectedContent,
+          text: expectedRulingAppealContent,
         }),
       )
     })
@@ -73,6 +77,7 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
         expect.objectContaining({
           type: 'APPEAL_CASE_CONCLUSION',
           caseId,
+          elementId: undefined,
         }),
       )
     })
@@ -83,20 +88,21 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
       await send(AppealCaseType.VERDICT)
     })
 
-    it('says in the subject that the conclusion is of a verdict appeal', () => {
+    it('says in the subject that the conclusion is of a verdict appeal, and names its case number in the content', () => {
       expect(emailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           subject: `Landsréttur - áfrýjun - ${appealCaseNumber} - lyktir - 7`,
-          text: expectedContent,
+          text: expectedVerdictAppealContent,
         }),
       )
     })
 
-    it('logs the email as a conclusion', () => {
+    it('logs the email as a verdict appeal conclusion of the appeal', () => {
       expect(robotLogRepositoryService.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          type: 'APPEAL_CASE_CONCLUSION',
+          type: 'VERDICT_APPEAL_CONCLUSION',
           caseId,
+          elementId: appealCaseId,
         }),
       )
     })
