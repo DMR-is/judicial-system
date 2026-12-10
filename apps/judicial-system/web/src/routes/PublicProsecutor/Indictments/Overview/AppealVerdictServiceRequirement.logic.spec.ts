@@ -268,6 +268,21 @@ describe('getAppealVerdictServiceBanners', () => {
     expect(banners[0].message).toContain('Dómur fór í birtingu 01.06.2026')
   })
 
+  it('words the time it was sent the way the page asks', () => {
+    const [banner] = getAppealVerdictServiceBanners(
+      [
+        makeDefendant({
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          externalPoliceDocumentId: 'doc',
+          sentToServiceDate: '2026-06-01T10:00:00.000Z',
+        }),
+      ],
+      'Sent í birtingu',
+    )
+
+    expect(banner.message).toMatch(/^Sent í birtingu 01\.06\.2026 kl\. /)
+  })
+
   it('shows a success banner when the verdict has been served', () => {
     const banners = getAppealVerdictServiceBanners([
       makeDefendant({

@@ -16,10 +16,7 @@ import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { TokenGuard } from '@judicial/judicial-system/auth'
-import {
-  messageEndpoint,
-  MessageType,
-} from '@judicial/judicial-system/message'
+import { messageEndpoint, MessageType } from '@judicial/judicial-system/message'
 import {
   indictmentCases,
   investigationCases,
@@ -27,14 +24,16 @@ import {
 } from '@judicial/judicial-system/types'
 
 import { getOrCreateTransaction } from '../../middleware'
+import { AppealCaseExistsGuard, CurrentAppealCase } from '../appeal-case'
 import {
   CaseExistsForUpdateGuard,
   CaseExistsGuard,
   CaseTypeGuard,
   CurrentCase,
 } from '../case'
-import { Case, Defendant } from '../repository'
+import { AppealCase, Case, Defendant } from '../repository'
 import { DeliverDto } from './dto/deliver.dto'
+import { DeliverDefendantToCourtOfAppealsDto } from './dto/deliverDefendantToCourtOfAppeals.dto'
 import { InternalUpdateDefendantDto } from './dto/internalUpdateDefendant.dto'
 import { CurrentDefendant } from './guards/defendant.decorator'
 import { DefendantExistsGuard } from './guards/defendantExists.guard'
@@ -155,6 +154,42 @@ export class InternalDefendantController {
 
     return this.defendantService.deliverIndictmentDefendantToCourt(
       theCase,
+      defendant,
+      deliverDto.user,
+    )
+  }
+
+  @UseGuards(
+    CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    AppealCaseExistsGuard,
+    DefendantExistsGuard,
+  )
+  @Post(
+    `${
+      messageEndpoint[MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT]
+    }/:appealCaseId/:defendantId`,
+  )
+  @ApiOkResponse({
+    type: DeliverResponse,
+    description: 'Delivers a defendant party to court of appeals',
+  })
+  deliverDefendantToCourtOfAppeals(
+    @Param('caseId') caseId: string,
+    @Param('appealCaseId') appealCaseId: string,
+    @Param('defendantId') defendantId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentAppealCase() appealCase: AppealCase,
+    @CurrentDefendant() defendant: Defendant,
+    @Body() deliverDto: DeliverDefendantToCourtOfAppealsDto,
+  ): Promise<DeliverResponse> {
+    this.logger.debug(
+      `Delivering defendant ${defendantId} for appeal case ${appealCaseId} of case ${caseId} to court of appeals`,
+    )
+
+    return this.defendantService.deliverDefendantToCourtOfAppeals(
+      theCase,
+      appealCase,
       defendant,
       deliverDto.user,
     )
