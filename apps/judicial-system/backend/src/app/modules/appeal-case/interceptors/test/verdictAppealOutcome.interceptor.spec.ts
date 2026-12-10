@@ -72,7 +72,10 @@ const courtOfAppealsUsers: [string, unknown][] = [
 const makeAppealCase = (
   appealType: AppealCaseType,
   appealState: AppealCaseState,
-  recorded: { verdictAppealStatus?: VerdictAppealStatus | null } = {},
+  recorded: {
+    verdictAppealStatus?: VerdictAppealStatus | null
+    appealCaseNumber?: string
+  } = {},
 ) => {
   const appealCase = {
     id: uuid(),
@@ -102,29 +105,44 @@ describe('VerdictAppealOutcomeInterceptor', () => {
   describe.each(nonCourtOfAppealsUsers)(
     'when the user is %s',
     (_, currentUser) => {
+      // A confirmed appeal is presented as received once the court has
+      // registered its case number, and as appealed before that.
       describe.each([
-        AppealCaseState.APPEALED,
-        AppealCaseState.READY_TO_COMPLETE,
-      ])('and the verdict appeal is %s', (appealState) => {
-        const appealCase = makeAppealCase(AppealCaseType.VERDICT, appealState)
-        let result: Record<string, unknown>
+        [AppealCaseState.APPEALED, undefined, AppealCaseState.APPEALED],
+        [AppealCaseState.RECEIVED, '2/2024', AppealCaseState.RECEIVED],
+        [AppealCaseState.READY_TO_COMPLETE, '2/2024', AppealCaseState.RECEIVED],
+        [
+          AppealCaseState.READY_TO_COMPLETE,
+          undefined,
+          AppealCaseState.APPEALED,
+        ],
+      ])(
+        'and the verdict appeal is %s with case number %s',
+        (appealState, appealCaseNumber, presentedState) => {
+          const appealCase = makeAppealCase(
+            AppealCaseType.VERDICT,
+            appealState,
+            { appealCaseNumber },
+          )
+          let result: Record<string, unknown>
 
-        beforeEach(async () => {
-          result = await intercept(appealCase, currentUser)
-        })
-
-        it('withholds the outcome', () => {
-          expect(result).toMatchObject(withheldOutcome)
-        })
-
-        it('presents the appeal as in progress', () => {
-          expect(result).toMatchObject({
-            id: appealCase.id,
-            appealState: AppealCaseState.APPEALED,
-            appealCaseNumber: '2/2024',
+          beforeEach(async () => {
+            result = await intercept(appealCase, currentUser)
           })
-        })
-      })
+
+          it('withholds the outcome', () => {
+            expect(result).toMatchObject(withheldOutcome)
+          })
+
+          it(`presents the appeal as in progress, ${presentedState}`, () => {
+            expect(result).toMatchObject({
+              id: appealCase.id,
+              appealState: presentedState,
+              appealCaseNumber,
+            })
+          })
+        },
+      )
 
       // The court can record another status after confirming. Outside the
       // court a confirmed appeal is under advisement, whatever it records.
@@ -146,7 +164,7 @@ describe('VerdictAppealOutcomeInterceptor', () => {
           )
 
           expect(result).toMatchObject({
-            appealState: AppealCaseState.APPEALED,
+            appealState: AppealCaseState.RECEIVED,
             verdictAppealStatus: VerdictAppealStatus.UNDER_ADVISEMENT,
           })
         },
@@ -166,7 +184,7 @@ describe('VerdictAppealOutcomeInterceptor', () => {
         'presents an unconfirmed appeal with a recorded status %s as %s',
         async (verdictAppealStatus, presented) => {
           const result = await intercept(
-            makeAppealCase(AppealCaseType.VERDICT, AppealCaseState.APPEALED, {
+            makeAppealCase(AppealCaseType.VERDICT, AppealCaseState.RECEIVED, {
               verdictAppealStatus,
             }),
             currentUser,
@@ -212,7 +230,7 @@ describe('VerdictAppealOutcomeInterceptor', () => {
     'when the user is a court of appeals %s',
     (_, currentUser) => {
       it.each([
-        AppealCaseState.APPEALED,
+        AppealCaseState.RECEIVED,
         AppealCaseState.READY_TO_COMPLETE,
         AppealCaseState.COMPLETED,
       ])(
@@ -269,7 +287,7 @@ describe('VerdictAppealOutcomeInterceptor', () => {
     expect(result).toHaveLength(2)
     expect(result[0]).toMatchObject({
       ...withheldOutcome,
-      appealState: AppealCaseState.APPEALED,
+      appealState: AppealCaseState.RECEIVED,
     })
     expect(result[1]).toMatchObject({
       ...outcome,

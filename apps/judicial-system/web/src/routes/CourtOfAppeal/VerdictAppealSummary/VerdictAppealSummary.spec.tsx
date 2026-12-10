@@ -739,8 +739,9 @@ describe('VerdictAppealSummary', () => {
     expect(screen.getByTestId('previousButton')).toBeInTheDocument()
   })
 
-  // Correcting how a confirmed appeal ended takes it back to APPEALED, and the
-  // page then asks for confirmation again, saying nothing of its own about it.
+  // Correcting how a confirmed appeal ended takes the confirmation back, and
+  // the page then asks for confirmation again, saying nothing of its own about
+  // it.
   it('offers to confirm again once a confirmed appeal is taken back', () => {
     const { rerender } = renderPage(
       withAppeal({ appealState: AppealCaseState.READY_TO_COMPLETE }),

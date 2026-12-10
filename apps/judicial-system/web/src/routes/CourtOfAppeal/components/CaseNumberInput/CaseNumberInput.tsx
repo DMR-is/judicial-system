@@ -10,6 +10,7 @@ import { useAppealCase } from '@judicial/judicial-system-web/src/utils/hooks'
 import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/utils'
 import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
+import { withSavedAppealCaseNumber } from './CaseNumberInput.logic'
 import { strings } from './CaseNumberInput.strings'
 
 interface Props {
@@ -61,7 +62,7 @@ const CaseNumberInput: FC<Props> = ({ appealCase }) => {
           setAppealCaseNumberErrorMessage(errorMessage)
         }
       }}
-      onBlur={(event) => {
+      onBlur={async (event) => {
         const value = event.target.value
 
         const validationResult = validate([
@@ -71,10 +72,18 @@ const CaseNumberInput: FC<Props> = ({ appealCase }) => {
         if (validationResult.isValid) {
           setAppealCaseNumberErrorMessage('')
 
-          if (appealCase?.id) {
-            updateAppealCase(workingCase.id, appealCase.id, {
-              appealCaseNumber: value,
-            })
+          const appealCaseId = appealCase?.id
+
+          if (appealCaseId) {
+            const savedAppealCase = await updateAppealCase(
+              workingCase.id,
+              appealCaseId,
+              { appealCaseNumber: value },
+            )
+
+            setWorkingCase((prev) =>
+              withSavedAppealCaseNumber(prev, appealCaseId, savedAppealCase),
+            )
           }
         } else {
           setAppealCaseNumberErrorMessage(validationResult.errorMessage ?? '')

@@ -90,6 +90,17 @@ describe('canConfirmVerdictAppeal', () => {
     expect(canConfirmVerdictAppeal(readyCase)).toBe(true)
   })
 
+  it('is true for a received appeal marked finished with everything recorded', () => {
+    expect(
+      canConfirmVerdictAppeal(
+        withAppeal({
+          appealState: AppealCaseState.RECEIVED,
+          appealCaseNumber: '1/2024',
+        }),
+      ),
+    ).toBe(true)
+  })
+
   it('is false without a verdict appeal', () => {
     expect(
       canConfirmVerdictAppeal({
@@ -102,7 +113,6 @@ describe('canConfirmVerdictAppeal', () => {
   it.each([
     AppealCaseState.READY_TO_COMPLETE,
     AppealCaseState.COMPLETED,
-    AppealCaseState.RECEIVED,
     AppealCaseState.WITHDRAWN,
   ])('is false for an appeal in state %s', (appealState) => {
     expect(canConfirmVerdictAppeal(withAppeal({ appealState }))).toBe(false)

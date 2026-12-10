@@ -157,7 +157,10 @@ describe('AppealCaseController - Transition', () => {
   })
 
   // A verdict appeal is withdrawn, confirmed or completed; the transitions that
-  // carry a ruling appeal through the court of appeals are refused on one.
+  // carry a ruling appeal through the court of appeals are refused on one. It
+  // is received when the court registers its case number, which no user
+  // requests, so a request to receive it is refused although the appeal is in
+  // the state it is received from.
   describe('a verdict appeal', () => {
     const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
     const verdictAppealCase = {
@@ -269,6 +272,22 @@ describe('AppealCaseController - Transition', () => {
         expect(mockEventService.postEvent).not.toHaveBeenCalled()
         expect(transactionContext?.afterCommit).toHaveLength(0)
       })
+    })
+
+    it('should confirm an appeal the court has received', async () => {
+      const then = await givenWhenThen(
+        theCase,
+        { ...recorded, appealState: AppealCaseState.RECEIVED } as AppealCase,
+        AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
+      )
+
+      expect(then.error).toBeUndefined()
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        { appealState: AppealCaseState.READY_TO_COMPLETE },
+        { transaction },
+      )
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
     })
 
     it.each([
