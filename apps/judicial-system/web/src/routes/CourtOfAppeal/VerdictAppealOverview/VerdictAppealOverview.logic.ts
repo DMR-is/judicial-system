@@ -2,15 +2,6 @@ import { formatDate } from '@judicial/judicial-system/formatters'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 
 /**
- * When the Court of Appeals received the verdict appeal: the date stamped when
- * the court registered its case number. Undefined until then.
- */
-export const getVerdictAppealReceivedDate = (
-  theCase: Pick<WorkingCase, 'verdictAppealCase'>,
-): string | undefined =>
-  theCase.verdictAppealCase?.appealReceivedByCourtDate ?? undefined
-
-/**
  * The lines under the page title: which case this is, when it was decided and
  * when the Court of Appeals received the appeal of it.
  *
@@ -35,7 +26,7 @@ export const getVerdictAppealOverviewHeaderLines = (
     lines.push(`Dómsuppkvaðning ${formatDate(theCase.rulingDate, 'PPP')}`)
   }
 
-  const receivedDate = getVerdictAppealReceivedDate(theCase)
+  const receivedDate = theCase.verdictAppealCase?.appealReceivedByCourtDate
 
   if (receivedDate) {
     lines.push(`Áfrýjun barst Landsrétti ${formatDate(receivedDate, 'PPP')}`)

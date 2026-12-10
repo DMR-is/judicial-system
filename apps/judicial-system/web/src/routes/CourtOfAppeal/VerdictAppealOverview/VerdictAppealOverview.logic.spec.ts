@@ -2,10 +2,7 @@ import type { WorkingCase } from '@judicial/judicial-system-web/src/components/F
 import type { AppealEventLog } from '@judicial/judicial-system-web/src/graphql/schema'
 import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
-import {
-  getVerdictAppealOverviewHeaderLines,
-  getVerdictAppealReceivedDate,
-} from './VerdictAppealOverview.logic'
+import { getVerdictAppealOverviewHeaderLines } from './VerdictAppealOverview.logic'
 
 type HeaderCase = Pick<
   WorkingCase,
@@ -14,38 +11,6 @@ type HeaderCase = Pick<
 
 const appealedAt = (created: string): AppealEventLog =>
   ({ eventType: AppealEventType.APPEALED, created } as AppealEventLog)
-
-describe('getVerdictAppealReceivedDate', () => {
-  it('finds nothing when there is no appeal yet', () => {
-    expect(
-      getVerdictAppealReceivedDate({ verdictAppealCase: null } as HeaderCase),
-    ).toBeUndefined()
-  })
-
-  it('takes the date the court received the appeal', () => {
-    expect(
-      getVerdictAppealReceivedDate({
-        verdictAppealCase: {
-          appealReceivedByCourtDate: '2026-09-09T10:05:24.576Z',
-          appealEventLogs: [appealedAt('2026-09-01T08:00:00.000Z')],
-        },
-      } as HeaderCase),
-    ).toBe('2026-09-09T10:05:24.576Z')
-  })
-
-  // An appeal is received when the court registers its case number. Until
-  // then the appeals filed say nothing about when it arrived.
-  it('finds nothing before the court has received the appeal, appeals filed or not', () => {
-    expect(
-      getVerdictAppealReceivedDate({
-        verdictAppealCase: {
-          appealReceivedByCourtDate: null,
-          appealEventLogs: [appealedAt('2026-09-09T10:05:24.576Z')],
-        },
-      } as HeaderCase),
-    ).toBeUndefined()
-  })
-})
 
 describe('getVerdictAppealOverviewHeaderLines', () => {
   it('names the district case, the ruling and the arrival of the appeal', () => {
