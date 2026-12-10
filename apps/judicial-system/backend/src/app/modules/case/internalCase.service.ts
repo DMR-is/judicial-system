@@ -1379,6 +1379,7 @@ export class InternalCaseService {
       .updateAppealCaseWithConclusion(
         user,
         theCase.id,
+        appealCase.id,
         appealCase.appealType,
         appealCase.appealCaseNumber,
         Boolean(appealCase.appealRulingModifiedHistory),

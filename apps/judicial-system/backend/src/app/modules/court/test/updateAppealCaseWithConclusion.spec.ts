@@ -16,6 +16,7 @@ import { CourtService } from '../court.service'
 describe('CourtService - updateAppealCaseWithConclusion', () => {
   const user = { name: 'Test User' } as User
   const caseId = uuid()
+  const appealCaseId = uuid()
   const appealCaseNumber = '100/2026'
   const isCorrection = false
   const appealRulingDecision = AppealCaseRulingDecision.ACCEPTING
@@ -41,6 +42,7 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
     courtService.updateAppealCaseWithConclusion(
       user,
       caseId,
+      appealCaseId,
       appealType,
       appealCaseNumber,
       isCorrection,
@@ -75,6 +77,7 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
         expect.objectContaining({
           type: 'APPEAL_CASE_CONCLUSION',
           caseId,
+          elementId: undefined,
         }),
       )
     })
@@ -94,11 +97,12 @@ describe('CourtService - updateAppealCaseWithConclusion', () => {
       )
     })
 
-    it('logs the email as a verdict appeal conclusion', () => {
+    it('logs the email as a verdict appeal conclusion of the appeal', () => {
       expect(robotLogRepositoryService.create).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'VERDICT_APPEAL_CONCLUSION',
           caseId,
+          elementId: appealCaseId,
         }),
       )
     })

@@ -1053,6 +1053,7 @@ export class CourtService {
   async updateAppealCaseWithConclusion(
     user: User,
     caseId: string,
+    appealCaseId: string,
     appealType: AppealCaseType,
     appealCaseNumber?: string,
     isCorrection?: boolean,
@@ -1067,7 +1068,8 @@ export class CourtService {
         'lyktir',
       )
       // The conclusion of a verdict appeal also names the appeal case number
-      // in its content, and is logged with a robot email type of its own.
+      // in its content, and is logged with a robot email type of its own and
+      // the appeal it is about.
       const content = isVerdictAppeal
         ? JSON.stringify({
             isCorrection,
@@ -1088,6 +1090,7 @@ export class CourtService {
           ? RobotEmailType.VERDICT_APPEAL_CONCLUSION
           : RobotEmailType.APPEAL_CASE_CONCLUSION,
         caseId,
+        isVerdictAppeal ? appealCaseId : undefined,
       )
     } catch (error) {
       this.eventService.postErrorEvent(

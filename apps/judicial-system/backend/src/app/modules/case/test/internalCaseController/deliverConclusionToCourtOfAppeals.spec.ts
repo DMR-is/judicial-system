@@ -94,6 +94,7 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
         ).toHaveBeenCalledWith(
           user,
           caseId,
+          appealCaseId,
           appealType,
           appealCaseNumber,
           false,
@@ -139,6 +140,7 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
       ).toHaveBeenCalledWith(
         user,
         caseId,
+        appealCaseId,
         AppealCaseType.RULING,
         undefined,
         false,
@@ -165,6 +167,7 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
       ).toHaveBeenCalledWith(
         user,
         caseId,
+        appealCaseId,
         AppealCaseType.VERDICT,
         appealCaseNumber,
         false,
