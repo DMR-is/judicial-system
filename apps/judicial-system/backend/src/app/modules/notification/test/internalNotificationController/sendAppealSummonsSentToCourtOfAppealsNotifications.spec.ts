@@ -55,6 +55,7 @@ describe('InternalNotificationController - Send appeal summons sent to court of 
       const then = {} as Then
 
       const appealCase = {
+        id: appealCaseId,
         appealCaseNumber,
         appealAssistant: {
           name: assistant.name,
@@ -104,7 +105,7 @@ describe('InternalNotificationController - Send appeal summons sent to court of 
   it('emails the CoA inbox, assistants and assigned judge — not the prosecutor', async () => {
     const then = await givenWhenThen()
     const subject = `Áfrýjunarstefna í máli ${appealCaseNumber}`
-    const html = `Ný áfrýjunarstefna er aðgengileg í máli ${appealCaseNumber}. Hægt er að nálgast hana á <a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}">yfirlitssíðu áfrýjunar í Réttarvörslugátt</a>.`
+    const html = `Ný áfrýjunarstefna er aðgengileg í máli ${appealCaseNumber}. Hægt er að nálgast hana á <a href="http://localhost:4200/landsrettur/afryjun/yfirlit/${caseId}?appealCaseId=${appealCaseId}">yfirlitssíðu áfrýjunar í Réttarvörslugátt</a>.`
 
     expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
