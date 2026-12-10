@@ -44,7 +44,8 @@ const readyCase = {
   verdictAppealCase: {
     id: 'verdict-appeal',
     appealType: AppealCaseType.VERDICT,
-    appealState: AppealCaseState.APPEALED,
+    appealState: AppealCaseState.RECEIVED,
+    appealCaseNumber: '1/2024',
     verdictAppealStatus: VerdictAppealStatus.COMPLETED,
     appealRulingDecision: AppealCaseRulingDecision.ACCEPTING,
     appealRulingType: AppealRulingType.VERDICT,
@@ -86,20 +87,20 @@ describe('getVerdictAppealSummaryStage', () => {
 })
 
 describe('canConfirmVerdictAppeal', () => {
-  it('is true for an open appeal marked finished with everything recorded', () => {
+  it('is true for a received appeal marked finished with everything recorded', () => {
     expect(canConfirmVerdictAppeal(readyCase)).toBe(true)
   })
 
-  it('is true for a received appeal marked finished with everything recorded', () => {
-    expect(
-      canConfirmVerdictAppeal(
-        withAppeal({
-          appealState: AppealCaseState.RECEIVED,
-          appealCaseNumber: '1/2024',
-        }),
-      ),
-    ).toBe(true)
-  })
+  // The court receives the appeal by registering its case number, and only a
+  // received appeal is confirmed.
+  it.each([null, '', '  '])(
+    'is false without a case number (%p)',
+    (appealCaseNumber) => {
+      expect(canConfirmVerdictAppeal(withAppeal({ appealCaseNumber }))).toBe(
+        false,
+      )
+    },
+  )
 
   it('is false without a verdict appeal', () => {
     expect(
@@ -111,6 +112,7 @@ describe('canConfirmVerdictAppeal', () => {
   })
 
   it.each([
+    AppealCaseState.APPEALED,
     AppealCaseState.READY_TO_COMPLETE,
     AppealCaseState.COMPLETED,
     AppealCaseState.WITHDRAWN,

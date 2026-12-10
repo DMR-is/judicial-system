@@ -31,14 +31,13 @@ type AppealTransition = (
 // A verdict appeal takes its own route. It is received when the court of
 // appeals registers its case number for the first time, which the backend
 // applies itself as part of that update (APPEALED -> RECEIVED); no user
-// requests it. The court confirms how the appeal ended whether or not it has
-// been received (APPEALED or RECEIVED -> READY_TO_COMPLETE), goes back when the
-// court changes what it confirmed (READY_TO_COMPLETE -> RECEIVED when the
-// appeal has a case number, else APPEALED), and the appeal is completed when
-// the outcome is released (READY_TO_COMPLETE -> COMPLETED). It is never
-// reopened. Each rule therefore names the states it applies from for a verdict
-// appeal separately; an empty list refuses the transition for that kind of
-// appeal altogether.
+// requests it. The court confirms how the appeal ended only once it has
+// received it (RECEIVED -> READY_TO_COMPLETE), goes back when the court
+// changes what it confirmed (READY_TO_COMPLETE -> RECEIVED), and the appeal is
+// completed when the outcome is released (READY_TO_COMPLETE -> COMPLETED). It
+// is never reopened. Each rule therefore names the states it applies from for
+// a verdict appeal separately; an empty list refuses the transition for that
+// kind of appeal altogether.
 interface AppealCaseRule {
   fromAppealStates: AppealCaseState[]
   fromVerdictAppealStates: AppealCaseState[]
@@ -65,10 +64,7 @@ const appealCaseStateMachine: Map<AppealCaseTransition, AppealCaseRule> =
       AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
       {
         fromAppealStates: [],
-        fromVerdictAppealStates: [
-          AppealCaseState.APPEALED,
-          AppealCaseState.RECEIVED,
-        ],
+        fromVerdictAppealStates: [AppealCaseState.RECEIVED],
         // The date the court entered for the appeal's end is kept.
         transition: (): AppealTransitionResult => ({
           caseUpdate: {},
@@ -82,19 +78,11 @@ const appealCaseStateMachine: Map<AppealCaseTransition, AppealCaseRule> =
         fromAppealStates: [],
         fromVerdictAppealStates: [AppealCaseState.READY_TO_COMPLETE],
         // The court changed what it confirmed, so it has to confirm the
-        // appeal again. Everything it recorded is kept. The appeal goes back
-        // to RECEIVED when the court has registered its case number, and to
-        // APPEALED when it has not.
-        transition: (
-          _: Case,
-          appealCase: AppealCase,
-        ): AppealTransitionResult => ({
+        // appeal again. It goes back to RECEIVED, the state it was confirmed
+        // from, and everything it recorded is kept.
+        transition: (): AppealTransitionResult => ({
           caseUpdate: {},
-          appealCaseUpdate: {
-            appealState: appealCase.appealCaseNumber
-              ? AppealCaseState.RECEIVED
-              : AppealCaseState.APPEALED,
-          },
+          appealCaseUpdate: { appealState: AppealCaseState.RECEIVED },
         }),
       },
     ],

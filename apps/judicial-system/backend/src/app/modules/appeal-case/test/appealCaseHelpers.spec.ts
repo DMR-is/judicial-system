@@ -2175,7 +2175,7 @@ describe('getVerdictAppealOutcomeOverride', () => {
     },
   )
 
-  it('presents a confirmed appeal with a case number as received', () => {
+  it('presents a confirmed appeal as received', () => {
     expect(
       getVerdictAppealOutcomeOverride(
         verdictAppeal({
@@ -2186,18 +2186,6 @@ describe('getVerdictAppealOutcomeOverride', () => {
       ),
     ).toMatchObject({
       appealState: AppealCaseState.RECEIVED,
-      verdictAppealStatus: VerdictAppealStatus.UNDER_ADVISEMENT,
-    })
-  })
-
-  it('presents a confirmed appeal without a case number as appealed', () => {
-    expect(
-      getVerdictAppealOutcomeOverride(
-        verdictAppeal({ appealState: AppealCaseState.READY_TO_COMPLETE }),
-        prosecutionUser,
-      ),
-    ).toMatchObject({
-      appealState: AppealCaseState.APPEALED,
       verdictAppealStatus: VerdictAppealStatus.UNDER_ADVISEMENT,
     })
   })

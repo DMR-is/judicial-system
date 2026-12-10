@@ -105,17 +105,12 @@ describe('VerdictAppealOutcomeInterceptor', () => {
   describe.each(nonCourtOfAppealsUsers)(
     'when the user is %s',
     (_, currentUser) => {
-      // A confirmed appeal is presented as received once the court has
-      // registered its case number, and as appealed before that.
+      // A confirmed appeal is presented as received, the state it was
+      // confirmed from.
       describe.each([
         [AppealCaseState.APPEALED, undefined, AppealCaseState.APPEALED],
         [AppealCaseState.RECEIVED, '2/2024', AppealCaseState.RECEIVED],
         [AppealCaseState.READY_TO_COMPLETE, '2/2024', AppealCaseState.RECEIVED],
-        [
-          AppealCaseState.READY_TO_COMPLETE,
-          undefined,
-          AppealCaseState.APPEALED,
-        ],
       ])(
         'and the verdict appeal is %s with case number %s',
         (appealState, appealCaseNumber, presentedState) => {

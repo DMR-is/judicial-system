@@ -799,7 +799,7 @@ describe('AppealCaseController - Update', () => {
     it('should leave a verdict appeal that is not confirmed in its state', async () => {
       const appealCase = {
         ...confirmedAppealCase,
-        appealState: AppealCaseState.APPEALED,
+        appealState: AppealCaseState.RECEIVED,
       } as AppealCase
 
       const then = await givenWhenThen(theCase, appealCase, {
@@ -1564,24 +1564,20 @@ describe('AppealCaseController - Update', () => {
     })
   })
 
-  // Confirming does not require a case number, so the first one can arrive
-  // after the appeal has left APPEALED. It is dated all the same.
-  describe('a verdict appeal past APPEALED is given its first case number', () => {
+  // An appeal withdrawn before the court of appeals gave it a number keeps its
+  // state when the number arrives, but is dated all the same, so it carries
+  // the date if it is appealed again.
+  describe('a withdrawn verdict appeal is given its first case number', () => {
     const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
-    const confirmedAppealCase = {
+    const withdrawnAppealCase = {
       id: appealCaseId,
       caseId,
       appealType: AppealCaseType.VERDICT,
-      appealState: AppealCaseState.READY_TO_COMPLETE,
-      verdictAppealStatus: VerdictAppealStatus.COMPLETED,
-      appealRulingDecision: AppealCaseRulingDecision.ACCEPTING,
-      appealRulingType: AppealRulingType.VERDICT,
-      appealConclusion: 'Conclusion',
-      appealRulingDate: new Date('2024-01-05T00:00:00Z'),
+      appealState: AppealCaseState.WITHDRAWN,
     } as AppealCase
 
-    it('should store the number and the received date on a confirmed appeal, leaving its state', async () => {
-      const then = await givenWhenThen(theCase, confirmedAppealCase, {
+    it('should store the number and the received date, leaving its state', async () => {
+      const then = await givenWhenThen(theCase, withdrawnAppealCase, {
         appealCaseNumber: '100/2026',
       })
 
@@ -1592,32 +1588,6 @@ describe('AppealCaseController - Update', () => {
         { appealCaseNumber: '100/2026', appealReceivedByCourtDate: now },
         { transaction },
       )
-      expect(
-        mockFileService.invalidateVerdictAppealRulingConfirmation,
-      ).not.toHaveBeenCalled()
-    })
-
-    it('should take a confirmation back to RECEIVED when the first number comes with a changed outcome', async () => {
-      const then = await givenWhenThen(theCase, confirmedAppealCase, {
-        appealCaseNumber: '100/2026',
-        appealConclusion: 'Another conclusion',
-      })
-
-      expect(then.error).toBeUndefined()
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledTimes(1)
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
-        appealCaseId,
-        {
-          appealCaseNumber: '100/2026',
-          appealConclusion: 'Another conclusion',
-          appealState: AppealCaseState.RECEIVED,
-          appealReceivedByCourtDate: now,
-        },
-        { transaction },
-      )
-      expect(
-        mockFileService.invalidateVerdictAppealRulingConfirmation,
-      ).toHaveBeenCalledWith(caseId, transaction)
       expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
         expect.objectContaining({
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
@@ -1625,40 +1595,11 @@ describe('AppealCaseController - Update', () => {
       )
     })
 
-    it('should not change the appeal case it was given when taking a confirmation back', async () => {
-      await givenWhenThen(theCase, confirmedAppealCase, {
-        appealCaseNumber: '100/2026',
-        appealConclusion: 'Another conclusion',
-      })
-
-      expect(confirmedAppealCase.appealCaseNumber).toBeUndefined()
-    })
-
-    it('should store the number and the received date on a withdrawn appeal, leaving its state', async () => {
-      const then = await givenWhenThen(
-        theCase,
-        {
-          id: appealCaseId,
-          caseId,
-          appealType: AppealCaseType.VERDICT,
-          appealState: AppealCaseState.WITHDRAWN,
-        } as AppealCase,
-        { appealCaseNumber: '100/2026' },
-      )
-
-      expect(then.error).toBeUndefined()
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
-        appealCaseId,
-        { appealCaseNumber: '100/2026', appealReceivedByCourtDate: now },
-        { transaction },
-      )
-    })
-
     it('should keep a received date already stored', async () => {
       const then = await givenWhenThen(
         theCase,
         {
-          ...confirmedAppealCase,
+          ...withdrawnAppealCase,
           appealReceivedByCourtDate: new Date('2024-01-02T10:00:00Z'),
         } as AppealCase,
         { appealCaseNumber: '100/2026' },

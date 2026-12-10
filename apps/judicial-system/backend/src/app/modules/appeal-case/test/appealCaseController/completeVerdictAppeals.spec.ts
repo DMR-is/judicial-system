@@ -381,8 +381,13 @@ describe('AppealCaseController - Complete verdict appeals', () => {
     ],
     [
       'an appeal that is not confirmed',
-      () => confirmedVerdictAppeal({ appealState: AppealCaseState.APPEALED }),
+      () => confirmedVerdictAppeal({ appealState: AppealCaseState.RECEIVED }),
       ForbiddenException,
+    ],
+    [
+      'an appeal without a case number',
+      () => confirmedVerdictAppeal({ appealCaseNumber: undefined }),
+      BadRequestException,
     ],
     [
       'an appeal that is already completed',

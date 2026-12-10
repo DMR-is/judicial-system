@@ -1392,35 +1392,20 @@ export class AppealCaseService {
 
     const isVerdictAppeal = appealCase.appealType === AppealCaseType.VERDICT
 
-    // The case number the appeal will have once this update is written.
-    const nextAppealCaseNumber =
-      update.appealCaseNumber ?? appealCase.appealCaseNumber
-
     // The court of appeals confirmed a verdict appeal with the outcome on
     // record then, so a change to it has the appeal confirmed again. It goes
-    // back to RECEIVED, or to APPEALED when the court has not registered its
-    // case number, in the same write, with everything recorded kept. The
-    // number is the one this update leaves on the appeal, so a first number
-    // sent along with the change counts. Nothing is announced: the outcome
-    // was never released.
+    // back to RECEIVED in the same write, with everything recorded kept.
+    // Nothing is announced: the outcome was never released.
     const takesConfirmationBack =
       isVerdictAppeal &&
       appealCase.appealState === AppealCaseState.READY_TO_COMPLETE &&
       changesConfirmedVerdictAppealOutcome(appealCase, update)
 
     if (takesConfirmationBack) {
-      // The appeal case as the state machine is to see it: the stored one
-      // with the number this update leaves on it. The number is an own
-      // property shadowing the stored one, so the loaded instance itself is
-      // not changed, and everything else still reads through to it.
-      const appealCaseAfterUpdate: AppealCase = Object.create(appealCase, {
-        appealCaseNumber: { value: nextAppealCaseNumber, enumerable: true },
-      })
-
       const { appealCaseUpdate } = transitionAppealCase(
         AppealCaseTransition.UNMARK_APPEAL_READY_TO_COMPLETE,
         theCase,
-        appealCaseAfterUpdate,
+        appealCase,
       )
 
       Object.assign(data, appealCaseUpdate)
@@ -1428,12 +1413,12 @@ export class AppealCaseService {
 
     // A verdict appeal is received when the court of appeals registers its
     // case number for the first time, in the same write: an appeal still
-    // APPEALED becomes RECEIVED, and an appeal in any other state - confirmed
-    // before it was given a number, or withdrawn - keeps its state but is
-    // dated all the same, so it carries the date if it is later taken back or
-    // appealed again. A date already stored is kept. Nothing is announced: the
-    // court has the appeal already, and a changed number later on does not
-    // receive it again. A ruling appeal is received by its own transition.
+    // APPEALED becomes RECEIVED. An appeal in another state, such as one
+    // withdrawn before the court gave it a number, keeps its state but is
+    // dated all the same, so it carries the date if it is appealed again. A
+    // date already stored is kept. Nothing is announced: the court has the
+    // appeal already, and a changed number later on does not receive it
+    // again. A ruling appeal is received by its own transition.
     const storesFirstVerdictAppealCaseNumber =
       isVerdictAppeal &&
       !appealCase.appealCaseNumber &&
@@ -2154,8 +2139,8 @@ export class AppealCaseService {
 
   // Everything about how a verdict appeal ended has to be on record both when
   // the court confirms it and when its outcome is released: the appeal has
-  // been sent to the court, the court has given it a status of completed, the
-  // outcome, whether it is a judgment or a ruling, the concluding words, the
+  // been sent to the court, the court has registered its case number and given
+  // it a status of completed, the outcome, whether it is a judgment or a ruling, the concluding words, the
   // date it ended and the document itself, stored as a PDF. The court can
   // still edit the record after confirming, so the release checks it again
   // rather than publish an empty or contradictory outcome.
@@ -2176,6 +2161,7 @@ export class AppealCaseService {
     )
 
     if (
+      !appealCase.appealCaseNumber?.trim() ||
       appealCase.verdictAppealStatus !== VerdictAppealStatus.COMPLETED ||
       !appealCase.appealRulingDecision ||
       !appealCase.appealRulingType ||
@@ -2184,7 +2170,7 @@ export class AppealCaseService {
       !hasRulingFile
     ) {
       throw new BadRequestException(
-        `Verdict appeal ${appealCase.id} cannot be confirmed or completed before its status is completed and its outcome, ruling type, conclusion, date of conclusion and ruling document, a PDF, are in place`,
+        `Verdict appeal ${appealCase.id} cannot be confirmed or completed before it has a case number, its status is completed and its outcome, ruling type, conclusion, date of conclusion and ruling document, a PDF, are in place`,
       )
     }
   }

@@ -175,7 +175,7 @@ const theCase = {
   caseFiles: [rulingFile],
   verdictAppealCase: {
     id: 'verdict-appeal',
-    appealState: AppealCaseState.APPEALED,
+    appealState: AppealCaseState.RECEIVED,
     appealType: AppealCaseType.VERDICT,
     appealCaseNumber: '555/2026',
     verdictAppealStatus: Status.COMPLETED,
@@ -750,7 +750,7 @@ describe('VerdictAppealSummary', () => {
     expect(screen.getByText(notReleasedTitle)).toBeInTheDocument()
     expect(screen.queryByTestId('continueButton')).not.toBeInTheDocument()
 
-    rerender(page(withAppeal({ appealState: AppealCaseState.APPEALED })))
+    rerender(page(withAppeal({ appealState: AppealCaseState.RECEIVED })))
 
     expect(screen.queryByText(notReleasedTitle)).not.toBeInTheDocument()
     expect(screen.queryAllByText('Jón Jónsson')).toHaveLength(0)

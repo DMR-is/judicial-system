@@ -121,32 +121,27 @@ describe('transitionAppealCase', () => {
       ).toThrow(ForbiddenException)
     })
 
-    it.each([AppealCaseState.APPEALED, AppealCaseState.RECEIVED])(
-      'is confirmed from %s and keeps the date the court entered',
-      (appealState) => {
-        const enteredDate = new Date('2024-01-10T00:00:00Z')
+    it('is confirmed once received and keeps the date the court entered', () => {
+      const enteredDate = new Date('2024-01-10T00:00:00Z')
 
-        const { caseUpdate, appealCaseUpdate } = transitionAppealCase(
-          AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
-          theCase,
-          {
-            ...verdictAppeal(appealState),
-            appealRulingDate: enteredDate,
-          } as AppealCase,
-        )
+      const { caseUpdate, appealCaseUpdate } = transitionAppealCase(
+        AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
+        theCase,
+        {
+          ...verdictAppeal(AppealCaseState.RECEIVED),
+          appealRulingDate: enteredDate,
+        } as AppealCase,
+      )
 
-        expect(caseUpdate).toEqual({})
-        expect(appealCaseUpdate).toEqual({
-          appealState: AppealCaseState.READY_TO_COMPLETE,
-        })
-      },
-    )
+      expect(caseUpdate).toEqual({})
+      expect(appealCaseUpdate).toEqual({
+        appealState: AppealCaseState.READY_TO_COMPLETE,
+      })
+    })
 
     it.each(
       Object.values(AppealCaseState).filter(
-        (appealState) =>
-          appealState !== AppealCaseState.APPEALED &&
-          appealState !== AppealCaseState.RECEIVED,
+        (appealState) => appealState !== AppealCaseState.RECEIVED,
       ),
     )('is not confirmed from %s', (appealState) => {
       expect(() =>
@@ -193,17 +188,17 @@ describe('transitionAppealCase', () => {
 
     it('is confirmed and then completed through the two transitions', () => {
       const enteredDate = new Date('2024-01-10T00:00:00Z')
-      const appealed = {
-        ...verdictAppeal(AppealCaseState.APPEALED),
+      const received = {
+        ...verdictAppeal(AppealCaseState.RECEIVED),
         appealRulingDate: enteredDate,
       } as AppealCase
 
       const confirmed = {
-        ...appealed,
+        ...received,
         ...transitionAppealCase(
           AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
           theCase,
-          appealed,
+          received,
         ).appealCaseUpdate,
       } as AppealCase
       const completed = {
@@ -248,7 +243,7 @@ describe('transitionAppealCase', () => {
       },
     )
 
-    it('goes back from confirmed to received when it has a case number, with everything recorded kept', () => {
+    it('goes back from confirmed to received with everything recorded kept', () => {
       const { caseUpdate, appealCaseUpdate } = transitionAppealCase(
         AppealCaseTransition.UNMARK_APPEAL_READY_TO_COMPLETE,
         theCase,
@@ -262,22 +257,6 @@ describe('transitionAppealCase', () => {
       expect(caseUpdate).toEqual({})
       expect(appealCaseUpdate).toEqual({
         appealState: AppealCaseState.RECEIVED,
-      })
-    })
-
-    it('goes back from confirmed to appealed when it has no case number, with everything recorded kept', () => {
-      const { caseUpdate, appealCaseUpdate } = transitionAppealCase(
-        AppealCaseTransition.UNMARK_APPEAL_READY_TO_COMPLETE,
-        theCase,
-        {
-          ...verdictAppeal(AppealCaseState.READY_TO_COMPLETE),
-          appealRulingDate: new Date('2024-01-10T00:00:00Z'),
-        } as AppealCase,
-      )
-
-      expect(caseUpdate).toEqual({})
-      expect(appealCaseUpdate).toEqual({
-        appealState: AppealCaseState.APPEALED,
       })
     })
 

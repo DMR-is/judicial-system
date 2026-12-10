@@ -230,7 +230,7 @@ describe('AppealCaseController - Transition', () => {
     const recorded = {
       id: appealCaseId,
       appealType: AppealCaseType.VERDICT,
-      appealState: AppealCaseState.APPEALED,
+      appealState: AppealCaseState.RECEIVED,
       appealCaseNumber: '1/2024',
       sentAppealSummonses: [{ id: uuid() }],
       verdictAppealStatus: VerdictAppealStatus.COMPLETED,
@@ -274,23 +274,9 @@ describe('AppealCaseController - Transition', () => {
       })
     })
 
-    it('should confirm an appeal the court has received', async () => {
-      const then = await givenWhenThen(
-        theCase,
-        { ...recorded, appealState: AppealCaseState.RECEIVED } as AppealCase,
-        AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
-      )
-
-      expect(then.error).toBeUndefined()
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
-        appealCaseId,
-        { appealState: AppealCaseState.READY_TO_COMPLETE },
-        { transaction },
-      )
-      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
-    })
-
     it.each([
+      ['a case number', { appealCaseNumber: undefined }, theCase],
+      ['a case number that is not blank', { appealCaseNumber: '  ' }, theCase],
       ['an outcome', { appealRulingDecision: undefined }, theCase],
       ['a ruling type', { appealRulingType: undefined }, theCase],
       ['a conclusion', { appealConclusion: '  ' }, theCase],
@@ -348,7 +334,10 @@ describe('AppealCaseController - Transition', () => {
       },
     )
 
+    // The court receives an appeal by registering its case number, and only
+    // a received appeal is confirmed.
     it.each([
+      AppealCaseState.APPEALED,
       AppealCaseState.READY_TO_COMPLETE,
       AppealCaseState.COMPLETED,
       AppealCaseState.WITHDRAWN,
@@ -481,6 +470,19 @@ describe('AppealCaseController - Transition', () => {
           theCase,
         )
       })
+    })
+
+    it('should refuse to release an appeal without a case number', async () => {
+      const then = await givenWhenThen(
+        theCase,
+        { ...confirmed, appealCaseNumber: undefined } as AppealCase,
+        AppealCaseTransition.COMPLETE_APPEAL,
+      )
+
+      expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
     })
 
     // The public prosecutor's office registers the court of appeals' verdict

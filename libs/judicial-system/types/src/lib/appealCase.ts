@@ -2,9 +2,9 @@ import addDays from 'date-fns/addDays'
 
 // READY_TO_COMPLETE belongs to verdict appeals only: the court of appeals has
 // confirmed how the appeal ended, but the outcome is not yet released. Until it
-// is completed, everyone outside the court is presented the appeal as still in
-// progress: RECEIVED once the court has registered its case number, which is
-// what receives a verdict appeal, and APPEALED before that.
+// is completed, everyone outside the court is presented the appeal as RECEIVED,
+// the state it was confirmed from: a verdict appeal is received when the court
+// registers its case number, and is confirmed only once received.
 export enum AppealCaseState {
   APPEALED = 'APPEALED',
   RECEIVED = 'RECEIVED',
@@ -31,10 +31,9 @@ export enum AppealCaseType {
 
 // How far the court of appeals has come with a verdict appeal, as the court
 // itself records it. Null until the court has recorded one. It is not the
-// appeal's state: an appeal the court marks COMPLETED here stays APPEALED, or
-// RECEIVED once the court has registered its case number, until the court
-// confirms it (READY_TO_COMPLETE), and is completed only when its outcome is
-// released (COMPLETED).
+// appeal's state: an appeal the court marks COMPLETED here stays in the state
+// it is in until the court confirms it (READY_TO_COMPLETE), and is completed
+// only when its outcome is released (COMPLETED).
 export enum VerdictAppealStatus {
   STATEMENT_DEADLINE_GRANTED = 'STATEMENT_DEADLINE_GRANTED',
   COURT_SESSION_SCHEDULED = 'COURT_SESSION_SCHEDULED',

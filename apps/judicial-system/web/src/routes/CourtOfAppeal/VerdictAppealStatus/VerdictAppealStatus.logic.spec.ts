@@ -234,27 +234,8 @@ describe('withReturnedAppealState', () => {
 })
 
 describe('withRulingDocumentChanged', () => {
-  it('takes a confirmed appeal without a case number back to appealed and keeps everything else', () => {
+  it('takes a confirmed appeal back to received and keeps everything else', () => {
     const confirmed = caseWithVerdictAppealIn(AppealCaseState.READY_TO_COMPLETE)
-
-    expect(withRulingDocumentChanged(confirmed)).toEqual({
-      ...confirmed,
-      verdictAppealCase: {
-        ...confirmed.verdictAppealCase,
-        appealState: AppealCaseState.APPEALED,
-      },
-    })
-  })
-
-  it('takes a confirmed appeal with a case number back to received and keeps everything else', () => {
-    const base = caseWithVerdictAppealIn(AppealCaseState.READY_TO_COMPLETE)
-    const confirmed = {
-      ...base,
-      verdictAppealCase: {
-        ...base.verdictAppealCase,
-        appealCaseNumber: '1/2024',
-      },
-    } as WorkingCase
 
     expect(withRulingDocumentChanged(confirmed)).toEqual({
       ...confirmed,

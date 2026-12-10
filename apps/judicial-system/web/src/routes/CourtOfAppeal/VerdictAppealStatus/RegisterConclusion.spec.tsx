@@ -369,7 +369,7 @@ describe('RegisterConclusion', () => {
     beforeEach(() => {
       mockUpdateAppealCase.mockResolvedValue({
         id: 'verdict-appeal',
-        appealState: AppealCaseState.APPEALED,
+        appealState: AppealCaseState.RECEIVED,
       })
     })
 
@@ -380,7 +380,7 @@ describe('RegisterConclusion', () => {
         screen.getByRole('radio', { name: 'Fellt úr gildi' }),
       )
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
       expect(
         screen.getByRole('radio', { name: 'Fellt úr gildi' }),
       ).toBeChecked()
@@ -392,7 +392,7 @@ describe('RegisterConclusion', () => {
 
       await userEvent.click(screen.getByRole('radio', { name: 'Úrskurður' }))
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
       expect(screen.getByRole('radio', { name: 'Úrskurður' })).toBeChecked()
     })
 
@@ -405,7 +405,7 @@ describe('RegisterConclusion', () => {
       await userEvent.type(field, 'Óraskað')
       await userEvent.tab()
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
       expect(field).toHaveValue('Óraskað')
     })
 
