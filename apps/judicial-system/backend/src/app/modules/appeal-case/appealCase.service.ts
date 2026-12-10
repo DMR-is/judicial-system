@@ -1385,7 +1385,7 @@ export class AppealCaseService {
 
     // The bench is not a column: it is replaced as rows, below.
     const { appealJudgeIds, ...columnUpdate } = update
-    const data: UpdateAppealCase = { ...columnUpdate }
+    let data: UpdateAppealCase = { ...columnUpdate }
 
     if (update.appealRulingModifiedHistory) {
       const existingHistory = appealCase.appealRulingModifiedHistory
@@ -1413,7 +1413,7 @@ export class AppealCaseService {
         appealCase,
       )
 
-      Object.assign(data, appealCaseUpdate)
+      data = { ...data, ...appealCaseUpdate }
     }
 
     // A verdict appeal is received when the court of appeals registers its
@@ -1436,7 +1436,7 @@ export class AppealCaseService {
         appealCase,
       )
 
-      Object.assign(data, appealCaseUpdate)
+      data = { ...data, ...appealCaseUpdate }
     }
 
     let updatedAppealCase = appealCase
