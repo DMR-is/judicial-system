@@ -22,35 +22,28 @@ describe('getVerdictAppealReceivedDate', () => {
     ).toBeUndefined()
   })
 
-  // The proceeding began when the first party appealed, so a second defendant
-  // appealing later does not move the date the court is shown.
-  it('takes the earliest registered appeal', () => {
+  it('takes the date the court received the appeal', () => {
     expect(
       getVerdictAppealReceivedDate({
         verdictAppealCase: {
-          appealEventLogs: [
-            appealedAt('2026-09-11T08:00:00.000Z'),
-            appealedAt('2026-09-09T10:05:24.576Z'),
-          ],
+          appealReceivedByCourtDate: '2026-09-09T10:05:24.576Z',
+          appealEventLogs: [appealedAt('2026-09-01T08:00:00.000Z')],
         },
       } as HeaderCase),
     ).toBe('2026-09-09T10:05:24.576Z')
   })
 
-  it('ignores events that are not an appeal', () => {
+  // An appeal is received when the court registers its case number. Until
+  // then the appeals filed say nothing about when it arrived.
+  it('finds nothing before the court has received the appeal, appeals filed or not', () => {
     expect(
       getVerdictAppealReceivedDate({
         verdictAppealCase: {
-          appealEventLogs: [
-            {
-              eventType: AppealEventType.APPEAL_STATEMENT_SENT,
-              created: '2026-09-01T08:00:00.000Z',
-            } as AppealEventLog,
-            appealedAt('2026-09-09T10:05:24.576Z'),
-          ],
+          appealReceivedByCourtDate: null,
+          appealEventLogs: [appealedAt('2026-09-09T10:05:24.576Z')],
         },
       } as HeaderCase),
-    ).toBe('2026-09-09T10:05:24.576Z')
+    ).toBeUndefined()
   })
 })
 
@@ -61,7 +54,7 @@ describe('getVerdictAppealOverviewHeaderLines', () => {
         courtCaseNumber: 'S-14/2026',
         rulingDate: '2026-03-10T17:25:24.000Z',
         verdictAppealCase: {
-          appealEventLogs: [appealedAt('2026-09-09T10:05:24.576Z')],
+          appealReceivedByCourtDate: '2026-09-09T10:05:24.576Z',
         },
       } as HeaderCase),
     ).toEqual([
@@ -69,6 +62,18 @@ describe('getVerdictAppealOverviewHeaderLines', () => {
       'Dómsuppkvaðning 10. mars 2026',
       'Áfrýjun barst Landsrétti 9. september 2026',
     ])
+  })
+
+  it('leaves out the received line until the court has received the appeal', () => {
+    expect(
+      getVerdictAppealOverviewHeaderLines({
+        courtCaseNumber: 'S-14/2026',
+        rulingDate: '2026-03-10T17:25:24.000Z',
+        verdictAppealCase: {
+          appealEventLogs: [appealedAt('2026-09-09T10:05:24.576Z')],
+        },
+      } as HeaderCase),
+    ).toEqual(['Héraðsdómsmál S-14/2026', 'Dómsuppkvaðning 10. mars 2026'])
   })
 
   // The page opens on an appeal that has barely begun as readily as on a

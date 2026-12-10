@@ -1,44 +1,23 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
-import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 /**
- * When the verdict appeal reached the Court of Appeals.
- *
- * Provisional: there is no record of the appeal arriving yet, so the earliest
- * registered appeal stands in for it - which is the same thing the court's "Mál
- * í vinnslu" list goes by today. The áfrýjunarstefna is what will eventually
- * mark the arrival, and this moves to it when the ticket that creates it lands.
- *
- * The earliest rather than the latest: a case with two defendants carries an
- * APPEALED event per appealing party, and what the court is being told is when
- * the proceeding began.
+ * When the Court of Appeals received the verdict appeal: the date stamped when
+ * the court registered its case number. Undefined until then.
  */
 export const getVerdictAppealReceivedDate = (
   theCase: Pick<WorkingCase, 'verdictAppealCase'>,
-): string | undefined => {
-  let earliest: string | undefined
-
-  for (const eventLog of theCase.verdictAppealCase?.appealEventLogs ?? []) {
-    if (eventLog.eventType !== AppealEventType.APPEALED || !eventLog.created) {
-      continue
-    }
-
-    if (!earliest || eventLog.created < earliest) {
-      earliest = eventLog.created
-    }
-  }
-
-  return earliest
-}
+): string | undefined =>
+  theCase.verdictAppealCase?.appealReceivedByCourtDate ?? undefined
 
 /**
  * The lines under the page title: which case this is, when it was decided and
- * when the appeal of it arrived here.
+ * when the Court of Appeals received the appeal of it.
  *
  * A line is left out rather than shown empty when its date is missing, so the
- * header says only what is known - the page opens on an appeal that has barely
- * begun as readily as on a finished one.
+ * header says only what is known: the received line appears once the court has
+ * registered its case number for the appeal, and the page opens on an appeal
+ * that has barely begun as readily as on a finished one.
  */
 export const getVerdictAppealOverviewHeaderLines = (
   theCase: Pick<
