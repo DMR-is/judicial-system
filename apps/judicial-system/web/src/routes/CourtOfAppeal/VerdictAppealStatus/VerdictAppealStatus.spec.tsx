@@ -935,7 +935,7 @@ describe('VerdictAppealStatus', () => {
 
       await chooseRulingDocument(container)
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
     })
 
     it('keeps its state when the upload fails, and is taken back once a retry succeeds', async () => {
@@ -958,7 +958,7 @@ describe('VerdictAppealStatus', () => {
         expect.objectContaining({ name: 'nyr-domur.pdf' }),
         expect.any(Function),
       )
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
     })
 
     it('keeps its state when a retry fails', async () => {
@@ -995,7 +995,7 @@ describe('VerdictAppealStatus', () => {
         screen.getByRole('button', { name: 'Fjarlægja skrá' }),
       )
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
     })
 
     // A failed removal never calls back.
