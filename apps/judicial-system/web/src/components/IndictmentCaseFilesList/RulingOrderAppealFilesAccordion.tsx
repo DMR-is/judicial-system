@@ -11,7 +11,7 @@ import {
 import {
   isAppealFileDeletionLocked,
   isDefenceUser,
-  isProsecutionUser,
+  isProsecutionUserAtOffice,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
@@ -112,7 +112,13 @@ const RulingOrderAppealFilesAccordion: FC<Props> = ({
     [workingCase, appealCase, user],
   )
 
-  const deleteCategories = isProsecutionUser(user)
+  // The prosecution's files are the prosecuting office's to delete - a
+  // prosecutor at another office who can open the case is no party to the
+  // appeal.
+  const deleteCategories = isProsecutionUserAtOffice(
+    user,
+    workingCase.prosecutorsOffice?.id,
+  )
     ? prosecutorDeleteCategories
     : isDefenceUser(user)
     ? defenceDeleteCategories

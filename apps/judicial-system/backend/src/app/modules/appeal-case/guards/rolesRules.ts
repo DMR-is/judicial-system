@@ -2,7 +2,9 @@ import { RolesRule, RulesType } from '@judicial/judicial-system/auth'
 import {
   AppealCaseTransition,
   AppealCaseType,
+  AppealEventType,
   isProsecutionUser,
+  isProsecutionUserAtOffice,
   type User,
   UserRole,
 } from '@judicial/judicial-system/types'
@@ -102,17 +104,70 @@ export const districtCourtRegistrarTransitionRule: RolesRule = {
   dtoFieldValues: [AppealCaseTransition.RECEIVE_APPEAL],
 }
 
-// Prosecutor update rules (statement date)
+// A ruling appeal belongs to the proceedings in the district court, where the
+// prosecution party is the office that prosecutes the case. A prosecutor at the
+// public prosecutor's office can write a case of another office - as its
+// reviewer, or to argue its verdict appeal - and that must not make them a
+// party to its ruling appeals. Verdict appeals are left as they were: they are
+// argued by the public prosecutor's office, so the prosecuting office is not
+// the test there, and which prosecutor may write the case is CaseWriteGuard's
+// to decide.
+const isProsecutionPartyOfAppeal = (request: {
+  user?: { currentUser?: User }
+  case?: Case
+  appealCase?: AppealCase
+}): boolean => {
+  const user = request.user?.currentUser
+  const theCase = request.case
+  const appealCase = request.appealCase
+
+  if (!user || !theCase || !appealCase) {
+    return false
+  }
+
+  return (
+    appealCase.appealType === AppealCaseType.VERDICT ||
+    isProsecutionUserAtOffice(user, theCase.prosecutorsOfficeId)
+  )
+}
+
+// Prosecutor update rules. Asking that the court of appeals' ruling not be
+// published is the prosecution party's request to make.
 export const prosecutorUpdateRule: RolesRule = {
   role: UserRole.PROSECUTOR,
   type: RulesType.FIELD,
   dtoFields: prosecutorFields,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
 export const prosecutorRepresentativeUpdateRule: RolesRule = {
   role: UserRole.PROSECUTOR_REPRESENTATIVE,
   type: RulesType.FIELD,
   dtoFields: prosecutorFields,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
+}
+
+// Prosecutor event log rules. Sending a statement is the only event the
+// prosecution records through this route. The other event types are written by
+// the service as a side effect of the action they describe - appealing,
+// withdrawing, receiving - and must not be posted on their own: an APPEALED
+// event would make the prosecution an appellant of an appeal it never filed.
+const prosecutionEventTypes = [AppealEventType.APPEAL_STATEMENT_SENT]
+
+export const prosecutorEventLogRule: RolesRule = {
+  role: UserRole.PROSECUTOR,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'eventType',
+  dtoFieldValues: prosecutionEventTypes,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
+}
+
+export const prosecutorRepresentativeEventLogRule: RolesRule = {
+  role: UserRole.PROSECUTOR_REPRESENTATIVE,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'eventType',
+  dtoFieldValues: prosecutionEventTypes,
+  canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
 // Determines whether the user (prosecution or defence) is an appellant of the
@@ -142,6 +197,13 @@ const userAppealedAppealCase = (request: {
     appealCase.appealType === AppealCaseType.VERDICT &&
     isProsecutionUser(user)
   ) {
+    return false
+  }
+
+  // Only the prosecuting office withdraws the prosecution's ruling appeal.
+  // Verdict appeals never get here for a prosecution user - they were turned
+  // away above.
+  if (isProsecutionUser(user) && !isProsecutionPartyOfAppeal(request)) {
     return false
   }
 
