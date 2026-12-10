@@ -33,6 +33,7 @@ import {
   EventLog,
 } from '../../../repository'
 import { FileController } from '../../file.controller'
+import { CreateAppealCaseFileGuard } from '../../guards/createAppealCaseFile.guard'
 import { CreateCivilClaimantCaseFileGuard } from '../../guards/createCivilClaimantCaseFile.guard'
 import { CreateDefendantCaseFileGuard } from '../../guards/createDefendantCaseFile.guard'
 
@@ -339,6 +340,7 @@ describe.each(routes.map((route) => [route.method, route] as const))(
         new RolesGuard(new Reflector()),
         new CaseExistsForUpdateGuard(caseService, sequelize),
         new CaseWriteGuard(),
+        new CreateAppealCaseFileGuard(),
         new DefendantExistsGuard(),
         new CivilClaimantExistsGuard(),
         new CreateDefendantCaseFileGuard(),

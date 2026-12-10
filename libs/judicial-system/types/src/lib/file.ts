@@ -61,14 +61,20 @@ export const indictmentAdditionalCaseFileCategories = [
   CaseFileCategory.COURT_CASE_FILE,
 ]
 
-// Appeal files submitted by the parties (kærugögn) - as opposed to the court of
-// appeals' own documents (APPEAL_RULING, APPEAL_COURT_RECORD)
-export const partyAppealFileCategories = [
+// The prosecution's files on a ruling appeal (kæra). They belong to the office
+// that prosecutes the case - see isProsecutionUserAtOffice.
+export const prosecutionAppealFileCategories = [
   CaseFileCategory.PROSECUTOR_APPEAL_BRIEF,
   CaseFileCategory.PROSECUTOR_APPEAL_BRIEF_CASE_FILE,
   CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT,
   CaseFileCategory.PROSECUTOR_APPEAL_STATEMENT_CASE_FILE,
   CaseFileCategory.PROSECUTOR_APPEAL_CASE_FILE,
+]
+
+// Appeal files submitted by the parties (kærugögn) - as opposed to the court of
+// appeals' own documents (APPEAL_RULING, APPEAL_COURT_RECORD)
+export const partyAppealFileCategories = [
+  ...prosecutionAppealFileCategories,
   CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
   CaseFileCategory.DEFENDANT_APPEAL_BRIEF_CASE_FILE,
   CaseFileCategory.DEFENDANT_APPEAL_STATEMENT,
