@@ -2,6 +2,7 @@ import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   type AppealStatementParty,
   findAppealStatementDeadline,
+  findFiledAppealStatementEvent,
 } from '@judicial/judicial-system/types'
 import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
 import { AppealCaseState } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -46,4 +47,42 @@ export const getOpenAppealStatementDeadlineItem = (
       statementDeadline.isExpired ? 'rann út' : 'er til'
     } ${formatDate(statementDeadline.deadline)}`,
   }
+}
+
+/**
+ * Where one party stands with its greinargerð while the verdict appeal is
+ * open: once it has filed, the sent date takes the place of the deadline.
+ * Filed status does not need a portal deadline, since the court of appeals can
+ * record a statement received outside the system. Completed and withdrawn
+ * appeals leave this off the card.
+ */
+export const getAppealStatementStatusItem = (
+  verdictAppealCase:
+    | Pick<AppealCase, 'appealState' | 'appealEventLogs' | 'statementDeadlines'>
+    | null
+    | undefined,
+  party: AppealStatementParty,
+): VerdictTimelineItem | undefined => {
+  if (
+    !verdictAppealCase ||
+    verdictAppealCase.appealState === AppealCaseState.COMPLETED ||
+    verdictAppealCase.appealState === AppealCaseState.WITHDRAWN
+  ) {
+    return undefined
+  }
+
+  const statementEvent = findFiledAppealStatementEvent(
+    verdictAppealCase.appealEventLogs,
+    party,
+  )
+
+  if (statementEvent) {
+    const sentDate = formatDate(statementEvent.created)
+
+    return {
+      text: sentDate ? `Greinargerð send ${sentDate}` : 'Greinargerð send',
+    }
+  }
+
+  return getOpenAppealStatementDeadlineItem(verdictAppealCase, party)
 }

@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid'
 
-import { CaseType, User } from '@judicial/judicial-system/types'
+import { AppealCaseType, CaseType, User } from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 
@@ -14,7 +14,7 @@ interface Then {
   error: Error
 }
 
-type GivenWhenThen = () => Promise<Then>
+type GivenWhenThen = (appealType: AppealCaseType) => Promise<Then>
 
 describe('InternalCaseController - Deliver conclusion to court of appeals', () => {
   const user = { id: uuid() } as User
@@ -48,7 +48,7 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
       mockCourtService.updateAppealCaseWithConclusion as jest.Mock
     mockUpdateAppealCaseWithConclusion.mockResolvedValue(uuid())
 
-    givenWhenThen = async () => {
+    givenWhenThen = async (appealType: AppealCaseType) => {
       const then = {} as Then
 
       await internalCaseController
@@ -56,7 +56,7 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
           caseId,
           appealCaseId,
           theCase,
-          appealCase,
+          { ...appealCase, appealType } as AppealCase,
           {
             user,
           },
@@ -68,25 +68,29 @@ describe('InternalCaseController - Deliver conclusion to court of appeals', () =
     }
   })
 
-  describe('conclusion delivered', () => {
-    let then: Then
+  describe.each([AppealCaseType.RULING, AppealCaseType.VERDICT])(
+    'conclusion of a %s appeal delivered',
+    (appealType) => {
+      let then: Then
 
-    beforeEach(async () => {
-      then = await givenWhenThen()
-    })
+      beforeEach(async () => {
+        then = await givenWhenThen(appealType)
+      })
 
-    it('should return success', () => {
-      expect(
-        mockCourtService.updateAppealCaseWithConclusion,
-      ).toHaveBeenCalledWith(
-        user,
-        caseId,
-        appealCaseNumber,
-        false,
-        appealRulingDecision,
-        appealRulingDate,
-      )
-      expect(then.result).toEqual({ delivered: true })
-    })
-  })
+      it('should pass the appeal type and return success', () => {
+        expect(
+          mockCourtService.updateAppealCaseWithConclusion,
+        ).toHaveBeenCalledWith(
+          user,
+          caseId,
+          appealType,
+          appealCaseNumber,
+          false,
+          appealRulingDecision,
+          appealRulingDate,
+        )
+        expect(then.result).toEqual({ delivered: true })
+      })
+    },
+  )
 })

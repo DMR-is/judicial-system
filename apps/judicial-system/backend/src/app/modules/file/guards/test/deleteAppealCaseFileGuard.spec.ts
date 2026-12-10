@@ -13,6 +13,7 @@ import {
   courtOfAppealsRoles,
   InstitutionType,
   partyAppealFileCategories,
+  prosecutionAppealFileCategories,
   UserRole,
 } from '@judicial/judicial-system/types'
 
@@ -319,6 +320,42 @@ describe('Delete Appeal Case File Guard', () => {
       })
     })
   })
+
+  // The reviewer at the public prosecutor's office writes the case of another
+  // office, but its ruling appeal files are the prosecuting office's.
+  describe.each(prosecutionAppealFileCategories)(
+    'prosecution appeal file of category %s',
+    (category) => {
+      const prosecutorsOfficeId = uuid()
+      const prosecutorAt = (institutionId: string) => ({
+        role: UserRole.PROSECUTOR,
+        institution: {
+          id: institutionId,
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      })
+
+      it('should throw ForbiddenException for a prosecutor at another office', () => {
+        mockRequest.mockImplementationOnce(() => ({
+          user: { currentUser: prosecutorAt(uuid()) },
+          case: { prosecutorsOfficeId, appealCase: { id: uuid() } },
+          caseFile: { category },
+        }))
+
+        expect(givenWhenThen().error).toBeInstanceOf(ForbiddenException)
+      })
+
+      it('should activate for a prosecutor at the prosecuting office', () => {
+        mockRequest.mockImplementationOnce(() => ({
+          user: { currentUser: prosecutorAt(prosecutorsOfficeId) },
+          case: { prosecutorsOfficeId, appealCase: { id: uuid() } },
+          caseFile: { category },
+        }))
+
+        expect(givenWhenThen().result).toBe(true)
+      })
+    },
+  )
 
   describe('missing case', () => {
     let then: Then

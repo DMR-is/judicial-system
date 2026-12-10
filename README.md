@@ -58,4 +58,4 @@ yarn codegen
 | Local DB         | `docker compose` in `apps/judicial-system/backend`, then `yarn nx run judicial-system-backend:migrate` and `:seed` |
 
 Apps: `apps/judicial-system/{web,api,backend,xrd-api,digital-mailbox-api,message-handler,scheduler}`.
-Agent and code conventions: `apps/judicial-system/AGENTS.md`.
+Agent and code conventions: `CLAUDE.md`.

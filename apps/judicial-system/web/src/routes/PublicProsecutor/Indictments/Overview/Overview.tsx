@@ -36,6 +36,7 @@ import {
   VerdictAppealFiles,
   VerdictTimelineCard,
 } from '@judicial/judicial-system-web/src/components'
+import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import type { FormFooterAction } from '@judicial/judicial-system-web/src/components/FormFooter/FormFooter'
 import { getAppealSummonsServiceBanners } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
@@ -71,7 +72,6 @@ import {
   isAppealVerdictWithPolice,
   mergeAppealVerdict,
 } from './AppealVerdictServiceRequirement.logic'
-import { getProsecutionSupremeCourtAppealDeadline } from './courtOfAppealsVerdict.logic'
 import { IndictmentReviewerSelector } from './IndictmentReviewerSelector'
 import { getPublicProsecutorOverviewAssignMode } from './Overview.logic'
 import { strings as appealVerdictStrings } from './AppealVerdictServiceRequirement.strings'
@@ -361,7 +361,7 @@ export const Overview = () => {
   const prosecutionSupremeCourtAppealDeadline =
     getProsecutionSupremeCourtAppealDeadline(
       workingCase.verdictAppealCase?.appealRulingDate,
-    )
+    )?.deadlineDate
 
   const { verdictStatusAlerts, verdictTimelineCards } = (
     workingCase.defendants || []
