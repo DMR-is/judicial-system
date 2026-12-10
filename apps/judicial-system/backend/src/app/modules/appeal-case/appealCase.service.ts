@@ -1422,7 +1422,7 @@ export class AppealCaseService {
     // withdrawn before the court gave it a number, only stores the number.
     // Nothing is announced: the court has the appeal already, and a changed
     // number later on does not receive it again. A ruling appeal is received
-    // by its own transition.
+    // by its own transition, which a verdict appeal has no part in.
     const receivesVerdictAppeal =
       isVerdictAppeal &&
       appealCase.appealState === AppealCaseState.APPEALED &&
@@ -1430,13 +1430,8 @@ export class AppealCaseService {
       Boolean(update.appealCaseNumber)
 
     if (receivesVerdictAppeal) {
-      const { appealCaseUpdate } = transitionAppealCase(
-        AppealCaseTransition.RECEIVE_APPEAL,
-        theCase,
-        appealCase,
-      )
-
-      data = { ...data, ...appealCaseUpdate }
+      data.appealState = AppealCaseState.RECEIVED
+      data.appealReceivedByCourtDate = nowFactory()
     }
 
     let updatedAppealCase = appealCase
@@ -1768,17 +1763,6 @@ export class AppealCaseService {
     if (transition === AppealCaseTransition.UNMARK_APPEAL_READY_TO_COMPLETE) {
       throw new ForbiddenException(
         `The appeal transition ${transition} cannot be requested`,
-      )
-    }
-
-    // A verdict appeal is received when the court of appeals registers its
-    // case number, which the backend applies itself; no user requests it.
-    if (
-      transition === AppealCaseTransition.RECEIVE_APPEAL &&
-      appealCase.appealType === AppealCaseType.VERDICT
-    ) {
-      throw new ForbiddenException(
-        `The appeal transition ${transition} cannot be requested for a verdict appeal`,
       )
     }
 

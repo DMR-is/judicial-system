@@ -93,33 +93,18 @@ describe('transitionAppealCase', () => {
     const verdictAppeal = (appealState: AppealCaseState) =>
       ({ appealType: AppealCaseType.VERDICT, appealState } as AppealCase)
 
-    it('is received from the state it is filed in and dated', () => {
-      const { caseUpdate, appealCaseUpdate } = transitionAppealCase(
-        AppealCaseTransition.RECEIVE_APPEAL,
-        theCase,
-        verdictAppeal(AppealCaseState.APPEALED),
-      )
-
-      expect(caseUpdate).toEqual({})
-      expect(appealCaseUpdate).toEqual({
-        appealState: AppealCaseState.RECEIVED,
-        appealReceivedByCourtDate: now,
-      })
-    })
-
-    it.each(
-      Object.values(AppealCaseState).filter(
-        (appealState) => appealState !== AppealCaseState.APPEALED,
-      ),
-    )('is not received from %s', (appealState) => {
-      expect(() =>
-        transitionAppealCase(
-          AppealCaseTransition.RECEIVE_APPEAL,
-          theCase,
-          verdictAppeal(appealState),
-        ),
-      ).toThrow(ForbiddenException)
-    })
+    it.each(Object.values(AppealCaseState))(
+      'is never received by a transition from %s',
+      (appealState) => {
+        expect(() =>
+          transitionAppealCase(
+            AppealCaseTransition.RECEIVE_APPEAL,
+            theCase,
+            verdictAppeal(appealState),
+          ),
+        ).toThrow(ForbiddenException)
+      },
+    )
 
     it('is confirmed once received and keeps the date the court entered', () => {
       const enteredDate = new Date('2024-01-10T00:00:00Z')

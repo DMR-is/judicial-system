@@ -158,9 +158,8 @@ describe('AppealCaseController - Transition', () => {
 
   // A verdict appeal is withdrawn, confirmed or completed; the transitions that
   // carry a ruling appeal through the court of appeals are refused on one. It
-  // is received when the court registers its case number, which no user
-  // requests, so a request to receive it is refused although the appeal is in
-  // the state it is received from.
+  // is received when the court registers its case number, not by a
+  // transition, so a request to receive it is refused.
   describe('a verdict appeal', () => {
     const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
     const verdictAppealCase = {
