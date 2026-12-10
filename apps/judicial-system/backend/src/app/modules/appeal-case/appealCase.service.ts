@@ -1067,17 +1067,23 @@ export class AppealCaseService {
     // longer withdrawn - otherwise it would stand withdrawn while carrying a
     // standing appellant. It returns to RECEIVED when the court of appeals has
     // registered its case number, as the court already has it, keeping the date
-    // stamped when that number was stored; without a number it returns to
-    // APPEALED. Only from WITHDRAWN: an appeal that has not been withdrawn is
-    // left in its state, so a late appellant does not reset it under the court.
+    // it was received; one given its number while withdrawn was never received,
+    // so it is dated now. Without a number it returns to APPEALED. Only from
+    // WITHDRAWN: an appeal that has not been withdrawn is left in its state, so
+    // a late appellant does not reset it under the court.
     if (existingAppealCase?.appealState === AppealCaseState.WITHDRAWN) {
+      const isReceived = Boolean(existingAppealCase.appealCaseNumber)
+
       appealCase = await this.appealCaseRepositoryService.update(
         existingAppealCase.id,
         {
-          appealState: existingAppealCase.appealCaseNumber
+          appealState: isReceived
             ? AppealCaseState.RECEIVED
             : AppealCaseState.APPEALED,
           appealDate: appealedAt,
+          ...(isReceived && !existingAppealCase.appealReceivedByCourtDate
+            ? { appealReceivedByCourtDate: nowFactory() }
+            : {}),
         },
         { transaction },
       )
@@ -1413,28 +1419,24 @@ export class AppealCaseService {
     // A verdict appeal is received when the court of appeals registers its
     // case number for the first time, in the same write: an appeal still
     // APPEALED becomes RECEIVED. An appeal in another state, such as one
-    // withdrawn before the court gave it a number, keeps its state but is
-    // dated all the same, so it carries the date if it is appealed again. A
-    // date already stored is kept. Nothing is announced: the court has the
-    // appeal already, and a changed number later on does not receive it
-    // again. A ruling appeal is received by its own transition.
-    const storesFirstVerdictAppealCaseNumber =
+    // withdrawn before the court gave it a number, only stores the number.
+    // Nothing is announced: the court has the appeal already, and a changed
+    // number later on does not receive it again. A ruling appeal is received
+    // by its own transition.
+    const receivesVerdictAppeal =
       isVerdictAppeal &&
+      appealCase.appealState === AppealCaseState.APPEALED &&
       !appealCase.appealCaseNumber &&
       Boolean(update.appealCaseNumber)
 
-    if (storesFirstVerdictAppealCaseNumber) {
-      if (appealCase.appealState === AppealCaseState.APPEALED) {
-        const { appealCaseUpdate } = transitionAppealCase(
-          AppealCaseTransition.RECEIVE_APPEAL,
-          theCase,
-          appealCase,
-        )
+    if (receivesVerdictAppeal) {
+      const { appealCaseUpdate } = transitionAppealCase(
+        AppealCaseTransition.RECEIVE_APPEAL,
+        theCase,
+        appealCase,
+      )
 
-        Object.assign(data, appealCaseUpdate)
-      } else if (!appealCase.appealReceivedByCourtDate) {
-        data.appealReceivedByCourtDate = nowFactory()
-      }
+      Object.assign(data, appealCaseUpdate)
     }
 
     let updatedAppealCase = appealCase

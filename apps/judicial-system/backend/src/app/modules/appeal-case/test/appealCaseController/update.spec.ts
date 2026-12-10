@@ -1564,9 +1564,8 @@ describe('AppealCaseController - Update', () => {
     })
   })
 
-  // An appeal withdrawn before the court of appeals gave it a number keeps its
-  // state when the number arrives, but is dated all the same, so it carries
-  // the date if it is appealed again.
+  // An appeal withdrawn before the court of appeals gave it a number was never
+  // received, so the number is stored and nothing else.
   describe('a withdrawn verdict appeal is given its first case number', () => {
     const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
     const withdrawnAppealCase = {
@@ -1576,7 +1575,7 @@ describe('AppealCaseController - Update', () => {
       appealState: AppealCaseState.WITHDRAWN,
     } as AppealCase
 
-    it('should store the number and the received date, leaving its state', async () => {
+    it('should store only the number', async () => {
       const then = await givenWhenThen(theCase, withdrawnAppealCase, {
         appealCaseNumber: '100/2026',
       })
@@ -1585,31 +1584,13 @@ describe('AppealCaseController - Update', () => {
       expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledTimes(1)
       expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
         appealCaseId,
-        { appealCaseNumber: '100/2026', appealReceivedByCourtDate: now },
+        { appealCaseNumber: '100/2026' },
         { transaction },
       )
       expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
         expect.objectContaining({
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
         }),
-      )
-    })
-
-    it('should keep a received date already stored', async () => {
-      const then = await givenWhenThen(
-        theCase,
-        {
-          ...withdrawnAppealCase,
-          appealReceivedByCourtDate: new Date('2024-01-02T10:00:00Z'),
-        } as AppealCase,
-        { appealCaseNumber: '100/2026' },
-      )
-
-      expect(then.error).toBeUndefined()
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
-        appealCaseId,
-        { appealCaseNumber: '100/2026' },
-        { transaction },
       )
     })
   })
