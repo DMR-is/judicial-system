@@ -45,6 +45,9 @@ describe('AppealStatementDeadlineController - Set', () => {
     institution: { name: 'Landsréttur' },
   } as User
   const deadline = new Date(2026, 9, 20)
+  // The timestamps the repository returns on the row it wrote.
+  const createdAt = new Date('2026-10-01T09:00:00.000Z')
+  const modifiedAt = new Date('2026-10-08T09:00:00.000Z')
   const transaction = {} as Transaction
 
   let queuedMessages: Message[]
@@ -71,11 +74,21 @@ describe('AppealStatementDeadlineController - Set', () => {
     mockTransaction.mockResolvedValue(transaction)
     mockCreate = appealStatementDeadlineRepositoryService.create as jest.Mock
     mockCreate.mockImplementation((data) =>
-      Promise.resolve({ id: uuid(), ...data } as AppealStatementDeadline),
+      Promise.resolve({
+        id: uuid(),
+        created: createdAt,
+        modified: createdAt,
+        ...data,
+      } as AppealStatementDeadline),
     )
     mockUpdate = appealStatementDeadlineRepositoryService.update as jest.Mock
     mockUpdate.mockImplementation((id, _appealCaseId, data) =>
-      Promise.resolve({ id, ...data } as AppealStatementDeadline),
+      Promise.resolve({
+        id,
+        created: createdAt,
+        modified: modifiedAt,
+        ...data,
+      } as AppealStatementDeadline),
     )
     mockCreateEvent = appealEventLogRepositoryService.create as jest.Mock
     mockCreateEvent.mockResolvedValue({} as AppealEventLog)
@@ -275,6 +288,103 @@ describe('AppealStatementDeadlineController - Set', () => {
 
       expect(mockUpdate).not.toHaveBeenCalled()
       expect(mockCreateEvent).not.toHaveBeenCalled()
+      expect(queuedMessages).toEqual([])
+    })
+  })
+
+  // The court of appeals robot is told of every grant once the appeal has a
+  // case number; before that, registering the number sends them all.
+  describe('delivery to the court of appeals', () => {
+    const appealCaseNumber = '100/2026'
+    const currentId = uuid()
+    const current = {
+      id: currentId,
+      defendantId,
+      deadline: new Date(2026, 9, 13),
+    } as AppealStatementDeadline
+
+    const robotMessages = () =>
+      queuedMessages.filter(
+        (message) =>
+          message.type ===
+          MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+      )
+
+    // The message carries the grant's own values, so a late delivery does not
+    // read a later extension off the row.
+    it('queues a first deadline with its date and when it was created', async () => {
+      const result = await set({ defendantId, deadline }, { appealCaseNumber })
+
+      expect(robotMessages()).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+          user,
+          caseId,
+          elementId: [appealCaseId, result.id],
+          body: { extended: false, deadline, grantedDate: createdAt },
+        },
+      ])
+    })
+
+    it('queues an extension with its date and when the row was changed', async () => {
+      await set(
+        { defendantId, deadline },
+        { appealCaseNumber, statementDeadlines: [current] },
+      )
+
+      expect(robotMessages()).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+          user,
+          caseId,
+          elementId: [appealCaseId, currentId],
+          body: { extended: true, deadline, grantedDate: modifiedAt },
+        },
+      ])
+    })
+
+    it('queues it after the mails to the parties', async () => {
+      await set({ deadline }, { appealCaseNumber })
+
+      expect(queuedMessages.map((message) => message.type)).toEqual([
+        MessageType.APPEAL_CASE_NOTIFICATION,
+        MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+      ])
+    })
+
+    it('queues nothing for the robot without a case number', async () => {
+      await set({ defendantId, deadline }, { statementDeadlines: [current] })
+
+      expect(robotMessages()).toEqual([])
+    })
+
+    it('queues nothing when the statement is already in', async () => {
+      await expect(
+        set(
+          { defendantId, deadline },
+          {
+            appealCaseNumber,
+            appealEventLogs: [
+              {
+                eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+                defendantId,
+              } as AppealEventLog,
+            ],
+          },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException)
+
+      expect(queuedMessages).toEqual([])
+    })
+
+    it('queues nothing when an extension does not move the deadline later', async () => {
+      await expect(
+        set(
+          { defendantId, deadline: current.deadline },
+          { appealCaseNumber, statementDeadlines: [current] },
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException)
+
       expect(queuedMessages).toEqual([])
     })
   })

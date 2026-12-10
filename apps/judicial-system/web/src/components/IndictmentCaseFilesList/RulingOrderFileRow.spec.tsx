@@ -17,6 +17,7 @@ import {
   CaseFileCategory,
   CaseState,
   CaseType,
+  InstitutionType,
   UserRole,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -78,6 +79,7 @@ describe('RulingOrderFileRow - send in-court appeal to Court of appeals', () => 
     const workingCase = {
       ...mockCase(CaseType.INDICTMENT),
       state: CaseState.RECEIVED,
+      prosecutorsOffice: mockProsecutor.institution,
       rulingOrderAppealCases: [inCourtAppealCase],
     } as WorkingCase
 
@@ -404,6 +406,7 @@ describe('RulingOrderFileRow - ruling order pronounced orally', () => {
     const workingCase = {
       ...mockCase(CaseType.INDICTMENT),
       state: CaseState.RECEIVED,
+      prosecutorsOffice: mockProsecutor.institution,
       judge: mockJudge,
       rulingOrderAppealCases: [],
     } as WorkingCase
@@ -483,5 +486,191 @@ describe('RulingOrderFileRow - ruling order pronounced orally', () => {
     fireEvent.click(screen.getByLabelText(`Valmynd fyrir ${fileName}`))
 
     expect(await screen.findByText('Senda inn kæru')).toBeInTheDocument()
+  })
+})
+
+// A prosecutor at the public prosecutor's office opens the completed cases of
+// other offices - as their reviewer, or to argue a verdict appeal. A ruling
+// appeal still open on such a case is between the parties of the district
+// court proceedings, so the row must not offer them the prosecution's actions
+// or deadlines. On a case their own office prosecutes they are the prosecution
+// party like any other prosecutor.
+describe("RulingOrderFileRow - prosecutor at the public prosecutor's office", () => {
+  const rulingFileId = 'ruling-file-public-prosecutor'
+  const fileName = 'S-374/2025 Úrskurður 02.11.2026'
+
+  const publicProsecutorsOffice = {
+    id: 'public-prosecutors-office',
+    type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+    name: 'Ríkissaksóknari',
+  }
+
+  const publicProsecutor = {
+    id: 'public-prosecutor',
+    role: UserRole.PROSECUTOR,
+    institution: publicProsecutorsOffice,
+  } as User
+
+  const appealedFile = {
+    id: rulingFileId,
+    name: fileName,
+    category: CaseFileCategory.COURT_INDICTMENT_RULING_ORDER,
+    hasBeenAppealed: true,
+    isKeyAccessible: true,
+    submissionDate: '2026-11-02T10:00:00.000Z',
+  } as CaseFile
+
+  const unappealedFile = {
+    ...appealedFile,
+    hasBeenAppealed: false,
+    canBeAppealed: true,
+    appealDeadline: '2026-11-05T10:00:00.000Z',
+  } as CaseFile
+
+  const renderRow = (
+    prosecutorsOffice: WorkingCase['prosecutorsOffice'],
+    file: CaseFile,
+    state = CaseState.COMPLETED,
+    prosecutorStatementDate?: string,
+  ) => {
+    const workingCase = {
+      ...mockCase(CaseType.INDICTMENT),
+      state,
+      prosecutorsOffice,
+      rulingOrderAppealCases: file.hasBeenAppealed
+        ? [
+            {
+              id: 'appeal-public-prosecutor',
+              rulingFileId,
+              appealState: AppealCaseState.RECEIVED,
+              appealedByRole: UserRole.PROSECUTOR,
+              appealedDate: '2026-11-02T12:00:00.000Z',
+              statementDeadline: '2026-11-03T12:00:00.000Z',
+              isStatementDeadlineExpired: true,
+              prosecutorStatementDate,
+            },
+          ]
+        : [],
+    } as WorkingCase
+
+    return render(
+      <MockedProvider addTypename={false}>
+        <IntlProviderWrapper>
+          <UserContext.Provider value={{ user: publicProsecutor }}>
+            <FormContext.Provider
+              value={
+                {
+                  workingCase,
+                  setWorkingCase: jest.fn(),
+                  isLoadingWorkingCase: false,
+                  caseNotFound: false,
+                  isCaseUpToDate: true,
+                  refreshCase: jest.fn(),
+                  getCase: jest.fn(),
+                  isCreating: false,
+                } as unknown as React.ContextType<typeof FormContext>
+              }
+            >
+              <RulingOrderFileRow file={file} onOpenFile={jest.fn()} />
+            </FormContext.Provider>
+          </UserContext.Provider>
+        </IntlProviderWrapper>
+      </MockedProvider>,
+    )
+  }
+
+  afterEach(() => jest.clearAllMocks())
+
+  describe('on a case another office prosecutes', () => {
+    it('offers no actions on an appealed ruling', () => {
+      renderRow(mockProsecutor.institution, appealedFile)
+
+      expect(
+        screen.queryByLabelText(`Valmynd fyrir ${fileName}`),
+      ).not.toBeInTheDocument()
+    })
+
+    it('does not show the statement deadline', () => {
+      renderRow(mockProsecutor.institution, appealedFile)
+
+      expect(
+        screen.queryByText(/Frestur til að skila greinargerð/),
+      ).not.toBeInTheDocument()
+    })
+
+    // Not a bare row: they still see who appealed, like any other reader.
+    it('shows who appealed', () => {
+      renderRow(mockProsecutor.institution, appealedFile)
+
+      expect(screen.getByText(/Ákærandi kærði úrskurðinn/)).toBeInTheDocument()
+    })
+
+    // The statement the prosecuting office sent is not theirs, so it is not
+    // reported to them as their own.
+    it('does not present the statement of the prosecuting office as theirs', () => {
+      renderRow(
+        mockProsecutor.institution,
+        appealedFile,
+        CaseState.COMPLETED,
+        '2026-11-03T09:00:00.000Z',
+      )
+
+      expect(screen.queryByText(/Greinargerð send/)).not.toBeInTheDocument()
+      expect(screen.getByText(/Ákærandi kærði úrskurðinn/)).toBeInTheDocument()
+    })
+
+    it('offers no appeal and no appeal deadline on a ruling not yet appealed', () => {
+      renderRow(mockProsecutor.institution, unappealedFile, CaseState.RECEIVED)
+
+      expect(
+        screen.queryByLabelText(`Valmynd fyrir ${fileName}`),
+      ).not.toBeInTheDocument()
+      expect(screen.queryByText(/Kærufrestur/)).not.toBeInTheDocument()
+    })
+  })
+
+  describe('on a case their own office prosecutes', () => {
+    it('offers the prosecution actions on an appealed ruling', async () => {
+      renderRow(publicProsecutorsOffice, appealedFile)
+
+      fireEvent.click(screen.getByLabelText(`Valmynd fyrir ${fileName}`))
+
+      expect(
+        await screen.findByText('Senda inn greinargerð'),
+      ).toBeInTheDocument()
+      expect(screen.getByText('Bæta við gögnum')).toBeInTheDocument()
+      expect(screen.getByText('Afturkalla kæru')).toBeInTheDocument()
+    })
+
+    it('shows the statement deadline', () => {
+      renderRow(publicProsecutorsOffice, appealedFile)
+
+      expect(
+        screen.getByText(/Frestur til að skila greinargerð rann út/),
+      ).toBeInTheDocument()
+    })
+
+    it('shows the statement they sent', () => {
+      renderRow(
+        publicProsecutorsOffice,
+        appealedFile,
+        CaseState.COMPLETED,
+        '2026-11-03T09:00:00.000Z',
+      )
+
+      expect(screen.getByText(/Greinargerð send/)).toBeInTheDocument()
+    })
+
+    // The twin of the unappealed row above: the office check must not take the
+    // appeal away from the office that prosecutes the case.
+    it('offers the appeal and the appeal deadline on a ruling not yet appealed', async () => {
+      renderRow(publicProsecutorsOffice, unappealedFile, CaseState.RECEIVED)
+
+      expect(screen.getByText(/Kærufrestur/)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByLabelText(`Valmynd fyrir ${fileName}`))
+
+      expect(await screen.findByText('Senda inn kæru')).toBeInTheDocument()
+    })
   })
 })
