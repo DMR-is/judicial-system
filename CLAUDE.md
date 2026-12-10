@@ -225,7 +225,8 @@ Every Sequelize model is registered in the backend's `repository` module
 (`repository/repositoryModels.ts`), and a business service reaches the database
 only through the repository services that module exports. Outside it there is
 no `@InjectModel` and no `SequelizeModule.forFeature`, and it must stay that
-way.
+way. Injecting the connection to open a transaction is fine; querying through
+it is not.
 
 A service that needs a query the repository services do not offer gets a new
 method on the repository service that owns the model, or a new repository
@@ -233,7 +234,9 @@ service in `repository/services`, exported from `repository.module.ts` and the
 module's `index.ts`. Name the method after what the caller wants to know or do
 and give it typed arguments, rather than passing `where`, `include` or `order`
 options through from the caller: the query then has one home, and the model can
-change without a search through every module.
+change without a search through every module. `CaseRepositoryService.findAll`,
+kept for the case table's rule files, is the one generic read left and gains no
+other caller.
 
 To check, from `backend/src/app` — this must print nothing:
 
