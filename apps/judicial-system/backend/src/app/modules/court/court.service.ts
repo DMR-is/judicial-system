@@ -59,6 +59,7 @@ enum RobotEmailType {
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
+  VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON = 'VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON',
   VERDICT_APPEAL_CONCLUSION = 'VERDICT_APPEAL_CONCLUSION',
   VERDICT_APPEAL_STATEMENT_DEADLINE = 'VERDICT_APPEAL_STATEMENT_DEADLINE',
   VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
@@ -1161,6 +1162,65 @@ export class CourtService {
           name,
           url,
           dateSent,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  // A victim (brotaþoli) in a verdict appeal is described to the court of
+  // appeals robot together with the lawyer the court of appeals confirmed for
+  // them. Values the database stores as null are left out of the email, the
+  // same as values that are missing.
+  async updateVerdictAppealCaseWithCivilClaimantSpokesperson(
+    user: User,
+    caseId: string,
+    appealCaseNumber: string,
+    civilClaimant: { id: string; nationalId?: string; name?: string },
+    spokesperson: {
+      nationalId?: string
+      name?: string
+      isLawyer?: boolean
+      practice?: string
+      phoneNumber?: string
+      email?: string
+    },
+  ): Promise<unknown> {
+    const lawyerTitle = spokesperson.isLawyer ? 'lögmaður' : 'réttargæslumaður'
+
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - ${lawyerTitle} brotaþola`
+      const content = JSON.stringify({
+        type: 'Brotaþoli',
+        nationalId: civilClaimant.nationalId ?? undefined,
+        name: civilClaimant.name ?? undefined,
+        lawyerNationalId: spokesperson.nationalId ?? undefined,
+        lawyerName: spokesperson.name ?? undefined,
+        lawyerTitle,
+        lawyerPractice: spokesperson.practice ?? undefined,
+        lawyerPhoneNumber: spokesperson.phoneNumber ?? undefined,
+        lawyerEmail: spokesperson.email ?? undefined,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON,
+        caseId,
+        civilClaimant.id,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with civil claimant spokesperson',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseNumber,
+          civilClaimantId: civilClaimant.id,
+          lawyerName: spokesperson.name,
         },
         error,
       )

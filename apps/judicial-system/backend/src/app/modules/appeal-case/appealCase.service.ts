@@ -509,6 +509,8 @@ export class AppealCaseService {
   // deadline the court has already given, each as a first deadline. Each
   // message carries the deadline as it stands now, so an extension given
   // before the message is delivered still reaches the robot as a change.
+  // Each victim whose lawyer the court of appeals has confirmed gets an
+  // email of its own too.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -533,6 +535,21 @@ export class AppealCaseService {
           user,
           caseId: theCase.id,
           elementId: [appealCase.id, summons.id],
+        })
+      }
+    }
+
+    for (const civilClaimant of theCase.civilClaimants ?? []) {
+      if (
+        civilClaimant.isAppealSpokespersonConfirmed &&
+        civilClaimant.hasAppealSpokesperson !== false &&
+        civilClaimant.appealSpokespersonName
+      ) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+          user,
+          caseId: theCase.id,
+          elementId: civilClaimant.id,
         })
       }
     }
