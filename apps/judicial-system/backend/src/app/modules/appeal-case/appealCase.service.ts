@@ -505,7 +505,10 @@ export class AppealCaseService {
   // the district court info of the case and, when a summons has been sent,
   // the date the appeal summons was issued. Nothing else triggers those two.
   // It also gets one email describing the prosecution party of the appeal and
-  // one for each defendant the appeal concerns.
+  // one for each defendant the appeal concerns. So does every statement
+  // deadline the court has already given, each as a first deadline. Each
+  // message carries the deadline as it stands now, so an extension given
+  // before the message is delivered still reaches the robot as a change.
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
@@ -532,6 +535,20 @@ export class AppealCaseService {
           elementId: [appealCase.id, summons.id],
         })
       }
+    }
+
+    for (const statementDeadline of appealCase.statementDeadlines ?? []) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+        user,
+        caseId: theCase.id,
+        elementId: [appealCase.id, statementDeadline.id],
+        body: {
+          extended: false,
+          deadline: statementDeadline.deadline,
+          grantedDate: statementDeadline.created,
+        },
+      })
     }
 
     queueMessagesAfterCommit({
