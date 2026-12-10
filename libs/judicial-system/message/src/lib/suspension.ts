@@ -55,6 +55,8 @@ export const messageTypeToSuspensionCategory: Partial<
     MessageSuspensionCategory.COURT_OF_APPEALS,
   [MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON]:
     MessageSuspensionCategory.COURT_OF_APPEALS,
+  [MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE]:
+    MessageSuspensionCategory.COURT_OF_APPEALS,
   [MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION]:
     MessageSuspensionCategory.COURT_OF_APPEALS,
   [MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT]:

@@ -70,6 +70,22 @@ export const isProsecutionUser = (user?: InstitutionUser): boolean => {
   )
 }
 
+// A prosecution user at the office that prosecutes a case - the prosecution
+// party of that case. Being a prosecution user is not enough to tell: a
+// prosecutor at the public prosecutor's office reaches the cases of other
+// offices as a reviewer or to argue a verdict appeal, without being a party to
+// what happened in the district court.
+export const isProsecutionUserAtOffice = (
+  user?: InstitutionUser,
+  prosecutorsOfficeId?: string | null,
+): boolean => {
+  return Boolean(
+    prosecutorsOfficeId &&
+      isProsecutionUser(user) &&
+      user?.institution?.id === prosecutorsOfficeId,
+  )
+}
+
 export const isProsecutorUser = (user?: InstitutionUser): boolean => {
   return Boolean(
     user?.role &&

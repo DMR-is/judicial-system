@@ -18,9 +18,11 @@ import {
 import {
   AppealCase,
   AppealEventLog,
+  AppealStatementDeadline,
   AppealSummons,
   Case,
   CaseFile,
+  CivilClaimant,
   Defendant,
 } from '../../repository'
 import {
@@ -31,6 +33,7 @@ import {
   getCaseFileDateSentToCourtOfAppeals,
   getVerdictAppealDefender,
   getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealStatementDeadlineForCourtOfAppeals,
   getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
   isVerdictAppealDefendantMailChanged,
@@ -1978,5 +1981,166 @@ describe('shouldResendVerdictAppealDefendantMail', () => {
         asDefendant({ ...confirmedPick, name: 'Ákærði Annarsson' }),
       ),
     ).toBe(true)
+  })
+})
+
+describe('getVerdictAppealStatementDeadlineForCourtOfAppeals', () => {
+  const defendantId = 'defendant'
+  const civilClaimantId = 'civil-claimant'
+  const theCase = {
+    defendants: [
+      { id: defendantId, name: 'Jón Prófari', nationalId: '0000000000' },
+    ] as Defendant[],
+    civilClaimants: [
+      { id: civilClaimantId, name: 'Gunna Dæmi', nationalId: '0000000000' },
+    ] as CivilClaimant[],
+  } as Case
+  // The row as it stands: given on the first, extended since.
+  const created = new Date('2026-06-01T10:00:00.000Z')
+  const modified = new Date('2026-06-08T10:00:00.000Z')
+  const rowDeadline = new Date('2026-06-29T00:00:00.000Z')
+  // An earlier grant, as its message carries it.
+  const grantedDate = new Date('2026-06-03T10:00:00.000Z')
+  const grantDeadline = new Date('2026-06-22T00:00:00.000Z')
+
+  const row = (fields: Partial<AppealStatementDeadline> = {}) =>
+    ({
+      id: 'deadline',
+      created,
+      modified,
+      deadline: rowDeadline,
+      ...fields,
+    } as AppealStatementDeadline)
+
+  it('sends the prosecution its deadline with no name or national id', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(theCase, row()),
+    ).toEqual({
+      id: 'deadline',
+      grantedTo: 'Ákæruvaldið',
+      name: undefined,
+      nationalId: undefined,
+      grantedDate: created,
+      deadline: rowDeadline,
+      extended: false,
+    })
+  })
+
+  it('leaves out a name and national id the database holds as null', () => {
+    const unnamed = {
+      defendants: [{ id: defendantId, name: null, nationalId: null }],
+    } as unknown as Case
+
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        unnamed,
+        row({ defendantId }),
+      ),
+    ).toEqual({
+      id: 'deadline',
+      grantedTo: 'Ákærði',
+      name: undefined,
+      nationalId: undefined,
+      grantedDate: created,
+      deadline: rowDeadline,
+      extended: false,
+    })
+  })
+
+  it('names the defendant', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        row({ defendantId }),
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        grantedTo: 'Ákærði',
+        name: 'Jón Prófari',
+        nationalId: '0000000000',
+      }),
+    )
+  })
+
+  it('names the civil claimant', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(
+        theCase,
+        row({ civilClaimantId }),
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        grantedTo: 'Brotaþoli',
+        name: 'Gunna Dæmi',
+        nationalId: '0000000000',
+      }),
+    )
+  })
+
+  it.each([
+    ['defendant', { defendantId: 'gone' }, 'Ákærði'],
+    ['civil claimant', { civilClaimantId: 'gone' }, 'Brotaþoli'],
+  ])(
+    'leaves out the name of a %s no longer on the case',
+    (_party, fields, grantedTo) => {
+      expect(
+        getVerdictAppealStatementDeadlineForCourtOfAppeals(
+          {} as Case,
+          row(fields),
+        ),
+      ).toEqual(
+        expect.objectContaining({
+          grantedTo,
+          name: undefined,
+          nationalId: undefined,
+        }),
+      )
+    },
+  )
+
+  it.each([false, true])(
+    'takes the values of the grant over the row (extended: %s)',
+    (extended) => {
+      expect(
+        getVerdictAppealStatementDeadlineForCourtOfAppeals(theCase, row(), {
+          extended,
+          deadline: grantDeadline,
+          grantedDate,
+        }),
+      ).toEqual(
+        expect.objectContaining({
+          grantedDate,
+          deadline: grantDeadline,
+          extended,
+        }),
+      )
+    },
+  )
+
+  // The robot must see every deadline as new first.
+  it('sends a deadline without its grant as a first deadline, though it has been extended', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(theCase, row(), {}),
+    ).toEqual(
+      expect.objectContaining({
+        grantedDate: created,
+        deadline: rowDeadline,
+        extended: false,
+      }),
+    )
+  })
+
+  it('falls back to the row for an extension without its dates', () => {
+    expect(
+      getVerdictAppealStatementDeadlineForCourtOfAppeals(theCase, row(), {
+        extended: true,
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        grantedDate: modified,
+        deadline: rowDeadline,
+        extended: true,
+      }),
+    )
   })
 })
