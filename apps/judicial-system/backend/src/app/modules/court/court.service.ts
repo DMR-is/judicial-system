@@ -59,6 +59,7 @@ enum RobotEmailType {
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
+  VERDICT_APPEAL_CONCLUSION = 'VERDICT_APPEAL_CONCLUSION',
   VERDICT_APPEAL_STATEMENT_DEADLINE = 'VERDICT_APPEAL_STATEMENT_DEADLINE',
   VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
   VERDICT_APPEAL_DEFENDANT = 'VERDICT_APPEAL_DEFENDANT',
@@ -1052,6 +1053,7 @@ export class CourtService {
   async updateAppealCaseWithConclusion(
     user: User,
     caseId: string,
+    appealCaseId: string,
     appealType: AppealCaseType,
     appealCaseNumber?: string,
     isCorrection?: boolean,
@@ -1059,22 +1061,36 @@ export class CourtService {
     appealRulingDate?: Date,
   ): Promise<unknown> {
     try {
+      const isVerdictAppeal = appealType === AppealCaseType.VERDICT
       const subject = this.getAppealSubject(
         appealType,
         appealCaseNumber,
         'lyktir',
       )
-      const content = JSON.stringify({
-        isCorrection,
-        appealRulingDecision,
-        appealRulingDate,
-      })
+      // The conclusion of a verdict appeal also names the appeal case number
+      // in its content, and is logged with a robot email type of its own and
+      // the appeal it is about.
+      const content = isVerdictAppeal
+        ? JSON.stringify({
+            isCorrection,
+            appealCaseNumber,
+            appealRulingDecision,
+            appealRulingDate,
+          })
+        : JSON.stringify({
+            isCorrection,
+            appealRulingDecision,
+            appealRulingDate,
+          })
 
       return await this.sendToRobot(
         subject,
         content,
-        RobotEmailType.APPEAL_CASE_CONCLUSION,
+        isVerdictAppeal
+          ? RobotEmailType.VERDICT_APPEAL_CONCLUSION
+          : RobotEmailType.APPEAL_CASE_CONCLUSION,
         caseId,
+        isVerdictAppeal ? appealCaseId : undefined,
       )
     } catch (error) {
       this.eventService.postErrorEvent(
