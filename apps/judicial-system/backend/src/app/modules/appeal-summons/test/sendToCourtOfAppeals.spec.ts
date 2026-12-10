@@ -73,6 +73,7 @@ describe('AppealSummonsController - Send to court of appeals', () => {
   const sendToCourtOfAppeals = (
     summons: AppealSummons,
     actingUser: User = user,
+    onCase: Case = theCase,
   ) =>
     runInRequestContext(async () => {
       await getOrCreateTransaction(mockSequelize)
@@ -80,7 +81,7 @@ describe('AppealSummonsController - Send to court of appeals', () => {
       return appealSummonsController.sendToCourtOfAppeals(
         caseId,
         summonsId,
-        theCase,
+        onCase,
         summons,
         actingUser,
       )
@@ -154,6 +155,60 @@ describe('AppealSummonsController - Send to court of appeals', () => {
       },
     })
     expect(result).toBe(afterSend)
+  })
+
+  describe('delivery to the court of appeals robot', () => {
+    const primeSend = () => {
+      const afterSend = {
+        ...confirmed,
+        sentToCourtOfAppealsDate: new Date(),
+      } as AppealSummons
+
+      ;(
+        mockAppealSummonsRepositoryService.markSentToCourtOfAppeals as jest.Mock
+      ).mockResolvedValueOnce(afterSend)
+      ;(
+        mockAppealSummonsRepositoryService.findByIdAndCaseId as jest.Mock
+      ).mockResolvedValueOnce(afterSend)
+      ;(
+        mockAppealEventLogRepositoryService.create as jest.Mock
+      ).mockResolvedValueOnce({})
+    }
+
+    // The robot files the summons with the appeal's case number. Before the
+    // court has registered one, registering it sends the summons.
+    it('is not queued before the appeal has a case number', async () => {
+      primeSend()
+
+      await sendToCourtOfAppeals(confirmed)
+
+      expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(1)
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS,
+        }),
+      )
+    })
+
+    it('is queued when the appeal has a case number', async () => {
+      primeSend()
+
+      await sendToCourtOfAppeals(confirmed, user, {
+        ...theCase,
+        verdictAppealCase: {
+          id: appealCaseId,
+          appealCaseNumber: '100/2026',
+        } as AppealCase,
+      } as Case)
+
+      expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(2)
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS,
+        user,
+        caseId,
+        elementId: [appealCaseId, summonsId],
+      })
+    })
   })
 
   it('rejects a draft that has not been confirmed', async () => {
