@@ -81,11 +81,7 @@ const useCaseList = () => {
     ) => {
       let routeTo = null
       const publicProsecutionProsecutorRoute = isPublicProsecutionUser(user)
-        ? getPublicProsecutionProsecutorVerdictAppealRoute(
-            caseToOpen,
-            features,
-            user,
-          )
+        ? getPublicProsecutionProsecutorVerdictAppealRoute(caseToOpen, features)
         : null
 
       if (isDefenceUser(user)) {

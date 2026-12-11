@@ -25,6 +25,7 @@ import {
   AppealCaseType,
   AppealCourtSessionType,
   AppealEventType,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
   CaseState,
@@ -509,8 +510,10 @@ describe('Prosecutor IndictmentOverview', () => {
     })
 
     // Once the court of appeals has the appeal, the decision that made it is no
-    // longer the reviewer's to change.
-    it.each([AppealCaseState.RECEIVED, AppealCaseState.COMPLETED])(
+    // longer the reviewer's to change. Once that court has completed it, the
+    // page is about its verdict instead (see 'reviewing the court of appeals
+    // verdict').
+    it.each([AppealCaseState.RECEIVED])(
       'locks the decision once the appeal is %s',
       async (appealState) => {
         const { container } = renderCase(
@@ -993,13 +996,30 @@ describe('Prosecutor IndictmentOverview', () => {
         ).not.toBeInTheDocument()
       })
 
-      // The page of a case whose verdict appeal is not being decided on here
-      // is left as it was.
+      // Every prosecutor at the public prosecutor's office reads the court of
+      // appeals round, not only the one who argued the appeal.
+      it('shows the same to another prosecutor at the office', async () => {
+        renderCase(caseWithBothRounds(), reviewerUser)
+
+        expect(
+          await screen.findByText(
+            `Dómsuppkvaðning ${formatDate(appealRulingDate, 'PPP')}`,
+          ),
+        ).toBeInTheDocument()
+        expect(screen.getByText('L-300/2026')).toBeInTheDocument()
+        expect(screen.queryByText('Útgáfudagur')).not.toBeInTheDocument()
+        expect(
+          screen.queryByText('Dómur birtur 16. september 2020'),
+        ).not.toBeInTheDocument()
+      })
+
+      // The page of a case whose court of appeals round is not shown here is
+      // left as it was.
       it.each([
         ['the feature is off', appealProsecutorUser, [] as Feature[]],
         [
-          'the user is not the appeal prosecutor',
-          { ...appealProsecutorUser, id: 'another_prosecutor_id' },
+          "the user is not at the public prosecutor's office",
+          { ...mockUser(UserRole.PROSECUTOR), id: 'district_prosecutor_id' },
           [Feature.INDICTMENT_APPEAL],
         ],
       ])('keeps all of it while %s', async (_, user, features) => {
@@ -1126,6 +1146,69 @@ describe('Prosecutor IndictmentOverview', () => {
         screen.queryByText('Áfrýjunarfrestur dómfellda', { exact: false }),
       ).not.toBeInTheDocument()
       expect(screen.getByText('Skjöl héraðsdóms')).toBeInTheDocument()
+    })
+
+    // The page is about what the court of appeals issued, in the heading and
+    // in the tag beside it, for every prosecutor at the office who reads it.
+    it.each([
+      ['the appeal prosecutor', appealProsecutorUser],
+      ['another prosecutor', reviewerUser],
+    ])(
+      'heads the page with the court of appeals verdict for %s',
+      async (_, user) => {
+        renderCase(returnedCase(), user)
+
+        const heading = await screen.findByRole('heading', {
+          level: 1,
+          name: 'Dómur',
+        })
+
+        // The tag is the heading's sibling, saying the same.
+        expect(heading.parentElement?.parentElement).toHaveTextContent(
+          /^DómurDómur$/,
+        )
+        expect(
+          screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
+        ).not.toBeInTheDocument()
+      },
+    )
+
+    // The divider closes the collapsed district court documents off from the
+    // decision below them. It has no text or role of its own, so it is found
+    // as what follows the accordion's content: the content ends the accordion
+    // when there is no divider.
+    it('draws a divider under the district court documents', async () => {
+      renderCase(returnedCase())
+
+      const decisionSection = (
+        await screen.findByRole('heading', { name: 'Ákvörðun um áfrýjun' })
+      ).closest('section')
+      const accordion = decisionSection?.previousElementSibling
+
+      expect(accordion).toHaveTextContent('Skjöl héraðsdóms')
+      expect(accordion?.lastElementChild).not.toHaveTextContent(
+        'Skjöl héraðsdóms',
+      )
+      expect(accordion?.lastElementChild?.textContent).toBe('')
+    })
+
+    it('names a ruling of the court of appeals as one, heading and tag', async () => {
+      renderCase(
+        returnedCase({
+          verdictAppealCase: {
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.COMPLETED,
+            appealRulingType: AppealRulingType.RULING,
+            appealRulingDate,
+            appealEventLogs: [],
+          },
+        }),
+      )
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Úrskurður' }),
+      ).toBeInTheDocument()
+      expect(screen.getAllByText('Úrskurður')).toHaveLength(2)
     })
 
     it('saves only the decisions that changed and leaves the page', async () => {
@@ -1322,53 +1405,83 @@ describe('Prosecutor IndictmentOverview', () => {
 
     // "Not loaded yet" reads as hidden, so until the features are known the
     // page shows neither round rather than the district court's by mistake.
-    it('waits for the features before choosing a round', async () => {
-      const { container } = render(
-        <MockedProvider
-          mocks={[...mockCaseTableMembershipQuery('test_id')]}
-          addTypename={false}
-        >
-          <FeatureContext.Provider value={{ features: [], isLoading: true }}>
-            <UserContext.Provider value={{ user: appealProsecutorUser }}>
-              <IntlProviderWrapper>
-                <StatefulFormContext initialCase={returnedCase()}>
-                  <IndictmentOverview />
-                </StatefulFormContext>
-              </IntlProviderWrapper>
-            </UserContext.Provider>
-          </FeatureContext.Provider>
-        </MockedProvider>,
-      )
-
-      expect(
-        screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
-      ).not.toBeInTheDocument()
-      expect(
-        container.querySelector('[name="penalties"]'),
-      ).not.toBeInTheDocument()
-    })
-
-    // The district court reviewer who did not argue the appeal keeps their
-    // own round on the page: the decision they took, locked by the appeal.
-    it('leaves the district court reviewer their own decision', async () => {
-      const { container } = renderCase(
-        returnedCase({ indictmentReviewer: { id: reviewerUser.id } }),
-        reviewerUser,
-      )
-
-      await screen.findByRole('heading', { level: 1, name: 'Máli lokið' })
-      expect(
-        container.querySelector('#review-option-appeal-undecided_defendant_id'),
-      ).toBeInTheDocument()
-      expect(
-        container.querySelector(acceptOf('undecided_defendant_id')),
-      ).not.toBeInTheDocument()
-    })
-
-    // The decision is the appeal prosecutor's, once the outcome is released,
-    // and only where verdict appeals are switched on.
+    // That holds for every prosecutor at the office, not only the one who
+    // argued the appeal.
     it.each([
-      ['another prosecutor', returnedCase(), reviewerUser, undefined],
+      ['the appeal prosecutor', appealProsecutorUser],
+      ['another prosecutor', reviewerUser],
+    ])(
+      'waits for the features before choosing a round for %s',
+      async (_, user) => {
+        const { container } = render(
+          <MockedProvider
+            mocks={[...mockCaseTableMembershipQuery('test_id')]}
+            addTypename={false}
+          >
+            <FeatureContext.Provider value={{ features: [], isLoading: true }}>
+              <UserContext.Provider value={{ user }}>
+                <IntlProviderWrapper>
+                  <StatefulFormContext initialCase={returnedCase()}>
+                    <IndictmentOverview />
+                  </StatefulFormContext>
+                </IntlProviderWrapper>
+              </UserContext.Provider>
+            </FeatureContext.Provider>
+          </MockedProvider>,
+        )
+
+        expect(
+          screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
+        ).not.toBeInTheDocument()
+        expect(
+          container.querySelector('[name="penalties"]'),
+        ).not.toBeInTheDocument()
+      },
+    )
+
+    // Another prosecutor at the office - the district court reviewer who did
+    // not argue the appeal among them - reads the court of appeals round as
+    // the appeal prosecutor does, and decides nothing on it.
+    it.each([
+      ['another prosecutor', returnedCase()],
+      [
+        'the district court reviewer',
+        returnedCase({ indictmentReviewer: { id: reviewerUser.id } }),
+      ],
+    ])(
+      'shows %s the court of appeals verdict without the decision',
+      async (_, theCase) => {
+        const { container } = renderCase(theCase, reviewerUser)
+
+        expect(await screen.findAllByText('Dómur Landsréttar')).toHaveLength(2)
+        expect(screen.getByText('Skjöl héraðsdóms')).toBeInTheDocument()
+        expect(
+          screen.queryByText('Ákvörðun um áfrýjun'),
+        ).not.toBeInTheDocument()
+        expect(
+          container.querySelector(acceptOf('undecided_defendant_id')),
+        ).not.toBeInTheDocument()
+        expect(
+          screen.queryByRole('button', { name: 'Ljúka yfirlestri' }),
+        ).not.toBeInTheDocument()
+        expect(
+          screen.queryByRole('button', { name: 'Breyta ákvörðun' }),
+        ).not.toBeInTheDocument()
+        // Nor is the district court round left on the page in its place.
+        expect(
+          container.querySelector(
+            '#review-option-appeal-undecided_defendant_id',
+          ),
+        ).not.toBeInTheDocument()
+        expect(
+          container.querySelector('[name="penalties"]'),
+        ).not.toBeInTheDocument()
+      },
+    )
+
+    // Until the court of appeals completes the appeal, and only where verdict
+    // appeals are switched on, the page is the district court round's.
+    it.each([
       [
         'an appeal the court has not completed',
         returnedCase({
