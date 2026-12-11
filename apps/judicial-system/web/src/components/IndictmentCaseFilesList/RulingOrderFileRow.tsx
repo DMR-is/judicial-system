@@ -18,7 +18,7 @@ import {
   isCompletedCase,
   isDefenceUser,
   isDistrictCourtUser,
-  isProsecutionUser,
+  isProsecutionUserAtOffice,
   isRulingOrderWithoutDocument,
 } from '@judicial/judicial-system/types'
 import {
@@ -68,7 +68,14 @@ const RulingOrderFileRow: FC<Props> = ({ file, onOpenFile }) => {
   const { user } = useContext(UserContext)
   const { workingCase, refreshCase } = useContext(FormContext)
 
-  const isProsecution = isProsecutionUser(user)
+  // The prosecution party of a ruling appeal is the office that prosecutes the
+  // case. A prosecutor at the public prosecutor's office opens the cases of
+  // other offices - to review them, or to argue a verdict appeal - and is not a
+  // party to their ruling appeals, so gets the row without actions.
+  const isProsecution = isProsecutionUserAtOffice(
+    user,
+    workingCase.prosecutorsOffice?.id,
+  )
   const isDefence = isDefenceUser(user)
   const isDistrictCourt = isDistrictCourtUser(user)
 
@@ -121,11 +128,10 @@ const RulingOrderFileRow: FC<Props> = ({ file, onOpenFile }) => {
 
   const hasBeenAppealed = appealCase && Boolean(file.hasBeenAppealed)
 
-  const currentUserStatementDate = getCurrentUserStatementDate(
-    workingCase,
-    appealCase,
-    user,
-  )
+  const currentUserStatementDate =
+    isProsecution || isDefence
+      ? getCurrentUserStatementDate(workingCase, appealCase, user)
+      : undefined
 
   // Who may withdraw the appeal. In-court appeals are per party: any party that
   // appealed in court and has not yet withdrawn (mirrors the backend
@@ -227,9 +233,9 @@ const RulingOrderFileRow: FC<Props> = ({ file, onOpenFile }) => {
     }
   }
 
-  // Status text below the file row. Visible to working prosecution, defence,
-  // and district-court users. Other roles (e.g. PUBLIC_PROSECUTOR_STAFF) see
-  // the row without status text or actions.
+  // Status text below the file row. The parties and the district court get
+  // their own deadlines and dates; everyone else (e.g. the public prosecutor's
+  // office) sees who appealed and how it ended, without actions.
   let statusText: string | undefined
   let statusIcon: IconMapIcon | undefined = undefined
   let statusIconColor: ComponentProps<typeof Icon>['color'] | undefined =

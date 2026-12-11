@@ -483,6 +483,26 @@ describe('InfoCardClosedIndictment', () => {
           ).toBeInTheDocument()
         })
 
+        // A page that gives the court of appeals verdict a card of its own
+        // keeps the people of the section and leaves how it ended off it.
+        it('leaves the outcome and its date out when turned off', async () => {
+          renderClosedIndictment(
+            caseWithAppeal({
+              ...verdictAppeal,
+              appealState: AppealCaseState.COMPLETED,
+              appealRulingDate,
+            }),
+            UserRole.PROSECUTOR,
+            undefined,
+            { displayVerdictAppealOutcome: false },
+          )
+
+          await screen.findByText('L-300/2026')
+          expect(screen.queryByText('Lyktir')).not.toBeInTheDocument()
+          expect(screen.queryByText('Staðfesting')).not.toBeInTheDocument()
+          expect(screen.queryByText('Dagsetning lykta')).not.toBeInTheDocument()
+        })
+
         it('shows nothing of the appeal before it is completed', async () => {
           renderClosedIndictment(
             caseWithAppeal({ ...verdictAppeal, appealRulingDate }),
@@ -647,6 +667,30 @@ describe('InfoCardClosedIndictment', () => {
 
     await screen.findByText('S-64/2026')
     expect(screen.queryByRole('link', { name: 'S-64/2026' })).toBeNull()
+  })
+
+  describe('the day the indictment was issued', () => {
+    const issuedCase = {
+      ...mockCase(CaseType.INDICTMENT),
+      courtCaseNumber: 'S-55/2026',
+      caseSentToCourtDate: '2026-01-12T12:00:00.000Z',
+    }
+
+    it('is shown', async () => {
+      renderClosedIndictment(issuedCase)
+
+      await screen.findByText('S-55/2026')
+      expect(screen.getByText('Útgáfudagur')).toBeInTheDocument()
+    })
+
+    it('is left out when turned off', async () => {
+      renderClosedIndictment(issuedCase, UserRole.PROSECUTOR, undefined, {
+        displayIndictmentCreated: false,
+      })
+
+      await screen.findByText('S-55/2026')
+      expect(screen.queryByText('Útgáfudagur')).not.toBeInTheDocument()
+    })
   })
 
   test('does not link an external merged case number', async () => {

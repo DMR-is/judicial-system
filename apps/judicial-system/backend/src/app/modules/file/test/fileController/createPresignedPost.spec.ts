@@ -65,10 +65,10 @@ describe('FileController - Create presigned post', () => {
           mockAwsS3Service.createPresignedPost as jest.Mock
         mockCreatePresignedPost.mockImplementationOnce((_1, key: string) =>
           Promise.resolve({
-            url: 'https://s3.eu-west-1.amazonaws.com/island-is-dev-upload-judicial-system',
+            url: 'https://s3.eu-west-1.amazonaws.com/dev-dmr-judicial-upload-judicial-system',
             fields: {
               key: `uploads/${key}`,
-              bucket: 'island-is-dev-upload-judicial-system',
+              bucket: 'dev-dmr-judicial-upload-judicial-system',
               'X-Amz-Algorithm': 'Some Algorithm',
               'X-Amz-Credential': 'Some Credentials',
               'X-Amz-Date': 'Some Date',
@@ -90,10 +90,10 @@ describe('FileController - Create presigned post', () => {
         )
 
         expect(then.result).toEqual({
-          url: 'https://s3.eu-west-1.amazonaws.com/island-is-dev-upload-judicial-system',
+          url: 'https://s3.eu-west-1.amazonaws.com/dev-dmr-judicial-upload-judicial-system',
           fields: {
             key: then.result.fields.key,
-            bucket: 'island-is-dev-upload-judicial-system',
+            bucket: 'dev-dmr-judicial-upload-judicial-system',
             'X-Amz-Algorithm': 'Some Algorithm',
             'X-Amz-Credential': 'Some Credentials',
             'X-Amz-Date': 'Some Date',
@@ -130,10 +130,10 @@ describe('FileController - Create presigned post', () => {
           mockAwsS3Service.createPresignedPost as jest.Mock
         mockCreatePresignedPost.mockImplementationOnce((_1, key: string) =>
           Promise.resolve({
-            url: 'https://s3.eu-west-1.amazonaws.com/island-is-dev-upload-judicial-system',
+            url: 'https://s3.eu-west-1.amazonaws.com/dev-dmr-judicial-upload-judicial-system',
             fields: {
               key: `indictments/${key}`,
-              bucket: 'island-is-dev-upload-judicial-system',
+              bucket: 'dev-dmr-judicial-upload-judicial-system',
               'X-Amz-Algorithm': 'Some Algorithm',
               'X-Amz-Credential': 'Some Credentials',
               'X-Amz-Date': 'Some Date',
@@ -155,10 +155,10 @@ describe('FileController - Create presigned post', () => {
         )
 
         expect(then.result).toEqual({
-          url: 'https://s3.eu-west-1.amazonaws.com/island-is-dev-upload-judicial-system',
+          url: 'https://s3.eu-west-1.amazonaws.com/dev-dmr-judicial-upload-judicial-system',
           fields: {
             key: then.result.fields.key,
-            bucket: 'island-is-dev-upload-judicial-system',
+            bucket: 'dev-dmr-judicial-upload-judicial-system',
             'X-Amz-Algorithm': 'Some Algorithm',
             'X-Amz-Credential': 'Some Credentials',
             'X-Amz-Date': 'Some Date',

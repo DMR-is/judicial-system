@@ -16,6 +16,7 @@ import { AppealCaseService } from '../../appeal-case/appealCase.service'
 import { CaseService } from '../../case'
 import { CourtService } from '../../court'
 import { EventLogService } from '../../event-log'
+import { LawyerRegistryService } from '../../lawyer-registry'
 import {
   AppealEventLogRepositoryService,
   AppealStatementDeadlineRepositoryService,
@@ -108,6 +109,13 @@ export const createTestingDefendantModule = async () => {
         },
       },
       {
+        provide: LawyerRegistryService,
+        useValue: {
+          getByNationalId: jest.fn(),
+          getPracticeByNationalId: jest.fn(),
+        },
+      },
+      {
         provide: AppealVerdictRepositoryService,
         useValue: {
           deleteAllForDefendant: jest.fn(),
@@ -126,6 +134,10 @@ export const createTestingDefendantModule = async () => {
 
   const appealCaseService =
     defendantModule.get<AppealCaseService>(AppealCaseService)
+
+  const lawyerRegistryService = defendantModule.get<LawyerRegistryService>(
+    LawyerRegistryService,
+  )
 
   const sequelize = defendantModule.get<Sequelize>(Sequelize)
 
@@ -213,6 +225,7 @@ export const createTestingDefendantModule = async () => {
     userService,
     courtService,
     appealCaseService,
+    lawyerRegistryService,
     sequelize,
     defendantRepositoryService,
     caseRepositoryService,

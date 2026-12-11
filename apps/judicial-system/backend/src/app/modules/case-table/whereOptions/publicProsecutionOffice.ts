@@ -44,6 +44,24 @@ const afterVerdictAppeal = (decision: AppealVerdictReviewDecision | null) => ({
   ],
 })
 
+// The court of appeals verdict is the one that counts for this defendant - see
+// buildAppealVerdictInEffectCondition - and it is recorded as an acquittal.
+// One condition for the two lists it moves a defendant between, so that the
+// reviewed list lets go of exactly the defendants the list of acquittals
+// takes. A co-defendant the appeal did not concern is never one of them: the
+// district court verdict still counts for them, with its own record.
+const courtOfAppealsVerdictIsAcquittal = {
+  [Op.and]: [
+    buildAppealVerdictInEffectCondition(true),
+    literal(`EXISTS (
+      SELECT 1
+      FROM appeal_verdict
+      WHERE appeal_verdict.defendant_id = defendants.id
+        AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE
+    )`),
+  ],
+}
+
 export const publicProsecutionOfficeIndictmentsNewWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -175,6 +193,15 @@ const districtCourtVerdictIsWithinAppealWindow = {
 // close, and on a court of appeals verdict the public prosecution has accepted.
 // Nothing moves the latter on from here yet - its service, its deadline and its
 // enforcement are still to come.
+//
+// An accepted acquittal waits for none of that, on either verdict: it is in
+// the list of acquittals instead. The district court rule keeps it out inside
+// its verdict conditions, the court of appeals rule beside the decision.
+//
+// The court of appeals rule asks that of its own verdict only. A co-defendant
+// the appeal did not concern, decided on after it, is listed here whatever
+// their district court verdict was - an accepted acquittal by the district
+// court too, which is then in both lists. That is as it was, and not settled.
 export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -187,7 +214,12 @@ export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
             { is_closed_without_enforcement: { [Op.not]: true } },
             {
               [Op.or]: [
-                afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
+                {
+                  [Op.and]: [
+                    afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
+                    { [Op.not]: courtOfAppealsVerdictIsAcquittal },
+                  ],
+                },
                 districtCourtVerdictIsWithinAppealWindow,
               ],
             },
@@ -282,6 +314,13 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
     displayCases: expandCasesWithDefendants,
   })
 
+// Sent for enforcement, on either verdict. The district court verdict is sent
+// once the reviewer has accepted it. A court of appeals verdict is sent with
+// no such decision on record: the district court review of a defendant who
+// went to the court of appeals may have been to appeal, or never made - the
+// defence can appeal before the reviewer decides. The completed verdict appeal
+// stands in for it, so that a defendant sent after it does not drop off every
+// list of the office - the reviewed list lets go of anyone sent.
 export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -289,8 +328,18 @@ export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
         attributes: [],
         required: true,
         where: {
-          indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT,
-          is_sent_to_prison_admin: true,
+          [Op.and]: [
+            { is_sent_to_prison_admin: true },
+            {
+              [Op.or]: [
+                {
+                  indictment_review_decision:
+                    IndictmentCaseReviewDecision.ACCEPT,
+                },
+                buildHasCompletedVerdictAppealCondition(true),
+              ],
+            },
+          ],
         },
       },
     },
@@ -354,6 +403,12 @@ export const publicProsecutionOfficeIndictmentsAppealedWhereOptions =
 // verdict has taken its place - see buildAppealVerdictInEffectCondition. Once
 // it has, only the court of appeals verdict's record is read, so an acquittal
 // recorded on the district court verdict before the appeal no longer counts.
+//
+// Either way the acquittal has to be accepted first, by the decision of its
+// own round. Until the prosecutor who argued the appeal has decided on the
+// court of appeals verdict the defendant is in review only, and one the
+// public prosecution asks for leave to appeal is in the leave to appeal list
+// only.
 export const publicProsecutionOfficeIndictmentsAcquittedWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -386,13 +441,8 @@ export const publicProsecutionOfficeIndictmentsAcquittedWhereOptions =
             },
             {
               [Op.and]: [
-                buildAppealVerdictInEffectCondition(true),
-                literal(`EXISTS (
-                  SELECT 1
-                  FROM appeal_verdict
-                  WHERE appeal_verdict.defendant_id = defendants.id
-                    AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE
-                )`),
+                afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
+                courtOfAppealsVerdictIsAcquittal,
               ],
             },
           ],

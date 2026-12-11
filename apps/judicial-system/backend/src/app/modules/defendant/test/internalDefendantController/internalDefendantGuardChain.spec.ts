@@ -14,10 +14,16 @@ import { CaseState, CaseType } from '@judicial/judicial-system/types'
 import { createTestingCaseModule } from '../../../case/test/createTestingCaseModule'
 
 import { runGuardChain, runInRequestContext } from '../../../../test'
+import { AppealCaseExistsGuard } from '../../../appeal-case'
 import { CaseExistsGuard } from '../../../case/guards/caseExists.guard'
 import { CaseExistsForUpdateGuard } from '../../../case/guards/caseExistsForUpdate.guard'
 import { CaseTypeGuard } from '../../../case/guards/caseType.guard'
-import { Case, CaseRepositoryService, Defendant } from '../../../repository'
+import {
+  AppealCase,
+  Case,
+  CaseRepositoryService,
+  Defendant,
+} from '../../../repository'
 import { DefendantExistsGuard } from '../../guards/defendantExists.guard'
 import { DefendantNationalIdExistsGuard } from '../../guards/defendantNationalIdExists.guard'
 import { InternalDefendantController } from '../../internalDefendant.controller'
@@ -39,6 +45,7 @@ import { InternalDefendantController } from '../../internalDefendant.controller'
 // is made on an unauthenticated caller's behalf.
 
 const defendantId = uuid()
+const appealCaseId = uuid()
 const defendantNationalId = '0101010000'
 const secretToken = uuid()
 
@@ -68,6 +75,12 @@ const receivedIndictmentCase = (caseId: string) =>
     state: CaseState.RECEIVED,
   } as Case)
 
+const verdictAppealedIndictmentCase = (caseId: string) =>
+  ({
+    ...receivedIndictmentCase(caseId),
+    verdictAppealCase: { id: appealCaseId } as AppealCase,
+  } as Case)
+
 // One row per route: the method, whether it locks the case, the case its
 // type guard lets through and one it does not, and the params that name the
 // defendant.
@@ -81,6 +94,10 @@ type RouteRow = [
 ]
 
 const byId = (requested = defendantId) => ({ defendantId: requested })
+const byAppealCaseAndId = (requested = defendantId) => ({
+  appealCaseId,
+  defendantId: requested,
+})
 const byNationalId = (requested = defendantNationalId) => ({
   defendantNationalId: requested,
 })
@@ -108,6 +125,14 @@ const routes: RouteRow[] = [
     receivedIndictmentCase,
     receivedCustodyCase,
     byId,
+    DefendantExistsGuard.name,
+  ],
+  [
+    'deliverDefendantToCourtOfAppeals',
+    false,
+    verdictAppealedIndictmentCase,
+    receivedCustodyCase,
+    byAppealCaseAndId,
     DefendantExistsGuard.name,
   ],
 ]
@@ -169,6 +194,7 @@ describe.each(routes)(
         new TokenGuard({ jwtSecret: '', secretToken, isConfigured: true }),
         new CaseExistsGuard(caseService),
         new CaseExistsForUpdateGuard(caseService, sequelize),
+        new AppealCaseExistsGuard(),
         new DefendantExistsGuard(),
         new DefendantNationalIdExistsGuard(),
       ]
