@@ -1341,31 +1341,39 @@ describe('Prosecutor IndictmentOverview', () => {
 
     // "Not loaded yet" reads as hidden, so until the features are known the
     // page shows neither round rather than the district court's by mistake.
-    it('waits for the features before choosing a round', async () => {
-      const { container } = render(
-        <MockedProvider
-          mocks={[...mockCaseTableMembershipQuery('test_id')]}
-          addTypename={false}
-        >
-          <FeatureContext.Provider value={{ features: [], isLoading: true }}>
-            <UserContext.Provider value={{ user: appealProsecutorUser }}>
-              <IntlProviderWrapper>
-                <StatefulFormContext initialCase={returnedCase()}>
-                  <IndictmentOverview />
-                </StatefulFormContext>
-              </IntlProviderWrapper>
-            </UserContext.Provider>
-          </FeatureContext.Provider>
-        </MockedProvider>,
-      )
+    // That holds for every prosecutor at the office, not only the one who
+    // argued the appeal.
+    it.each([
+      ['the appeal prosecutor', appealProsecutorUser],
+      ['another prosecutor', reviewerUser],
+    ])(
+      'waits for the features before choosing a round for %s',
+      async (_, user) => {
+        const { container } = render(
+          <MockedProvider
+            mocks={[...mockCaseTableMembershipQuery('test_id')]}
+            addTypename={false}
+          >
+            <FeatureContext.Provider value={{ features: [], isLoading: true }}>
+              <UserContext.Provider value={{ user }}>
+                <IntlProviderWrapper>
+                  <StatefulFormContext initialCase={returnedCase()}>
+                    <IndictmentOverview />
+                  </StatefulFormContext>
+                </IntlProviderWrapper>
+              </UserContext.Provider>
+            </FeatureContext.Provider>
+          </MockedProvider>,
+        )
 
-      expect(
-        screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
-      ).not.toBeInTheDocument()
-      expect(
-        container.querySelector('[name="penalties"]'),
-      ).not.toBeInTheDocument()
-    })
+        expect(
+          screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
+        ).not.toBeInTheDocument()
+        expect(
+          container.querySelector('[name="penalties"]'),
+        ).not.toBeInTheDocument()
+      },
+    )
 
     // Another prosecutor at the office - the district court reviewer who did
     // not argue the appeal among them - reads the court of appeals round as
