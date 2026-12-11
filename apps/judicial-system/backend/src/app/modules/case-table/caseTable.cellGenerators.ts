@@ -1872,9 +1872,9 @@ const rulingTypeAfterVerdictAppeal: CaseTableCellGenerator<TagValue> = {
 
 // Service of the court of appeals verdict, as the public prosecution office
 // records it on the defendant's appeal verdict. It is read as the office's
-// own pages read it: the service decision counts once the office has confirmed
-// it or the police hold the document, and a verdict that must be served is
-// served once the service has a date and a successful status. A verdict that
+// lists read it: the service decision counts once the office has confirmed
+// it, and a verdict that must be served is served once the service has a date
+// and a successful status. A verdict that
 // needs no service counts from the date the court of appeals recorded for its
 // conclusion, as a district court verdict counts from the ruling date.
 //
