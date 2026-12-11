@@ -1898,12 +1898,10 @@ const getAppealVerdictInfo = (
 
     if (
       !appealVerdict.serviceRequirement ||
-      // A decision the office reopens after the police took the document
-      // cannot change, so it still counts.
-      !(
-        appealVerdict.serviceDecisionConfirmedDate ||
-        appealVerdict.externalPoliceDocumentId
-      )
+      // Only a confirmed decision counts, as in the office's list rules - see
+      // buildCourtOfAppealsVerdictAppealWindowHasClosedCondition - so that the
+      // cell never says the window has closed on a row the list still holds.
+      !appealVerdict.serviceDecisionConfirmedDate
     ) {
       undecidedCount++
       continue
@@ -1957,7 +1955,6 @@ const subpoenaServiceStateAfterVerdictAppeal: CaseTableCellGenerator<TagValue> =
               'created',
               'serviceRequirement',
               'serviceDecisionConfirmedDate',
-              'externalPoliceDocumentId',
               'serviceStatus',
               'serviceDate',
             ],

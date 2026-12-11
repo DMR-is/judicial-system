@@ -1459,19 +1459,21 @@ describe('public prosecution office columns after a verdict appeal', () => {
       ).toBeUndefined()
     })
 
-    // The office can reopen the decision after the police have the document.
-    // It cannot change then, so the service goes on being shown.
-    it('counts a decision the police hold the document for while it is reopened', () => {
+    // The office can reopen the decision after the police have served the
+    // verdict. The lists do not count the decision until it is confirmed
+    // again, so a row with a window long closed stays on the reviewed list -
+    // and the cell must not say "Frestur liðinn" there.
+    it('is empty while a decision is reopened, also after the police served the verdict', () => {
       expect(
         text(
           returnedRow({
             serviceRequirement: ServiceRequirement.REQUIRED,
             externalPoliceDocumentId: 'police_document_id',
             serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
-            serviceDate: withinWindow,
+            serviceDate: pastWindow,
           }),
         ),
-      ).toBe('Á fresti')
+      ).toBeUndefined()
     })
 
     it('shows a verdict waiting to be served as not served', () => {
@@ -1653,7 +1655,6 @@ describe('public prosecution office columns after a verdict appeal', () => {
                 'created',
                 'serviceRequirement',
                 'serviceDecisionConfirmedDate',
-                'externalPoliceDocumentId',
                 'serviceStatus',
                 'serviceDate',
               ],
