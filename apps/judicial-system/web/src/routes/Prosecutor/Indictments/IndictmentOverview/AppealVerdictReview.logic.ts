@@ -1,4 +1,5 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
+import { isPublicProsecutionUser } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
@@ -34,6 +35,19 @@ export const isAppealVerdictReviewer = (
       workingCase.appealProsecutor?.id === user.id &&
       workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED,
   )
+
+/**
+ * Whether this user reads the case as the court of appeals round: a prosecutor
+ * at the public prosecutor's office, from the moment the court completes the
+ * verdict appeal. Every such prosecutor sees that round as the one who argued
+ * the appeal does; only the deciding is left to them (isAppealVerdictReviewer).
+ */
+export const isAppealVerdictReader = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: Parameters<typeof isPublicProsecutionUser>[0],
+): boolean =>
+  isPublicProsecutionUser(user) &&
+  workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED
 
 // Defendants whose indictment was cancelled or dismissed (completed for some)
 // received no verdict, so there is nothing to decide on for them.
