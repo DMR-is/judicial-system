@@ -120,10 +120,10 @@ describe('information for defendant court filters', () => {
     const text = description?.en.replace(/\s+/g, ' ')
 
     expect(text).toContain(
-      'may and can only appeal its judgement to the Supreme Court',
+      'may and can only appeal its judgment to the Supreme Court',
     )
     expect(text).toContain(
-      'must be submitted to the <b>Director of Prosecutions</b>',
+      'must be submitted to the <b>Director of Public Prosecutions</b>',
     )
     expect(text).toContain('within <b>four weeks</b>')
     expect(text).toContain('within <b>three months</b>')

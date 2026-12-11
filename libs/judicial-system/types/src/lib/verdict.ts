@@ -256,7 +256,7 @@ const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION_EN = `
     <p>
       An appeal is a request for a higher court to review a judgment. One
       who has been convicted by the Court of Appeals, i.e. Landsréttur, may
-      and can only appeal its judgement to the Supreme Court, i.e.
+      and can only appeal its judgment to the Supreme Court, i.e.
       Hæstiréttur. The appeal is subject to leave (permission) being
       granted by the Supreme Court. Leave is only granted if the appeal
       concerns a matter of significant general importance, or if there are
@@ -272,8 +272,8 @@ const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION_EN = `
     <p>
       To appeal to the Supreme Court, an application for leave to appeal
       and a written notice of appeal must be submitted to the <b>Director
-      of Prosecutions</b>, i.e. Ríkissaksóknari. Both documents must be
-      received within <b>four weeks</b> of the Court of Appeal’s judgment
+      of Public Prosecutions</b>, i.e. Ríkissaksóknari. Both documents must be
+      received within <b>four weeks</b> of the Court of Appeals’ judgment
       being served on one who has been convicted by it. If service is not
       required, the four-week period begins on the date that the judgment
       was delivered. The application must explain in detail how the
@@ -285,9 +285,9 @@ const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION_EN = `
       If neither the convicted individual nor the Director of Public
       Prosecutions has applied for leave to appeal within that period, both
       parties are deemed to have accepted the judgment of the Court of
-      Appeal. However, the Supreme Court may still grant leave to appeal if
+      Appeals. However, the Supreme Court may still grant leave to appeal if
       the application is received within <b>three months</b> after that
-      period exceeds, provided there is sufficient justification for the
+      period expires, provided there is sufficient justification for the
       delay.
     </p>
     <p>
