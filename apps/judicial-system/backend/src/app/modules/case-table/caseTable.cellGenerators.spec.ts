@@ -1298,3 +1298,151 @@ describe('ruling type cell generator', () => {
     })
   })
 })
+
+// The two columns of a list that holds cases come back from the court of
+// appeals beside cases that never went there. What tells the rows apart is
+// whether the row carries a completed verdict appeal, which is settled when
+// the row is built - see caseTable.types - so here the row is handed over
+// with it or without it.
+describe('case number and ruling type after a verdict appeal', () => {
+  const officeUser = {
+    role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+    institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+  } as User
+
+  const row = (overrides: Record<string, unknown> = {}) =>
+    ({
+      policeCaseNumbers: ['007-2022-45678'],
+      courtCaseNumber: 'S-301/2022',
+      court: { name: 'Héraðsdómur Reykjavíkur' },
+      indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+      defendants: [{ id: 'defendant_1', verdicts: [], appealVerdicts: [] }],
+      ...overrides,
+    } as unknown as CaseTableRowCase)
+
+  const completed = (appeal: Partial<AppealCase> = {}) =>
+    ({
+      appealState: AppealCaseState.COMPLETED,
+      appealCaseNumber: '2041/2022',
+      ...appeal,
+    } as AppealCase)
+
+  describe('case number', () => {
+    const numbers = (c: CaseTableRowCase) =>
+      (
+        caseTableCellGenerators.caseNumberAfterVerdictAppeal.generate(
+          c,
+          officeUser,
+        ).value as { strList: string[] }
+      ).strList
+
+    it('shows all three numbers for a row that carries a completed verdict appeal', () => {
+      expect(numbers(row({ completedVerdictAppeal: completed() }))).toEqual([
+        '2041/2022',
+        'HDR: S-301/2022',
+        '007-2022-45678',
+      ])
+    })
+
+    it('leaves the court of appeals number out for a row without one', () => {
+      expect(numbers(row())).toEqual(['', 'HDR: S-301/2022', '007-2022-45678'])
+    })
+
+    // The row's own appeal is not what this column reads: on these lists it
+    // would be a case-level appeal, which says nothing about a verdict come
+    // back from the court of appeals.
+    it('does not show the number of the appeal the row is about', () => {
+      expect(
+        numbers(row({ appeal: { appealCaseNumber: '1111/2022' } })),
+      ).toEqual(['', 'HDR: S-301/2022', '007-2022-45678'])
+    })
+
+    it('keeps the check mark of the public prosecution office', () => {
+      expect(
+        caseTableCellGenerators.caseNumberAfterVerdictAppeal.generate(
+          row({
+            completedVerdictAppeal: completed(),
+            defendants: [
+              {
+                id: 'defendant_1',
+                publicProsecutorIsRegisteredInPoliceSystem: true,
+              },
+            ],
+          }),
+          officeUser,
+        ).value,
+      ).toEqual(expect.objectContaining({ hasCheckMark: true }))
+    })
+
+    // The state is what building the row decides on.
+    it('fetches the number and the state of the verdict appeal', () => {
+      expect(
+        caseTableCellGenerators.caseNumberAfterVerdictAppeal.includes
+          ?.verdictAppealCase,
+      ).toEqual({ attributes: ['appealCaseNumber', 'appealState'] })
+    })
+  })
+
+  describe('ruling type', () => {
+    const type = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.rulingTypeAfterVerdictAppeal.generate(
+        c,
+        officeUser,
+      ).value
+
+    it.each([
+      [AppealRulingType.VERDICT, { color: 'darkerBlue', text: 'Dómur' }],
+      [AppealRulingType.RULING, { color: 'blueberry', text: 'Úrskurður' }],
+    ])(
+      'shows how the court of appeals concluded with %s',
+      (appealRulingType, expected) => {
+        expect(
+          type(
+            row({
+              // A fine by the district court: the row is not about it.
+              indictmentRulingDecision: CaseIndictmentRulingDecision.FINE,
+              completedVerdictAppeal: completed({ appealRulingType }),
+            }),
+          ),
+        ).toEqual(expected)
+      },
+    )
+
+    it('is empty while the court of appeals has recorded no type', () => {
+      expect(type(row({ completedVerdictAppeal: completed() }))).toBeUndefined()
+    })
+
+    it.each([
+      [
+        CaseIndictmentRulingDecision.RULING,
+        { color: 'darkerBlue', text: 'Dómur' },
+      ],
+      [
+        CaseIndictmentRulingDecision.FINE,
+        { color: 'darkerBlue', text: 'Viðurlagaákvörðun' },
+      ],
+    ])(
+      'answers as the ruling type column for a row without a completed verdict appeal - %s',
+      (indictmentRulingDecision, expected) => {
+        const c = row({ indictmentRulingDecision })
+
+        expect(type(c)).toEqual(expected)
+        expect(type(c)).toEqual(
+          caseTableCellGenerators.rulingType.generate(c, officeUser).value,
+        )
+      },
+    )
+
+    it('fetches the type beside what the ruling type column fetches', () => {
+      expect(
+        caseTableCellGenerators.rulingTypeAfterVerdictAppeal.includes,
+      ).toEqual({
+        ...caseTableCellGenerators.rulingType.includes,
+        verdictAppealCase: {
+          ...caseTableCellGenerators.rulingType.includes?.verdictAppealCase,
+          attributes: ['appealState', 'appealRulingType'],
+        },
+      })
+    })
+  })
+})
