@@ -92,76 +92,62 @@ describe('getCourtOfAppealsRouteForRow', () => {
 })
 
 describe('getPublicProsecutionProsecutorVerdictAppealRoute', () => {
-  const appealed = {
-    verdictAppealCase: {
-      id: 'verdict-appeal',
-      appealState: AppealCaseState.APPEALED,
-      appealType: AppealCaseType.VERDICT,
-    },
-  } as Pick<WorkingCase, 'appealProsecutor' | 'verdictAppealCase'>
+  const withVerdictAppeal = (appealState: AppealCaseState) =>
+    ({
+      verdictAppealCase: {
+        id: 'verdict-appeal',
+        appealState,
+        appealType: AppealCaseType.VERDICT,
+      },
+    } as Pick<WorkingCase, 'verdictAppealCase'>)
 
-  const completed = {
-    appealProsecutor: { id: 'appeal-prosecutor' },
-    verdictAppealCase: {
-      id: 'verdict-appeal',
-      appealState: AppealCaseState.COMPLETED,
-      appealType: AppealCaseType.VERDICT,
+  it.each([
+    AppealCaseState.APPEALED,
+    AppealCaseState.RECEIVED,
+    AppealCaseState.READY_TO_COMPLETE,
+  ])(
+    'sends the prosecutor to the staff overview while the appeal is %s',
+    (appealState) => {
+      expect(
+        getPublicProsecutionProsecutorVerdictAppealRoute(
+          withVerdictAppeal(appealState),
+          [Feature.INDICTMENT_APPEAL],
+        ),
+      ).toBe(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE)
     },
-  } as Pick<WorkingCase, 'appealProsecutor' | 'verdictAppealCase'>
-
-  it('sends the prosecutor to the staff overview when the feature is on', () => {
-    expect(
-      getPublicProsecutionProsecutorVerdictAppealRoute(appealed, [
-        Feature.INDICTMENT_APPEAL,
-      ]),
-    ).toBe(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE)
-  })
+  )
 
   it('returns null when the feature is off', () => {
     expect(
-      getPublicProsecutionProsecutorVerdictAppealRoute(appealed, []),
-    ).toBeNull()
-  })
-
-  // The decision on the court of appeals verdict is taken on the indictment
-  // overview, so that is the page the list has to open for whoever takes it.
-  it('leaves the appeal prosecutor on the indictment overview once the appeal is completed', () => {
-    expect(
       getPublicProsecutionProsecutorVerdictAppealRoute(
-        completed,
-        [Feature.INDICTMENT_APPEAL],
-        { id: 'appeal-prosecutor' },
+        withVerdictAppeal(AppealCaseState.APPEALED),
+        [],
       ),
     ).toBeNull()
   })
 
-  it('still sends the appeal prosecutor to the staff overview while the appeal is open', () => {
+  // The court of appeals verdict is read on the indictment overview - and
+  // decided on there by the prosecutor who argued the appeal - so the list
+  // opens that page for every prosecutor at the office, whoever argued it.
+  it('leaves every prosecutor on the indictment overview once the appeal is completed', () => {
     expect(
       getPublicProsecutionProsecutorVerdictAppealRoute(
-        { ...appealed, appealProsecutor: { id: 'appeal-prosecutor' } } as Pick<
-          WorkingCase,
-          'appealProsecutor' | 'verdictAppealCase'
-        >,
+        withVerdictAppeal(AppealCaseState.COMPLETED),
         [Feature.INDICTMENT_APPEAL],
-        { id: 'appeal-prosecutor' },
       ),
-    ).toBe(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE)
-  })
-
-  it('sends another prosecutor to the staff overview after the appeal is completed', () => {
-    expect(
-      getPublicProsecutionProsecutorVerdictAppealRoute(
-        completed,
-        [Feature.INDICTMENT_APPEAL],
-        { id: 'another-prosecutor' },
-      ),
-    ).toBe(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE)
+    ).toBeNull()
   })
 
   it('returns null when there is no standing verdict appeal', () => {
     expect(
       getPublicProsecutionProsecutorVerdictAppealRoute(
         { verdictAppealCase: null },
+        [Feature.INDICTMENT_APPEAL],
+      ),
+    ).toBeNull()
+    expect(
+      getPublicProsecutionProsecutorVerdictAppealRoute(
+        withVerdictAppeal(AppealCaseState.WITHDRAWN),
         [Feature.INDICTMENT_APPEAL],
       ),
     ).toBeNull()
