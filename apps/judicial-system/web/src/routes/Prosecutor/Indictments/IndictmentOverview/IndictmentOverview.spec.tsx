@@ -1134,12 +1134,37 @@ describe('Prosecutor IndictmentOverview', () => {
     it('heads the page with the court of appeals verdict', async () => {
       renderCase(returnedCase())
 
-      expect(
-        await screen.findByRole('heading', { level: 1, name: 'Dómur' }),
-      ).toBeInTheDocument()
+      const heading = await screen.findByRole('heading', {
+        level: 1,
+        name: 'Dómur',
+      })
+
+      // The tag is the heading's sibling, saying the same.
+      expect(heading.parentElement?.parentElement).toHaveTextContent(
+        /^DómurDómur$/,
+      )
       expect(
         screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
       ).not.toBeInTheDocument()
+    })
+
+    // The divider closes the collapsed district court documents off from the
+    // decision below them. It has no text or role of its own, so it is found
+    // as what follows the accordion's content: the content ends the accordion
+    // when there is no divider.
+    it('draws a divider under the district court documents', async () => {
+      renderCase(returnedCase())
+
+      const decisionSection = (
+        await screen.findByRole('heading', { name: 'Ákvörðun um áfrýjun' })
+      ).closest('section')
+      const accordion = decisionSection?.previousElementSibling
+
+      expect(accordion).toHaveTextContent('Skjöl héraðsdóms')
+      expect(accordion?.lastElementChild).not.toHaveTextContent(
+        'Skjöl héraðsdóms',
+      )
+      expect(accordion?.lastElementChild?.textContent).toBe('')
     })
 
     it('names a ruling of the court of appeals as one, heading and tag', async () => {

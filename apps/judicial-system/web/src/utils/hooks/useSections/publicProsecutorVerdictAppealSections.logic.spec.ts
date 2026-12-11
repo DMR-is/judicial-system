@@ -60,6 +60,17 @@ describe('getPublicProsecutorVerdictAppealStage', () => {
     ).toBe('courtOfAppeals')
   })
 
+  it('is the appeal again once a numbered appeal is withdrawn', () => {
+    expect(
+      getPublicProsecutorVerdictAppealStage(
+        appeal({
+          appealState: AppealCaseState.WITHDRAWN,
+          appealCaseNumber: '555/2026',
+        }),
+      ),
+    ).toBe('appeal')
+  })
+
   it('is the outcome once the court has completed it', () => {
     expect(
       getPublicProsecutorVerdictAppealStage(
@@ -83,10 +94,10 @@ describe('getPublicProsecutorVerdictAppealSections', () => {
   })
 
   it.each([
-    [appeal({}), 'Áfrýjun'],
-    [appeal({ appealCaseNumber: '555/2026' }), 'Málsmeðferð Landsréttar'],
-    [appeal({ appealState: AppealCaseState.COMPLETED }), 'Niðurstaða'],
-  ])('marks exactly one step active', (verdictAppealCase, expected) => {
+    ['Áfrýjun', appeal({})],
+    ['Málsmeðferð Landsréttar', appeal({ appealCaseNumber: '555/2026' })],
+    ['Niðurstaða', appeal({ appealState: AppealCaseState.COMPLETED })],
+  ])('marks %s and no other step active', (expected, verdictAppealCase) => {
     expect(
       activeNames(getPublicProsecutorVerdictAppealSections(verdictAppealCase)),
     ).toEqual([expected])

@@ -11,6 +11,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
@@ -544,8 +545,11 @@ describe('useSections getSections', () => {
       expect(activeNames(sections)).toEqual(['Áfrýjun'])
     })
 
-    it('marks the appeal while it is being registered, before one exists', () => {
-      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE
+    it.each([
+      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
+      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
+    ])('marks the appeal on %s, before one exists', (route) => {
+      mockPathname = route
 
       const sections = sectionsFor(
         { ...appealedCase, verdictAppealCase: null } as unknown as WorkingCase,
@@ -554,6 +558,22 @@ describe('useSections getSections', () => {
 
       expect(activeNames(sections)).toEqual(['Áfrýjun'])
       expect(sections[2].isActive).toBe(false)
+    })
+
+    // Registering anew after a withdrawal, the office is at the appeal again,
+    // however far the withdrawn one had gone.
+    it('marks the appeal while a new one is registered after a withdrawal', () => {
+      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE
+
+      const sections = sectionsFor(
+        withAppeal({
+          appealState: AppealCaseState.WITHDRAWN,
+          appealCaseNumber: '555/2026',
+        }),
+        staff,
+      )
+
+      expect(activeNames(sections)).toEqual(['Áfrýjun'])
     })
 
     it('follows the appeal and not the page', () => {
@@ -591,15 +611,21 @@ describe('useSections getSections', () => {
       ])
     })
 
-    it('leaves the sidebar as it is while the feature is hidden', () => {
-      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
+    it.each([
+      ['the office staff', staff],
+      ['a prosecutor at the office', prosecutor],
+    ])(
+      'leaves the sidebar of %s as it is while the feature is hidden',
+      (_, user) => {
+        mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
 
-      const sections = sectionsFor(appealedCase, staff, [])
+        const sections = sectionsFor(appealedCase, user, [])
 
-      expect(sections).toHaveLength(3)
-      expect(sections.map((s) => s.name)).not.toContain('Áfrýjun')
-      expect(sections[2].isActive).toBe(true)
-    })
+        expect(sections).toHaveLength(3)
+        expect(sections.map((s) => s.name)).not.toContain('Áfrýjun')
+        expect(sections[2].isActive).toBe(true)
+      },
+    )
 
     it('hides the steps after withdrawal and leaves the result step active', () => {
       mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE

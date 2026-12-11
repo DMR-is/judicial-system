@@ -23,6 +23,13 @@ type VerdictAppeal = Pick<
 export const getPublicProsecutorVerdictAppealStage = (
   verdictAppealCase?: VerdictAppeal | null,
 ): PublicProsecutorVerdictAppealStage => {
+  // A withdrawn appeal is behind the office, not ahead of it: the steps show
+  // past one only while a new appeal is being registered, and that is where
+  // the office is.
+  if (verdictAppealCase?.appealState === AppealCaseState.WITHDRAWN) {
+    return 'appeal'
+  }
+
   if (verdictAppealCase?.appealState === AppealCaseState.COMPLETED) {
     return 'outcome'
   }
