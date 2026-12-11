@@ -39,9 +39,11 @@ import {
   AppealCaseJudgeRepositoryService,
   AppealCaseRepositoryService,
   AppealEventLog,
+  AppealStatementDeadline,
   AppealSummons,
   Case,
   CaseFile,
+  CivilClaimant,
 } from '../../../repository'
 import { UserService } from '../../../user'
 import { UpdateAppealCaseDto } from '../../dto/updateAppealCase.dto'
@@ -1197,6 +1199,74 @@ describe('AppealCaseController - Update', () => {
     })
   })
 
+  describe('a verdict appeal is given a case number with victims', () => {
+    const confirmedLawyerId = uuid()
+    const confirmedSpokespersonId = uuid()
+    const civilClaimant = (fields: Partial<CivilClaimant>): CivilClaimant =>
+      ({
+        id: uuid(),
+        hasAppealSpokesperson: true,
+        appealSpokespersonName: 'Lögmaður Prófsson',
+        isAppealSpokespersonConfirmed: true,
+        ...fields,
+      } as CivilClaimant)
+
+    const theCase = {
+      id: caseId,
+      type: CaseType.INDICTMENT,
+      civilClaimants: [
+        civilClaimant({
+          id: confirmedLawyerId,
+          appealSpokespersonIsLawyer: true,
+        }),
+        civilClaimant({ isAppealSpokespersonConfirmed: false }),
+        civilClaimant({ hasAppealSpokesperson: false }),
+        civilClaimant({ appealSpokespersonName: undefined }),
+        civilClaimant({
+          id: confirmedSpokespersonId,
+          hasAppealSpokesperson: undefined,
+          appealSpokespersonIsLawyer: false,
+        }),
+      ],
+    } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue one message for each confirmed lawyer with a name', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+        ),
+      ).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+            user,
+            caseId,
+            elementId: confirmedLawyerId,
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+            user,
+            caseId,
+            elementId: confirmedSpokespersonId,
+          },
+        ],
+      ])
+    })
+  })
+
   // The court of appeals robot is sent a defendant the appeal concerns: one
   // with a standing appeal of their own or of the prosecution against them.
   describe('a verdict appeal concerning some of the defendants is given a case number', () => {
@@ -1361,6 +1431,102 @@ describe('AppealCaseController - Update', () => {
 
     it('should queue nothing', () => {
       expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
+    })
+  })
+
+  // The robot is told of every deadline the court gave before it registered
+  // its number, each as a first deadline, so no extended flag is sent.
+  describe('a verdict appeal with statement deadlines is given a case number', () => {
+    const prosecutionDeadlineId = uuid()
+    const defendantDeadlineId = uuid()
+    const prosecutionCreated = new Date('2026-06-01T10:00:00.000Z')
+    const prosecutionDeadline = new Date('2026-06-22T00:00:00.000Z')
+    const defendantCreated = new Date('2026-06-02T10:00:00.000Z')
+    const defendantDeadline = new Date('2026-06-29T00:00:00.000Z')
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      statementDeadlines: [
+        {
+          id: prosecutionDeadlineId,
+          created: prosecutionCreated,
+          deadline: prosecutionDeadline,
+        },
+        {
+          id: defendantDeadlineId,
+          defendantId: uuid(),
+          created: defendantCreated,
+          modified: new Date('2026-06-10T10:00:00.000Z'),
+          deadline: defendantDeadline,
+        },
+      ] as AppealStatementDeadline[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue one delivery per deadline, each as a first deadline as it stands', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+        ),
+      ).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+            user,
+            caseId,
+            elementId: [appealCaseId, prosecutionDeadlineId],
+            body: {
+              extended: false,
+              deadline: prosecutionDeadline,
+              grantedDate: prosecutionCreated,
+            },
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+            user,
+            caseId,
+            elementId: [appealCaseId, defendantDeadlineId],
+            body: {
+              extended: false,
+              deadline: defendantDeadline,
+              grantedDate: defendantCreated,
+            },
+          },
+        ],
+      ])
+    })
+  })
+
+  describe('a ruling appeal with statement deadlines is given a case number', () => {
+    const theCase = { id: caseId, type: CaseType.CUSTODY } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.RULING,
+      statementDeadlines: [{ id: uuid() }] as AppealStatementDeadline[],
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, {
+        appealCaseNumber: 'LANDSRÉTTUR 1/2024',
+      })
+    })
+
+    it('should not queue a statement deadline delivery', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+        }),
+      )
     })
   })
 

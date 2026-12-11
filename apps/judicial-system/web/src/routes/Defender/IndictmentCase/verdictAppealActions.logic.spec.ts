@@ -8,6 +8,7 @@ import {
   AppealEventType,
   CaseIndictmentRulingDecision,
   CaseState,
+  CaseType,
   ServiceRequirement,
   UserRole,
   VerdictAppealDecision,
@@ -18,6 +19,8 @@ import {
   canDefenderAppealVerdictOf,
   canDefenderFileVerdictStatementOf,
   canDefenderWithdrawVerdictAppealOf,
+  canSpokespersonFileVerdictStatementOf,
+  getAppealSpokespersonCivilClaimants,
   getVerdictAppealActions,
   isConfirmedAppealDefenderOf,
   isConfirmedDefenderOf,
@@ -565,5 +568,129 @@ describe('verdictAppealActions', () => {
         ),
       ).toBe(false)
     })
+  })
+
+  describe('getAppealSpokespersonCivilClaimants', () => {
+    it('returns the claimants the court of appeals confirmed this user for', () => {
+      const appealClaimant = {
+        id: 'appeal_claimant',
+        isAppealSpokespersonConfirmed: true,
+        appealSpokespersonNationalId: defenderNationalId,
+      }
+
+      expect(
+        getAppealSpokespersonCivilClaimants(
+          theCase({
+            type: CaseType.INDICTMENT,
+            civilClaimants: [
+              appealClaimant,
+              {
+                id: 'district_claimant',
+                hasSpokesperson: true,
+                isSpokespersonConfirmed: true,
+                spokespersonNationalId: defenderNationalId,
+              },
+              {
+                id: 'removed_claimant',
+                hasAppealSpokesperson: false,
+                isAppealSpokespersonConfirmed: true,
+                appealSpokespersonNationalId: defenderNationalId,
+              },
+              {
+                id: 'other_lawyer_claimant',
+                isAppealSpokespersonConfirmed: true,
+                appealSpokespersonNationalId: '2222222222',
+              },
+            ],
+          }),
+          user,
+        ).map((civilClaimant) => civilClaimant.id),
+      ).toEqual(['appeal_claimant'])
+    })
+  })
+
+  describe('canSpokespersonFileVerdictStatementOf', () => {
+    const civilClaimant = { id: 'claimant_id' }
+    const appealCase = (
+      overrides: Partial<NonNullable<WorkingCase['verdictAppealCase']>> = {},
+    ) =>
+      theCase({
+        verdictAppealCase: {
+          id: 'appeal_case_id',
+          appealState: AppealCaseState.RECEIVED,
+          statementDeadlines: [
+            {
+              id: 'deadline_id',
+              civilClaimantId: 'claimant_id',
+              deadline: '2026-09-14T00:00:00.000Z',
+              isExpired: false,
+            },
+          ],
+          ...overrides,
+        },
+      })
+
+    it('should allow filing while the claimant has a deadline', () => {
+      expect(
+        canSpokespersonFileVerdictStatementOf(appealCase(), civilClaimant),
+      ).toBe(true)
+    })
+
+    it('should allow filing after the deadline has expired', () => {
+      expect(
+        canSpokespersonFileVerdictStatementOf(
+          appealCase({
+            statementDeadlines: [
+              {
+                id: 'deadline_id',
+                civilClaimantId: 'claimant_id',
+                deadline: '2026-09-14T00:00:00.000Z',
+                isExpired: true,
+              },
+            ],
+          }),
+          civilClaimant,
+        ),
+      ).toBe(true)
+    })
+
+    it('should refuse without a deadline for this claimant', () => {
+      expect(
+        canSpokespersonFileVerdictStatementOf(
+          appealCase({ statementDeadlines: [] }),
+          civilClaimant,
+        ),
+      ).toBe(false)
+    })
+
+    it('should refuse once the claimant has filed', () => {
+      expect(
+        canSpokespersonFileVerdictStatementOf(
+          appealCase({
+            appealEventLogs: [
+              {
+                id: 'event_id',
+                created: '2026-09-10T12:00:00.000Z',
+                eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+                civilClaimantId: 'claimant_id',
+              },
+            ],
+          }),
+          civilClaimant,
+        ),
+      ).toBe(false)
+    })
+
+    it.each([AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN])(
+      'should refuse once the appeal is %s',
+      (appealState) => {
+        expect(
+          canSpokespersonFileVerdictStatementOf(
+            appealCase({ appealState }),
+            civilClaimant,
+          ),
+        ).toBe(false)
+      },
+    )
   })
 })

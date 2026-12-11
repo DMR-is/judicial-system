@@ -32,21 +32,15 @@ export class AppealAppointmentLetterService {
    * the lawyer register rather than on the case, and only for an advocate
    * picked out of that register - one typed in by hand has no national id to
    * find them by. A letter is worth sending without the firm, so a lookup that
-   * finds nothing is not an error.
+   * fails for any reason is not an error.
    */
   private async getAdvocatePractice(
     nationalId?: string | null,
   ): Promise<string | undefined> {
-    if (!nationalId) {
-      return undefined
-    }
-
     try {
-      const lawyer = await this.lawyerRegistryService.getByNationalId(
+      return await this.lawyerRegistryService.getPracticeByNationalId(
         nationalId,
       )
-
-      return lawyer.practice
     } catch {
       return undefined
     }

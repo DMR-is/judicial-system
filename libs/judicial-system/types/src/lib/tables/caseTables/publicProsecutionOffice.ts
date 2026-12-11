@@ -49,7 +49,7 @@ export const publicProsecutionOfficeIndictmentsReviewed: CaseTable = {
 }
 
 const publicProsecutionOfficeIndictmentsAppealPeriodExpiredColumnKeys: CaseTableColumnKey[] =
-  ['caseNumber', 'defendants', 'rulingType']
+  ['caseNumberAfterVerdictAppeal', 'defendants', 'rulingTypeAfterVerdictAppeal']
 
 export const publicProsecutionOfficeIndictmentsAppealPeriodExpired: CaseTable =
   {

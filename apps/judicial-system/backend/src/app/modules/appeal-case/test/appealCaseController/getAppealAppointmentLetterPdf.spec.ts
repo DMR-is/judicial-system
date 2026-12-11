@@ -83,7 +83,7 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
 
   let appealCaseController: AppealCaseController
   let mockGetPdf: jest.Mock
-  let mockGetLawyer: jest.Mock
+  let mockGetPractice: jest.Mock
   let mockFindSummonses: jest.Mock
   let res: Response
 
@@ -97,8 +97,8 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
     appealCaseController = controller
     mockGetPdf = createAppealAppointmentLetter as jest.Mock
     mockGetPdf.mockResolvedValue(pdf)
-    mockGetLawyer = lawyerRegistryService.getByNationalId as jest.Mock
-    mockGetLawyer.mockResolvedValue({ practice: 'Prufulögmenn' })
+    mockGetPractice = lawyerRegistryService.getPracticeByNationalId as jest.Mock
+    mockGetPractice.mockResolvedValue('Prufulögmenn')
     mockFindSummonses =
       appealSummonsRepositoryService.findConfirmedByAppealCaseId as jest.Mock
     mockFindSummonses.mockResolvedValue([])
@@ -145,16 +145,16 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
         res,
       )
 
-      expect(mockGetLawyer).toHaveBeenCalledWith('0101302989')
+      expect(mockGetPractice).toHaveBeenCalledWith('0101302989')
       expect(mockGetPdf).toHaveBeenCalledWith(
         expect.objectContaining({ advocatePractice: 'Prufulögmenn' }),
       )
     })
 
-    // The register throws rather than returning nothing, and a letter is worth
-    // sending without the firm.
-    it('still writes the letter when the register has no such lawyer', async () => {
-      mockGetLawyer.mockRejectedValue(new NotFoundException())
+    // A letter is worth sending without the firm, so a lookup that fails is
+    // not allowed to stop it.
+    it('still writes the letter when the register lookup fails', async () => {
+      mockGetPractice.mockRejectedValue(new Error('Registry unavailable'))
 
       await appealCaseController.getDefenderAppointmentLetterPdf(
         theCase.id,
@@ -170,8 +170,9 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
       expect(res.end).toHaveBeenCalledWith(pdf)
     })
 
-    // An advocate typed in by hand has no national id to find them by.
-    it('does not look one up for an advocate outside the register', async () => {
+    // An advocate typed in by hand has no national id to find them by. The
+    // registry service answers that with no firm without a lookup.
+    it('asks for the firm without a national id for an advocate outside the register', async () => {
       await appealCaseController.getDefenderAppointmentLetterPdf(
         theCase.id,
         defendant.id,
@@ -180,7 +181,7 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
         res,
       )
 
-      expect(mockGetLawyer).not.toHaveBeenCalled()
+      expect(mockGetPractice).toHaveBeenCalledWith(undefined)
       expect(res.end).toHaveBeenCalledWith(pdf)
     })
   })
