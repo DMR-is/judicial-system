@@ -82,23 +82,26 @@ const getCopyRecipients = (
 }
 
 /**
- * When the appeal was lodged, as the letter states it: the date the
- * áfrýjunarstefna was issued, which is the date the prosecution confirmed it.
+ * The áfrýjunarstefna the letter refers to. The letter states when the appeal
+ * was lodged, which is the date the prosecution confirmed the summons, and
+ * names the case as that summons does.
  *
  * A defender's letter is about one of the accused, so it wants the summons
  * issued against them, and the newest confirmed one stands: a summons that is
  * corrected is confirmed again, and a second one naming the same person
  * replaces the first.
  *
- * A spokesperson's letter is about the case, so it wants the date the appeal
- * was first lodged: the earliest confirmed summons. That way the date does
- * not move when a summons against another of the accused is confirmed later.
+ * A spokesperson's letter is about the case, so it wants the summons the
+ * appeal was first lodged with: the earliest confirmed one. That way the
+ * letter does not change when a summons against another of the accused is
+ * confirmed later.
  */
-export const getAppealSummonsDate = (
+export const getAppealSummons = (
   appealSummonses: AppealSummons[],
   defendantId?: string,
-): Date | undefined => {
-  let found: Date | undefined
+): AppealSummons | undefined => {
+  let found: AppealSummons | undefined
+  let foundDate: Date | undefined
 
   for (const summons of appealSummonses) {
     const { confirmedDate } = summons
@@ -112,10 +115,11 @@ export const getAppealSummonsDate = (
     }
 
     if (
-      !found ||
-      (defendantId ? confirmedDate > found : confirmedDate < found)
+      !foundDate ||
+      (defendantId ? confirmedDate > foundDate : confirmedDate < foundDate)
     ) {
-      found = confirmedDate
+      found = summons
+      foundDate = confirmedDate
     }
   }
 
@@ -206,15 +210,19 @@ export const buildAppealAppointmentLetter = (params: {
     return undefined
   }
 
+  const appealSummons = getAppealSummons(appealSummonses, defendant?.id)
+
   return {
     kind,
     advocateName,
     advocatePractice,
-    // Prefer the case name entered on the appeal summons; older appeals fall
-    // back to every accused in the case, declined into the dative that
-    // follows "gegn".
+    // The title and the date come from the same summons. Each summons keeps
+    // the case name it was confirmed with, while the one on the appeal case
+    // follows whichever summons was edited last. A summons without a name
+    // falls back to the appeal case, and older appeals to every accused in
+    // the case, declined into the dative that follows "gegn".
     caseName: resolveAppealCaseName(
-      appealCase.caseName,
+      appealSummons?.caseName?.trim() || appealCase.caseName,
       (theCase.defendants ?? []).map((d) => d.name),
       { decline: true },
     ),
@@ -224,7 +232,7 @@ export const buildAppealAppointmentLetter = (params: {
     courtName: getCourtNameInGenitive(theCase.court?.name),
     courtCaseNumber: theCase.courtCaseNumber ?? '',
     appealCaseNumber: appealCase.appealCaseNumber,
-    appealSummonsDate: getAppealSummonsDate(appealSummonses, defendant?.id),
+    appealSummonsDate: appealSummons?.confirmedDate,
     appointedBy: {
       name: confirmation.userName,
       title: confirmation.userTitle,

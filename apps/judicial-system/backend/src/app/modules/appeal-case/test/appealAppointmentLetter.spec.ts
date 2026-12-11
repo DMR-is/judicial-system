@@ -14,7 +14,7 @@ import {
 } from '../../repository'
 import {
   buildAppealAppointmentLetter,
-  getAppealSummonsDate,
+  getAppealSummons,
 } from '../appealAppointmentLetter'
 
 const confirmation = (fields: Partial<AppealEventLog> = {}): AppealEventLog =>
@@ -500,7 +500,7 @@ describe('buildAppealAppointmentLetter', () => {
   })
 })
 
-describe('getAppealSummonsDate', () => {
+describe('getAppealSummons', () => {
   const summons = (
     confirmedDate: Date | undefined,
     defendantIds: string[],
@@ -511,7 +511,7 @@ describe('getAppealSummonsDate', () => {
     } as AppealSummons)
 
   it('reads the summons issued against the defendant', () => {
-    const date = getAppealSummonsDate(
+    const found = getAppealSummons(
       [
         summons(new Date('2026-07-01'), ['other-defendant-id']),
         summons(new Date('2026-07-08'), ['defendant-id']),
@@ -519,13 +519,13 @@ describe('getAppealSummonsDate', () => {
       'defendant-id',
     )
 
-    expect(date).toEqual(new Date('2026-07-08'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-08'))
   })
 
   // A corrected summons is confirmed again, and a later one naming the same
   // person replaces the earlier.
   it('takes the newest when several name the defendant', () => {
-    const date = getAppealSummonsDate(
+    const found = getAppealSummons(
       [
         summons(new Date('2026-07-08'), ['defendant-id']),
         summons(new Date('2026-07-01'), ['defendant-id']),
@@ -533,38 +533,38 @@ describe('getAppealSummonsDate', () => {
       'defendant-id',
     )
 
-    expect(date).toEqual(new Date('2026-07-08'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-08'))
   })
 
   // A spokesperson's letter is about the case, so it is dated by when the
   // appeal was first lodged, against whichever of the accused.
   it('reads the earliest summons of the appeal for a civil claimant', () => {
-    const date = getAppealSummonsDate([
+    const found = getAppealSummons([
       summons(new Date('2026-07-01'), ['defendant-id']),
       summons(new Date('2026-07-08'), ['other-defendant-id']),
     ])
 
-    expect(date).toEqual(new Date('2026-07-01'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-01'))
   })
 
   it('does not depend on the order the summonses come in', () => {
-    const date = getAppealSummonsDate([
+    const found = getAppealSummons([
       summons(new Date('2026-07-08'), ['other-defendant-id']),
       summons(new Date('2026-07-01'), ['defendant-id']),
       summons(new Date('2026-07-15'), ['third-defendant-id']),
     ])
 
-    expect(date).toEqual(new Date('2026-07-01'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-01'))
   })
 
   // A draft is not issued, so it cannot be the earliest either.
   it('skips an unconfirmed summons for a civil claimant', () => {
-    const date = getAppealSummonsDate([
+    const found = getAppealSummons([
       summons(undefined, ['defendant-id']),
       summons(new Date('2026-07-08'), ['other-defendant-id']),
     ])
 
-    expect(date).toEqual(new Date('2026-07-08'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-08'))
   })
 
   // A letter already issued must not change its date when a summons against
@@ -572,28 +572,27 @@ describe('getAppealSummonsDate', () => {
   it('keeps the date when a later summons is confirmed', () => {
     const issued = [summons(new Date('2026-07-01'), ['defendant-id'])]
 
-    expect(getAppealSummonsDate(issued)).toEqual(new Date('2026-07-01'))
+    expect(getAppealSummons(issued)?.confirmedDate).toEqual(
+      new Date('2026-07-01'),
+    )
     expect(
-      getAppealSummonsDate([
+      getAppealSummons([
         ...issued,
         summons(new Date('2026-07-20'), ['other-defendant-id']),
-      ]),
+      ])?.confirmedDate,
     ).toEqual(new Date('2026-07-01'))
   })
 
   // A draft is not issued, whoever it names.
   it('ignores a summons that is not confirmed', () => {
     expect(
-      getAppealSummonsDate(
-        [summons(undefined, ['defendant-id'])],
-        'defendant-id',
-      ),
+      getAppealSummons([summons(undefined, ['defendant-id'])], 'defendant-id'),
     ).toBeUndefined()
   })
 
   it('finds nothing when no summons names the defendant', () => {
     expect(
-      getAppealSummonsDate(
+      getAppealSummons(
         [summons(new Date('2026-07-01'), ['other-defendant-id'])],
         'defendant-id',
       ),
@@ -615,6 +614,57 @@ describe('buildAppealAppointmentLetter - the summons date', () => {
     })
 
     expect(letter?.appealSummonsDate).toEqual(new Date('2026-07-08'))
+  })
+
+  // The case name on the appeal case follows the summons edited last, so it
+  // can name another of the accused than the summons the date comes from.
+  it('names the case as the summons the date comes from does', () => {
+    const letter = buildAppealAppointmentLetter({
+      theCase: theCase({
+        civilClaimants: [civilClaimant()],
+        verdictAppealCase: appealCase({
+          caseName: 'Ákæruvaldið gegn Páli Pálssyni',
+          appealEventLogs: [
+            confirmation({ civilClaimantId: 'civil-claimant-id' }),
+          ],
+        }),
+      }),
+      civilClaimant: civilClaimant(),
+      appealSummonses: [
+        {
+          confirmedDate: new Date('2026-07-01'),
+          caseName: 'Ákæruvaldið gegn Kristni Kristinssyni',
+          defendants: [{ defendantId: 'defendant-id' }],
+        } as AppealSummons,
+        {
+          confirmedDate: new Date('2026-07-08'),
+          caseName: 'Ákæruvaldið gegn Páli Pálssyni',
+          defendants: [{ defendantId: 'other-defendant-id' }],
+        } as AppealSummons,
+      ],
+    })
+
+    expect(letter?.caseName).toBe('Ákæruvaldið gegn Kristni Kristinssyni')
+    expect(letter?.appealSummonsDate).toEqual(new Date('2026-07-01'))
+  })
+
+  it('falls back to the appeal case for a summons without a case name', () => {
+    const letter = buildAppealAppointmentLetter({
+      theCase: theCase({
+        verdictAppealCase: appealCase({
+          caseName: 'Ákæruvaldið gegn Páli Pálssyni',
+        }),
+      }),
+      defendant: defendant(),
+      appealSummonses: [
+        {
+          confirmedDate: new Date('2026-07-08'),
+          defendants: [{ defendantId: 'defendant-id' }],
+        } as AppealSummons,
+      ],
+    })
+
+    expect(letter?.caseName).toBe('Ákæruvaldið gegn Páli Pálssyni')
   })
 
   it('leaves the date out when no summons has been issued', () => {
