@@ -4,6 +4,7 @@ import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
 import type { VerdictTimelineItem } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
+import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import type {
   Defendant,
   User,
@@ -33,6 +34,19 @@ export const isAppealVerdictReviewer = (
       workingCase.appealProsecutor?.id === user.id &&
       workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED,
   )
+
+/**
+ * Whether this user follows the verdict appeal on this page: a prosecutor at
+ * the public prosecutor's office, for as long as a verdict appeal stands. Such
+ * prosecutors never get the office's own page; they follow the appeal here,
+ * from the moment it is made to the court of appeals verdict and beyond.
+ */
+export const isVerdictAppealFollower = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: Parameters<typeof isPublicProsecutionUser>[0],
+): boolean =>
+  isPublicProsecutionUser(user) &&
+  hasStandingVerdictAppeal(workingCase.verdictAppealCase)
 
 /**
  * Whether this user reads the case as the court of appeals round: a prosecutor

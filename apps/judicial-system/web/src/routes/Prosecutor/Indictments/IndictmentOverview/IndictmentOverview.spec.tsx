@@ -1454,4 +1454,145 @@ describe('Prosecutor IndictmentOverview', () => {
       },
     )
   })
+
+  // Every prosecutor at the public prosecutor's office follows a verdict
+  // appeal on this page from the moment it is made - never on the office's
+  // own page. Until the court of appeals rules, the page is the district court
+  // round, with the appeal's progress added to it.
+  describe('following a verdict appeal under way', () => {
+    const otherProsecutor: User = { ...reviewerUser, id: 'other_prosecutor_id' }
+
+    const appealedCase = (
+      appealState: AppealCaseState = AppealCaseState.RECEIVED,
+    ): WorkingCase => ({
+      ...mockCase(CaseType.INDICTMENT),
+      state: CaseState.COMPLETED,
+      indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+      indictmentReviewer: { id: reviewerUser.id },
+      rulingDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+      indictmentAppealDeadline: new Date(
+        Date.now() + 26 * 24 * 60 * 60 * 1000,
+      ).toISOString(),
+      defendants: [
+        {
+          id: 'defendant_id',
+          name: 'Jón Sigurður Jónsson',
+          indictmentReviewDecision: IndictmentCaseReviewDecision.APPEAL,
+          verdict: {
+            id: 'verdict_id',
+            appealDecision: VerdictAppealDecision.ACCEPT,
+          },
+        },
+      ],
+      verdictAppealCase: {
+        id: 'verdict_appeal_case_id',
+        appealState,
+        appealType: AppealCaseType.VERDICT,
+        appealEventLogs: [],
+        appealSummonses: [
+          {
+            id: 'summons_id',
+            created: '2026-11-02T10:00:00.000Z',
+            services: [
+              {
+                id: 'summons_service_id',
+                defendantId: 'defendant_id',
+                serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+                serviceDate: '2026-11-03T10:00:00.000Z',
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    const renderCase = (
+      theCase: WorkingCase,
+      user: User,
+      features: Feature[] = [Feature.INDICTMENT_APPEAL],
+    ) =>
+      render(
+        <MockedProvider
+          mocks={[...mockCaseTableMembershipQuery('test_id')]}
+          addTypename={false}
+        >
+          <FeatureContext.Provider value={{ features, isLoading: false }}>
+            <UserContext.Provider value={{ user }}>
+              <IntlProviderWrapper>
+                <StatefulFormContext initialCase={theCase}>
+                  <IndictmentOverview />
+                  <div id="modal" />
+                </StatefulFormContext>
+              </IntlProviderWrapper>
+            </UserContext.Provider>
+          </FeatureContext.Provider>
+        </MockedProvider>,
+      )
+
+    it.each([
+      AppealCaseState.APPEALED,
+      AppealCaseState.RECEIVED,
+      AppealCaseState.READY_TO_COMPLETE,
+    ])(
+      'shows another prosecutor the appeal under way when it is %s',
+      async (appealState) => {
+        const { container } = renderCase(
+          appealedCase(appealState),
+          otherProsecutor,
+        )
+
+        expect(await screen.findByText('Áfrýjunarferli')).toBeInTheDocument()
+        expect(
+          screen.getByText('Áfrýjunarstefna birt – Jón Sigurður Jónsson'),
+        ).toBeInTheDocument()
+        // The verdict cards of the district court round are theirs to read...
+        expect(
+          screen.getByRole('heading', { name: 'Jón Sigurður Jónsson' }),
+        ).toBeInTheDocument()
+        // ...the decision under them is the reviewer's.
+        expect(
+          container.querySelector('#review-option-appeal-defendant_id'),
+        ).not.toBeInTheDocument()
+        expect(
+          screen.queryByRole('button', {
+            name: /Ljúka yfirlestri|Breyta ákvörðun/,
+          }),
+        ).not.toBeInTheDocument()
+        // Nor is anything of the court of appeals verdict there yet.
+        expect(screen.queryByText('Dómur Landsréttar')).not.toBeInTheDocument()
+        expect(
+          container.querySelector('[name="penalties"]'),
+        ).toBeInTheDocument()
+      },
+    )
+
+    it('leaves the reviewer their decision alongside the appeal', async () => {
+      const { container } = renderCase(
+        appealedCase(AppealCaseState.APPEALED),
+        reviewerUser,
+      )
+
+      expect(await screen.findByText('Áfrýjunarferli')).toBeInTheDocument()
+      expect(
+        container.querySelector('#review-option-appeal-defendant_id'),
+      ).not.toBeDisabled()
+    })
+
+    it.each([
+      ['the feature is off', otherProsecutor, [] as Feature[]],
+      [
+        "the user is not at the public prosecutor's office",
+        { ...mockUser(UserRole.PROSECUTOR), id: 'district_prosecutor_id' },
+        [Feature.INDICTMENT_APPEAL],
+      ],
+    ])('shows no appeal progress when %s', async (_, user, features) => {
+      renderCase(appealedCase(), user, features)
+
+      await screen.findByRole('heading', { level: 1, name: 'Máli lokið' })
+      expect(screen.queryByText('Áfrýjunarferli')).not.toBeInTheDocument()
+      expect(
+        screen.queryByText('Áfrýjunarstefna birt – Jón Sigurður Jónsson'),
+      ).not.toBeInTheDocument()
+    })
+  })
 })
