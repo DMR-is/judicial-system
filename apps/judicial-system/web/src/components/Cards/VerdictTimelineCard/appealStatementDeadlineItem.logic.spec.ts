@@ -1,6 +1,12 @@
-import { AppealCaseState } from '@judicial/judicial-system-web/src/graphql/schema'
+import {
+  AppealCaseState,
+  AppealEventType,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
-import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
+import {
+  getAppealStatementStatusItem,
+  getOpenAppealStatementDeadlineItem,
+} from './appealStatementDeadlineItem.logic'
 
 describe('getOpenAppealStatementDeadlineItem', () => {
   const openCase = {
@@ -77,5 +83,88 @@ describe('getOpenAppealStatementDeadlineItem', () => {
         defendantId: 'other_defendant',
       }),
     ).toBeUndefined()
+  })
+})
+
+describe('getAppealStatementStatusItem', () => {
+  const party = { civilClaimantId: 'claimant_id' }
+  const deadline = {
+    id: 'claimant_deadline',
+    civilClaimantId: 'claimant_id',
+    deadline: '2026-09-14T00:00:00.000Z',
+    isExpired: false,
+  }
+  const sent = {
+    id: 'statement_sent',
+    civilClaimantId: 'claimant_id',
+    eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+    created: '2026-09-10T12:00:00.000Z',
+  }
+
+  it('returns the deadline while nothing has been filed', () => {
+    expect(
+      getAppealStatementStatusItem(
+        {
+          appealState: AppealCaseState.RECEIVED,
+          statementDeadlines: [deadline],
+        },
+        party,
+      ),
+    ).toEqual({ text: 'Frestur til að skila greinargerð er til 14.09.2026' })
+  })
+
+  it('returns the sent date once the party has filed', () => {
+    expect(
+      getAppealStatementStatusItem(
+        {
+          appealState: AppealCaseState.RECEIVED,
+          statementDeadlines: [deadline],
+          appealEventLogs: [sent],
+        },
+        party,
+      ),
+    ).toEqual({ text: 'Greinargerð send 10.09.2026' })
+  })
+
+  it('returns the sent date even without a deadline', () => {
+    expect(
+      getAppealStatementStatusItem(
+        { appealState: AppealCaseState.RECEIVED, appealEventLogs: [sent] },
+        party,
+      ),
+    ).toEqual({ text: 'Greinargerð send 10.09.2026' })
+  })
+
+  it('ignores another party’s filing', () => {
+    expect(
+      getAppealStatementStatusItem(
+        {
+          appealState: AppealCaseState.RECEIVED,
+          statementDeadlines: [deadline],
+          appealEventLogs: [{ ...sent, civilClaimantId: 'other_claimant_id' }],
+        },
+        party,
+      ),
+    ).toEqual({ text: 'Frestur til að skila greinargerð er til 14.09.2026' })
+  })
+
+  it.each([AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN])(
+    'is absent once the appeal is %s',
+    (appealState) => {
+      expect(
+        getAppealStatementStatusItem(
+          {
+            appealState,
+            statementDeadlines: [deadline],
+            appealEventLogs: [sent],
+          },
+          party,
+        ),
+      ).toBeUndefined()
+    },
+  )
+
+  it('is absent without an appeal', () => {
+    expect(getAppealStatementStatusItem(undefined, party)).toBeUndefined()
   })
 })
