@@ -49,6 +49,7 @@ import { isVerdictAppealPastReview } from '@judicial/judicial-system-web/src/com
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
+import { getAppealSummonsServiceBanners } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import {
   AppealCaseState,
@@ -79,8 +80,10 @@ import {
   getAppealVerdictReviewDecisions,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsRequiringAppealVerdictReview,
+  isAppealVerdictReader,
   isAppealVerdictReviewer,
   isAppealVerdictReviewMissing,
+  isVerdictAppealFollower,
   wasAppealVerdictReviewed,
 } from './AppealVerdictReview.logic'
 import { AppealVerdictReviewDecision } from './AppealVerdictReviewDecision'
@@ -100,28 +103,50 @@ const IndictmentOverview: FC = () => {
   const latestDate = workingCase.courtDate ?? workingCase.arraignmentDate
   const caseIsClosed = isCompletedCase(workingCase.state)
 
-  // The case is back from the court of appeals and this user, who argued the
-  // appeal, decides on that court's verdict. The page is then about that
+  // The case is back from the court of appeals and this user is a prosecutor
+  // at the public prosecutor's office. The page is then about that court's
   // verdict: what it shows of the district court round - the service of its
   // verdict, the reviewer's card and decision, the penalties note - steps
-  // aside, also when this user reviewed the district court verdict too.
-  const isAppealVerdictReviewerOfClosedCase =
-    caseIsClosed && isAppealVerdictReviewer(workingCase, user)
+  // aside, also when this user reviewed the district court verdict.
+  const isAppealVerdictReaderOfClosedCase =
+    caseIsClosed && isAppealVerdictReader(workingCase, user)
 
+  const isShowingAppealVerdict =
+    isAppealVerdictReaderOfClosedCase &&
+    features.includes(Feature.INDICTMENT_APPEAL)
+
+  // Of those prosecutors, the one who argued the appeal also decides on the
+  // verdict. Everyone else reads the same page without the decision.
   const isReviewingAppealVerdict =
-    isAppealVerdictReviewerOfClosedCase &&
+    isShowingAppealVerdict && isAppealVerdictReviewer(workingCase, user)
+
+  // A prosecutor at the public prosecutor's office follows a verdict appeal
+  // on this page from the moment it is made. Until the court of appeals has
+  // ruled, the page is the district court round, as every such prosecutor
+  // reads it, with the appeal's own progress added to it.
+  const isVerdictAppealFollowerOfClosedCase =
+    caseIsClosed && isVerdictAppealFollower(workingCase, user)
+
+  const isFollowingVerdictAppeal =
+    isVerdictAppealFollowerOfClosedCase &&
+    !isShowingAppealVerdict &&
     features.includes(Feature.INDICTMENT_APPEAL)
 
   // Until the features are known the page cannot tell which round this user
   // is here for, and "not loaded yet" reads as hidden. Rather than show the
   // district court round and then replace it, the page waits.
   const isWaitingForFeatures =
-    isLoadingFeatures && isAppealVerdictReviewerOfClosedCase
+    isLoadingFeatures && isVerdictAppealFollowerOfClosedCase
 
   const shouldDisplayReviewDecision =
     caseIsClosed &&
-    !isReviewingAppealVerdict &&
+    !isShowingAppealVerdict &&
     workingCase.indictmentReviewer?.id === user?.id
+
+  // The verdict cards are read by everyone following the appeal; only the
+  // decision under them is the reviewer's.
+  const shouldDisplayVerdictTimelineCards =
+    shouldDisplayReviewDecision || isFollowingVerdictAppeal
 
   const isFine =
     workingCase.indictmentRulingDecision === CaseIndictmentRulingDecision.FINE
@@ -200,11 +225,17 @@ const IndictmentOverview: FC = () => {
   // Where the service of the court of appeals verdict stands, as the public
   // prosecution office's overview reports it, in this page's own words for
   // the time the verdict was sent.
-  const appealVerdictServiceBanners = isReviewingAppealVerdict
+  const appealVerdictServiceBanners = isShowingAppealVerdict
     ? getAppealVerdictServiceBanners(
         defendantsRequiringAppealVerdictReview,
         'Sent í birtingu',
       )
+    : []
+
+  // Where the service of the appeal summons stands while the appeal is under
+  // way, as the public prosecution office's overview reports it.
+  const appealSummonsServiceBanners = isFollowingVerdictAppeal
+    ? getAppealSummonsServiceBanners(workingCase)
     : []
 
   const appealVerdictReviewDeadlineText = getAppealVerdictReviewDeadlineText(
@@ -297,17 +328,17 @@ const IndictmentOverview: FC = () => {
           </PageTitle>
           <CourtCaseInfo
             workingCase={workingCase}
-            // The page is about the court of appeals verdict while it is
-            // being decided on, so that is the verdict the heading dates.
+            // The page is about the court of appeals verdict once that court
+            // has ruled, so that is the verdict the heading dates.
             courtOfAppealsVerdictDate={
-              isReviewingAppealVerdict
+              isShowingAppealVerdict
                 ? workingCase.verdictAppealCase?.appealRulingDate
                 : undefined
             }
           />
           {workingCase.defendants?.map(
             (defendant) =>
-              !isReviewingAppealVerdict &&
+              !isShowingAppealVerdict &&
               defendant.verdict && (
                 <Box
                   key={`${defendant.id}${defendant.verdict.id}`}
@@ -320,15 +351,17 @@ const IndictmentOverview: FC = () => {
                 </Box>
               ),
           )}
-          {appealVerdictServiceBanners.map((banner) => (
-            <Box key={banner.key} marginBottom={2}>
-              <AlertMessage
-                type={banner.type}
-                title={banner.title}
-                message={banner.message}
-              />
-            </Box>
-          ))}
+          {[...appealSummonsServiceBanners, ...appealVerdictServiceBanners].map(
+            (banner) => (
+              <Box key={banner.key} marginBottom={2}>
+                <AlertMessage
+                  type={banner.type}
+                  title={banner.title}
+                  message={banner.message}
+                />
+              </Box>
+            ),
+          )}
           <div className={stack({ gap: 5 })}>
             <AppealRulingModifiedAlert />
             <RulingModifiedAlert />
@@ -355,7 +388,7 @@ const IndictmentOverview: FC = () => {
             <AppealCourtSessionScheduledCard
               verdictAppealCase={workingCase.verdictAppealCase}
             />
-            {shouldDisplayReviewDecision &&
+            {shouldDisplayVerdictTimelineCards &&
               isRuling &&
               defendantsRequiringReview && (
                 <div className={stack({ gap: 2 })}>
@@ -371,7 +404,7 @@ const IndictmentOverview: FC = () => {
                   ))}
                 </div>
               )}
-            {isReviewingAppealVerdict && appealVerdictReviewCards.length > 0 && (
+            {isShowingAppealVerdict && appealVerdictReviewCards.length > 0 && (
               <div className={stack({ gap: 2 })}>
                 {appealVerdictReviewCards.map(({ defendant, items }) => (
                   <BlueBox key={`${defendant.id}_appeal_verdict`}>
@@ -394,17 +427,16 @@ const IndictmentOverview: FC = () => {
                 <InfoCardClosedIndictment
                   // The card describes one appeal, and left to choose it takes
                   // a ruling appeal on the case before the verdict appeal. The
-                  // page is about the verdict appeal while its verdict is
-                  // being decided on.
+                  // page is about the verdict appeal once its verdict is in.
                   appealCase={
-                    isReviewingAppealVerdict
+                    isShowingAppealVerdict
                       ? workingCase.verdictAppealCase
                       : undefined
                   }
                   displayAppealExpirationInfo={
                     // The defendant's deadline on the district court verdict
                     // is part of the round that steps aside.
-                    !isReviewingAppealVerdict &&
+                    !isShowingAppealVerdict &&
                     workingCase.indictmentRulingDecision ===
                       CaseIndictmentRulingDecision.RULING &&
                     (user?.role === UserRole.DEFENDER ||
@@ -414,9 +446,9 @@ const IndictmentOverview: FC = () => {
                   // indictment was issued and the appeal's outcome are not
                   // part of this round: the court of appeals verdict has a
                   // card of its own above, with its service on it.
-                  displayVerdictViewDate={!isReviewingAppealVerdict}
-                  displayIndictmentCreated={!isReviewingAppealVerdict}
-                  displayVerdictAppealOutcome={!isReviewingAppealVerdict}
+                  displayVerdictViewDate={!isShowingAppealVerdict}
+                  displayIndictmentCreated={!isShowingAppealVerdict}
+                  displayVerdictAppealOutcome={!isShowingAppealVerdict}
                 />
               ) : (
                 <InfoCardActiveIndictment displayVerdictViewDate />
@@ -444,7 +476,7 @@ const IndictmentOverview: FC = () => {
                 />
               )}
             <VerdictAppealConclusion />
-            {isReviewingAppealVerdict ? (
+            {isShowingAppealVerdict ? (
               <>
                 <VerdictAppealFiles />
                 <AppealCaseFilesOverview />
@@ -459,37 +491,44 @@ const IndictmentOverview: FC = () => {
                     </div>
                   </AccordionItem>
                 </Accordion>
-                <section>
-                  <SectionHeading
-                    title="Ákvörðun um áfrýjun"
-                    description={
-                      appealVerdictReviewDeadlineText && (
-                        <Text variant="eyebrow" as="span">
-                          {appealVerdictReviewDeadlineText}
-                        </Text>
-                      )
-                    }
-                  />
-                  <div className={stack({ gap: 3 })}>
-                    {defendantsRequiringAppealVerdictReview.map((defendant) => (
-                      <BlueBox key={`${defendant.id}_appeal_verdict_review`}>
-                        <SectionHeading
-                          title={defendant.name ?? ''}
-                          variant="h4"
-                          marginBottom={2}
-                          required
-                        />
-                        <AppealVerdictReviewDecision
-                          caseId={workingCase.id}
-                          defendant={defendant}
-                        />
-                      </BlueBox>
-                    ))}
-                  </div>
-                </section>
+                {isReviewingAppealVerdict && (
+                  <section>
+                    <SectionHeading
+                      title="Ákvörðun um áfrýjun"
+                      description={
+                        appealVerdictReviewDeadlineText && (
+                          <Text variant="eyebrow" as="span">
+                            {appealVerdictReviewDeadlineText}
+                          </Text>
+                        )
+                      }
+                    />
+                    <div className={stack({ gap: 3 })}>
+                      {defendantsRequiringAppealVerdictReview.map(
+                        (defendant) => (
+                          <BlueBox
+                            key={`${defendant.id}_appeal_verdict_review`}
+                          >
+                            <SectionHeading
+                              title={defendant.name ?? ''}
+                              variant="h4"
+                              marginBottom={2}
+                              required
+                            />
+                            <AppealVerdictReviewDecision
+                              caseId={workingCase.id}
+                              defendant={defendant}
+                            />
+                          </BlueBox>
+                        ),
+                      )}
+                    </div>
+                  </section>
+                )}
               </>
             ) : (
               <>
+                {isFollowingVerdictAppeal && <VerdictAppealFiles />}
                 <AllIndictmentCaseFiles />
                 <Box component="section">
                   <InputPenalties />
