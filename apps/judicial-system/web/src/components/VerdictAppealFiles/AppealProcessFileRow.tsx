@@ -9,8 +9,6 @@ import {
   PdfButton,
 } from '@judicial/judicial-system-web/src/components'
 
-import * as styles from './AppealProcessFileRow.css'
-
 interface Props {
   title: string
   titleIcon?: IconMapIcon
@@ -45,7 +43,6 @@ const AppealProcessFileRow: FC<Props> = ({
     titleIconTooltip={titleIconTooltip}
     disabled={disabled}
     handleClick={onOpen}
-    className={styles.flushPdfRow}
   >
     <Box display="flex" alignItems="center" justifyContent="flexEnd">
       {meta && (

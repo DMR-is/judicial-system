@@ -51,7 +51,7 @@ const defendant = {
   id: 'defendant-id',
   name: 'Gervimaður Jónsson',
   isAppealDefenderConfirmed: true,
-  appealDefenderName: 'Þórður Már Jónsson',
+  appealDefenderName: 'Þórður Prufuson',
   appealDefenderNationalId: '0101302989',
 } as Defendant
 
@@ -98,7 +98,7 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
     mockGetPdf = createAppealAppointmentLetter as jest.Mock
     mockGetPdf.mockResolvedValue(pdf)
     mockGetPractice = lawyerRegistryService.getPracticeByNationalId as jest.Mock
-    mockGetPractice.mockResolvedValue('Vivos lögmenn')
+    mockGetPractice.mockResolvedValue('Prufulögmenn')
     mockFindSummonses =
       appealSummonsRepositoryService.findConfirmedByAppealCaseId as jest.Mock
     mockFindSummonses.mockResolvedValue([])
@@ -115,7 +115,7 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
     )
 
     expect(mockGetPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ advocateName: 'Þórður Már Jónsson' }),
+      expect.objectContaining({ advocateName: 'Þórður Prufuson' }),
     )
     expect(res.end).toHaveBeenCalledWith(pdf)
   })
@@ -147,7 +147,7 @@ describe('AppealCaseController - get appeal appointment letter pdf', () => {
 
       expect(mockGetPractice).toHaveBeenCalledWith('0101302989')
       expect(mockGetPdf).toHaveBeenCalledWith(
-        expect.objectContaining({ advocatePractice: 'Vivos lögmenn' }),
+        expect.objectContaining({ advocatePractice: 'Prufulögmenn' }),
       )
     })
 
