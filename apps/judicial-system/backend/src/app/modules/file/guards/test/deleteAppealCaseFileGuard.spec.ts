@@ -321,6 +321,57 @@ describe('Delete Appeal Case File Guard', () => {
     })
   })
 
+  // The abstract is locked on the verdict appeal's number, not on that of a
+  // ruling appeal of the same case.
+  describe('verdict appeal abstract', () => {
+    const caseFile = {
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+    }
+
+    describe('the court of appeals has not registered the verdict appeal', () => {
+      let then: Then
+
+      beforeEach(() => {
+        mockRequest.mockImplementationOnce(() => ({
+          case: {
+            appealCase: { id: uuid(), appealCaseNumber: '1/2025' },
+            verdictAppealCase: { id: uuid() },
+          },
+          caseFile,
+        }))
+
+        then = givenWhenThen()
+      })
+
+      it('should activate', () => {
+        expect(then.result).toBe(true)
+      })
+    })
+
+    describe('the court of appeals has registered the verdict appeal', () => {
+      let then: Then
+
+      beforeEach(() => {
+        mockRequest.mockImplementationOnce(() => ({
+          case: {
+            appealCase: { id: uuid() },
+            verdictAppealCase: { id: uuid(), appealCaseNumber: '555/2026' },
+          },
+          caseFile,
+        }))
+
+        then = givenWhenThen()
+      })
+
+      it('should throw ForbiddenException', () => {
+        expect(then.error).toBeInstanceOf(ForbiddenException)
+        expect(then.error.message).toBe(
+          'Forbidden when the court of appeals has registered its case number',
+        )
+      })
+    })
+  })
+
   // The reviewer at the public prosecutor's office writes the case of another
   // office, but its ruling appeal files are the prosecuting office's.
   describe.each(prosecutionAppealFileCategories)(

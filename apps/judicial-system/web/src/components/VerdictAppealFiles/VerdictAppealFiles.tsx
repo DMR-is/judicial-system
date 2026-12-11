@@ -4,7 +4,10 @@ import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
 import { Box, Button, Checkbox, Text } from '@judicial/island-ui/core'
-import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE } from '@judicial/judicial-system/consts'
+import {
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
+} from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import { Feature } from '@judicial/judicial-system/types'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
@@ -24,27 +27,31 @@ import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.cs
 import AppealProcessFileRow from './AppealProcessFileRow'
 import {
   canConfirmAppealSummonsRow,
+  canShowAddVerdictAppealFiles,
   canShowIssueAppealSummons,
-  formatAppealSummonsConfirmedDate,
+  formatAppealProcessDateTime,
   formatAppealSummonsFileName,
   formatAppealSummonsSentToCourtOfAppealsTooltip,
   getAppealAppointmentLetters,
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
   getAppealSummonsServiceRecipientOptions,
+  getVerdictAppealAbstractFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
   getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   showsAppealSummonses,
+  showsVerdictAppealFileBlockTitles,
 } from './VerdictAppealFiles.logic'
 
 /**
  * The appeal-process section of a completed indictment: the áfrýjunarstefna
  * the public prosecution office issues, each defendant's áfrýjunaryfirlýsing,
- * and greinargerðir once filed. Renders nothing until there is something to
- * show. Which files that is, and for whom, is decided by
- * getVerdictAppealFileGroups.
+ * greinargerðir once filed, and the ágrip the office files for the appeal.
+ * Renders nothing until there is something to show. Which files that is, and
+ * for whom, is decided by getVerdictAppealFileGroups and
+ * getVerdictAppealAbstractFiles.
  *
  * The rows offer no deletion: a declaration is the appeal itself, and the way to
  * take it back is to withdraw the appeal from the verdict timeline card.
@@ -83,11 +90,23 @@ const VerdictAppealFiles: FC = () => {
     isIndictmentAppealEnabled && canShowIssueAppealSummons(workingCase, user)
   const summonses = getAppealSummonsRows(workingCase, user)
   const appointmentLetters = getAppealAppointmentLetters(workingCase, user)
+  const abstractFiles = getVerdictAppealAbstractFiles(workingCase, user)
+  const showBlockTitles = showsVerdictAppealFileBlockTitles(
+    groups.length,
+    abstractFiles.length > 0,
+  )
+  const showAddFilesButton = canShowAddVerdictAppealFiles(
+    workingCase,
+    user,
+    features,
+  )
 
   if (
     groups.length === 0 &&
+    abstractFiles.length === 0 &&
     !showSummonses &&
-    appointmentLetters.length === 0
+    appointmentLetters.length === 0 &&
+    !showAddFilesButton
   ) {
     return null
   }
@@ -305,7 +324,7 @@ const VerdictAppealFiles: FC = () => {
             </Box>
             {summonses.map((summons) => {
               const fileName = formatAppealSummonsFileName(summons)
-              const confirmedLabel = formatAppealSummonsConfirmedDate(
+              const confirmedLabel = formatAppealProcessDateTime(
                 summons.confirmedDate,
               )
               const sentTooltip =
@@ -381,7 +400,7 @@ const VerdictAppealFiles: FC = () => {
         )}
         {groups.map((group) => (
           <Box key={getVerdictAppealFileGroupKey(group)}>
-            {groups.length > 1 && (
+            {showBlockTitles && (
               <Text variant="eyebrow" marginBottom={1}>
                 {getVerdictAppealFileGroupTitle(group)}
               </Text>
@@ -419,6 +438,44 @@ const VerdictAppealFiles: FC = () => {
             ))}
           </Box>
         ))}
+        {abstractFiles.length > 0 && (
+          <Box dataTestId="verdictAppealAbstractFiles">
+            {showBlockTitles && (
+              <Text variant="eyebrow" marginBottom={1}>
+                Ágrip
+              </Text>
+            )}
+            {abstractFiles.map((file) => (
+              <AppealProcessFileRow
+                key={file.id}
+                title={file.name ?? ''}
+                disabled={!file.isKeyAccessible}
+                onOpen={() => onOpen(file.id)}
+                menuAriaLabel={`Valmynd fyrir ${file.name}`}
+                menuItems={[
+                  {
+                    title: 'Opna',
+                    onClick: () => onOpen(file.id),
+                    icon: 'open',
+                  },
+                ]}
+                meta={
+                  <>
+                    {/* With the time of day, unlike the rows above: the ágrip
+                  is only ever uploaded in the portal, so its upload time is
+                  the time it was sent in. */}
+                    <Text whiteSpace="nowrap">
+                      {formatAppealProcessDateTime(file.created)}
+                    </Text>
+                    <Text whiteSpace="nowrap" variant="small">
+                      Ákæruvald sendi inn
+                    </Text>
+                  </>
+                }
+              />
+            ))}
+          </Box>
+        )}
         {/* Last, because the court writes the letter once the appeal has
         reached it and it has settled who represents each party. Generated on
         demand rather than stored, so there is nothing to date it by here - the
@@ -436,6 +493,21 @@ const VerdictAppealFiles: FC = () => {
               />
             ))}
           </div>
+        )}
+        {showAddFilesButton && (
+          <Box display="flex" justifyContent="flexEnd">
+            <Button
+              size="small"
+              icon="add"
+              onClick={() =>
+                router.push(
+                  `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE}/${workingCase.id}`,
+                )
+              }
+            >
+              Bæta við gögnum
+            </Button>
+          </Box>
         )}
       </div>
       <AnimatePresence>

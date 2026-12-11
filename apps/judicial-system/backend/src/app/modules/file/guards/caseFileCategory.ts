@@ -13,6 +13,7 @@ import {
   isPrisonStaffUser,
   isRequestCase,
   User,
+  verdictAppealAbstractFileCategories,
   verdictAppealStatementFileCategories,
 } from '@judicial/judicial-system/types'
 
@@ -97,6 +98,7 @@ const defenderCaseFileCategoriesForIndictmentCases =
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
     CaseFileCategory.APPEAL_RULING,
     CaseFileCategory.APPEAL_COURT_RECORD,
   )
@@ -303,13 +305,14 @@ const canDefenceUserViewCaseFile = ({
       civilClaimants,
     )
 
-    // District dismissal cutoff must not hide verdict-appeal greinargerðir
-    // for a confirmed appeal advocate (including co-defendant filings they
-    // may open). A district-only defender of a dismissed client keeps the
-    // cutoff — they must not see later co-defendant statements through this
-    // exemption alone.
-    const isVerdictAppealStatementFile =
-      verdictAppealStatementFileCategories.includes(caseFileCategory)
+    // District dismissal cutoff must not hide verdict-appeal greinargerðir or
+    // the appeal's abstract (ágrip) from a confirmed appeal advocate
+    // (including co-defendant filings they may open). A district-only defender
+    // of a dismissed client keeps the cutoff — they must not see later
+    // co-defendant statements or the abstract through this exemption alone.
+    const isCutoffExemptVerdictAppealFile =
+      verdictAppealStatementFileCategories.includes(caseFileCategory) ||
+      verdictAppealAbstractFileCategories.includes(caseFileCategory)
 
     const hasConfirmedAppealAppointment =
       Defendant.isConfirmedAppealDefenderOfDefendant(nationalId, defendants) ||
@@ -322,7 +325,7 @@ const canDefenceUserViewCaseFile = ({
       cutoffDate &&
       fileCreated &&
       fileCreated > cutoffDate &&
-      !(isVerdictAppealStatementFile && hasConfirmedAppealAppointment)
+      !(isCutoffExemptVerdictAppealFile && hasConfirmedAppealAppointment)
     ) {
       return false
     }

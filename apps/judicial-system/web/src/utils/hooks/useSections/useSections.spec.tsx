@@ -11,6 +11,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
@@ -536,6 +537,19 @@ describe('useSections getSections', () => {
         children: [],
       })
       expect(sections[2].isActive).toBe(false)
+    })
+
+    it('is active while appeal files are being added', () => {
+      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE
+
+      const sections = sectionsFor(appealedCase, staff)
+
+      expect(sections[3]).toStrictEqual({
+        name: 'Áfrýjun',
+        isActive: true,
+        children: [],
+      })
+      expect(sections.filter((s) => s.isActive)).toHaveLength(1)
     })
 
     it('leaves the result step active on other pages', () => {

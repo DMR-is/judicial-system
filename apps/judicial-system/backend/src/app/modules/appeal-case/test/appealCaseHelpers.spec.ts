@@ -93,6 +93,7 @@ describe('findAppealCaseOfCaseFile', () => {
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
   ])('finds the verdict appeal for %s', (category) => {
     expect(findAppealCaseOfCaseFile(theCase, { category } as CaseFile)).toBe(
       verdictAppeal,
@@ -1124,6 +1125,25 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     const verdict = file(CaseFileCategory.RULING)
 
     expect(filesSent([verdict], [])).toEqual([verdict.id])
+  })
+
+  // The abstract belongs to the appeal as a whole and goes whoever appealed.
+  it('sends the abstract', () => {
+    const abstract = file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT)
+
+    expect(filesSent([abstract], [])).toEqual([abstract.id])
+  })
+
+  it.each([
+    ['deleted', { state: CaseFileState.DELETED }],
+    ['missing from storage', { isKeyAccessible: false }],
+  ])('does not send an abstract that is %s', (_, fields) => {
+    expect(
+      filesSent(
+        [file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT, fields)],
+        [],
+      ),
+    ).toEqual([])
   })
 
   describe('statements', () => {

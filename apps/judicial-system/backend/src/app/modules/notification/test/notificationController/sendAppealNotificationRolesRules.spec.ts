@@ -1,6 +1,17 @@
+import { ExecutionContext } from '@nestjs/common'
+import { Reflector } from '@nestjs/core'
+
+import { RolesGuard } from '@judicial/judicial-system/auth'
+import {
+  AppealCaseNotificationType,
+  User,
+  UserRole,
+} from '@judicial/judicial-system/types'
+
 import {
   defenderAppealNotificationRule,
   prosecutorAppealNotificationRule,
+  publicProsecutorStaffAppealNotificationRule,
 } from '../../guards/rolesRules'
 import { NotificationController } from '../../notification.controller'
 
@@ -16,8 +27,45 @@ describe('NotificationController - Send appeal notification rules', () => {
   })
 
   it('should give permission to roles', () => {
-    expect(rules).toHaveLength(2)
+    expect(rules).toHaveLength(3)
     expect(rules).toContain(prosecutorAppealNotificationRule)
     expect(rules).toContain(defenderAppealNotificationRule)
+    expect(rules).toContain(publicProsecutorStaffAppealNotificationRule)
+  })
+
+  // The rules are run through RolesGuard with the route's own metadata, so a
+  // role is held to the notification types its rule names.
+  describe.each([
+    [UserRole.PROSECUTOR, AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
+    [UserRole.DEFENDER, AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
+    [
+      UserRole.PUBLIC_PROSECUTOR_STAFF,
+      AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+    ],
+  ])('%s', (role, allowedType) => {
+    const canSend = (type: AppealCaseNotificationType) =>
+      new RolesGuard(new Reflector()).canActivate({
+        getHandler: () =>
+          NotificationController.prototype.sendAppealNotification,
+        switchToHttp: () => ({
+          getRequest: () => ({
+            user: { currentUser: { role } as User },
+            body: { type },
+          }),
+        }),
+      } as unknown as ExecutionContext)
+
+    it(`may send ${allowedType}`, () => {
+      expect(canSend(allowedType)).toBe(true)
+    })
+
+    it.each(
+      [
+        AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
+        AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+      ].filter((type) => type !== allowedType),
+    )('may not send %s', (type) => {
+      expect(canSend(type)).toBe(false)
+    })
   })
 })

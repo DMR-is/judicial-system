@@ -131,6 +131,8 @@ describe('Create Defendant Case File Guard', () => {
     CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
     CaseFileCategory.DEFENDANT_APPEAL_STATEMENT,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+    // The abstract belongs to the appeal as a whole, not to any one party.
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
     CaseFileCategory.COURT_RECORD,
     CaseFileCategory.RULING,
     undefined,

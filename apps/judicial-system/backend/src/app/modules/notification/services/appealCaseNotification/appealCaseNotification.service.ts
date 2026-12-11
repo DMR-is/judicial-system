@@ -52,7 +52,7 @@ import { CourtService } from '../../../court'
 import { DefendantService } from '../../../defendant'
 import { EventService } from '../../../event'
 import {
-  type AppealCase,
+  AppealCase,
   type AppealCourtSession,
   type Case,
   NotificationRepositoryService,
@@ -233,6 +233,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     for (const defendant of theCase.defendants ?? []) {
       if (
         defendant.isAppealDefenderConfirmed &&
+        !defendant.isAppealDefenderWaived &&
         defendant.appealDefenderEmail &&
         !seen.has(defendant.appealDefenderEmail)
       ) {
@@ -2244,18 +2245,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
   }
   //#endregion
 
-  //#region APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS notifications
-  private async sendAppealSummonsSentToCourtOfAppealsNotifications(
-    theCase: Case,
+  // Landsréttur as the mails about a verdict appeal reach it: the court of
+  // appeals' assistants, its court email, and the judges and assistant
+  // assigned to the appeal. Each address once, in that order.
+  private getVerdictAppealCourtOfAppealsRecipients(
     appealCase: AppealCase,
-  ): Promise<DeliverResponse> {
-    const caseNumber =
-      appealCase.appealCaseNumber ?? theCase.courtCaseNumber ?? theCase.id
-    const subject = `Áfrýjunarstefna í máli ${caseNumber}`
-    const html = `Ný áfrýjunarstefna er aðgengileg í máli ${caseNumber}. Hægt er að nálgast hana á <a href="${this.getVerdictAppealOverviewUrl(
-      theCase,
-      appealCase,
-    )}">yfirlitssíðu áfrýjunar í Réttarvörslugátt</a>.`
+  ): { name?: string; email: string }[] {
     const courtOfAppealsName = formatIcuMessage(
       notifications.emailNames.courtOfAppeals,
     )
@@ -2295,7 +2290,24 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       addRecipient(assigned?.name, assigned?.email)
     }
 
-    const promises = [...recipientsByEmail.values()].map((recipient) =>
+    return [...recipientsByEmail.values()]
+  }
+
+  //#region APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS notifications
+  private async sendAppealSummonsSentToCourtOfAppealsNotifications(
+    theCase: Case,
+    appealCase: AppealCase,
+  ): Promise<DeliverResponse> {
+    const caseNumber =
+      appealCase.appealCaseNumber ?? theCase.courtCaseNumber ?? theCase.id
+    const subject = `Áfrýjunarstefna í máli ${caseNumber}`
+    const html = `Ný áfrýjunarstefna er aðgengileg í máli ${caseNumber}. Hægt er að nálgast hana á <a href="${this.getVerdictAppealOverviewUrl(
+      theCase,
+      appealCase,
+    )}">yfirlitssíðu áfrýjunar í Réttarvörslugátt</a>.`
+    const promises = this.getVerdictAppealCourtOfAppealsRecipients(
+      appealCase,
+    ).map((recipient) =>
       this.sendEmail({
         subject,
         html,
@@ -2313,6 +2325,86 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     return this.recordNotification(
       theCase.id,
       TrackedNotificationType.APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS,
+      recipients,
+    )
+  }
+  //#endregion
+
+  //#region VERDICT_APPEAL_FILES_SENT notifications
+  // The public prosecution office has sent new files in a verdict appeal, such
+  // as the appeal's abstract (ágrip). Landsréttur is mailed only once the
+  // appeal is open to it - an appeal summons has been sent there - since until
+  // then it cannot open the overview of the appeal the mail points it at. The
+  // defence of the appeal is pointed at the case on their own pages. A defence
+  // recipient without a national id cannot sign in, so they are told of the
+  // files without a link to them. Each address is mailed once.
+  private async sendVerdictAppealFilesSentNotifications(
+    theCase: Case,
+    appealCase: AppealCase,
+  ): Promise<DeliverResponse> {
+    const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
+    const appealCaseNumber = appealCase.appealCaseNumber
+    const subject = `Gögn vegna áfrýjunar í máli ${courtCaseNumber}${
+      appealCaseNumber ? ` (${appealCaseNumber})` : ''
+    }`
+    const details = `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}${
+      appealCaseNumber ? ` (Landsréttarmál nr. ${appealCaseNumber})` : ''
+    }.`
+    const html = (url?: string) =>
+      url
+        ? `${details}<br/><br/>Hægt er að nálgast gögnin á <a href="${url}">yfirliti málsins</a> í Réttarvörslugátt.`
+        : details
+
+    const seen = new Set<string>()
+    const promises: Promise<Recipient>[] = []
+
+    const courtOfAppealsRecipients =
+      AppealCase.isVerdictAppealOpenToCourtOfAppeals(appealCase)
+        ? this.getVerdictAppealCourtOfAppealsRecipients(appealCase)
+        : []
+
+    for (const recipient of courtOfAppealsRecipients) {
+      seen.add(recipient.email)
+      promises.push(
+        this.sendEmail({
+          subject,
+          html: html(this.getVerdictAppealOverviewUrl(theCase, appealCase)),
+          recipientName: recipient.name,
+          recipientEmail: recipient.email,
+        }),
+      )
+    }
+
+    for (const recipient of this.getVerdictAppealDefenceRecipients(theCase)) {
+      if (!recipient.email || seen.has(recipient.email)) {
+        continue
+      }
+
+      seen.add(recipient.email)
+      promises.push(
+        this.sendEmail({
+          subject,
+          html: html(
+            recipient.nationalId
+              ? `${this.config.clientUrl}${DEFENDER_INDICTMENT_CASE_ROUTE}/${theCase.id}`
+              : undefined,
+          ),
+          recipientName: recipient.name,
+          recipientEmail: recipient.email,
+          skipTail: !recipient.nationalId,
+        }),
+      )
+    }
+
+    if (promises.length === 0) {
+      return { delivered: false }
+    }
+
+    const recipients = await Promise.all(promises)
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
       recipients,
     )
   }
@@ -2458,6 +2550,8 @@ export class AppealCaseNotificationService extends BaseNotificationService {
           theCase,
           appealCase,
         )
+      case AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT:
+        return this.sendVerdictAppealFilesSentNotifications(theCase, appealCase)
       case AppealCaseNotificationType.APPEAL_STATEMENT_DEADLINE_SET:
       case AppealCaseNotificationType.APPEAL_STATEMENT_DEADLINE_EXTENDED:
         return this.sendAppealStatementDeadlineNotifications(

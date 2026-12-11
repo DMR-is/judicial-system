@@ -1,4 +1,4 @@
-import { AppealEventType } from '@judicial/judicial-system/types'
+import { AppealEventType, Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
@@ -18,10 +18,11 @@ import { mockUser } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   canConfirmAppealSummonsRow,
   canDefenceUserAccessVerdictAppealFiles,
+  canShowAddVerdictAppealFiles,
   canShowIssueAppealSummons,
   canViewVerdictAppealFile,
   canViewVerdictAppealStatementFile,
-  formatAppealSummonsConfirmedDate,
+  formatAppealProcessDateTime,
   formatAppealSummonsFileName,
   formatAppealSummonsSentToCourtOfAppealsTooltip,
   getAppealAppointmentLetters,
@@ -29,12 +30,14 @@ import {
   getAppealSummonsRows,
   getAppealSummonsServiceBanners,
   getAppealSummonsServiceRecipientOptions,
+  getVerdictAppealAbstractFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
   getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   hasStandingVerdictAppeal,
   showsAppealSummonses,
+  showsVerdictAppealFileBlockTitles,
 } from './VerdictAppealFiles.logic'
 
 const publicProsecutorUser = (): User => {
@@ -847,16 +850,199 @@ describe('canConfirmAppealSummonsRow', () => {
   })
 })
 
-describe('formatAppealSummonsConfirmedDate', () => {
-  it('formats the confirmation date and time', () => {
-    expect(
-      formatAppealSummonsConfirmedDate('2026-06-05T09:15:00.000Z'),
-    ).toMatch(/05\.06\.2026 kl\. \d{2}:\d{2}/)
+describe('formatAppealProcessDateTime', () => {
+  it('formats the date and time', () => {
+    expect(formatAppealProcessDateTime('2026-06-05T09:15:00.000Z')).toMatch(
+      /^05\.06\.2026 kl\. \d{2}:\d{2}$/,
+    )
   })
 
   it('returns undefined when there is no date', () => {
-    expect(formatAppealSummonsConfirmedDate(null)).toBeUndefined()
-    expect(formatAppealSummonsConfirmedDate(undefined)).toBeUndefined()
+    expect(formatAppealProcessDateTime(null)).toBeUndefined()
+    expect(formatAppealProcessDateTime(undefined)).toBeUndefined()
+  })
+})
+
+describe('getVerdictAppealAbstractFiles', () => {
+  const defenderNationalId = '1111111111'
+
+  const file = (
+    id: string,
+    created: string,
+    overrides: Partial<CaseFile> = {},
+  ): CaseFile => ({
+    id,
+    name: `${id}.pdf`,
+    category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+    created,
+    ...overrides,
+  })
+
+  const theCase = (
+    caseFiles: CaseFile[],
+    caseFilesSharedWithDefender = true,
+  ): WorkingCase =>
+    ({
+      id: 'case_id',
+      type: CaseType.INDICTMENT,
+      defendants: [
+        {
+          id: 'defendant_id',
+          name: 'Gervimaður Prófsson',
+          isDefenderChoiceConfirmed: true,
+          caseFilesSharedWithDefender,
+          defenderNationalId,
+        },
+      ],
+      caseFiles,
+    } as WorkingCase)
+
+  const abstracts = [
+    file('later', '2026-06-05T13:34:00.000Z'),
+    file('earlier', '2026-06-04T13:34:00.000Z'),
+  ]
+
+  const defender = {
+    id: 'user_id',
+    role: UserRole.DEFENDER,
+    nationalId: defenderNationalId,
+  } as User
+
+  it.each([
+    [
+      'public prosecution office staff',
+      mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+    ],
+    ['a prosecutor of the public prosecution office', publicProsecutorUser()],
+    ['a district prosecutor', mockUser(UserRole.PROSECUTOR)],
+    ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
+    ['a defender with access to the case files', defender],
+  ])('lists the ágrip, oldest first, for %s', (_name, user) => {
+    expect(
+      getVerdictAppealAbstractFiles(theCase(abstracts), user).map((f) => f.id),
+    ).toEqual(['earlier', 'later'])
+  })
+
+  it('lists nothing for a defender without access to the case files', () => {
+    expect(
+      getVerdictAppealAbstractFiles(theCase(abstracts, false), defender),
+    ).toEqual([])
+  })
+
+  it('lists nothing for a district court user', () => {
+    expect(
+      getVerdictAppealAbstractFiles(
+        theCase(abstracts),
+        mockUser(UserRole.DISTRICT_COURT_JUDGE),
+      ),
+    ).toEqual([])
+  })
+
+  it('leaves out files of a ruling-order appeal and of other categories', () => {
+    expect(
+      getVerdictAppealAbstractFiles(
+        theCase([
+          file('abstract', '2026-06-04T13:34:00.000Z'),
+          file('ruling_order', '2026-06-04T13:35:00.000Z', {
+            rulingFileId: 'ruling_file_id',
+          }),
+          file('statement', '2026-06-04T13:36:00.000Z', {
+            category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+          }),
+        ]),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      ).map((f) => f.id),
+    ).toEqual(['abstract'])
+  })
+})
+
+describe('showsVerdictAppealFileBlockTitles', () => {
+  it.each([
+    [0, false, false],
+    [1, false, false],
+    [0, true, false],
+    [1, true, true],
+    [2, false, true],
+    [2, true, true],
+  ])(
+    'with %i party groups and ágrip %s titles the blocks: %s',
+    (groupCount, hasAbstractFiles, expected) => {
+      expect(
+        showsVerdictAppealFileBlockTitles(groupCount, hasAbstractFiles),
+      ).toBe(expected)
+    },
+  )
+})
+
+describe('canShowAddVerdictAppealFiles', () => {
+  const withAppeal = (appealState?: AppealCaseState): WorkingCase =>
+    ({
+      verdictAppealCase: appealState
+        ? {
+            id: 'verdict_appeal_id',
+            appealType: AppealCaseType.VERDICT,
+            appealState,
+          }
+        : null,
+    } as WorkingCase)
+
+  const features = [Feature.INDICTMENT_APPEAL]
+
+  it('offers the button to public prosecution office staff on an open appeal', () => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(AppealCaseState.RECEIVED),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        features,
+      ),
+    ).toBe(true)
+  })
+
+  it.each([
+    ['a prosecutor of the public prosecution office', publicProsecutorUser()],
+    ['a defender', mockUser(UserRole.DEFENDER)],
+    ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
+  ])('hides the button from %s', (_name, user) => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(AppealCaseState.RECEIVED),
+        user,
+        features,
+      ),
+    ).toBe(false)
+  })
+
+  it.each([AppealCaseState.WITHDRAWN, AppealCaseState.COMPLETED])(
+    'hides the button once the appeal is %s',
+    (appealState) => {
+      expect(
+        canShowAddVerdictAppealFiles(
+          withAppeal(appealState),
+          mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+          features,
+        ),
+      ).toBe(false)
+    },
+  )
+
+  it('hides the button when there is no appeal', () => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        features,
+      ),
+    ).toBe(false)
+  })
+
+  it('hides the button while the feature is hidden', () => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(AppealCaseState.RECEIVED),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        [],
+      ),
+    ).toBe(false)
   })
 })
 

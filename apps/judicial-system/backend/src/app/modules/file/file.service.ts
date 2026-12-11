@@ -24,6 +24,7 @@ import {
   AppealCaseState,
   AppealCaseTransition,
   AppealCaseType,
+  canSendVerdictAppealAbstract,
   CaseFileCategory,
   CaseFileState,
   CaseOrigin,
@@ -36,10 +37,12 @@ import {
   isCompletedCase,
   isDistrictCourtUser,
   isIndictmentCase,
+  isPublicProsecutionOfficeUser,
   isRequestCase,
   isRulingOrderWithoutDocument,
   isVerdictAppealConfirmed,
   type User,
+  verdictAppealAbstractFileCategories,
 } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
@@ -613,6 +616,37 @@ export class FileService {
       )
     }
 
+    const isVerdictAppealAbstractCategory =
+      createFile.category !== undefined &&
+      verdictAppealAbstractFileCategories.includes(createFile.category)
+
+    // The public prosecution office files the abstract (ágrip) of an open
+    // verdict appeal. The abstract belongs to the appeal as a whole, so it
+    // names no party and no ruling order.
+    if (isVerdictAppealAbstractCategory) {
+      if (!isPublicProsecutionOfficeUser(user)) {
+        throw new ForbiddenException(
+          'Only public prosecution office users can create a verdict appeal abstract',
+        )
+      }
+
+      if (!canSendVerdictAppealAbstract(user, theCase.verdictAppealCase)) {
+        throw new BadRequestException(
+          `Cannot upload a verdict appeal abstract when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn`,
+        )
+      }
+
+      if (
+        createFile.defendantId ||
+        createFile.civilClaimantId ||
+        rulingFileId
+      ) {
+        throw new BadRequestException(
+          `Verdict appeal abstract files for case ${theCase.id} must not name a defendant, civil claimant or ruling order`,
+        )
+      }
+    }
+
     await this.verifyKeyForNewCaseFile(theCase, key, transaction)
 
     const isVerdictAppealStatementCategory =
@@ -760,6 +794,21 @@ export class FileService {
           `Could not find appeal case for appeal case file ${file.id} of case ${theCase.id}`,
         )
       }
+    }
+
+    // An abstract filed after the court of appeals has registered its case
+    // number goes to the court of appeals at once. One filed before that is
+    // sent with the rest of the appeal's files when the number is registered.
+    if (
+      isVerdictAppealAbstractCategory &&
+      theCase.verdictAppealCase?.appealCaseNumber
+    ) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+        user,
+        caseId: theCase.id,
+        elementId: [theCase.verdictAppealCase.id, file.id],
+      })
     }
 
     this.addMessagesForIndictmentCaseFileDeliveryToQueue(theCase, file, user)
