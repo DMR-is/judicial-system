@@ -1149,23 +1149,29 @@ describe('Prosecutor IndictmentOverview', () => {
     })
 
     // The page is about what the court of appeals issued, in the heading and
-    // in the tag beside it.
-    it('heads the page with the court of appeals verdict', async () => {
-      renderCase(returnedCase())
+    // in the tag beside it, for every prosecutor at the office who reads it.
+    it.each([
+      ['the appeal prosecutor', appealProsecutorUser],
+      ['another prosecutor', reviewerUser],
+    ])(
+      'heads the page with the court of appeals verdict for %s',
+      async (_, user) => {
+        renderCase(returnedCase(), user)
 
-      const heading = await screen.findByRole('heading', {
-        level: 1,
-        name: 'Dómur',
-      })
+        const heading = await screen.findByRole('heading', {
+          level: 1,
+          name: 'Dómur',
+        })
 
-      // The tag is the heading's sibling, saying the same.
-      expect(heading.parentElement?.parentElement).toHaveTextContent(
-        /^DómurDómur$/,
-      )
-      expect(
-        screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
-      ).not.toBeInTheDocument()
-    })
+        // The tag is the heading's sibling, saying the same.
+        expect(heading.parentElement?.parentElement).toHaveTextContent(
+          /^DómurDómur$/,
+        )
+        expect(
+          screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
+        ).not.toBeInTheDocument()
+      },
+    )
 
     // The divider closes the collapsed district court documents off from the
     // decision below them. It has no text or role of its own, so it is found

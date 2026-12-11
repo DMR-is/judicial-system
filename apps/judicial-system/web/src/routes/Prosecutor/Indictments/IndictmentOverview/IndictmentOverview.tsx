@@ -304,7 +304,7 @@ const IndictmentOverview: FC = () => {
           }
         />
         <FormContentContainer>
-          {isReviewingAppealVerdict ? (
+          {isShowingAppealVerdict ? (
             // The page is about the court of appeals verdict, and says so
             // twice: in the heading and in the tag beside it.
             <Box
