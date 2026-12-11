@@ -11,6 +11,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
+  PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
@@ -514,6 +515,30 @@ describe('useSections getSections', () => {
       const sections = sectionsFor(appealedCase, staff)
 
       expect(sections).toHaveLength(4)
+      expect(sections[3]).toStrictEqual({
+        name: 'Áfrýjun',
+        isActive: true,
+        children: [],
+      })
+      expect(sections.filter((s) => s.isActive)).toHaveLength(1)
+    })
+
+    // A prosecutor at the office never gets the office's overview: they follow
+    // the appeal on the prosecutor's case overview, where the step is theirs.
+    it('is active for a prosecutor at the office on the prosecutor case overview', () => {
+      mockPathname = PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE
+
+      const prosecutor = {
+        ...u,
+        role: UserRole.PROSECUTOR,
+        institution: {
+          ...u.institution,
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      } as User
+
+      const sections = sectionsFor(appealedCase, prosecutor)
+
       expect(sections[3]).toStrictEqual({
         name: 'Áfrýjun',
         isActive: true,

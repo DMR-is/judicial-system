@@ -44,6 +44,7 @@ import {
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_DEFENDANT_ROUTE,
   PROSECUTION_INDICTMENT_CASE_INDICTMENT_ROUTE,
+  PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PROSECUTION_INDICTMENT_CASE_POLICE_CASE_FILES_ROUTE,
   PROSECUTION_INDICTMENT_CASE_PROCESSING_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_CASE_FILES_ROUTE,
@@ -1739,9 +1740,13 @@ const useSections = (
       features,
       isRegisteringVerdictAppeal || isIssuingAppealSummons,
     )
+    // A prosecutor at the office follows the appeal on the prosecutor's case
+    // overview, never on the office's own one.
     const isVerdictAppealStepActive =
       showsVerdictAppealStep &&
       (isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE) ||
+        (isPublicProsecutionUser(user) &&
+          isActive(PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE)) ||
         isRegisteringVerdictAppeal ||
         isIssuingAppealSummons)
 
