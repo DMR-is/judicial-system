@@ -20,7 +20,7 @@ const prosecutorsOffice = {
   name: 'Ríkissaksóknari',
 } as Institution
 const prosecutor = {
-  name: 'Sigríður Saksóknari',
+  name: 'Prosecutor Name',
   institution: prosecutorsOffice,
 } as User
 
@@ -106,11 +106,47 @@ describe('AppealSummonsResponse.fromInternalCaseResponse', () => {
     expect(response?.data.recipientRole).toBe(
       AppealSummonsRecipientRole.DEFENDANT,
     )
-    expect(response?.data.groups[0].items).toContainEqual({
-      label: 'Saksóknari',
-      value: 'Sigríður Saksóknari',
-    })
+    expect(response?.data.groups[0].label).toBe('Málsnúmer 1/2026')
+    expect(response?.data.groups[0].items).toEqual([
+      { label: 'Dagsetning', value: '2. jan. 2026' },
+      { label: 'Embætti', value: 'Ríkissaksóknari' },
+      { label: 'Ákærandi', value: 'Prosecutor Name' },
+      { label: 'Ákærði', value: 'Gervimaður' },
+    ])
     expect(response?.counselInfo?.canEdit).toBe(true)
+  })
+
+  it('uses the district court case number until the appeal case number is set', () => {
+    const internalCase = baseCase()
+    if (!internalCase.verdictAppealCase) {
+      throw new Error('expected verdict appeal case in fixture')
+    }
+    internalCase.verdictAppealCase.appealCaseNumber = undefined
+
+    const response = AppealSummonsResponse.fromInternalCaseResponse(
+      internalCase,
+      '0000000000',
+      'is',
+    )
+
+    expect(response?.data.groups[0].label).toBe('Málsnúmer S-1234/2026')
+  })
+
+  it('shows the case number as not registered when neither number is set', () => {
+    const internalCase = baseCase()
+    if (!internalCase.verdictAppealCase) {
+      throw new Error('expected verdict appeal case in fixture')
+    }
+    internalCase.verdictAppealCase.appealCaseNumber = undefined
+    internalCase.courtCaseNumber = undefined
+
+    const response = AppealSummonsResponse.fromInternalCaseResponse(
+      internalCase,
+      '0000000000',
+      'is',
+    )
+
+    expect(response?.data.groups[0].label).toBe('Málsnúmer Ekki skráð')
   })
 
   it('maps a served appeal summons for a civil claimant', () => {
@@ -317,6 +353,10 @@ describe('AppealSummonsResponse.fromInternalCaseResponse', () => {
     )
 
     expect(response?.data.title).toBe('Appeal summons')
+    expect(response?.data.groups[0].items).toContainEqual({
+      label: 'Prosecutor',
+      value: 'Prosecutor Name',
+    })
     expect(response?.data.appealSummonsInfoText).toContain(
       'heard by the Court of Appeal',
     )
