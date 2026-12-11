@@ -60,12 +60,51 @@ describe('getDefendantLabel - RestrictionCase/InvestigationCase', () => {
 })
 
 describe('<CourtCaseInfo /> completed indictment', () => {
-  const renderCourtCaseInfo = (theCase: WorkingCase) =>
+  const renderCourtCaseInfo = (
+    theCase: WorkingCase,
+    courtOfAppealsVerdictDate?: string | null,
+  ) =>
     render(
       <IntlProvider locale="is" onError={jest.fn}>
-        <CourtCaseInfo workingCase={theCase} />
+        <CourtCaseInfo
+          workingCase={theCase}
+          courtOfAppealsVerdictDate={courtOfAppealsVerdictDate}
+        />
       </IntlProvider>,
     )
+
+  test('should date the court of appeals verdict when given its date', () => {
+    renderCourtCaseInfo(
+      {
+        type: CaseType.INDICTMENT,
+        state: CaseState.COMPLETED,
+        rulingDate: '2026-03-23T12:00:00.000Z',
+      } as WorkingCase,
+      '2026-05-16T12:00:00.000Z',
+    )
+
+    expect(screen.getByText('Dómsuppkvaðning 16. maí 2026')).toBeInTheDocument()
+    expect(screen.queryByText(/Máli lokið/)).not.toBeInTheDocument()
+  })
+
+  test.each([undefined, null])(
+    'should keep the ruling date without a court of appeals verdict date (%p)',
+    (courtOfAppealsVerdictDate) => {
+      renderCourtCaseInfo(
+        {
+          type: CaseType.INDICTMENT,
+          state: CaseState.COMPLETED,
+          rulingDate: '2026-09-23T12:00:00.000Z',
+        } as WorkingCase,
+        courtOfAppealsVerdictDate,
+      )
+
+      expect(
+        screen.getByText('Máli lokið 23. september 2026'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/Dómsuppkvaðning/)).not.toBeInTheDocument()
+    },
+  )
 
   test('should render the ruling date', () => {
     renderCourtCaseInfo({

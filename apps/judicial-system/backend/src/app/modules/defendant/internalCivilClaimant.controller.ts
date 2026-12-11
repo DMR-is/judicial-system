@@ -16,10 +16,7 @@ import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
 
 import { TokenGuard } from '@judicial/judicial-system/auth'
-import {
-  messageEndpoint,
-  MessageType,
-} from '@judicial/judicial-system/message'
+import { messageEndpoint, MessageType } from '@judicial/judicial-system/message'
 import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { getOrCreateTransaction } from '../../middleware'
@@ -104,6 +101,41 @@ export class InternalCivilClaimantController {
     )
 
     return this.civilClaimantService.deliverIndictmentCivilClaimantToCourt(
+      theCase,
+      civilClaimant,
+      deliverDto.user,
+    )
+  }
+
+  @UseGuards(
+    CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    CivilClaimantExistsGuard,
+  )
+  @Post(
+    `${
+      messageEndpoint[
+        MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON
+      ]
+    }/:civilClaimantId`,
+  )
+  @ApiOkResponse({
+    type: DeliverResponse,
+    description:
+      'Delivers the verdict appeal spokesperson of a civil claimant to court of appeals',
+  })
+  deliverCivilClaimantSpokespersonToCourtOfAppeals(
+    @Param('caseId') caseId: string,
+    @Param('civilClaimantId') civilClaimantId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentCivilClaimant() civilClaimant: CivilClaimant,
+    @Body() deliverDto: DeliverDto,
+  ): Promise<DeliverResponse> {
+    this.logger.debug(
+      `Delivering the appeal spokesperson of civil claimant ${civilClaimantId} of case ${caseId} to court of appeals`,
+    )
+
+    return this.civilClaimantService.deliverCivilClaimantSpokespersonToCourtOfAppeals(
       theCase,
       civilClaimant,
       deliverDto.user,

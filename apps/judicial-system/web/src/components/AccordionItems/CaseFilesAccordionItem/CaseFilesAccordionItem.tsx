@@ -6,7 +6,7 @@ import { AccordionItem, Box, Button, Text } from '@judicial/island-ui/core'
 import {
   isCourtOfAppealsUser,
   isDistrictCourtUser,
-  isProsecutionUser,
+  isProsecutionUserAtOffice,
 } from '@judicial/judicial-system/types'
 import { caseFilesAccordion as m } from '@judicial/judicial-system-web/messages'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
@@ -38,9 +38,10 @@ const CaseFilesAccordionItem: FC<Props> = (props) => {
   )
 
   const canCaseFilesBeOpened = () => {
-    const canProsecutorOpen =
-      isProsecutionUser(user) &&
-      user.institution?.id === workingCase.prosecutorsOffice?.id
+    const canProsecutorOpen = isProsecutionUserAtOffice(
+      user,
+      workingCase.prosecutorsOffice?.id,
+    )
 
     return (
       canProsecutorOpen ||

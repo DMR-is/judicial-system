@@ -59,6 +59,9 @@ enum RobotEmailType {
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
+  VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON = 'VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON',
+  VERDICT_APPEAL_CONCLUSION = 'VERDICT_APPEAL_CONCLUSION',
+  VERDICT_APPEAL_STATEMENT_DEADLINE = 'VERDICT_APPEAL_STATEMENT_DEADLINE',
   VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
   VERDICT_APPEAL_DEFENDANT = 'VERDICT_APPEAL_DEFENDANT',
   VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO = 'VERDICT_APPEAL_CASE_DISTRICT_COURT_INFO',
@@ -82,6 +85,26 @@ export const APPEAL_SUMMONS_ROBOT_CATEGORY = 'APPEAL_SUMMONS'
 export type AppealCaseRobotFileCategory =
   | CaseFileCategory
   | typeof APPEAL_SUMMONS_ROBOT_CATEGORY
+
+// Who a statement deadline in a verdict appeal was granted to, as the robot
+// reads it: the prosecution, a defendant or a civil claimant.
+export type VerdictAppealStatementDeadlineGrantee =
+  | 'Ákæruvaldið'
+  | 'Ákærði'
+  | 'Brotaþoli'
+
+// What the robot is told about a statement deadline (greinargerðarfrestur)
+// granted in a verdict appeal. The name and national id are the party's and
+// are left out for the prosecution.
+export interface VerdictAppealStatementDeadline {
+  id: string
+  grantedTo: VerdictAppealStatementDeadlineGrantee
+  name?: string
+  nationalId?: string
+  grantedDate: Date
+  deadline: Date
+  extended: boolean
+}
 
 // The prosecution party of an appealed criminal case is always the public
 // prosecutor's office (Ríkissaksóknari).
@@ -1031,6 +1054,7 @@ export class CourtService {
   async updateAppealCaseWithConclusion(
     user: User,
     caseId: string,
+    appealCaseId: string,
     appealType: AppealCaseType,
     appealCaseNumber?: string,
     isCorrection?: boolean,
@@ -1038,22 +1062,36 @@ export class CourtService {
     appealRulingDate?: Date,
   ): Promise<unknown> {
     try {
+      const isVerdictAppeal = appealType === AppealCaseType.VERDICT
       const subject = this.getAppealSubject(
         appealType,
         appealCaseNumber,
         'lyktir',
       )
-      const content = JSON.stringify({
-        isCorrection,
-        appealRulingDecision,
-        appealRulingDate,
-      })
+      // The conclusion of a verdict appeal also names the appeal case number
+      // in its content, and is logged with a robot email type of its own and
+      // the appeal it is about.
+      const content = isVerdictAppeal
+        ? JSON.stringify({
+            isCorrection,
+            appealCaseNumber,
+            appealRulingDecision,
+            appealRulingDate,
+          })
+        : JSON.stringify({
+            isCorrection,
+            appealRulingDecision,
+            appealRulingDate,
+          })
 
       return await this.sendToRobot(
         subject,
         content,
-        RobotEmailType.APPEAL_CASE_CONCLUSION,
+        isVerdictAppeal
+          ? RobotEmailType.VERDICT_APPEAL_CONCLUSION
+          : RobotEmailType.APPEAL_CASE_CONCLUSION,
         caseId,
+        isVerdictAppeal ? appealCaseId : undefined,
       )
     } catch (error) {
       this.eventService.postErrorEvent(
@@ -1124,6 +1162,65 @@ export class CourtService {
           name,
           url,
           dateSent,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  // A victim (brotaþoli) in a verdict appeal is described to the court of
+  // appeals robot together with the lawyer the court of appeals confirmed for
+  // them. Values the database stores as null are left out of the email, the
+  // same as values that are missing.
+  async updateVerdictAppealCaseWithCivilClaimantSpokesperson(
+    user: User,
+    caseId: string,
+    appealCaseNumber: string,
+    civilClaimant: { id: string; nationalId?: string; name?: string },
+    spokesperson: {
+      nationalId?: string
+      name?: string
+      isLawyer?: boolean
+      practice?: string
+      phoneNumber?: string
+      email?: string
+    },
+  ): Promise<unknown> {
+    const lawyerTitle = spokesperson.isLawyer ? 'lögmaður' : 'réttargæslumaður'
+
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - ${lawyerTitle} brotaþola`
+      const content = JSON.stringify({
+        type: 'Brotaþoli',
+        nationalId: civilClaimant.nationalId ?? undefined,
+        name: civilClaimant.name ?? undefined,
+        lawyerNationalId: spokesperson.nationalId ?? undefined,
+        lawyerName: spokesperson.name ?? undefined,
+        lawyerTitle,
+        lawyerPractice: spokesperson.practice ?? undefined,
+        lawyerPhoneNumber: spokesperson.phoneNumber ?? undefined,
+        lawyerEmail: spokesperson.email ?? undefined,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON,
+        caseId,
+        civilClaimant.id,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with civil claimant spokesperson',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseNumber,
+          civilClaimantId: civilClaimant.id,
+          lawyerName: spokesperson.name,
         },
         error,
       )
@@ -1334,6 +1431,55 @@ export class CourtService {
           appealCaseNumber,
           defendantId: defendant.id,
           defendantAppealed,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  // Each grant of a statement deadline is a mail of its own, logged against the
+  // deadline row, so an extension is a new mail about the same deadline.
+  async updateVerdictAppealCaseWithStatementDeadline(
+    user: User,
+    caseId: string,
+    appealCaseNumber: string,
+    statementDeadline: VerdictAppealStatementDeadline,
+  ): Promise<unknown> {
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - greinargerðarfrestur`
+      const content = JSON.stringify({
+        id: statementDeadline.id,
+        type: 'Frestur til að skila greinargerð',
+        grantedTo: statementDeadline.grantedTo,
+        name: statementDeadline.name,
+        nationalId: statementDeadline.nationalId,
+        grantedDate: statementDeadline.grantedDate,
+        deadline: statementDeadline.deadline,
+        extended: statementDeadline.extended,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_STATEMENT_DEADLINE,
+        caseId,
+        statementDeadline.id,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with statement deadline',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseNumber,
+          statementDeadlineId: statementDeadline.id,
+          grantedTo: statementDeadline.grantedTo,
+          grantedDate: statementDeadline.grantedDate,
+          deadline: statementDeadline.deadline,
+          extended: statementDeadline.extended,
         },
         error,
       )
