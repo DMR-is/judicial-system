@@ -37,8 +37,8 @@ const publicProsecutionOfficeIndictmentsReviewedColumnKeys: CaseTableColumnKey[]
   [
     'caseNumberAfterVerdictAppeal',
     'defendants',
-    'rulingType',
-    'subpoenaServiceState',
+    'rulingTypeAfterVerdictAppeal',
+    'subpoenaServiceStateAfterVerdictAppeal',
   ]
 
 export const publicProsecutionOfficeIndictmentsReviewed: CaseTable = {
@@ -62,7 +62,12 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpired: CaseTable =
   }
 
 const publicProsecutionOfficeIndictmentsSentToPrisonAdminColumnKeys: CaseTableColumnKey[] =
-  ['caseNumber', 'defendants', 'rulingType', 'sentToPrisonAdminDate']
+  [
+    'caseNumberAfterVerdictAppeal',
+    'defendants',
+    'rulingType',
+    'sentToPrisonAdminDate',
+  ]
 
 export const publicProsecutionOfficeIndictmentsSentToPrisonAdmin: CaseTable = {
   title: 'Mál í fullnustu',
@@ -91,7 +96,7 @@ export const publicProsecutionOfficeIndictmentsAppealed: CaseTable = {
 }
 
 const publicProsecutionAcquittedIndictmentsColumnKeys: CaseTableColumnKey[] = [
-  'caseNumber',
+  'caseNumberAfterVerdictAppeal',
   'defendants',
   'indictmentReviewer',
   'indictmentReviewDecision',
@@ -108,8 +113,8 @@ const publicProsecutionOfficeIndictmentsRequestedAppealColumnKeys: CaseTableColu
   [
     'caseNumberAfterVerdictAppeal',
     'defendants',
-    'indictmentReviewer',
-    'indictmentReviewDecision',
+    'indictmentReviewerAfterVerdictAppeal',
+    'indictmentReviewDecisionAfterVerdictAppeal',
   ]
 
 export const publicProsecutionOfficeIndictmentsRequestedAppeal: CaseTable = {

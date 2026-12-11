@@ -59,6 +59,9 @@ const indictmentReviewerAfterVerdictAppeal: CaseTableColumn = {
 const indictmentAppealDeadlineAfterVerdictAppeal: CaseTableColumn = {
   title: 'Frestur',
 }
+const indictmentReviewDecisionAfterVerdictAppeal: CaseTableColumn = {
+  title: 'Ákvörðun saksóknara',
+}
 const districtCourtRulingDate: CaseTableColumn = { title: 'Dómur héraðsdóms' }
 const verdictAppealAppellant: CaseTableColumn = { title: 'Áfrýjað af' }
 const caseNumberUnderVerdictAppeal: CaseTableColumn = { title: 'Málsnúmer' }
@@ -121,6 +124,7 @@ export const caseTableColumns = {
   subpoenaServiceStateAfterVerdictAppeal,
   indictmentReviewerAfterVerdictAppeal,
   indictmentAppealDeadlineAfterVerdictAppeal,
+  indictmentReviewDecisionAfterVerdictAppeal,
   caseNumberUnderVerdictAppeal,
   verdictAppealProgressUnderVerdictAppeal,
   districtCourtRulingDate,
