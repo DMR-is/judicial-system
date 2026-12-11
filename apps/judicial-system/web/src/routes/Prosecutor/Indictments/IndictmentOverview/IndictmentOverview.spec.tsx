@@ -1579,20 +1579,35 @@ describe('Prosecutor IndictmentOverview', () => {
     })
 
     it.each([
-      ['the feature is off', otherProsecutor, [] as Feature[]],
+      [
+        'the feature is off',
+        otherProsecutor,
+        [] as Feature[],
+        AppealCaseState.RECEIVED,
+      ],
       [
         "the user is not at the public prosecutor's office",
         { ...mockUser(UserRole.PROSECUTOR), id: 'district_prosecutor_id' },
         [Feature.INDICTMENT_APPEAL],
+        AppealCaseState.RECEIVED,
       ],
-    ])('shows no appeal progress when %s', async (_, user, features) => {
-      renderCase(appealedCase(), user, features)
+      [
+        'the appeal was withdrawn',
+        otherProsecutor,
+        [Feature.INDICTMENT_APPEAL],
+        AppealCaseState.WITHDRAWN,
+      ],
+    ])(
+      'shows no appeal progress when %s',
+      async (_, user, features, appealState) => {
+        renderCase(appealedCase(appealState), user, features)
 
-      await screen.findByRole('heading', { level: 1, name: 'Máli lokið' })
-      expect(screen.queryByText('Áfrýjunarferli')).not.toBeInTheDocument()
-      expect(
-        screen.queryByText('Áfrýjunarstefna birt – Jón Sigurður Jónsson'),
-      ).not.toBeInTheDocument()
-    })
+        await screen.findByRole('heading', { level: 1, name: 'Máli lokið' })
+        expect(screen.queryByText('Áfrýjunarferli')).not.toBeInTheDocument()
+        expect(
+          screen.queryByText('Áfrýjunarstefna birt – Jón Sigurður Jónsson'),
+        ).not.toBeInTheDocument()
+      },
+    )
   })
 })
