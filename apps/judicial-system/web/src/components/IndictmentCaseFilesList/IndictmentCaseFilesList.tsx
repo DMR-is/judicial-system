@@ -55,8 +55,10 @@ import { isAppealFileCategoryVisible } from '@judicial/judicial-system-web/src/u
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
+  getAppealVerdictServiceCertificateFileName,
   getIndictmentPdfDisplayName,
   getVisibleSubpoenas,
+  hasAppealVerdictServiceCertificate,
   shouldHideCaseFilesRecordFromDefender,
   shouldShowPoliceDigitalCaseFilesSection,
   shouldShowUploadedCaseFilesSection,
@@ -825,6 +827,26 @@ const IndictmentCaseFilesList: FC<Props> = ({
                         title={serviceCertificateFileName}
                         pdfType="verdictServiceCertificate"
                         elementId={[defendant.id, serviceCertificateFileName]}
+                        renderAs="row"
+                      />
+                    )
+                  })}
+                {permissions.canViewVerdictServiceCertificate &&
+                  workingCase.defendants?.map((defendant) => {
+                    if (!hasAppealVerdictServiceCertificate(defendant)) {
+                      return null
+                    }
+
+                    const fileName =
+                      getAppealVerdictServiceCertificateFileName(defendant)
+
+                    return (
+                      <PdfButton
+                        key={`appealVerdict-${defendant.id}`}
+                        caseId={workingCase.id}
+                        title={fileName}
+                        pdfType="appealVerdictServiceCertificate"
+                        elementId={[defendant.id, fileName]}
                         renderAs="row"
                       />
                     )

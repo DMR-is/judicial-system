@@ -26,6 +26,10 @@ import {
   getIdAndTitleForPdfButtonForRulingSentToPrisonPdf,
   useSentToPrisonAdminDate,
 } from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList'
+import {
+  getAppealVerdictServiceCertificateFileName,
+  hasAppealVerdictServiceCertificate,
+} from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList.logic'
 import type {
   Defendant,
   PunishmentType,
@@ -279,6 +283,25 @@ const IndictmentOverview = () => {
                 title={serviceCertificateFileName}
                 pdfType="verdictServiceCertificate"
                 elementId={[defendant.id, serviceCertificateFileName]}
+                renderAs="row"
+              />
+            )
+          })}
+          {workingCase.defendants?.map((defendant) => {
+            if (!hasAppealVerdictServiceCertificate(defendant)) {
+              return null
+            }
+
+            const fileName =
+              getAppealVerdictServiceCertificateFileName(defendant)
+
+            return (
+              <PdfButton
+                key={`appealVerdict-${defendant.id}`}
+                caseId={workingCase.id}
+                title={fileName}
+                pdfType="appealVerdictServiceCertificate"
+                elementId={[defendant.id, fileName]}
                 renderAs="row"
               />
             )
