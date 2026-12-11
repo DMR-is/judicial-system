@@ -157,7 +157,9 @@ describe('AppealCaseController - Transition', () => {
   })
 
   // A verdict appeal is withdrawn, confirmed or completed; the transitions that
-  // carry a ruling appeal through the court of appeals are refused on one.
+  // carry a ruling appeal through the court of appeals are refused on one. It
+  // is received when the court registers its case number, not by a
+  // transition, so a request to receive it is refused.
   describe('a verdict appeal', () => {
     const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
     const verdictAppealCase = {
@@ -227,7 +229,7 @@ describe('AppealCaseController - Transition', () => {
     const recorded = {
       id: appealCaseId,
       appealType: AppealCaseType.VERDICT,
-      appealState: AppealCaseState.APPEALED,
+      appealState: AppealCaseState.RECEIVED,
       appealCaseNumber: '1/2024',
       sentAppealSummonses: [{ id: uuid() }],
       verdictAppealStatus: VerdictAppealStatus.COMPLETED,
@@ -272,6 +274,8 @@ describe('AppealCaseController - Transition', () => {
     })
 
     it.each([
+      ['a case number', { appealCaseNumber: undefined }, theCase],
+      ['a case number that is not blank', { appealCaseNumber: '  ' }, theCase],
       ['an outcome', { appealRulingDecision: undefined }, theCase],
       ['a ruling type', { appealRulingType: undefined }, theCase],
       ['a conclusion', { appealConclusion: '  ' }, theCase],
@@ -329,7 +333,10 @@ describe('AppealCaseController - Transition', () => {
       },
     )
 
+    // The court receives an appeal by registering its case number, and only
+    // a received appeal is confirmed.
     it.each([
+      AppealCaseState.APPEALED,
       AppealCaseState.READY_TO_COMPLETE,
       AppealCaseState.COMPLETED,
       AppealCaseState.WITHDRAWN,
@@ -470,16 +477,16 @@ describe('AppealCaseController - Transition', () => {
       })
     })
 
-    // The robot files the conclusion under the court's own case number.
-    it('should queue nothing when the court has not registered a case number', async () => {
+    it('should refuse to release an appeal without a case number', async () => {
       const then = await givenWhenThen(
         theCase,
         { ...confirmed, appealCaseNumber: undefined } as AppealCase,
         AppealCaseTransition.COMPLETE_APPEAL,
       )
 
-      expect(then.error).toBeUndefined()
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledTimes(1)
+      expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
       expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
     })
 

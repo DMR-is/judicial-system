@@ -193,8 +193,9 @@ export const withReturnedAppealState = (
  * court confirmed the appeal with the document it had then, so the backend
  * takes a confirmed appeal back when a new one is stored or the old one
  * removed. Neither request returns the appeal, so the working case follows
- * here: a confirmed verdict appeal goes back to APPEALED, and an appeal in any
- * other state is left as it is.
+ * here: a confirmed verdict appeal goes back to RECEIVED, the state it was
+ * confirmed from, as the backend does, and an appeal in any other state is
+ * left as it is.
  */
 export const withRulingDocumentChanged = (
   workingCase: WorkingCase,
@@ -209,7 +210,7 @@ export const withRulingDocumentChanged = (
     ...workingCase,
     verdictAppealCase: {
       ...verdictAppealCase,
-      appealState: AppealCaseState.APPEALED,
+      appealState: AppealCaseState.RECEIVED,
     },
   }
 }

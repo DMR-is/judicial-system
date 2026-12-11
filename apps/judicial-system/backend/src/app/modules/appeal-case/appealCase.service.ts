@@ -1080,16 +1080,27 @@ export class AppealCaseService {
 
     // A defendant may appeal again within the deadline after every appellant had
     // withdrawn, which left this shared appeal case WITHDRAWN. It is the same
-    // Landsréttur case coming back to life rather than a new one, so it returns
-    // to APPEALED - otherwise it would stand withdrawn while carrying a standing
-    // appellant. Only from WITHDRAWN: once Landsréttur has received the appeal a
-    // late appellant is its own problem, and must not reset the state under it.
+    // Landsréttur case coming back to life rather than a new one, so it is no
+    // longer withdrawn - otherwise it would stand withdrawn while carrying a
+    // standing appellant. It returns to RECEIVED when the court of appeals has
+    // registered its case number, as the court already has it, keeping the date
+    // it was received; one given its number while withdrawn was never received,
+    // so it is dated now. Without a number it returns to APPEALED. Only from
+    // WITHDRAWN: an appeal that has not been withdrawn is left in its state, so
+    // a late appellant does not reset it under the court.
     if (existingAppealCase?.appealState === AppealCaseState.WITHDRAWN) {
+      const isReceived = Boolean(existingAppealCase.appealCaseNumber)
+
       appealCase = await this.appealCaseRepositoryService.update(
         existingAppealCase.id,
         {
-          appealState: AppealCaseState.APPEALED,
+          appealState: isReceived
+            ? AppealCaseState.RECEIVED
+            : AppealCaseState.APPEALED,
           appealDate: appealedAt,
+          ...(isReceived && !existingAppealCase.appealReceivedByCourtDate
+            ? { appealReceivedByCourtDate: nowFactory() }
+            : {}),
         },
         { transaction },
       )
@@ -1391,7 +1402,7 @@ export class AppealCaseService {
 
     // The bench is not a column: it is replaced as rows, below.
     const { appealJudgeIds, ...columnUpdate } = update
-    const data: UpdateAppealCase = { ...columnUpdate }
+    let data: UpdateAppealCase = { ...columnUpdate }
 
     if (update.appealRulingModifiedHistory) {
       const existingHistory = appealCase.appealRulingModifiedHistory
@@ -1401,12 +1412,14 @@ export class AppealCaseService {
       data.appealRulingModifiedHistory = `${existingHistory}${today} - ${user.name} ${user.title}\n\n${update.appealRulingModifiedHistory}`
     }
 
+    const isVerdictAppeal = appealCase.appealType === AppealCaseType.VERDICT
+
     // The court of appeals confirmed a verdict appeal with the outcome on
     // record then, so a change to it has the appeal confirmed again. It goes
-    // back to APPEALED in the same write, with everything recorded kept.
+    // back to RECEIVED in the same write, with everything recorded kept.
     // Nothing is announced: the outcome was never released.
     const takesConfirmationBack =
-      appealCase.appealType === AppealCaseType.VERDICT &&
+      isVerdictAppeal &&
       appealCase.appealState === AppealCaseState.READY_TO_COMPLETE &&
       changesConfirmedVerdictAppealOutcome(appealCase, update)
 
@@ -1417,7 +1430,25 @@ export class AppealCaseService {
         appealCase,
       )
 
-      Object.assign(data, appealCaseUpdate)
+      data = { ...data, ...appealCaseUpdate }
+    }
+
+    // A verdict appeal is received when the court of appeals registers its
+    // case number for the first time, in the same write: an appeal still
+    // APPEALED becomes RECEIVED. An appeal in another state, such as one
+    // withdrawn before the court gave it a number, only stores the number.
+    // Nothing is announced: the court has the appeal already, and a changed
+    // number later on does not receive it again. A ruling appeal is received
+    // by its own transition, which a verdict appeal has no part in.
+    const receivesVerdictAppeal =
+      isVerdictAppeal &&
+      appealCase.appealState === AppealCaseState.APPEALED &&
+      !appealCase.appealCaseNumber &&
+      Boolean(update.appealCaseNumber)
+
+    if (receivesVerdictAppeal) {
+      data.appealState = AppealCaseState.RECEIVED
+      data.appealReceivedByCourtDate = nowFactory()
     }
 
     let updatedAppealCase = appealCase
@@ -2110,8 +2141,8 @@ export class AppealCaseService {
 
   // Everything about how a verdict appeal ended has to be on record both when
   // the court confirms it and when its outcome is released: the appeal has
-  // been sent to the court, the court has given it a status of completed, the
-  // outcome, whether it is a judgment or a ruling, the concluding words, the
+  // been sent to the court, the court has registered its case number and given
+  // it a status of completed, the outcome, whether it is a judgment or a ruling, the concluding words, the
   // date it ended and the document itself, stored as a PDF. The court can
   // still edit the record after confirming, so the release checks it again
   // rather than publish an empty or contradictory outcome.
@@ -2132,6 +2163,7 @@ export class AppealCaseService {
     )
 
     if (
+      !appealCase.appealCaseNumber?.trim() ||
       appealCase.verdictAppealStatus !== VerdictAppealStatus.COMPLETED ||
       !appealCase.appealRulingDecision ||
       !appealCase.appealRulingType ||
@@ -2140,7 +2172,7 @@ export class AppealCaseService {
       !hasRulingFile
     ) {
       throw new BadRequestException(
-        `Verdict appeal ${appealCase.id} cannot be confirmed or completed before its status is completed and its outcome, ruling type, conclusion, date of conclusion and ruling document, a PDF, are in place`,
+        `Verdict appeal ${appealCase.id} cannot be confirmed or completed before it has a case number, its status is completed and its outcome, ruling type, conclusion, date of conclusion and ruling document, a PDF, are in place`,
       )
     }
   }
@@ -2186,8 +2218,7 @@ export class AppealCaseService {
   // notifies the parties and delivers the ruling: the court's ruling document
   // stays with the court, so the parties are not notified and the ruling is
   // not delivered here. Only the conclusion goes to the court's own robot,
-  // and only for an appeal that has the court's case number at its release:
-  // one released without a number sends none, then or later.
+  // filed under the court's case number, which the record check requires.
   //
   // Completing one appeal and completing many come through here alike.
   private async releaseVerdictAppeal(
@@ -2235,16 +2266,12 @@ export class AppealCaseService {
   }
 
   // The court of appeals robot files the conclusion under the case number the
-  // court registered, so without one there is nothing to deliver it to.
+  // court registered.
   private addMessagesForReleasedVerdictAppealToQueue(
     theCase: Case,
     appealCase: AppealCase,
     user: User,
   ): void {
-    if (!appealCase.appealCaseNumber) {
-      return
-    }
-
     queueMessagesAfterCommit({
       type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION,
       user,

@@ -393,8 +393,13 @@ describe('AppealCaseController - Complete verdict appeals', () => {
     ],
     [
       'an appeal that is not confirmed',
-      () => confirmedVerdictAppeal({ appealState: AppealCaseState.APPEALED }),
+      () => confirmedVerdictAppeal({ appealState: AppealCaseState.RECEIVED }),
       ForbiddenException,
+    ],
+    [
+      'an appeal without a case number',
+      () => confirmedVerdictAppeal({ appealCaseNumber: undefined }),
+      BadRequestException,
     ],
     [
       'an appeal that is already completed',
@@ -471,29 +476,6 @@ describe('AppealCaseController - Complete verdict appeals', () => {
         expect.anything(),
         expect.anything(),
       )
-    })
-  })
-
-  // The robot files the conclusion under the court's own case number.
-  describe('with an appeal the court has not given a case number', () => {
-    beforeEach(async () => {
-      appeals = [
-        confirmedVerdictAppeal(),
-        confirmedVerdictAppeal({ appealCaseNumber: undefined }),
-      ]
-
-      await givenWhenThen(appeals.map(({ appealCase }) => appealCase.id))
-    })
-
-    it('should complete both and queue the conclusion of the numbered one only', () => {
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledTimes(2)
-      expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(1)
-      expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
-        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION,
-        user,
-        caseId: appeals[0].theCase.id,
-        elementId: appeals[0].appealCase.id,
-      })
     })
   })
 

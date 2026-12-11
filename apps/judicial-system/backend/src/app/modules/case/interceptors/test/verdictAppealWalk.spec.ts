@@ -50,11 +50,12 @@ describe('CaseInterceptor - a verdict appeal from appeal to completion', () => {
   }
 
   // Confirming requires a recorded status of completed, so the appeal carries
-  // it before it is confirmed as well.
+  // it before it is confirmed as well. The court has registered its case
+  // number, so it has been received.
   const recorded = {
     id: 'verdict_appeal',
     appealType: AppealCaseType.VERDICT,
-    appealState: AppealCaseState.APPEALED,
+    appealState: AppealCaseState.RECEIVED,
     appealCaseNumber: '2/2024',
     verdictAppealStatus: VerdictAppealStatus.COMPLETED,
     statementDeadlines: [statementDeadline],
@@ -151,7 +152,7 @@ describe('CaseInterceptor - a verdict appeal from appeal to completion', () => {
 
     expect(afterConfirming).toEqual(beforeConfirming)
     expect(afterConfirming.verdictAppealCase).toMatchObject({
-      appealState: AppealCaseState.APPEALED,
+      appealState: AppealCaseState.RECEIVED,
       verdictAppealStatus: VerdictAppealStatus.UNDER_ADVISEMENT,
       appealRulingDecision: undefined,
       appealRulingType: undefined,

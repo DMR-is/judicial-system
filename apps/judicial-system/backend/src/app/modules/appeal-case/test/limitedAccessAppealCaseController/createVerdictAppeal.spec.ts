@@ -493,7 +493,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
       ])
     })
 
-    // A withdrawn appeal that a defendant joins returns to APPEALED and keeps
+    // A withdrawn appeal that a defendant joins returns to RECEIVED and keeps
     // its case number, so the declaration goes to the robot like any other
     // joining defendant's.
     it("should queue delivery of the defendant's declaration files and the defendant to a withdrawn appeal it brings back", async () => {
@@ -501,7 +501,7 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
         mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
       ).mockResolvedValue(numberedAppealCase(AppealCaseState.WITHDRAWN))
       ;(mockAppealCaseRepositoryService.update as jest.Mock).mockResolvedValue({
-        ...numberedAppealCase(AppealCaseState.APPEALED),
+        ...numberedAppealCase(AppealCaseState.RECEIVED),
         appealDate: now,
       })
 
@@ -632,6 +632,116 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
     // filed is withdrawn.
     it('should return the reactivated appeal case, not the stale one', () => {
       expect(then.result).toBe(reactivatedAppealCase)
+    })
+  })
+
+  // The court of appeals already has a withdrawn appeal it gave a case number,
+  // so it comes back to life received, keeping the date it was received.
+  describe('appealing again after every appellant had withdrawn from an appeal with a case number', () => {
+    const receivedDate = new Date('2026-06-02T12:00:00Z')
+    const withdrawnAppealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.WITHDRAWN,
+      appealCaseNumber: '100/2026',
+      appealReceivedByCourtDate: receivedDate,
+      appealDate: new Date('2026-06-02T09:00:00Z'),
+    } as AppealCase
+
+    let then: Then
+
+    beforeEach(async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(withdrawnAppealCase)
+      ;(mockAppealCaseRepositoryService.update as jest.Mock).mockResolvedValue({
+        ...withdrawnAppealCase,
+        appealState: AppealCaseState.RECEIVED,
+        appealDate: now,
+      })
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          defendantId,
+          eventType: AppealEventType.APPEALED,
+          created: new Date('2026-06-02T09:00:00Z'),
+        },
+        {
+          defendantId,
+          eventType: AppealEventType.APPEAL_WITHDRAWN,
+          created: new Date('2026-06-03T09:00:00Z'),
+        },
+      ])
+
+      then = await givenWhenThen(buildCase(), dto)
+    })
+
+    it('should bring the appeal case back to RECEIVED, leaving the received date as stored', () => {
+      expect(then.error).toBeUndefined()
+      expect(mockAppealCaseRepositoryService.create).not.toHaveBeenCalled()
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        { appealState: AppealCaseState.RECEIVED, appealDate: now },
+        { transaction },
+      )
+    })
+  })
+
+  // An appeal given its case number while withdrawn was never received, so it
+  // is dated when it comes back to life.
+  describe('appealing again after an appeal was given its case number while withdrawn', () => {
+    const withdrawnAppealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.WITHDRAWN,
+      appealCaseNumber: '100/2026',
+      appealDate: new Date('2026-06-02T09:00:00Z'),
+    } as AppealCase
+
+    let then: Then
+
+    beforeEach(async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(withdrawnAppealCase)
+      ;(mockAppealCaseRepositoryService.update as jest.Mock).mockResolvedValue({
+        ...withdrawnAppealCase,
+        appealState: AppealCaseState.RECEIVED,
+        appealDate: now,
+        appealReceivedByCourtDate: now,
+      })
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          defendantId,
+          eventType: AppealEventType.APPEALED,
+          created: new Date('2026-06-02T09:00:00Z'),
+        },
+        {
+          defendantId,
+          eventType: AppealEventType.APPEAL_WITHDRAWN,
+          created: new Date('2026-06-03T09:00:00Z'),
+        },
+      ])
+
+      then = await givenWhenThen(buildCase(), dto)
+    })
+
+    it('should bring the appeal case back to RECEIVED, dated now', () => {
+      expect(then.error).toBeUndefined()
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        {
+          appealState: AppealCaseState.RECEIVED,
+          appealDate: now,
+          appealReceivedByCourtDate: now,
+        },
+        { transaction },
+      )
     })
   })
 

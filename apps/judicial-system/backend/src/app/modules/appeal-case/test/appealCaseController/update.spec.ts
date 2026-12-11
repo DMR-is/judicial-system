@@ -719,7 +719,7 @@ describe('AppealCaseController - Update', () => {
         mockFindById.mockResolvedValueOnce({
           ...confirmedAppealCase,
           ...update,
-          appealState: AppealCaseState.APPEALED,
+          appealState: AppealCaseState.RECEIVED,
         })
 
         const then = await givenWhenThen(theCase, confirmedAppealCase, update)
@@ -728,7 +728,7 @@ describe('AppealCaseController - Update', () => {
         expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledTimes(1)
         expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
           appealCaseId,
-          { ...update, appealState: AppealCaseState.APPEALED },
+          { ...update, appealState: AppealCaseState.RECEIVED },
           { transaction },
         )
         expect(
@@ -737,7 +737,7 @@ describe('AppealCaseController - Update', () => {
         expect(
           mockFileService.invalidateVerdictAppealRulingConfirmation,
         ).toHaveBeenCalledWith(caseId, transaction)
-        expect(then.result.appealState).toBe(AppealCaseState.APPEALED)
+        expect(then.result.appealState).toBe(AppealCaseState.RECEIVED)
         // Nothing is announced: the outcome was never released.
         expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
         expect(transactionContext?.afterCommit).toHaveLength(0)
@@ -800,7 +800,7 @@ describe('AppealCaseController - Update', () => {
     it('should leave a verdict appeal that is not confirmed in its state', async () => {
       const appealCase = {
         ...confirmedAppealCase,
-        appealState: AppealCaseState.APPEALED,
+        appealState: AppealCaseState.RECEIVED,
       } as AppealCase
 
       const then = await givenWhenThen(theCase, appealCase, {
@@ -1525,6 +1525,172 @@ describe('AppealCaseController - Update', () => {
       expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
         expect.objectContaining({
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+        }),
+      )
+    })
+  })
+
+  // The court of appeals receives a verdict appeal by registering its case
+  // number. Nothing announces it: no notification and no received date.
+  describe('a verdict appeal is given its first case number', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.APPEALED,
+    } as AppealCase
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should receive the appeal in the same write as the case number', () => {
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledTimes(1)
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        {
+          appealCaseNumber: '100/2026',
+          appealState: AppealCaseState.RECEIVED,
+          appealReceivedByCourtDate: now,
+        },
+        { transaction },
+      )
+    })
+
+    it('should not notify that the appeal was received', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: {
+            type: AppealCaseNotificationType.APPEAL_RECEIVED_BY_COURT,
+          },
+        }),
+      )
+    })
+
+    it('should not queue the received date, which is a kæra message', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
+        }),
+      )
+    })
+
+    it('should still queue the district court info for the new case number', () => {
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+          elementId: appealCaseId,
+        }),
+      )
+    })
+  })
+
+  describe('the case number of a received verdict appeal is changed', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const receivedDate = new Date('2024-01-10T10:00:00Z')
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.RECEIVED,
+      appealCaseNumber: '100/2026',
+      appealReceivedByCourtDate: receivedDate,
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '101/2026' })
+    })
+
+    it('should store only the new number, leaving the state and received date alone', () => {
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        { appealCaseNumber: '101/2026' },
+        { transaction },
+      )
+    })
+  })
+
+  describe('a verdict appeal with a case number but not received is given another', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.APPEALED,
+      appealCaseNumber: '100/2026',
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '101/2026' })
+    })
+
+    it('should store only the new number', () => {
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        { appealCaseNumber: '101/2026' },
+        { transaction },
+      )
+    })
+  })
+
+  // An appeal withdrawn before the court of appeals gave it a number was never
+  // received, so the number is stored and nothing else.
+  describe('a withdrawn verdict appeal is given its first case number', () => {
+    const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
+    const withdrawnAppealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.WITHDRAWN,
+    } as AppealCase
+
+    it('should store only the number', async () => {
+      const then = await givenWhenThen(theCase, withdrawnAppealCase, {
+        appealCaseNumber: '100/2026',
+      })
+
+      expect(then.error).toBeUndefined()
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledTimes(1)
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        { appealCaseNumber: '100/2026' },
+        { transaction },
+      )
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
+        }),
+      )
+    })
+  })
+
+  describe('a ruling appeal is given its first case number', () => {
+    const theCase = { id: caseId, type: CaseType.CUSTODY } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.RULING,
+      appealState: AppealCaseState.APPEALED,
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '1/2024' })
+    })
+
+    it('should store only the number, as a ruling appeal is received by its own transition', () => {
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        { appealCaseNumber: '1/2024' },
+        { transaction },
+      )
+    })
+
+    it('should not notify that the appeal was received', () => {
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: {
+            type: AppealCaseNotificationType.APPEAL_RECEIVED_BY_COURT,
+          },
         }),
       )
     })

@@ -175,7 +175,7 @@ const theCase = {
   caseFiles: [rulingFile],
   verdictAppealCase: {
     id: 'verdict-appeal',
-    appealState: AppealCaseState.APPEALED,
+    appealState: AppealCaseState.RECEIVED,
     appealType: AppealCaseType.VERDICT,
     appealCaseNumber: '555/2026',
     verdictAppealStatus: Status.COMPLETED,
@@ -739,8 +739,9 @@ describe('VerdictAppealSummary', () => {
     expect(screen.getByTestId('previousButton')).toBeInTheDocument()
   })
 
-  // Correcting how a confirmed appeal ended takes it back to APPEALED, and the
-  // page then asks for confirmation again, saying nothing of its own about it.
+  // Correcting how a confirmed appeal ended takes the confirmation back, and
+  // the page then asks for confirmation again, saying nothing of its own about
+  // it.
   it('offers to confirm again once a confirmed appeal is taken back', () => {
     const { rerender } = renderPage(
       withAppeal({ appealState: AppealCaseState.READY_TO_COMPLETE }),
@@ -749,7 +750,7 @@ describe('VerdictAppealSummary', () => {
     expect(screen.getByText(notReleasedTitle)).toBeInTheDocument()
     expect(screen.queryByTestId('continueButton')).not.toBeInTheDocument()
 
-    rerender(page(withAppeal({ appealState: AppealCaseState.APPEALED })))
+    rerender(page(withAppeal({ appealState: AppealCaseState.RECEIVED })))
 
     expect(screen.queryByText(notReleasedTitle)).not.toBeInTheDocument()
     expect(screen.queryAllByText('Jón Jónsson')).toHaveLength(0)

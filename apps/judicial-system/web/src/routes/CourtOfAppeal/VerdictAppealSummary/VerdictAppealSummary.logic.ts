@@ -148,8 +148,9 @@ export const isVerdictAppealSentToCourtOfAppeals = (
   )
 
 /**
- * Whether the court can confirm the appeal as finished: it is still open,
- * it has been sent to the Court of Appeals, the court has marked it "Lokið",
+ * Whether the court can confirm the appeal as finished: it has been sent to
+ * the Court of Appeals, the court has received it by registering its case
+ * number and the appeal is still open, the court has marked it "Lokið",
  * and everything the backend asks of a finished appeal is on record - the
  * outcome, its type, the concluding words, the date the appeal ended and the
  * document, stored as a PDF.
@@ -161,7 +162,8 @@ export const canConfirmVerdictAppeal = (
 
   return Boolean(
     appeal &&
-      appeal.appealState === AppealCaseState.APPEALED &&
+      appeal.appealState === AppealCaseState.RECEIVED &&
+      appeal.appealCaseNumber?.trim() &&
       isVerdictAppealSentToCourtOfAppeals(appeal) &&
       appeal.verdictAppealStatus === VerdictAppealStatus.COMPLETED &&
       isVerdictAppealConclusionFieldsValid(appeal) &&

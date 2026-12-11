@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common'
 
 import {
+  AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseTransition,
   AppealCaseType,
@@ -92,14 +93,27 @@ describe('transitionAppealCase', () => {
     const verdictAppeal = (appealState: AppealCaseState) =>
       ({ appealType: AppealCaseType.VERDICT, appealState } as AppealCase)
 
-    it('is confirmed from the state it is filed in and keeps the date the court entered', () => {
+    it.each(Object.values(AppealCaseState))(
+      'is never received by a transition from %s',
+      (appealState) => {
+        expect(() =>
+          transitionAppealCase(
+            AppealCaseTransition.RECEIVE_APPEAL,
+            theCase,
+            verdictAppeal(appealState),
+          ),
+        ).toThrow(ForbiddenException)
+      },
+    )
+
+    it('is confirmed once received and keeps the date the court entered', () => {
       const enteredDate = new Date('2024-01-10T00:00:00Z')
 
       const { caseUpdate, appealCaseUpdate } = transitionAppealCase(
         AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
         theCase,
         {
-          ...verdictAppeal(AppealCaseState.APPEALED),
+          ...verdictAppeal(AppealCaseState.RECEIVED),
           appealRulingDate: enteredDate,
         } as AppealCase,
       )
@@ -112,7 +126,7 @@ describe('transitionAppealCase', () => {
 
     it.each(
       Object.values(AppealCaseState).filter(
-        (appealState) => appealState !== AppealCaseState.APPEALED,
+        (appealState) => appealState !== AppealCaseState.RECEIVED,
       ),
     )('is not confirmed from %s', (appealState) => {
       expect(() =>
@@ -159,17 +173,17 @@ describe('transitionAppealCase', () => {
 
     it('is confirmed and then completed through the two transitions', () => {
       const enteredDate = new Date('2024-01-10T00:00:00Z')
-      const appealed = {
-        ...verdictAppeal(AppealCaseState.APPEALED),
+      const received = {
+        ...verdictAppeal(AppealCaseState.RECEIVED),
         appealRulingDate: enteredDate,
       } as AppealCase
 
       const confirmed = {
-        ...appealed,
+        ...received,
         ...transitionAppealCase(
           AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE,
           theCase,
-          appealed,
+          received,
         ).appealCaseUpdate,
       } as AppealCase
       const completed = {
@@ -201,28 +215,33 @@ describe('transitionAppealCase', () => {
       },
     )
 
-    it.each([
-      [AppealCaseTransition.RECEIVE_APPEAL, AppealCaseState.APPEALED],
-      [AppealCaseTransition.REOPEN_APPEAL, AppealCaseState.COMPLETED],
-    ])('is never transitioned with %s', (transition, appealState) => {
-      expect(() =>
-        transitionAppealCase(transition, theCase, verdictAppeal(appealState)),
-      ).toThrow(ForbiddenException)
-    })
+    it.each(Object.values(AppealCaseState))(
+      'is never reopened from %s',
+      (appealState) => {
+        expect(() =>
+          transitionAppealCase(
+            AppealCaseTransition.REOPEN_APPEAL,
+            theCase,
+            verdictAppeal(appealState),
+          ),
+        ).toThrow(ForbiddenException)
+      },
+    )
 
-    it('goes back from confirmed to appealed with everything recorded kept', () => {
+    it('goes back from confirmed to received with everything recorded kept', () => {
       const { caseUpdate, appealCaseUpdate } = transitionAppealCase(
         AppealCaseTransition.UNMARK_APPEAL_READY_TO_COMPLETE,
         theCase,
         {
           ...verdictAppeal(AppealCaseState.READY_TO_COMPLETE),
+          appealCaseNumber: '123/2024',
           appealRulingDate: new Date('2024-01-10T00:00:00Z'),
         } as AppealCase,
       )
 
       expect(caseUpdate).toEqual({})
       expect(appealCaseUpdate).toEqual({
-        appealState: AppealCaseState.APPEALED,
+        appealState: AppealCaseState.RECEIVED,
       })
     })
 
@@ -230,7 +249,7 @@ describe('transitionAppealCase', () => {
       Object.values(AppealCaseState).filter(
         (appealState) => appealState !== AppealCaseState.READY_TO_COMPLETE,
       ),
-    )('does not go back to appealed from %s', (appealState) => {
+    )('does not take a confirmation back from %s', (appealState) => {
       expect(() =>
         transitionAppealCase(
           AppealCaseTransition.UNMARK_APPEAL_READY_TO_COMPLETE,
@@ -240,20 +259,70 @@ describe('transitionAppealCase', () => {
       ).toThrow(ForbiddenException)
     })
 
-    it('is withdrawn from the state it is filed in', () => {
+    it.each([AppealCaseState.APPEALED, AppealCaseState.RECEIVED])(
+      'is withdrawn from %s with no ruling decision',
+      (appealState) => {
+        const { appealCaseUpdate } = transitionAppealCase(
+          AppealCaseTransition.WITHDRAW_APPEAL,
+          theCase,
+          verdictAppeal(appealState),
+        )
+
+        expect(appealCaseUpdate).toEqual({
+          appealState: AppealCaseState.WITHDRAWN,
+        })
+      },
+    )
+  })
+
+  describe('a ruling appeal', () => {
+    it('is received from APPEALED and dated', () => {
+      const { appealCaseUpdate } = transitionAppealCase(
+        AppealCaseTransition.RECEIVE_APPEAL,
+        { type: CaseType.CUSTODY } as Case,
+        {
+          appealType: AppealCaseType.RULING,
+          appealState: AppealCaseState.APPEALED,
+        } as AppealCase,
+      )
+
+      expect(appealCaseUpdate).toEqual({
+        appealState: AppealCaseState.RECEIVED,
+        appealReceivedByCourtDate: now,
+      })
+    })
+
+    it('is discontinued when withdrawn after it is received', () => {
       const { appealCaseUpdate } = transitionAppealCase(
         AppealCaseTransition.WITHDRAW_APPEAL,
-        theCase,
-        verdictAppeal(AppealCaseState.APPEALED),
+        { type: CaseType.CUSTODY } as Case,
+        {
+          appealType: AppealCaseType.RULING,
+          appealState: AppealCaseState.RECEIVED,
+        } as AppealCase,
+      )
+
+      expect(appealCaseUpdate).toEqual({
+        appealState: AppealCaseState.WITHDRAWN,
+        appealRulingDecision: AppealCaseRulingDecision.DISCONTINUED,
+      })
+    })
+
+    it('is only withdrawn when withdrawn before it is received', () => {
+      const { appealCaseUpdate } = transitionAppealCase(
+        AppealCaseTransition.WITHDRAW_APPEAL,
+        { type: CaseType.CUSTODY } as Case,
+        {
+          appealType: AppealCaseType.RULING,
+          appealState: AppealCaseState.APPEALED,
+        } as AppealCase,
       )
 
       expect(appealCaseUpdate).toEqual({
         appealState: AppealCaseState.WITHDRAWN,
       })
     })
-  })
 
-  describe('a ruling appeal', () => {
     it.each(Object.values(AppealCaseState))(
       'is never marked ready to complete from %s',
       (appealState) => {

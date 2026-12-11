@@ -234,20 +234,21 @@ describe('withReturnedAppealState', () => {
 })
 
 describe('withRulingDocumentChanged', () => {
-  it('takes a confirmed appeal back and keeps everything else', () => {
+  it('takes a confirmed appeal back to received and keeps everything else', () => {
     const confirmed = caseWithVerdictAppealIn(AppealCaseState.READY_TO_COMPLETE)
 
     expect(withRulingDocumentChanged(confirmed)).toEqual({
       ...confirmed,
       verdictAppealCase: {
         ...confirmed.verdictAppealCase,
-        appealState: AppealCaseState.APPEALED,
+        appealState: AppealCaseState.RECEIVED,
       },
     })
   })
 
   it.each([
     AppealCaseState.APPEALED,
+    AppealCaseState.RECEIVED,
     AppealCaseState.COMPLETED,
     AppealCaseState.WITHDRAWN,
   ])('leaves an appeal that is %s as it is', (appealState) => {

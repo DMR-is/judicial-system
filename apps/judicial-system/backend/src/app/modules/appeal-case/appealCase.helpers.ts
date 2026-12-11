@@ -52,12 +52,13 @@ import {
 // is completed when the outcome is released (COMPLETED). Until then every
 // other user is presented with an appeal still in progress, whatever the court
 // has saved on it and whether or not it has confirmed it: the outcome is
-// withheld, a confirmed appeal reads as APPEALED under advisement whatever
-// status the court records, and before confirmation a recorded status of
-// completed reads as under advisement. Statement deadlines are kept: an appeal
-// under advisement still carries the deadlines that ran out, and dropping them
-// at confirmation would tell everyone the court has concluded. Once completed,
-// nothing is withheld or rewritten. The court's ruling document is not part of this: it stays with
+// withheld, and a confirmed appeal reads as RECEIVED, the state it was
+// confirmed from, and as under advisement whatever status the court records.
+// Before confirmation a recorded status of completed reads as under advisement.
+// Statement deadlines are kept: an appeal under advisement still carries the
+// deadlines that ran out, and dropping them at confirmation would tell
+// everyone the court has concluded. Once completed, nothing is withheld or
+// rewritten. The court's ruling document is not part of this: it stays with
 // the court in every state (canUserAccessCaseFileCategory).
 export const getVerdictAppealOutcomeOverride = (
   verdictAppealCase: AppealCase,
@@ -73,7 +74,7 @@ export const getVerdictAppealOutcomeOverride = (
         appealRulingModifiedHistory: undefined,
         appealRulingDate: undefined,
         ...(verdictAppealCase.appealState === AppealCaseState.READY_TO_COMPLETE
-          ? { appealState: AppealCaseState.APPEALED }
+          ? { appealState: AppealCaseState.RECEIVED }
           : {}),
         // A confirmed appeal is under advisement for everyone else, whatever
         // the court records on it afterwards. Before that, a recorded status of

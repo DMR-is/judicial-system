@@ -523,6 +523,7 @@ describe('FileController - Create case file', () => {
               id: verdictAppealCaseId,
               appealType: AppealCaseType.VERDICT,
               appealState: AppealCaseState.READY_TO_COMPLETE,
+              appealCaseNumber: '1/2026',
             },
           } as Case,
           courtOfAppealsUser,
@@ -536,7 +537,7 @@ describe('FileController - Create case file', () => {
         expect(mockCaseFileRepositoryService.create).toHaveBeenCalled()
         expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
           verdictAppealCaseId,
-          { appealState: AppealCaseState.APPEALED },
+          { appealState: AppealCaseState.RECEIVED },
           { transaction },
         )
         expect(

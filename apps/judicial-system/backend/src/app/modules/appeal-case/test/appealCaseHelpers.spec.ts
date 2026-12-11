@@ -33,6 +33,7 @@ import {
   getCaseFileDateSentToCourtOfAppeals,
   getVerdictAppealDefender,
   getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealOutcomeOverride,
   getVerdictAppealStatementDeadlineForCourtOfAppeals,
   getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
@@ -2142,5 +2143,74 @@ describe('getVerdictAppealStatementDeadlineForCourtOfAppeals', () => {
         extended: true,
       }),
     )
+  })
+})
+
+describe('getVerdictAppealOutcomeOverride', () => {
+  const prosecutionUser = {
+    role: UserRole.PROSECUTOR,
+    institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+  } as User
+  const courtOfAppealsUser = {
+    role: UserRole.COURT_OF_APPEALS_JUDGE,
+    institution: { type: InstitutionType.COURT_OF_APPEALS },
+  } as User
+
+  const verdictAppeal = (fields: Partial<AppealCase>) =>
+    ({ appealType: AppealCaseType.VERDICT, ...fields } as AppealCase)
+
+  it.each([
+    [AppealCaseState.APPEALED, undefined],
+    [AppealCaseState.RECEIVED, '1/2026'],
+    [AppealCaseState.WITHDRAWN, '1/2026'],
+  ])(
+    'leaves the state of a %s appeal alone',
+    (appealState, appealCaseNumber) => {
+      expect(
+        getVerdictAppealOutcomeOverride(
+          verdictAppeal({ appealState, appealCaseNumber }),
+          prosecutionUser,
+        ),
+      ).not.toHaveProperty('appealState')
+    },
+  )
+
+  it('presents a confirmed appeal as received', () => {
+    expect(
+      getVerdictAppealOutcomeOverride(
+        verdictAppeal({
+          appealState: AppealCaseState.READY_TO_COMPLETE,
+          appealCaseNumber: '1/2026',
+        }),
+        prosecutionUser,
+      ),
+    ).toMatchObject({
+      appealState: AppealCaseState.RECEIVED,
+      verdictAppealStatus: VerdictAppealStatus.UNDER_ADVISEMENT,
+    })
+  })
+
+  it('overrides nothing for the court of appeals', () => {
+    expect(
+      getVerdictAppealOutcomeOverride(
+        verdictAppeal({
+          appealState: AppealCaseState.READY_TO_COMPLETE,
+          appealCaseNumber: '1/2026',
+        }),
+        courtOfAppealsUser,
+      ),
+    ).toEqual({})
+  })
+
+  it('overrides nothing once the appeal is completed', () => {
+    expect(
+      getVerdictAppealOutcomeOverride(
+        verdictAppeal({
+          appealState: AppealCaseState.COMPLETED,
+          appealCaseNumber: '1/2026',
+        }),
+        prosecutionUser,
+      ),
+    ).toEqual({})
   })
 })
