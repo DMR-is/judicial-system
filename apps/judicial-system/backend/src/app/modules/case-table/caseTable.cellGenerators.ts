@@ -1551,8 +1551,7 @@ const prisonAdminReceivalDate: CaseTableCellGenerator<StringValue> = {
       return generateCell()
     }
 
-    const dateOpened = DefendantEventLog.getEventLogDateByEventType(
-      DefendantEventType.OPENED_BY_PRISON_ADMIN,
+    const dateOpened = DefendantEventLog.getDateOpenedByPrisonAdmin(
       c.defendants[0].eventLogs,
     )
 
@@ -1572,8 +1571,7 @@ const prisonAdminState: CaseTableCellGenerator<TagValue> = {
       return generateCell({ color: 'red', text: 'Óþekkt' }, 'C') // This should never happen
     }
 
-    const dateOpened = DefendantEventLog.getEventLogDateByEventType(
-      DefendantEventType.OPENED_BY_PRISON_ADMIN,
+    const dateOpened = DefendantEventLog.getDateOpenedByPrisonAdmin(
       c.defendants[0].eventLogs,
     )
 

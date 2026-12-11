@@ -7,6 +7,7 @@ import {
   prisonAdminIndictmentsAccessWhereOptions,
   prisonAdminRequestCasesAccessWhereOptions,
 } from './access'
+import { buildHasCompletedVerdictAppealCondition } from './conditions'
 
 // Prison admin restriction cases
 
@@ -32,6 +33,24 @@ export const prisonAdminRequestCasesDoneWhereOptions =
 
 // Prison admin indictments
 
+// A defendant sent to the prison admin, on either verdict. The district court
+// verdict is sent once the reviewer has accepted it; a court of appeals
+// verdict is sent with no such decision on record, so the completed verdict
+// appeal stands in for it - the rule of the public prosecution office's list
+// of sent defendants, and of buildIsSentToPrisonAdminExistsCondition, which
+// gives the prison admin the case at all.
+const isSentToPrisonAdmin = {
+  [Op.and]: [
+    { is_sent_to_prison_admin: true },
+    {
+      [Op.or]: [
+        { indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT },
+        buildHasCompletedVerdictAppealCondition(true),
+      ],
+    },
+  ],
+}
+
 export const prisonAdminIndictmentsSentToPrisonAdminWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -39,9 +58,10 @@ export const prisonAdminIndictmentsSentToPrisonAdminWhereOptions =
         attributes: [],
         required: true,
         where: {
-          indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT,
-          is_sent_to_prison_admin: true,
-          is_registered_in_prison_system: { [Op.not]: true },
+          [Op.and]: [
+            isSentToPrisonAdmin,
+            { is_registered_in_prison_system: { [Op.not]: true } },
+          ],
         },
       },
     },
@@ -56,9 +76,10 @@ export const prisonAdminIndictmentsRegisteredRulingWhereOptions =
         attributes: [],
         required: true,
         where: {
-          indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT,
-          is_sent_to_prison_admin: true,
-          is_registered_in_prison_system: true,
+          [Op.and]: [
+            isSentToPrisonAdmin,
+            { is_registered_in_prison_system: true },
+          ],
         },
       },
     },

@@ -1298,3 +1298,192 @@ describe('ruling type cell generator', () => {
     })
   })
 })
+
+// The prison admin's indictment lists hold defendants sent on a court of
+// appeals verdict beside defendants sent on a district court verdict, a row
+// per defendant.
+describe('after verdict appeal cell generators for the prison admin', () => {
+  const prisonAdminUser = {
+    role: UserRole.PRISON_SYSTEM_STAFF,
+    institution: { type: InstitutionType.PRISON_ADMIN },
+  } as User
+
+  const row = (overrides: Partial<CaseTableRowCase> = {}) =>
+    ({
+      courtCaseNumber: 'S-222/2021',
+      policeCaseNumbers: ['007-2020-56798'],
+      court: { name: 'Héraðsdómur Reykjavíkur' },
+      indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+      // An expanded row carries the one defendant it is about.
+      defendants: [
+        {
+          id: 'defendant_1',
+          publicProsecutorIsRegisteredInPoliceSystem: true,
+          verdicts: [{ isAcquittedByPublicProsecutionOffice: true }],
+        },
+      ],
+      ...overrides,
+    } as CaseTableRowCase)
+
+  const completed = (appealRulingType?: AppealRulingType) =>
+    ({
+      appealCaseNumber: '555/2026',
+      appealState: AppealCaseState.COMPLETED,
+      appealRulingType,
+    } as AppealCase)
+
+  describe('case number', () => {
+    const generate = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.caseNumberAfterVerdictAppeal.generate(
+        c,
+        prisonAdminUser,
+      )
+
+    it('leads with the court of appeals number of a completed verdict appeal', () => {
+      expect(generate(row({ completedVerdictAppeal: completed() }))).toEqual({
+        value: {
+          strList: ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
+          hasCheckMark: false,
+        },
+        sortValue: 'HDR202100222',
+      })
+    })
+
+    it('is the plain case number without one', () => {
+      const c = row()
+
+      expect(generate(c)).toEqual(
+        caseTableCellGenerators.caseNumber.generate(c, prisonAdminUser),
+      )
+      expect(generate(c).value).toEqual({
+        strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+        hasCheckMark: false,
+      })
+    })
+
+    // The case-level appeal of a ruling is no part of this list.
+    it('does not show the number of another appeal', () => {
+      expect(
+        generate(
+          row({ appeal: { appealCaseNumber: '111/2026' } as AppealCase }),
+        ).value,
+      ).toEqual({
+        strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+        hasCheckMark: false,
+      })
+    })
+  })
+
+  describe('ruling type', () => {
+    const generate = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.rulingTypeAfterVerdictAppeal.generate(
+        c,
+        prisonAdminUser,
+      ).value
+
+    it('follows the outcome of a completed verdict appeal', () => {
+      expect(
+        generate(
+          row({ completedVerdictAppeal: completed(AppealRulingType.VERDICT) }),
+        ),
+      ).toEqual({ color: 'darkerBlue', text: 'Dómur' })
+      expect(
+        generate(
+          row({ completedVerdictAppeal: completed(AppealRulingType.RULING) }),
+        ),
+      ).toEqual({ color: 'blueberry', text: 'Úrskurður' })
+    })
+
+    it('is the district court type without one', () => {
+      // No acquittal tag: that is the public prosecution office's alone.
+      expect(generate(row())).toEqual({ color: 'darkerBlue', text: 'Dómur' })
+      expect(
+        generate(
+          row({
+            defendants: [
+              { id: 'defendant_1', verdicts: [{ isDefaultJudgement: true }] },
+            ] as Defendant[],
+          }),
+        ),
+      ).toEqual(
+        caseTableCellGenerators.rulingType.generate(
+          row({
+            defendants: [
+              { id: 'defendant_1', verdicts: [{ isDefaultJudgement: true }] },
+            ] as Defendant[],
+          }),
+          prisonAdminUser,
+        ).value,
+      )
+      expect(
+        generate(
+          row({ indictmentRulingDecision: CaseIndictmentRulingDecision.FINE }),
+        ),
+      ).toEqual({ color: 'darkerBlue', text: 'Viðurlagaákvörðun' })
+    })
+  })
+})
+
+describe('prison admin receival cell generators', () => {
+  const user = {
+    role: UserRole.PRISON_SYSTEM_STAFF,
+    institution: { type: InstitutionType.PRISON_ADMIN },
+  } as User
+
+  const row = (events: [DefendantEventType, string][]) =>
+    ({
+      defendants: [
+        {
+          id: 'defendant_1',
+          eventLogs: events.map(([eventType, created]) => ({
+            eventType,
+            created: new Date(created),
+          })),
+        },
+      ],
+    } as CaseTableRowCase)
+
+  const cells = (c: CaseTableRowCase) => [
+    caseTableCellGenerators.prisonAdminReceivalDate.generate(c, user).value,
+    caseTableCellGenerators.prisonAdminState.generate(c, user).value,
+  ]
+
+  const received = [{ str: '2.3.2026' }, { color: 'blue', text: 'Móttekið' }]
+  const fresh = [undefined, { color: 'purple', text: 'Nýtt' }]
+
+  it('is new until the prison admin opens the defendant', () => {
+    expect(
+      cells(row([[DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01']])),
+    ).toEqual(fresh)
+  })
+
+  it('is received once the prison admin has opened what was sent', () => {
+    expect(
+      cells(
+        row([
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01'],
+          [DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02'],
+        ]),
+      ),
+    ).toEqual(received)
+  })
+
+  it('is new again when the defendant is sent again after it was opened', () => {
+    expect(
+      cells(
+        row([
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01'],
+          [DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02'],
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-04-01'],
+        ]),
+      ),
+    ).toEqual(fresh)
+  })
+
+  // Defendants were sent before sends were logged.
+  it('is received when opened with no send on record', () => {
+    expect(
+      cells(row([[DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02']])),
+    ).toEqual(received)
+  })
+})

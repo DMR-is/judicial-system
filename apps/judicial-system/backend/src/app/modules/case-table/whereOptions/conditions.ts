@@ -29,6 +29,29 @@ export const buildAlternativeServiceExistsCondition = (exists: boolean) =>
     )
   `)
 
+// The court of appeals has completed the verdict appeal of this case - see
+// buildHasCompletedVerdictAppealCondition, which is this asked on its own.
+const completedVerdictAppealExistsSql = `EXISTS (
+      SELECT 1
+      FROM "appeal_case" ac
+      WHERE ac."case_id" = "Case"."id"
+        AND ac."appeal_type" = '${AppealCaseType.VERDICT}'
+        AND ac."appeal_state" = '${AppealCaseState.COMPLETED}'
+    )`
+
+// A defendant of this case has been sent to the prison admin, on either
+// verdict. The district court verdict is sent once the reviewer has accepted
+// it. A court of appeals verdict is sent with no such decision on record: the
+// district court review of a case that went to the court of appeals may have
+// been to appeal, or never made - the defence can appeal before the reviewer
+// decides. The completed verdict appeal stands in for it, as it does in the
+// public prosecution office's list of sent defendants.
+//
+// The completed appeal is asked of the case, not of the defendant: a
+// co-defendant who was no party to the appeal is admitted like the others.
+//
+// canPrisonAdminUserAccessCase in case.filter.ts is the same rule for opening
+// a case; keep the two in step.
 export const buildIsSentToPrisonAdminExistsCondition = (exists: boolean) =>
   Sequelize.literal(`
     ${exists ? '' : 'NOT'} EXISTS (
@@ -36,9 +59,12 @@ export const buildIsSentToPrisonAdminExistsCondition = (exists: boolean) =>
       FROM defendant
       WHERE defendant.case_id = "Case".id
         AND defendant.is_sent_to_prison_admin = TRUE
-        AND defendant.indictment_review_decision = '${
-          IndictmentCaseReviewDecision.ACCEPT
-        }'
+        AND (
+          defendant.indictment_review_decision = '${
+            IndictmentCaseReviewDecision.ACCEPT
+          }'
+          OR ${completedVerdictAppealExistsSql}
+        )
     )
   `)
 
@@ -247,13 +273,7 @@ export const buildIsConfirmedVerdictAppealAdvocateCondition = (
 // a LIMIT forces.
 export const buildHasCompletedVerdictAppealCondition = (exists: boolean) =>
   Sequelize.literal(`
-    ${exists ? '' : 'NOT'} EXISTS (
-      SELECT 1
-      FROM "appeal_case" ac
-      WHERE ac."case_id" = "Case"."id"
-        AND ac."appeal_type" = '${AppealCaseType.VERDICT}'
-        AND ac."appeal_state" = '${AppealCaseState.COMPLETED}'
-    )
+    ${exists ? '' : 'NOT'} ${completedVerdictAppealExistsSql}
   `)
 
 const prosecutionRoleList = prosecutionRoles
