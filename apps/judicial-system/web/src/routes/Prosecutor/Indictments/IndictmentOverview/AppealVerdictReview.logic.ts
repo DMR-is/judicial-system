@@ -9,8 +9,10 @@ import type {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
+  AppealRulingType,
   AppealVerdictReviewDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
+import { appealRulingTypeLabels } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatus/RegisterConclusion.logic'
 
 export type AppealVerdictReviewDecisions = Record<
   string,
@@ -163,3 +165,12 @@ export const getAppealVerdictReviewDeadlineText = (
         deadline.isDeadlineExpired ? 'rann' : 'rennur'
       } út ${formatDate(deadline.deadlineDate)}`
     : undefined
+
+// What the page is about while the court of appeals verdict is decided on,
+// named by what the court issued: "Dómur", or "Úrskurður" when it ruled. The
+// heading and the tag beside it both say it. A completed appeal always has a
+// ruling type; a verdict is what one that somehow has none would be.
+export const getAppealVerdictTitle = (
+  appealRulingType: AppealRulingType | null | undefined,
+): string =>
+  appealRulingTypeLabels[appealRulingType ?? AppealRulingType.VERDICT]

@@ -25,6 +25,7 @@ import {
   AppealCaseType,
   AppealCourtSessionType,
   AppealEventType,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
   CaseState,
@@ -1126,6 +1127,38 @@ describe('Prosecutor IndictmentOverview', () => {
         screen.queryByText('Áfrýjunarfrestur dómfellda', { exact: false }),
       ).not.toBeInTheDocument()
       expect(screen.getByText('Skjöl héraðsdóms')).toBeInTheDocument()
+    })
+
+    // The page is about what the court of appeals issued, in the heading and
+    // in the tag beside it.
+    it('heads the page with the court of appeals verdict', async () => {
+      renderCase(returnedCase())
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Dómur' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('names a ruling of the court of appeals as one, heading and tag', async () => {
+      renderCase(
+        returnedCase({
+          verdictAppealCase: {
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.COMPLETED,
+            appealRulingType: AppealRulingType.RULING,
+            appealRulingDate,
+            appealEventLogs: [],
+          },
+        }),
+      )
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Úrskurður' }),
+      ).toBeInTheDocument()
+      expect(screen.getAllByText('Úrskurður')).toHaveLength(2)
     })
 
     it('saves only the decisions that changed and leaves the page', async () => {

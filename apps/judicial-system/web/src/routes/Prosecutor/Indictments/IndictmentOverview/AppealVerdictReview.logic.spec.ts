@@ -1,6 +1,7 @@
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
   ServiceRequirement,
@@ -13,6 +14,7 @@ import {
   getAppealVerdictReviewDeadlineText,
   getAppealVerdictReviewDecisionLabel,
   getAppealVerdictReviewDecisions,
+  getAppealVerdictTitle,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsRequiringAppealVerdictReview,
   isAppealVerdictReviewer,
@@ -302,5 +304,15 @@ describe('getAppealVerdictReviewDeadlineText', () => {
 
   it('says nothing without a deadline', () => {
     expect(getAppealVerdictReviewDeadlineText(undefined)).toBeUndefined()
+  })
+})
+
+describe('getAppealVerdictTitle', () => {
+  it.each([
+    [AppealRulingType.VERDICT, 'Dómur'],
+    [AppealRulingType.RULING, 'Úrskurður'],
+    [undefined, 'Dómur'],
+  ])('names a %s as %s', (appealRulingType, expected) => {
+    expect(getAppealVerdictTitle(appealRulingType)).toBe(expected)
   })
 })
