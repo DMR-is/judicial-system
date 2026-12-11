@@ -55,6 +55,7 @@ import { isAppealFileCategoryVisible } from '@judicial/judicial-system-web/src/u
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
+  getAppealVerdictServiceCertificateFileName,
   getIndictmentPdfDisplayName,
   getVisibleSubpoenas,
   hasAppealVerdictServiceCertificate,
@@ -836,12 +837,8 @@ const IndictmentCaseFilesList: FC<Props> = ({
                       return null
                     }
 
-                    const fileName = `${[
-                      'Birtingarvottorð Landsréttar',
-                      defendant.name,
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}.pdf`
+                    const fileName =
+                      getAppealVerdictServiceCertificateFileName(defendant)
 
                     return (
                       <PdfButton

@@ -705,28 +705,30 @@ export class AppealVerdictService {
     defendant: Defendant,
     appealVerdict: AppealVerdict,
   ): Promise<string | undefined> {
-    const fallbackName = defendant.appealDefenderName ?? defendant.defenderName
-
     if (!appealVerdict.deliveredToDefenderNationalId) {
-      return fallbackName
+      return defendant.appealDefenderName ?? defendant.defenderName
     }
 
+    // The police named the lawyer the verdict was served on. The certificate
+    // is an official document, so it must not name any other lawyer: when the
+    // registry does not hold that lawyer the certificate names no one.
     try {
       const deliveredToDefender =
         await this.lawyerRegistryService.getByNationalId(
           appealVerdict.deliveredToDefenderNationalId,
         )
 
-      return deliveredToDefender.name ?? fallbackName
+      return deliveredToDefender.name
     } catch (error) {
-      // The registry throws for a lawyer it does not hold. That must not keep
-      // the certificate from being opened.
+      if (!(error instanceof NotFoundException)) {
+        throw error
+      }
+
       this.logger.warn(
-        `Failed to look up the defender a court of appeals verdict ${appealVerdict.id} was served on`,
-        { error },
+        `The lawyer registry does not hold the defender court of appeals verdict ${appealVerdict.id} was served on`,
       )
 
-      return fallbackName
+      return undefined
     }
   }
 

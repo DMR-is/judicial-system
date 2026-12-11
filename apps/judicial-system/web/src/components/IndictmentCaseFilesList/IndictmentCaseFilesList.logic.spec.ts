@@ -3,6 +3,7 @@ import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
+  getAppealVerdictServiceCertificateFileName,
   getIndictmentPdfDisplayName,
   getVisibleSubpoenas,
   hasAppealVerdictServiceCertificate,
@@ -304,5 +305,19 @@ describe('hasAppealVerdictServiceCertificate', () => {
 
   it('is false without a court of appeals verdict', () => {
     expect(hasAppealVerdictServiceCertificate({ id: 'defendant' })).toBe(false)
+  })
+})
+
+describe('getAppealVerdictServiceCertificateFileName', () => {
+  it('names the certificate after the defendant', () => {
+    expect(
+      getAppealVerdictServiceCertificateFileName({ name: 'Jón Jónsson' }),
+    ).toBe('Birtingarvottorð Landsréttar Jón Jónsson.pdf')
+  })
+
+  it('leaves the name out when the defendant has none', () => {
+    expect(getAppealVerdictServiceCertificateFileName({})).toBe(
+      'Birtingarvottorð Landsréttar.pdf',
+    )
   })
 })

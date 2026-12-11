@@ -162,3 +162,10 @@ export const hasAppealVerdictServiceCertificate = (
     appealVerdict?.serviceDate && appealVerdict.externalPoliceDocumentId,
   )
 }
+
+export const getAppealVerdictServiceCertificateFileName = (
+  defendant: Partial<Pick<Defendant, 'name'>>,
+): string =>
+  `${['Birtingarvottorð Landsréttar', defendant.name]
+    .filter(Boolean)
+    .join(' ')}.pdf`

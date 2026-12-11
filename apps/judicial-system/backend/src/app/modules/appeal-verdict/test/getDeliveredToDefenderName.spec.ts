@@ -1,3 +1,5 @@
+import { NotFoundException } from '@nestjs/common'
+
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 
 import { AppealVerdict, Defendant } from '../../repository'
@@ -34,15 +36,26 @@ describe('AppealVerdictService - getDeliveredToDefenderName', () => {
     expect(name).toBe('Registered Lawyer')
   })
 
-  it('falls back to the appeal defender when the registry does not hold the lawyer', async () => {
-    mockGetByNationalId.mockRejectedValue(new Error('Not Found'))
+  it('names no one when the registry does not hold the lawyer', async () => {
+    mockGetByNationalId.mockRejectedValue(new NotFoundException())
 
     const name = await appealVerdictService.getDeliveredToDefenderName(
       defendant,
       { deliveredToDefenderNationalId: '0101010101' } as AppealVerdict,
     )
 
-    expect(name).toBe('Appeal Defender')
+    expect(name).toBeUndefined()
+  })
+
+  it('throws when the registry lookup fails for another reason', async () => {
+    const error = new Error('Connection lost')
+    mockGetByNationalId.mockRejectedValue(error)
+
+    await expect(
+      appealVerdictService.getDeliveredToDefenderName(defendant, {
+        deliveredToDefenderNationalId: '0101010101',
+      } as AppealVerdict),
+    ).rejects.toBe(error)
   })
 
   it('falls back to the appeal defender', async () => {

@@ -26,7 +26,10 @@ import {
   getIdAndTitleForPdfButtonForRulingSentToPrisonPdf,
   useSentToPrisonAdminDate,
 } from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList'
-import { hasAppealVerdictServiceCertificate } from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList.logic'
+import {
+  getAppealVerdictServiceCertificateFileName,
+  hasAppealVerdictServiceCertificate,
+} from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList.logic'
 import type {
   Defendant,
   PunishmentType,
@@ -289,9 +292,8 @@ const IndictmentOverview = () => {
               return null
             }
 
-            const fileName = `${['Birtingarvottorð Landsréttar', defendant.name]
-              .filter(Boolean)
-              .join(' ')}.pdf`
+            const fileName =
+              getAppealVerdictServiceCertificateFileName(defendant)
 
             return (
               <PdfButton
