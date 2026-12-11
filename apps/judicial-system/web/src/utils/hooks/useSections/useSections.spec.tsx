@@ -468,13 +468,23 @@ describe('useSections getSections', () => {
     })
   })
 
-  // The public prosecution office works a verdict appeal from the case
-  // overview. The step marks that, and the result step before it renders as
-  // complete rather than competing with it for the active marker.
-  describe('the verdict appeal step of the public prosecution office', () => {
+  // Every user at the public prosecutor's office follows a verdict appeal in
+  // three steps after the district court result. Which one is active follows
+  // the appeal, the same on every page, and the result step before them
+  // renders as complete rather than competing with them for the active marker.
+  describe('the verdict appeal steps of the public prosecutor', () => {
     const staff = {
       ...u,
       role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+      institution: {
+        ...u.institution,
+        type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      },
+    } as User
+
+    const prosecutor = {
+      ...u,
+      role: UserRole.PROSECUTOR,
       institution: {
         ...u.institution,
         type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
@@ -496,6 +506,12 @@ describe('useSections getSections', () => {
       },
     } as unknown as WorkingCase
 
+    const withAppeal = (fields: Record<string, unknown>) =>
+      ({
+        ...appealedCase,
+        verdictAppealCase: { ...appealedCase.verdictAppealCase, ...fields },
+      } as unknown as WorkingCase)
+
     const sectionsFor = (
       c: WorkingCase,
       user: User,
@@ -508,21 +524,27 @@ describe('useSections getSections', () => {
       return result.current.getSections(c, user)
     }
 
-    it('follows the result step and is active on the case overview', () => {
+    const activeNames = (sections: { name: string; isActive: boolean }[]) =>
+      sections.filter((s) => s.isActive).map((s) => s.name)
+
+    it.each([
+      ['the office staff', staff],
+      ['a prosecutor at the office', prosecutor],
+    ])('shows %s six steps, the appeal ones after the result', (_, user) => {
       mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
 
-      const sections = sectionsFor(appealedCase, staff)
+      const sections = sectionsFor(appealedCase, user)
 
-      expect(sections).toHaveLength(4)
-      expect(sections[3]).toStrictEqual({
-        name: 'Áfrýjun',
-        isActive: true,
-        children: [],
-      })
-      expect(sections.filter((s) => s.isActive)).toHaveLength(1)
+      expect(sections).toHaveLength(6)
+      expect(sections.slice(3).map((s) => s.name)).toEqual([
+        'Áfrýjun',
+        'Málsmeðferð Landsréttar',
+        'Niðurstaða',
+      ])
+      expect(activeNames(sections)).toEqual(['Áfrýjun'])
     })
 
-    it('is active while an appeal is being registered, even before one exists', () => {
+    it('marks the appeal while it is being registered, before one exists', () => {
       mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE
 
       const sections = sectionsFor(
@@ -530,26 +552,43 @@ describe('useSections getSections', () => {
         staff,
       )
 
-      expect(sections[3]).toStrictEqual({
-        name: 'Áfrýjun',
-        isActive: true,
-        children: [],
-      })
+      expect(activeNames(sections)).toEqual(['Áfrýjun'])
       expect(sections[2].isActive).toBe(false)
     })
 
-    it('leaves the result step active on other pages', () => {
+    it('follows the appeal and not the page', () => {
       mockPathname =
         PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE
 
-      const sections = sectionsFor(appealedCase, staff)
+      expect(activeNames(sectionsFor(appealedCase, staff))).toEqual(['Áfrýjun'])
+    })
 
-      expect(sections[2].isActive).toBe(true)
-      expect(sections[3]).toStrictEqual({
-        name: 'Áfrýjun',
-        isActive: false,
-        children: [],
-      })
+    it.each([
+      [
+        'a summons has been sent to the court of appeals',
+        {
+          appealSummonses: [
+            { id: 'summons', sentToCourtOfAppealsDate: '2026-12-01T10:00:00Z' },
+          ],
+        },
+        'Málsmeðferð Landsréttar',
+      ],
+      [
+        'the court of appeals has numbered the appeal',
+        { appealCaseNumber: '555/2026' },
+        'Málsmeðferð Landsréttar',
+      ],
+      [
+        'the court of appeals has completed the appeal',
+        { appealState: AppealCaseState.COMPLETED },
+        'Niðurstaða',
+      ],
+    ])('marks the step the appeal is at once %s', (_, fields, expected) => {
+      mockPathname = ''
+
+      expect(activeNames(sectionsFor(withAppeal(fields), prosecutor))).toEqual([
+        expected,
+      ])
     })
 
     it('leaves the sidebar as it is while the feature is hidden', () => {
@@ -562,19 +601,12 @@ describe('useSections getSections', () => {
       expect(sections[2].isActive).toBe(true)
     })
 
-    it('hides the step after withdrawal and leaves the result step active', () => {
+    it('hides the steps after withdrawal and leaves the result step active', () => {
       mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
 
       const sections = sectionsFor(
-        {
-          ...appealedCase,
-          verdictAppealCase: {
-            id: 'verdict-appeal',
-            appealState: AppealCaseState.WITHDRAWN,
-            appealType: AppealCaseType.VERDICT,
-          },
-        } as unknown as WorkingCase,
-        staff,
+        withAppeal({ appealState: AppealCaseState.WITHDRAWN }),
+        prosecutor,
       )
 
       expect(sections).toHaveLength(3)
