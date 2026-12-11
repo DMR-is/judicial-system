@@ -1729,6 +1729,8 @@ const useSections = (
     // stepper.
     const isVerdictAppealProceeding =
       targetAppealCase?.appealType === AppealCaseType.VERDICT
+    // Only the office staff register an appeal, so only for them does being
+    // on these pages show the steps before an appeal exists.
     const isRegisteringVerdictAppeal =
       isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE) ||
       isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE)
