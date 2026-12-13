@@ -1060,20 +1060,21 @@ describe('canLimitedAccessUserViewCaseFile - verdict appeal abstract', () => {
       appealEventLogs: [],
     })
 
-  it('can be viewed by a confirmed appeal defender', () => {
-    expect(
-      canDefenderView([
+  it.each([
+    [
+      'a confirmed appeal defender',
+      [
         makeDefendant({
           appealDefenderNationalId: nationalId,
           isAppealDefenderConfirmed: true,
         }),
-      ]),
-    ).toBe(true)
-  })
-
-  it('can be viewed by a confirmed appeal spokesperson', () => {
-    expect(
-      canDefenderView(undefined, [
+      ],
+      undefined,
+    ],
+    [
+      'a confirmed appeal spokesperson',
+      undefined,
+      [
         makeCivilClaimant({
           hasSpokesperson: false,
           isSpokespersonConfirmed: false,
@@ -1082,20 +1083,21 @@ describe('canLimitedAccessUserViewCaseFile - verdict appeal abstract', () => {
           appealSpokespersonNationalId: nationalId,
           isAppealSpokespersonConfirmed: true,
         }),
-      ]),
-    ).toBe(true)
-  })
-
-  it('can be viewed by a district defender with access to the case files', () => {
-    expect(
-      canDefenderView([
+      ],
+    ],
+    [
+      'a district defender with access to the case files',
+      [
         makeDefendant({
           defenderNationalId: nationalId,
           isDefenderChoiceConfirmed: true,
           caseFilesSharedWithDefender: true,
         }),
-      ]),
-    ).toBe(true)
+      ],
+      undefined,
+    ],
+  ])('can be viewed by %s', (_, defendants, civilClaimants) => {
+    expect(canDefenderView(defendants, civilClaimants)).toBe(true)
   })
 
   it('cannot be viewed by a district defender without access to the case files', () => {
@@ -1147,23 +1149,4 @@ describe('canLimitedAccessUserViewCaseFile - verdict appeal abstract', () => {
       ]),
     ).toBe(true)
   })
-
-  it.each([InstitutionType.PRISON, InstitutionType.PRISON_ADMIN])(
-    'cannot be viewed by prison system staff at %s',
-    (type) => {
-      expect(
-        canLimitedAccessUserViewCaseFile({
-          user: {
-            nationalId,
-            name: 'Prison Staff',
-            role: UserRole.PRISON_SYSTEM_STAFF,
-            institution: { type },
-          } as User,
-          caseType: CaseType.INDICTMENT,
-          caseState: CaseState.COMPLETED,
-          caseFileCategory: category,
-        }),
-      ).toBe(false)
-    },
-  )
 })

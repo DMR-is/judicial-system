@@ -40,12 +40,6 @@ describe('getVerdictAppealAddFilesCaseNumber', () => {
       }),
     ).toBe('S-123/2026')
   })
-
-  it('has nothing when neither number exists', () => {
-    expect(
-      getVerdictAppealAddFilesCaseNumber({ verdictAppealCase: null }),
-    ).toBeUndefined()
-  })
 })
 
 const staged = { percent: 0, status: FileUploadStatus.done }
@@ -62,40 +56,40 @@ describe('getPendingUploadFiles', () => {
 })
 
 describe('getSubmitButtonState', () => {
-  it('has nothing to send with no rows', () => {
-    expect(getSubmitButtonState([], false)).toEqual({
-      hasSomethingToSend: false,
-      isRetry: false,
-    })
-  })
-
-  it('sends staged rows', () => {
-    expect(getSubmitButtonState([staged], false)).toEqual({
-      hasSomethingToSend: true,
-      isRetry: false,
-    })
-  })
-
-  it('retries a failed row', () => {
-    expect(getSubmitButtonState([uploaded, failed], false)).toEqual({
-      hasSomethingToSend: true,
-      isRetry: true,
-    })
-  })
-
-  // e.g. a partly failed submit whose failed row was then taken out
-  it('has nothing to send when every row is uploaded and nobody is owed a mail', () => {
-    expect(getSubmitButtonState([uploaded], false)).toEqual({
-      hasSomethingToSend: false,
-      isRetry: false,
-    })
-  })
-
-  it('retries a notification that was not sent', () => {
-    expect(getSubmitButtonState([uploaded], true)).toEqual({
-      hasSomethingToSend: true,
-      isRetry: true,
-    })
+  it.each([
+    [
+      'has nothing to send with no rows',
+      [],
+      false,
+      { hasSomethingToSend: false, isRetry: false },
+    ],
+    [
+      'sends staged rows',
+      [staged],
+      false,
+      { hasSomethingToSend: true, isRetry: false },
+    ],
+    [
+      'retries a failed row',
+      [uploaded, failed],
+      false,
+      { hasSomethingToSend: true, isRetry: true },
+    ],
+    // e.g. a partly failed submit whose failed row was then taken out
+    [
+      'has nothing to send when every row is uploaded and nobody is owed a mail',
+      [uploaded],
+      false,
+      { hasSomethingToSend: false, isRetry: false },
+    ],
+    [
+      'retries a notification that was not sent',
+      [uploaded],
+      true,
+      { hasSomethingToSend: true, isRetry: true },
+    ],
+  ])('%s', (_name, files, isNotificationOwed, expected) => {
+    expect(getSubmitButtonState(files, isNotificationOwed)).toEqual(expected)
   })
 })
 

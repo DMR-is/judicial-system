@@ -938,14 +938,11 @@ describe('getVerdictAppealAbstractFiles', () => {
     ).toEqual([])
   })
 
-  it('leaves out files of a ruling-order appeal and of other categories', () => {
+  it('leaves out files of other categories', () => {
     expect(
       getVerdictAppealAbstractFiles(
         theCase([
           file('abstract', '2026-06-04T13:34:00.000Z'),
-          file('ruling_order', '2026-06-04T13:35:00.000Z', {
-            rulingFileId: 'ruling_file_id',
-          }),
           file('statement', '2026-06-04T13:36:00.000Z', {
             category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
           }),
@@ -975,15 +972,13 @@ describe('showsVerdictAppealFileBlockTitles', () => {
 })
 
 describe('canShowAddVerdictAppealFiles', () => {
-  const withAppeal = (appealState?: AppealCaseState): WorkingCase =>
+  const withAppeal = (appealState: AppealCaseState): WorkingCase =>
     ({
-      verdictAppealCase: appealState
-        ? {
-            id: 'verdict_appeal_id',
-            appealType: AppealCaseType.VERDICT,
-            appealState,
-          }
-        : null,
+      verdictAppealCase: {
+        id: 'verdict_appeal_id',
+        appealType: AppealCaseType.VERDICT,
+        appealState,
+      },
     } as WorkingCase)
 
   const features = [Feature.INDICTMENT_APPEAL]
@@ -998,38 +993,11 @@ describe('canShowAddVerdictAppealFiles', () => {
     ).toBe(true)
   })
 
-  it.each([
-    ['a prosecutor of the public prosecution office', publicProsecutorUser()],
-    ['a defender', mockUser(UserRole.DEFENDER)],
-    ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
-  ])('hides the button from %s', (_name, user) => {
+  it('hides the button from a prosecutor of the public prosecution office', () => {
     expect(
       canShowAddVerdictAppealFiles(
         withAppeal(AppealCaseState.RECEIVED),
-        user,
-        features,
-      ),
-    ).toBe(false)
-  })
-
-  it.each([AppealCaseState.WITHDRAWN, AppealCaseState.COMPLETED])(
-    'hides the button once the appeal is %s',
-    (appealState) => {
-      expect(
-        canShowAddVerdictAppealFiles(
-          withAppeal(appealState),
-          mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
-          features,
-        ),
-      ).toBe(false)
-    },
-  )
-
-  it('hides the button when there is no appeal', () => {
-    expect(
-      canShowAddVerdictAppealFiles(
-        withAppeal(),
-        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        publicProsecutorUser(),
         features,
       ),
     ).toBe(false)

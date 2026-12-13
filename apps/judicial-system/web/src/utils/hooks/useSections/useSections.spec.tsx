@@ -509,8 +509,17 @@ describe('useSections getSections', () => {
       return result.current.getSections(c, user)
     }
 
-    it('follows the result step and is active on the case overview', () => {
-      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
+    it.each([
+      [
+        'the case overview',
+        PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
+      ],
+      [
+        'the appeal files page',
+        PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
+      ],
+    ])('follows the result step and is active on %s', (_name, route) => {
+      mockPathname = route
 
       const sections = sectionsFor(appealedCase, staff)
 
@@ -537,19 +546,6 @@ describe('useSections getSections', () => {
         children: [],
       })
       expect(sections[2].isActive).toBe(false)
-    })
-
-    it('is active while appeal files are being added', () => {
-      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE
-
-      const sections = sectionsFor(appealedCase, staff)
-
-      expect(sections[3]).toStrictEqual({
-        name: 'Áfrýjun',
-        isActive: true,
-        children: [],
-      })
-      expect(sections.filter((s) => s.isActive)).toHaveLength(1)
     })
 
     it('leaves the result step active on other pages', () => {

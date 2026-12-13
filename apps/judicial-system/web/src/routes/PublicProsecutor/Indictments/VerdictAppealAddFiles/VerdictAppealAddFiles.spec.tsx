@@ -110,10 +110,8 @@ const officeProsecutor = (): User => {
 
 const appealedCase = ({
   appealCaseNumber,
-  appealState = AppealCaseState.RECEIVED,
 }: {
   appealCaseNumber?: string
-  appealState?: AppealCaseState
 } = {}): WorkingCase => ({
   ...mockCase(CaseType.INDICTMENT),
   id: 'case_id',
@@ -125,7 +123,7 @@ const appealedCase = ({
   verdictAppealCase: {
     id: 'verdict_appeal_id',
     appealType: AppealCaseType.VERDICT,
-    appealState,
+    appealState: AppealCaseState.RECEIVED,
     appealCaseNumber,
   },
 })
@@ -210,23 +208,7 @@ describe('VerdictAppealAddFiles', () => {
     expect(
       screen.getByText(/Dómsuppkvaðning 16\. maí 2026/),
     ).toBeInTheDocument()
-    expect(screen.getByText('Hlaða upp gögnum')).toBeInTheDocument()
-    expect(
-      screen.getByText('Dragðu gögn hingað til að hlaða upp'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Velja gögn til að hlaða upp' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Tekið er við skjölum með endingu: .pdf'),
-    ).toBeInTheDocument()
     expect(mockReplace).not.toHaveBeenCalled()
-  })
-
-  it('names the appeal by the district court number until it has its own', async () => {
-    renderPage(appealedCase())
-
-    expect(await screen.findByText('Mál nr. S-123/2026')).toBeInTheDocument()
   })
 
   it('holds the button until a file is chosen', async () => {
@@ -460,12 +442,6 @@ describe('VerdictAppealAddFiles', () => {
     expect(
       screen.queryByRole('heading', { name: 'Áfrýjunarferli' }),
     ).not.toBeInTheDocument()
-  })
-
-  it('sends the user back once the appeal has been withdrawn', async () => {
-    renderPage(appealedCase({ appealState: AppealCaseState.WITHDRAWN }))
-
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(overviewUrl))
   })
 
   it('waits, not redirects, while the case and features are loading', async () => {

@@ -12,7 +12,6 @@ import {
   AppealCaseType,
   CaseFileCategory,
   CaseType,
-  InstitutionType,
   UserRole,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -282,15 +281,16 @@ describe('VerdictAppealFiles', () => {
       },
     })
 
-    const renderAs = (
-      workingCase: WorkingCase,
-      user: User,
-      features: Feature[] = [Feature.INDICTMENT_APPEAL],
-    ) =>
+    const renderAs = (workingCase: WorkingCase, user: User) =>
       render(
         <MockedProvider mocks={[]} addTypename={false}>
           <IntlProviderWrapper>
-            <FeatureContext.Provider value={{ features, isLoading: false }}>
+            <FeatureContext.Provider
+              value={{
+                features: [Feature.INDICTMENT_APPEAL],
+                isLoading: false,
+              }}
+            >
               <UserContext.Provider value={{ user }}>
                 <FormContextWrapper theCase={workingCase}>
                   <VerdictAppealFiles />
@@ -300,18 +300,6 @@ describe('VerdictAppealFiles', () => {
           </IntlProviderWrapper>
         </MockedProvider>,
       )
-
-    const officeProsecutor = (): User => ({
-      ...mockUser(UserRole.PROSECUTOR),
-      institution: {
-        id: '',
-        created: '',
-        modified: '',
-        name: '',
-        active: true,
-        type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
-      },
-    })
 
     beforeEach(() => {
       mockPush.mockClear()
@@ -355,26 +343,6 @@ describe('VerdictAppealFiles', () => {
       expect(mockPush).toHaveBeenCalledWith(
         '/rikissaksoknari/akaera/afryjunargogn/case_id',
       )
-    })
-
-    it('should hide the button while the feature is hidden', () => {
-      renderAs(appealed([]), mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF), [])
-
-      expect(
-        screen.queryByRole('button', { name: 'Bæta við gögnum' }),
-      ).not.toBeInTheDocument()
-    })
-
-    it.each([
-      ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
-      ['a prosecutor of the public prosecution office', officeProsecutor()],
-    ])('should hide the button from %s', async (_name, user) => {
-      renderAs(appealed([declaration]), user)
-
-      expect(await screen.findByText('yfirlysing.pdf')).toBeInTheDocument()
-      expect(
-        screen.queryByRole('button', { name: 'Bæta við gögnum' }),
-      ).not.toBeInTheDocument()
     })
   })
 

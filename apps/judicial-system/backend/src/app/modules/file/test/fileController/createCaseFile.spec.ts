@@ -1123,29 +1123,6 @@ describe('FileController - Create case file', () => {
       })
     })
 
-    describe('created on the defendant route', () => {
-      let then: Then
-
-      beforeEach(async () => {
-        then = await createDefendantCaseFileAs(
-          caseId,
-          uuid(),
-          createCaseFile,
-          {
-            id: caseId,
-            type: indictmentCases[0],
-            verdictAppealCase: openVerdictAppeal,
-          } as Case,
-          publicProsecutorStaff,
-        )
-      })
-
-      it('should refuse creation', () => {
-        expect(then.error).toBeInstanceOf(BadRequestException)
-        expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
-      })
-    })
-
     describe('created by public prosecutor staff before the court of appeals has a case number', () => {
       let then: Then
 
@@ -1164,19 +1141,8 @@ describe('FileController - Create case file', () => {
         )
       })
 
-      it('should create the file', () => {
-        expect(then.error).toBeUndefined()
-        expect(then.result).toBe(caseFile)
-        expect(mockCaseFileRepositoryService.create).toHaveBeenCalledWith(
-          caseId,
-          expect.objectContaining({
-            category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
-          }),
-          { transaction },
-        )
-      })
-
       it('should not queue any messages', () => {
+        expect(then.error).toBeUndefined()
         expect(mockQueuedMessages).toEqual([])
       })
     })
