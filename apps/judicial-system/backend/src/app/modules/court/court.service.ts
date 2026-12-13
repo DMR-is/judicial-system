@@ -59,6 +59,8 @@ enum RobotEmailType {
   APPEAL_CASE_CONCLUSION = 'APPEAL_CASE_CONCLUSION',
   APPEAL_CASE_FILE = 'APPEAL_CASE_FILE',
   VERDICT_APPEAL_CASE_FILE = 'VERDICT_APPEAL_CASE_FILE',
+  VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON = 'VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON',
+  VERDICT_APPEAL_CONCLUSION = 'VERDICT_APPEAL_CONCLUSION',
   VERDICT_APPEAL_STATEMENT_DEADLINE = 'VERDICT_APPEAL_STATEMENT_DEADLINE',
   VERDICT_APPEAL_PROSECUTION = 'VERDICT_APPEAL_PROSECUTION',
   VERDICT_APPEAL_DEFENDANT = 'VERDICT_APPEAL_DEFENDANT',
@@ -1052,6 +1054,7 @@ export class CourtService {
   async updateAppealCaseWithConclusion(
     user: User,
     caseId: string,
+    appealCaseId: string,
     appealType: AppealCaseType,
     appealCaseNumber?: string,
     isCorrection?: boolean,
@@ -1059,22 +1062,36 @@ export class CourtService {
     appealRulingDate?: Date,
   ): Promise<unknown> {
     try {
+      const isVerdictAppeal = appealType === AppealCaseType.VERDICT
       const subject = this.getAppealSubject(
         appealType,
         appealCaseNumber,
         'lyktir',
       )
-      const content = JSON.stringify({
-        isCorrection,
-        appealRulingDecision,
-        appealRulingDate,
-      })
+      // The conclusion of a verdict appeal also names the appeal case number
+      // in its content, and is logged with a robot email type of its own and
+      // the appeal it is about.
+      const content = isVerdictAppeal
+        ? JSON.stringify({
+            isCorrection,
+            appealCaseNumber,
+            appealRulingDecision,
+            appealRulingDate,
+          })
+        : JSON.stringify({
+            isCorrection,
+            appealRulingDecision,
+            appealRulingDate,
+          })
 
       return await this.sendToRobot(
         subject,
         content,
-        RobotEmailType.APPEAL_CASE_CONCLUSION,
+        isVerdictAppeal
+          ? RobotEmailType.VERDICT_APPEAL_CONCLUSION
+          : RobotEmailType.APPEAL_CASE_CONCLUSION,
         caseId,
+        isVerdictAppeal ? appealCaseId : undefined,
       )
     } catch (error) {
       this.eventService.postErrorEvent(
@@ -1145,6 +1162,65 @@ export class CourtService {
           name,
           url,
           dateSent,
+        },
+        error,
+      )
+
+      throw error
+    }
+  }
+
+  // A victim (brotaþoli) in a verdict appeal is described to the court of
+  // appeals robot together with the lawyer the court of appeals confirmed for
+  // them. Values the database stores as null are left out of the email, the
+  // same as values that are missing.
+  async updateVerdictAppealCaseWithCivilClaimantSpokesperson(
+    user: User,
+    caseId: string,
+    appealCaseNumber: string,
+    civilClaimant: { id: string; nationalId?: string; name?: string },
+    spokesperson: {
+      nationalId?: string
+      name?: string
+      isLawyer?: boolean
+      practice?: string
+      phoneNumber?: string
+      email?: string
+    },
+  ): Promise<unknown> {
+    const lawyerTitle = spokesperson.isLawyer ? 'lögmaður' : 'réttargæslumaður'
+
+    try {
+      const subject = `Landsréttur - áfrýjun - ${appealCaseNumber} - ${lawyerTitle} brotaþola`
+      const content = JSON.stringify({
+        type: 'Brotaþoli',
+        nationalId: civilClaimant.nationalId ?? undefined,
+        name: civilClaimant.name ?? undefined,
+        lawyerNationalId: spokesperson.nationalId ?? undefined,
+        lawyerName: spokesperson.name ?? undefined,
+        lawyerTitle,
+        lawyerPractice: spokesperson.practice ?? undefined,
+        lawyerPhoneNumber: spokesperson.phoneNumber ?? undefined,
+        lawyerEmail: spokesperson.email ?? undefined,
+      })
+
+      return await this.sendToRobot(
+        subject,
+        content,
+        RobotEmailType.VERDICT_APPEAL_CIVIL_CLAIMANT_SPOKESPERSON,
+        caseId,
+        civilClaimant.id,
+      )
+    } catch (error) {
+      this.eventService.postErrorEvent(
+        'Failed to update verdict appeal case with civil claimant spokesperson',
+        {
+          caseId,
+          actor: user.name,
+          institution: user.institution?.name,
+          appealCaseNumber,
+          civilClaimantId: civilClaimant.id,
+          lawyerName: spokesperson.name,
         },
         error,
       )

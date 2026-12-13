@@ -110,7 +110,10 @@ export const createTestingDefendantModule = async () => {
       },
       {
         provide: LawyerRegistryService,
-        useValue: { getByNationalId: jest.fn() },
+        useValue: {
+          getByNationalId: jest.fn(),
+          getPracticeByNationalId: jest.fn(),
+        },
       },
       {
         provide: AppealVerdictRepositoryService,

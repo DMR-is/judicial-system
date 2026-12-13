@@ -357,6 +357,133 @@ describe('CivilClaimantController - Update', () => {
     })
   })
 
+  describe('verdict appeal spokesperson to the court of appeals', () => {
+    const appealCaseNumber = '100/2026'
+    const confirmedCivilClaimant = {
+      id: civilClaimantId,
+      caseId,
+      hasAppealSpokesperson: true,
+      appealSpokespersonIsLawyer: true,
+      appealSpokespersonNationalId: '0000000000',
+      appealSpokespersonName: 'Lögmaður Prófsson',
+      appealSpokespersonEmail: 'logmadur@dummy.dd',
+      appealSpokespersonPhoneNumber: '0000001',
+      isAppealSpokespersonConfirmed: true,
+    } as CivilClaimant
+    const unconfirmedCivilClaimant = {
+      ...confirmedCivilClaimant,
+      isAppealSpokespersonConfirmed: false,
+    } as CivilClaimant
+    const verdictAppealCase = (number?: string) =>
+      ({
+        ...theCase,
+        verdictAppealCase: { id: uuid(), appealCaseNumber: number },
+      } as Case)
+
+    const spokespersonMessage = {
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+      user,
+      caseId,
+      elementId: civilClaimantId,
+    }
+
+    const spokespersonMessages = () =>
+      mockQueuedMessages.filter(
+        (message) =>
+          message.type ===
+          MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+      )
+
+    const update = async (
+      existing: CivilClaimant,
+      civilClaimantUpdate: UpdateCivilClaimantDto,
+      updatedCase: Case,
+    ) => {
+      const mockUpdate =
+        mockCivilClaimantRepositoryService.updateByIdAndCase as jest.Mock
+      mockUpdate.mockResolvedValueOnce({
+        numberOfAffectedRows: 1,
+        civilClaimants: [{ ...existing, ...civilClaimantUpdate }],
+      })
+
+      await givenWhenThen(
+        updatedCase,
+        civilClaimantId,
+        civilClaimantUpdate,
+        existing,
+      )
+    }
+
+    it('should queue the spokesperson when confirmed after the number is registered', async () => {
+      await update(
+        unconfirmedCivilClaimant,
+        { isAppealSpokespersonConfirmed: true },
+        verdictAppealCase(appealCaseNumber),
+      )
+
+      expect(spokespersonMessages()).toEqual([spokespersonMessage])
+    })
+
+    it('should not queue the spokesperson when the appeal case has no number', async () => {
+      await update(
+        unconfirmedCivilClaimant,
+        { isAppealSpokespersonConfirmed: true },
+        verdictAppealCase(),
+      )
+
+      expect(spokespersonMessages()).toEqual([])
+    })
+
+    it('should not queue the spokesperson without a verdict appeal', async () => {
+      await update(
+        unconfirmedCivilClaimant,
+        { isAppealSpokespersonConfirmed: true },
+        theCase,
+      )
+
+      expect(spokespersonMessages()).toEqual([])
+    })
+
+    it.each([
+      ['email', { appealSpokespersonEmail: 'annar@dummy.dd' }],
+      ['phone number', { appealSpokespersonPhoneNumber: '0000002' }],
+      ['lawyer flag', { appealSpokespersonIsLawyer: false }],
+      ['victim name', { name: 'Brotaþoli Prófsdóttir' }],
+      ['victim national id', { nationalId: '0000000001' }],
+    ])(
+      'should queue the spokesperson when the %s changes while the lawyer stays confirmed',
+      async (_, civilClaimantUpdate) => {
+        await update(
+          confirmedCivilClaimant,
+          civilClaimantUpdate,
+          verdictAppealCase(appealCaseNumber),
+        )
+
+        expect(spokespersonMessages()).toEqual([spokespersonMessage])
+      },
+    )
+
+    it('should not queue the spokesperson on an unrelated change', async () => {
+      await update(
+        confirmedCivilClaimant,
+        { spokespersonEmail: 'heradsdomur@dummy.dd' },
+        verdictAppealCase(appealCaseNumber),
+      )
+
+      expect(spokespersonMessages()).toEqual([])
+    })
+
+    it('should not queue the spokesperson when the lawyer is not confirmed', async () => {
+      await update(
+        unconfirmedCivilClaimant,
+        { appealSpokespersonEmail: 'annar@dummy.dd' },
+        verdictAppealCase(appealCaseNumber),
+      )
+
+      expect(spokespersonMessages()).toEqual([])
+    })
+  })
+
   describe('civil claimant update fails', () => {
     let then: Then
 

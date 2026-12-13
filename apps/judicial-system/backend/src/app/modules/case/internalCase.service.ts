@@ -1366,10 +1366,20 @@ export class InternalCaseService {
     appealCase: AppealCase,
     user: TUser,
   ): Promise<DeliverResponse> {
+    // The court of appeals robot can only file the conclusion of a verdict
+    // appeal under the case number the court has registered for it.
+    if (
+      appealCase.appealType === AppealCaseType.VERDICT &&
+      !appealCase.appealCaseNumber
+    ) {
+      return { delivered: false }
+    }
+
     return this.courtService
       .updateAppealCaseWithConclusion(
         user,
         theCase.id,
+        appealCase.id,
         appealCase.appealType,
         appealCase.appealCaseNumber,
         Boolean(appealCase.appealRulingModifiedHistory),
