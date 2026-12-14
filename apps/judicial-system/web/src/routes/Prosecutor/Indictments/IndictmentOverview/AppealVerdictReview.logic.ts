@@ -1,5 +1,8 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
-import { isPublicProsecutionUser } from '@judicial/judicial-system/types'
+import {
+  type InstitutionUser,
+  isPublicProsecutionUser,
+} from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
@@ -43,7 +46,7 @@ export const isAppealVerdictReviewer = (
  */
 export const isVerdictAppealFollower = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
-  user: Parameters<typeof isPublicProsecutionUser>[0],
+  user: InstitutionUser | undefined,
 ): boolean =>
   isPublicProsecutionUser(user) &&
   hasStandingVerdictAppeal(workingCase.verdictAppealCase)
@@ -56,7 +59,7 @@ export const isVerdictAppealFollower = (
  */
 export const isAppealVerdictReader = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
-  user: Parameters<typeof isPublicProsecutionUser>[0],
+  user: InstitutionUser | undefined,
 ): boolean =>
   isPublicProsecutionUser(user) &&
   workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED
