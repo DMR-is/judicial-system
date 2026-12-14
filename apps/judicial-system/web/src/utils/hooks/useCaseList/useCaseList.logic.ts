@@ -2,43 +2,13 @@ import {
   COURT_OF_APPEAL_OVERVIEW_ROUTE,
   COURT_OF_APPEAL_RESULT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE,
-  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
 } from '@judicial/judicial-system/consts'
-import { Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
-import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
-import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import { isAppealVerdictReviewer } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/IndictmentOverview/AppealVerdictReview.logic'
 import { resolveTargetAppealCaseByAppealCaseId } from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
-
-/**
- * Staff Overview route for a public-prosecution prosecutor when the case has a
- * standing verdict appeal and the feature is on. Otherwise null so the list
- * keeps its existing indictment overview path.
- *
- * The prosecutor who argued the appeal is the exception once the court of
- * appeals has completed it: their decision on that verdict is taken on the
- * indictment overview, so the list opens that page for them.
- */
-export const getPublicProsecutionProsecutorVerdictAppealRoute = (
-  caseToOpen: Pick<WorkingCase, 'appealProsecutor' | 'verdictAppealCase'>,
-  features: Feature[],
-  user?: Pick<User, 'id'>,
-): string | null => {
-  if (
-    !features.includes(Feature.INDICTMENT_APPEAL) ||
-    !hasStandingVerdictAppeal(caseToOpen.verdictAppealCase) ||
-    isAppealVerdictReviewer(caseToOpen, user)
-  ) {
-    return null
-  }
-
-  return PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
-}
 
 /**
  * Which page a court of appeals row opens.

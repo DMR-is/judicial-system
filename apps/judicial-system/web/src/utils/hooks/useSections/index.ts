@@ -44,6 +44,7 @@ import {
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_DEFENDANT_ROUTE,
   PROSECUTION_INDICTMENT_CASE_INDICTMENT_ROUTE,
+  PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PROSECUTION_INDICTMENT_CASE_POLICE_CASE_FILES_ROUTE,
   PROSECUTION_INDICTMENT_CASE_PROCESSING_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_CASE_FILES_ROUTE,
@@ -86,7 +87,10 @@ import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import type { RouteSection } from '@judicial/judicial-system-web/src/components/PageLayout/PageLayout'
 import { formatCaseResult } from '@judicial/judicial-system-web/src/components/PageLayout/utils'
-import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import {
+  hasStandingVerdictAppeal,
+  isVerdictAppealFollower,
+} from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
@@ -124,7 +128,7 @@ export const showsPublicProsecutorVerdictAppealStep = (
     return hasStanding || isRegisteringVerdictAppeal
   }
 
-  return isPublicProsecutionUser(user) && hasStanding
+  return isVerdictAppealFollower(workingCase, user)
 }
 
 const useSections = (
@@ -1739,9 +1743,13 @@ const useSections = (
       features,
       isRegisteringVerdictAppeal || isIssuingAppealSummons,
     )
+    // A prosecutor at the office follows the appeal on the prosecutor's case
+    // overview, never on the office's own one.
     const isVerdictAppealStepActive =
       showsVerdictAppealStep &&
       (isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE) ||
+        (isPublicProsecutionUser(user) &&
+          isActive(PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE)) ||
         isRegisteringVerdictAppeal ||
         isIssuingAppealSummons)
 
