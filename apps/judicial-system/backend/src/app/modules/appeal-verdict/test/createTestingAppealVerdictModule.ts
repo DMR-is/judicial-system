@@ -15,8 +15,9 @@ import {
 } from '@judicial/judicial-system/auth'
 import { MessageService } from '@judicial/judicial-system/message'
 
-import { CaseService } from '../../case'
+import { CaseService, PdfService } from '../../case'
 import { FileService } from '../../file'
+import { LawyerRegistryService } from '../../lawyer-registry/lawyerRegistry.service'
 import { PoliceService } from '../../police'
 import {
   AppealVerdictRepositoryService,
@@ -30,6 +31,8 @@ import { InternalAppealVerdictController } from '../internalAppealVerdict.contro
 jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 jest.mock('../../case/case.service')
+jest.mock('../../case/pdf.service')
+jest.mock('../../lawyer-registry/lawyerRegistry.service')
 jest.mock('../../police/police.service')
 jest.mock('../../file', () => ({
   FileService: class FileService {
@@ -56,6 +59,8 @@ export const createTestingAppealVerdictModule = async () => {
       SharedAuthModule,
       MessageService,
       CaseService,
+      PdfService,
+      LawyerRegistryService,
       PoliceService,
       FileService,
       {
@@ -107,6 +112,12 @@ export const createTestingAppealVerdictModule = async () => {
 
   const sequelize = appealVerdictModule.get<Sequelize>(Sequelize)
 
+  const pdfService = appealVerdictModule.get<PdfService>(PdfService)
+
+  const lawyerRegistryService = appealVerdictModule.get<LawyerRegistryService>(
+    LawyerRegistryService,
+  )
+
   appealVerdictModule.close()
 
   return {
@@ -118,5 +129,7 @@ export const createTestingAppealVerdictModule = async () => {
     appealVerdictRepositoryService,
     caseRepositoryService,
     sequelize,
+    pdfService,
+    lawyerRegistryService,
   }
 }
