@@ -50,7 +50,7 @@ export { createSubpoenaServiceCertificate } from './generatedPdfs/subpoenaServic
 export {
   createAppealVerdictSentToPrisonAdminPdf,
   createRulingSentToPrisonAdminPdf,
-  isAppealVerdictSentToPrisonAdmin,
+  getDefendantsSentOnVerdict,
 } from './generatedPdfs/rulingSentToPrisonAdminPdf'
 export { createFineSentToPrisonAdminPdf } from './generatedPdfs/fineSentToPrisonAdminPdf'
 export { getCaseFileHash } from './confirmation/getCaseFileHash'

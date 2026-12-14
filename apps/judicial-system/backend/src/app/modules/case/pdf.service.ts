@@ -43,7 +43,6 @@ import {
   getCustodyNoticePdfAsBuffer,
   getRequestPdfAsBuffer,
   getRulingPdfAsBuffer,
-  isAppealVerdictSentToPrisonAdmin,
 } from '../../formatters'
 import { verdictAppellantSide } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
@@ -565,13 +564,11 @@ export class PdfService {
       return await createFineSentToPrisonAdminPdf(theCase)
     }
 
-    // A case sent on the court of appeals verdict is enforced on that
-    // verdict, so the document describes it rather than the district one
-    if (isAppealVerdictSentToPrisonAdmin(theCase)) {
-      return await createAppealVerdictSentToPrisonAdminPdf(theCase)
-    }
-
     return await createRulingSentToPrisonAdminPdf(theCase)
+  }
+
+  async getAppealVerdictSentToPrisonAdminPdf(theCase: Case): Promise<Buffer> {
+    return await createAppealVerdictSentToPrisonAdminPdf(theCase)
   }
 
   async getAppealSummonsPdf(

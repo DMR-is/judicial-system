@@ -2,6 +2,7 @@ import { AppealCaseState } from './appealCase'
 import { AppealEventType } from './eventLog'
 import { UserRole } from './user'
 import {
+  getEnforcedVerdict,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
@@ -333,5 +334,71 @@ describe('isAcquittedOnVerdictInEffect', () => {
         isDistrictVerdictAcquitted: null,
       }),
     ).toBe(false)
+  })
+})
+
+describe('getEnforcedVerdict', () => {
+  // Whether the appeal counts for a defendant is isAppealVerdictInEffect's
+  // rule, tested above; these cases cover what is added on top: the send, and
+  // when it happened relative to the court of appeals ruling.
+  const appealCase = {
+    appealState: AppealCaseState.COMPLETED,
+    appealRulingDate: '2026-10-02T00:00:00.000Z',
+    appealEventLogs: [
+      event(
+        'appellant',
+        AppealEventType.APPEALED,
+        UserRole.DEFENDER,
+        '2026-01-01T10:00:00Z',
+      ),
+    ],
+  }
+  const sentBeforeRuling = '2026-06-10T12:00:00.000Z'
+  const sentAfterRuling = '2026-11-30T12:00:00.000Z'
+
+  it.each([
+    [
+      'a defendant not sent',
+      appealCase,
+      { id: 'appellant', isSentToPrisonAdmin: false },
+      undefined,
+    ],
+    [
+      'a co-defendant not party to the appeal',
+      appealCase,
+      { id: 'co-defendant', sentToPrisonAdminDate: sentAfterRuling },
+      'DISTRICT_COURT',
+    ],
+    [
+      'an appellant sent after the ruling',
+      appealCase,
+      { id: 'appellant', sentToPrisonAdminDate: sentAfterRuling },
+      'COURT_OF_APPEALS',
+    ],
+    [
+      'an appellant sent before the ruling',
+      appealCase,
+      { id: 'appellant', sentToPrisonAdminDate: sentBeforeRuling },
+      'DISTRICT_COURT',
+    ],
+    [
+      'an appellant with no send date',
+      appealCase,
+      { id: 'appellant', sentToPrisonAdminDate: null },
+      'COURT_OF_APPEALS',
+    ],
+    [
+      'an appellant when the ruling has no date',
+      { ...appealCase, appealRulingDate: null },
+      { id: 'appellant', sentToPrisonAdminDate: sentBeforeRuling },
+      'COURT_OF_APPEALS',
+    ],
+  ])('places %s', (_, verdictAppealCase, defendant, expected) => {
+    expect(
+      getEnforcedVerdict(verdictAppealCase, {
+        isSentToPrisonAdmin: true,
+        ...defendant,
+      }),
+    ).toBe(expected)
   })
 })

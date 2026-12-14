@@ -134,6 +134,7 @@ export type {
 } from './lib/appealStatementDeadline'
 
 export {
+  getEnforcedVerdict,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
@@ -141,6 +142,7 @@ export {
   isStandingVerdictAppellant,
 } from './lib/verdictAppellant'
 export type {
+  EnforcedVerdict,
   VerdictAppealEvent,
   VerdictAppellantSide,
 } from './lib/verdictAppellant'
