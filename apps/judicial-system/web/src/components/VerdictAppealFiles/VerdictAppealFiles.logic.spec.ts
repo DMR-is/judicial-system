@@ -1090,7 +1090,6 @@ describe('getAppealSummonsServiceBanners', () => {
     expect(
       getAppealSummonsServiceBanners({
         defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
-        civilClaimants: [{ id: 'c1', name: 'Binni' }],
         verdictAppealCase: {
           appealSummonses: [
             {
@@ -1100,13 +1099,6 @@ describe('getAppealSummonsServiceBanners', () => {
                   id: 's1',
                   defendantId: 'd1',
                   sentToServiceDate: '2026-06-05T09:20:00.000Z',
-                },
-                {
-                  id: 's2',
-                  civilClaimantId: 'c1',
-                  sentToServiceDate: '2026-06-05T09:20:00.000Z',
-                  serviceDate: '2026-06-06T10:00:00.000Z',
-                  serviceStatus: VerdictServiceStatus.IN_PERSON,
                 },
               ],
             },
@@ -1119,13 +1111,6 @@ describe('getAppealSummonsServiceBanners', () => {
         type: 'info',
         title: 'Áfrýjunarstefna bíður birtingar – Jón Jónsson',
         message: expect.stringContaining('Send í birtingu'),
-      },
-      {
-        key: 's2',
-        type: 'success',
-        title: 'Áfrýjunarstefna birt – Binni',
-        message: expect.stringMatching(/^ - 06\.06\.2026 kl\. /),
-        details: [],
       },
     ])
   })
@@ -1188,15 +1173,73 @@ describe('getAppealSummonsServiceBanners', () => {
     expect(banner.details).toEqual(['Afhent á vinnustað'])
   })
 
-  it('names the appeal defender a summons was served on', () => {
-    const [banner] = getAppealSummonsServiceBanners(
+  it('says when a summons was served on a party with no name for who served it', () => {
+    const [banner] = getAppealSummonsServiceBanners({
+      civilClaimants: [{ id: 'c1', name: 'Binni' }],
+      verdictAppealCase: {
+        appealSummonses: [
+          {
+            id: 'summons',
+            services: [
+              {
+                id: 's1',
+                civilClaimantId: 'c1',
+                sentToServiceDate: '2026-06-05T09:20:00.000Z',
+                serviceDate: '2026-06-06T10:00:00.000Z',
+                serviceStatus: VerdictServiceStatus.IN_PERSON,
+              },
+            ],
+          },
+        ],
+      },
+    } as WorkingCase)
+
+    expect(banner).toEqual({
+      key: 's1',
+      type: 'success',
+      title: 'Áfrýjunarstefna birt – Binni',
+      message: expect.stringMatching(/^Birt 06\.06\.2026 kl\. /),
+      details: [],
+    })
+  })
+
+  it('names only a lawyer settled before the Court of Appeals', () => {
+    const servedOnDefender = (id: string, party: object) => ({
+      id,
+      ...party,
+      sentToServiceDate: '2026-06-05T09:20:00.000Z',
+      serviceDate: '2026-06-06T10:00:00.000Z',
+      serviceStatus: VerdictServiceStatus.DEFENDER,
+    })
+
+    const banners = getAppealSummonsServiceBanners(
       {
         defendants: [
           {
-            id: 'd1',
-            name: 'Jón Jónsson',
+            id: 'confirmed',
             defenderNationalId: 'district',
             appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: true,
+          },
+          {
+            id: 'requested',
+            defenderNationalId: 'district',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: false,
+          },
+          {
+            id: 'waived',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: true,
+            isAppealDefenderWaived: true,
+          },
+        ],
+        civilClaimants: [
+          {
+            id: 'claimant',
+            spokespersonNationalId: 'district',
+            appealSpokespersonNationalId: 'spokesperson',
+            isAppealSpokespersonConfirmed: true,
           },
         ],
         verdictAppealCase: {
@@ -1204,13 +1247,10 @@ describe('getAppealSummonsServiceBanners', () => {
             {
               id: 'summons',
               services: [
-                {
-                  id: 's1',
-                  defendantId: 'd1',
-                  sentToServiceDate: '2026-06-05T09:20:00.000Z',
-                  serviceDate: '2026-06-06T10:00:00.000Z',
-                  serviceStatus: VerdictServiceStatus.DEFENDER,
-                },
+                servedOnDefender('s1', { defendantId: 'confirmed' }),
+                servedOnDefender('s2', { defendantId: 'requested' }),
+                servedOnDefender('s3', { defendantId: 'waived' }),
+                servedOnDefender('s4', { civilClaimantId: 'claimant' }),
               ],
             },
           ],
@@ -1219,11 +1259,15 @@ describe('getAppealSummonsServiceBanners', () => {
       [
         { nationalId: 'district', name: 'Héraðs', practice: 'H' },
         { nationalId: 'appeal', name: 'Lára Lögmaður', practice: 'Stofan' },
+        { nationalId: 'spokesperson', name: 'Tala Maður', practice: 'T' },
       ] as Lawyer[],
     )
 
-    expect(banner.details).toEqual([
-      'Birt fyrir verjanda - Lára Lögmaður Stofan',
+    expect(banners.map((banner) => banner.details)).toEqual([
+      ['Birt fyrir verjanda - Lára Lögmaður Stofan'],
+      ['Birt fyrir verjanda'],
+      ['Birt fyrir verjanda'],
+      ['Birt fyrir verjanda - Tala Maður T'],
     ])
   })
 

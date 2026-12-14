@@ -24,6 +24,7 @@ import type { ContextMenuItem } from '@judicial/judicial-system-web/src/componen
 import {
   findLawyer,
   getServedBannerText,
+  getSettledAppealDefenderNationalId,
 } from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import {
   type AppealSummons,
@@ -623,15 +624,16 @@ export const getAppealSummonsServiceBanners = (
               }
             : getServedBannerText(
                 service,
-                // The summons is served on the lawyer representing the party
-                // before the Court of Appeals, when one was settled.
+                // The service record does not say which lawyer the police
+                // served, so only a lawyer settled before the Court of Appeals
+                // is named. Otherwise the banner names no one.
                 findLawyer(
                   lawyers,
                   defendant
-                    ? defendant.appealDefenderNationalId ??
-                        defendant.defenderNationalId
-                    : civilClaimant?.appealSpokespersonNationalId ??
-                        civilClaimant?.spokespersonNationalId,
+                    ? getSettledAppealDefenderNationalId(defendant)
+                    : civilClaimant?.isAppealSpokespersonConfirmed
+                    ? civilClaimant.appealSpokespersonNationalId
+                    : undefined,
                 ),
                 servedAt ? `Birt ${servedAt}` : 'Birt',
               )),

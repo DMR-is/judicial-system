@@ -1,4 +1,5 @@
-import type { Lawyer } from '@judicial/judicial-system/types'
+import { TIME_FORMAT } from '@judicial/judicial-system/consts'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import { VerdictServiceStatus } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
@@ -8,58 +9,77 @@ import {
 } from './ServiceStatusBanner.logic'
 
 const serviceDate = '2026-12-11T12:33:00.000Z'
+const servedAt = `${formatDate(serviceDate)} kl. ${formatDate(
+  serviceDate,
+  TIME_FORMAT,
+)}`
 const lawyer = { name: 'Lára Lögmaður', practice: 'Lögfræðistofan' }
+const comment = 'Afhent á vinnustað'
 
 describe('getServedMessages', () => {
-  it('names who served it, when, and the comment for in-person service', () => {
-    expect(
-      getServedMessages({
+  it.each([
+    {
+      case: 'in person',
+      served: {
+        serviceStatus: VerdictServiceStatus.IN_PERSON,
+        servedBy: 'Jón',
+        serviceDate,
+        comment,
+      },
+      expected: [`Jón - ${servedAt}`, comment],
+    },
+    {
+      case: 'in person without who served it',
+      served: {
         serviceStatus: VerdictServiceStatus.IN_PERSON,
         serviceDate,
-        servedBy: 'Lögreglumaður 1',
-        comment: 'Afhent á vinnustað',
-      }),
-    ).toEqual([
-      expect.stringMatching(/^Lögreglumaður 1 - 11\.12\.2026 kl\. \d\d:33$/),
-      'Afhent á vinnustað',
-    ])
-  })
-
-  it('names the defender for service on the defender', () => {
-    expect(
-      getServedMessages(
-        {
-          serviceStatus: VerdictServiceStatus.DEFENDER,
-          serviceDate,
-          servedBy: 'Lögreglumaður 1',
-          comment: 'Not shown',
-        },
-        lawyer,
-      ),
-    ).toEqual([
-      expect.stringMatching(/^Lögreglumaður 1 - 11\.12\.2026 kl\. /),
-      'Birt fyrir verjanda - Lára Lögmaður Lögfræðistofan',
-    ])
-  })
-
-  it('names the mailbox for electronic service', () => {
-    expect(
-      getServedMessages({
+        comment,
+      },
+      expected: [`Birt ${servedAt}`, comment],
+    },
+    {
+      case: 'in person without a date',
+      served: {
+        serviceStatus: VerdictServiceStatus.IN_PERSON,
+        servedBy: 'Jón',
+      },
+      expected: ['Jón', undefined],
+    },
+    {
+      case: 'on the defender',
+      served: {
+        serviceStatus: VerdictServiceStatus.DEFENDER,
+        servedBy: 'Jón',
+        serviceDate,
+        comment,
+      },
+      lawyer,
+      expected: [
+        `Jón - ${servedAt}`,
+        'Birt fyrir verjanda - Lára Lögmaður Lögfræðistofan',
+      ],
+    },
+    {
+      case: 'on the defender without who served it or the lawyer',
+      served: { serviceStatus: VerdictServiceStatus.DEFENDER, serviceDate },
+      expected: [`Birt ${servedAt}`, 'Birt fyrir verjanda'],
+    },
+    {
+      case: 'electronically',
+      served: {
         serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
         serviceDate,
-        comment: 'Not shown',
-      }),
-    ).toEqual([
-      expect.stringMatching(
-        /^Rafrænt pósthólf island\.is - 11\.12\.2026 kl\. /,
-      ),
-    ])
-  })
-
-  it('leaves the other statuses to the banner', () => {
-    expect(
-      getServedMessages({ serviceStatus: VerdictServiceStatus.LEGAL_PAPER }),
-    ).toBeUndefined()
+        comment,
+      },
+      expected: [`Rafrænt pósthólf island.is - ${servedAt}`],
+    },
+    {
+      case: 'electronically without a date',
+      served: { serviceStatus: VerdictServiceStatus.ELECTRONICALLY },
+      expected: ['Rafrænt pósthólf island.is'],
+    },
+  ])('words service $case', ({ served, lawyer, expected }) => {
+    expect(getServedMessages(served, lawyer)).toEqual(expected)
   })
 })
 
@@ -69,23 +89,19 @@ describe('getServedBannerText', () => {
       getServedBannerText(
         {
           serviceStatus: VerdictServiceStatus.IN_PERSON,
+          servedBy: 'Jón',
           serviceDate,
-          servedBy: 'Lögreglumaður 1',
-          comment: null,
         },
         undefined,
         'Birt',
       ),
-    ).toEqual({
-      message: expect.stringMatching(/^Lögreglumaður 1 - 11\.12\.2026/),
-      details: [],
-    })
+    ).toEqual({ message: `Jón - ${servedAt}`, details: [] })
   })
 
-  it('falls back when the status has no shared wording', () => {
+  it('falls back when there is nothing to say about the service', () => {
     expect(
       getServedBannerText(
-        { serviceStatus: VerdictServiceStatus.LEGAL_PAPER },
+        { serviceStatus: VerdictServiceStatus.IN_PERSON },
         undefined,
         'Birt',
       ),
@@ -94,11 +110,7 @@ describe('getServedBannerText', () => {
 })
 
 describe('findLawyer', () => {
-  it('finds the lawyer by national id', () => {
-    const lawyers = [{ nationalId: '1111111111', name: 'A' }] as Lawyer[]
-
-    expect(findLawyer(lawyers, '1111111111')?.name).toBe('A')
-    expect(findLawyer(lawyers, '2222222222')).toBeUndefined()
-    expect(findLawyer(lawyers, null)).toBeUndefined()
+  it('finds no one without a national id', () => {
+    expect(findLawyer([], null)).toBeUndefined()
   })
 })

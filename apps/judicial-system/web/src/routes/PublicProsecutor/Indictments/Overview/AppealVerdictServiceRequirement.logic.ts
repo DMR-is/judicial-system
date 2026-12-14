@@ -9,6 +9,7 @@ import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   findLawyer,
   getServedBannerText,
+  getSettledAppealDefenderNationalId,
 } from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import type {
   AppealVerdict,
@@ -232,8 +233,9 @@ export const getAppealVerdictServiceBanners = (
     | 'id'
     | 'name'
     | 'appealVerdicts'
-    | 'defenderNationalId'
     | 'appealDefenderNationalId'
+    | 'isAppealDefenderConfirmed'
+    | 'isAppealDefenderWaived'
   >[],
   {
     // How the banner of a verdict still in the service process words the
@@ -290,13 +292,12 @@ export const getAppealVerdictServiceBanners = (
           : getServedBannerText(
               appealVerdict,
               // The police name the lawyer they served the verdict on. Until
-              // they do, it is the lawyer representing the defendant before
-              // the Court of Appeals, when one was settled.
+              // they do, it is the lawyer settled before the Court of
+              // Appeals, if any. Otherwise the banner names no one.
               findLawyer(
                 lawyers,
                 appealVerdict.deliveredToDefenderNationalId ??
-                  defendant.appealDefenderNationalId ??
-                  defendant.defenderNationalId,
+                  getSettledAppealDefenderNationalId(defendant),
               ),
               servedAt ? `Birt ${servedAt}` : 'Birt',
             )),

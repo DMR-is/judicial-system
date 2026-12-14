@@ -321,32 +321,57 @@ describe('getAppealVerdictServiceBanners', () => {
     expect(banner.details).toEqual(['Afhent á vinnustað'])
   })
 
-  it('names the defender the police served the verdict on', () => {
-    const [banner] = getAppealVerdictServiceBanners(
-      [
+  it.each([
+    {
+      case: 'the lawyer the police served it on',
+      deliveredToDefenderNationalId: 'served',
+      isAppealDefenderConfirmed: true,
+      expected: 'Birt fyrir verjanda - Lára Lögmaður Stofan',
+    },
+    {
+      case: 'the confirmed appeal defender when the police name no one',
+      deliveredToDefenderNationalId: null,
+      isAppealDefenderConfirmed: true,
+      expected: 'Birt fyrir verjanda - Áfrýjun A',
+    },
+    {
+      case: 'no one when the appeal defender is not confirmed',
+      deliveredToDefenderNationalId: null,
+      isAppealDefenderConfirmed: false,
+      expected: 'Birt fyrir verjanda',
+    },
+  ])(
+    'names $case',
+    ({
+      deliveredToDefenderNationalId,
+      isAppealDefenderConfirmed,
+      expected,
+    }) => {
+      const [banner] = getAppealVerdictServiceBanners(
+        [
+          {
+            ...makeDefendant({
+              serviceRequirement: ServiceRequirement.REQUIRED,
+              externalPoliceDocumentId: 'doc',
+              serviceStatus: VerdictServiceStatus.DEFENDER,
+              serviceDate: '2026-06-02T10:00:00.000Z',
+              deliveredToDefenderNationalId,
+            }),
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed,
+          },
+        ],
         {
-          ...makeDefendant({
-            serviceRequirement: ServiceRequirement.REQUIRED,
-            externalPoliceDocumentId: 'doc',
-            serviceStatus: VerdictServiceStatus.DEFENDER,
-            serviceDate: '2026-06-02T10:00:00.000Z',
-            deliveredToDefenderNationalId: 'served',
-          }),
-          appealDefenderNationalId: 'appeal',
+          lawyers: [
+            { nationalId: 'appeal', name: 'Áfrýjun', practice: 'A' },
+            { nationalId: 'served', name: 'Lára Lögmaður', practice: 'Stofan' },
+          ] as Lawyer[],
         },
-      ],
-      {
-        lawyers: [
-          { nationalId: 'appeal', name: 'Áfrýjun', practice: 'A' },
-          { nationalId: 'served', name: 'Lára Lögmaður', practice: 'Stofan' },
-        ] as Lawyer[],
-      },
-    )
+      )
 
-    expect(banner.details).toEqual([
-      'Birt fyrir verjanda - Lára Lögmaður Stofan',
-    ])
-  })
+      expect(banner.details).toEqual([expected])
+    },
+  )
 
   it('shows the legal paper wording for publication in the Lögbirtingablað', () => {
     const [banner] = getAppealVerdictServiceBanners([

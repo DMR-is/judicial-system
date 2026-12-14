@@ -13,10 +13,17 @@ export type ServedFields = {
 const formatServedAt = (date: string): string =>
   `${formatDate(date)} kl. ${formatDate(date, TIME_FORMAT)}`
 
-const servedByAndDate = ({ servedBy, serviceDate }: ServedFields): string =>
-  `${servedBy ? servedBy : ''}${
-    serviceDate ? ` - ${formatServedAt(serviceDate)}` : ''
-  }`
+// Who served the document and when. Without a name the line says only when
+// it was served, so it never starts with a dangling separator.
+const servedByAndDate = ({ servedBy, serviceDate }: ServedFields): string => {
+  const servedAt = serviceDate ? formatServedAt(serviceDate) : undefined
+
+  if (servedBy) {
+    return servedAt ? `${servedBy} - ${servedAt}` : servedBy
+  }
+
+  return servedAt ? `Birt ${servedAt}` : ''
+}
 
 // The lines that tell how a document was served on the defendant by the
 // police: who served it and when, the defender it was served on and the
@@ -37,8 +44,8 @@ export const getServedMessages = (
       ]
     case VerdictServiceStatus.ELECTRONICALLY:
       return [
-        `Rafrænt pósthólf island.is - ${
-          served.serviceDate ? formatServedAt(served.serviceDate) : ''
+        `Rafrænt pósthólf island.is${
+          served.serviceDate ? ` - ${formatServedAt(served.serviceDate)}` : ''
         }`,
       ]
     case VerdictServiceStatus.IN_PERSON:
@@ -47,6 +54,18 @@ export const getServedMessages = (
       return undefined
   }
 }
+
+// The lawyer representing a defendant before the Court of Appeals: an appeal
+// defender who has been confirmed and not waived. Anyone else, merely
+// requested or declined, was never the defendant's lawyer there.
+export const getSettledAppealDefenderNationalId = (defendant?: {
+  appealDefenderNationalId?: string | null
+  isAppealDefenderConfirmed?: boolean | null
+  isAppealDefenderWaived?: boolean | null
+}): string | undefined =>
+  defendant?.isAppealDefenderConfirmed && !defendant.isAppealDefenderWaived
+    ? defendant.appealDefenderNationalId ?? undefined
+    : undefined
 
 // The lawyer in the registry with the given national id, if any.
 export const findLawyer = (
