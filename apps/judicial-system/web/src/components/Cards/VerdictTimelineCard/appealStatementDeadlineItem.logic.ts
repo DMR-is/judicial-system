@@ -15,8 +15,8 @@ import type { VerdictTimelineItem } from './VerdictTimelineBody'
  *
  * Expiry comes from the backend `isExpired` flag (whole-day rule). Outside
  * the court of appeals, an appeal the court has confirmed but not completed
- * arrives as APPEALED with its deadlines, so its bullet stays exactly as on an
- * appeal under advisement until the appeal is completed and its outcome
+ * arrives as RECEIVED with its deadlines, so its bullet stays exactly as on
+ * an appeal under advisement until the appeal is completed and its outcome
  * released.
  */
 export const getOpenAppealStatementDeadlineItem = (
