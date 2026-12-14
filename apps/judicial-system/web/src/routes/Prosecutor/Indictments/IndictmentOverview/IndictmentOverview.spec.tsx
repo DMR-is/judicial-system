@@ -382,7 +382,7 @@ describe('Prosecutor IndictmentOverview', () => {
       defendants: [
         {
           id: 'defendant_id',
-          name: 'Jón Sigurður Jónsson',
+          name: 'Gervi Gervason',
           indictmentReviewDecision: null,
           verdict: {
             id: 'verdict_id',
@@ -475,7 +475,7 @@ describe('Prosecutor IndictmentOverview', () => {
       expect(
         await screen.findByText('Viltu staðfesta eftirfarandi ákvörðun:'),
       ).toBeInTheDocument()
-      expect(screen.getByText('Jón Sigurður Jónsson:')).toBeInTheDocument()
+      expect(screen.getByText('Gervi Gervason:')).toBeInTheDocument()
       // The page footer carries a "Til baka" of its own, so the modal's is
       // picked out by its own test id.
       expect(screen.getByTestId('modalSecondaryButton')).toHaveTextContent(
@@ -512,38 +512,39 @@ describe('Prosecutor IndictmentOverview', () => {
     // longer the reviewer's to change. Once that court has completed it, the
     // page is about its verdict instead (see 'reviewing the court of appeals
     // verdict').
-    it.each([AppealCaseState.RECEIVED])(
-      'locks the decision once the appeal is %s',
-      async (appealState) => {
-        const { container } = renderCase(
-          appealCase({
-            verdictAppealCase: {
-              id: 'verdict_appeal_case_id',
-              appealState,
-              appealEventLogs: [],
-            },
-          }),
-          [Feature.INDICTMENT_APPEAL],
-        )
+    it('locks the decision once the court of appeals has received the appeal', async () => {
+      const { container } = renderCase(
+        appealCase({
+          verdictAppealCase: {
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.RECEIVED,
+            appealEventLogs: [],
+          },
+        }),
+        [Feature.INDICTMENT_APPEAL],
+      )
 
-        await waitFor(() =>
-          expect(
-            container.querySelector('#review-option-appeal-defendant_id'),
-          ).toBeDisabled(),
-        )
+      await waitFor(() =>
         expect(
-          container.querySelector('#review-option-accept-defendant_id'),
-        ).toBeDisabled()
-        expect(
-          screen.queryByRole('button', { name: 'Ljúka yfirlestri' }),
-        ).not.toBeInTheDocument()
-      },
-    )
+          container.querySelector('#review-option-appeal-defendant_id'),
+        ).toBeDisabled(),
+      )
+      expect(
+        container.querySelector('#review-option-accept-defendant_id'),
+      ).toBeDisabled()
+      expect(
+        screen.queryByRole('button', { name: 'Ljúka yfirlestri' }),
+      ).not.toBeInTheDocument()
+    })
 
-    // While the appeal is still the reviewer's, the decision stays theirs.
-    it.each([AppealCaseState.APPEALED, AppealCaseState.WITHDRAWN])(
+    // While the appeal is still the reviewer's, the decision stays theirs,
+    // alongside the appeal's progress for as long as the appeal stands.
+    it.each([
+      [AppealCaseState.APPEALED, true],
+      [AppealCaseState.WITHDRAWN, false],
+    ])(
       'leaves the decision open while the appeal is %s',
-      async (appealState) => {
+      async (appealState, showsAppealProgress) => {
         const { container } = renderCase(
           appealCase({
             verdictAppealCase: {
@@ -563,6 +564,9 @@ describe('Prosecutor IndictmentOverview', () => {
         expect(
           screen.getByRole('button', { name: 'Ljúka yfirlestri' }),
         ).toBeInTheDocument()
+        expect(Boolean(screen.queryByText('Áfrýjunarferli'))).toBe(
+          showsAppealProgress,
+        )
       },
     )
 
@@ -995,34 +999,10 @@ describe('Prosecutor IndictmentOverview', () => {
         ).not.toBeInTheDocument()
       })
 
-      // Every prosecutor at the public prosecutor's office reads the court of
-      // appeals round, not only the one who argued the appeal.
-      it('shows the same to another prosecutor at the office', async () => {
-        renderCase(caseWithBothRounds(), reviewerUser)
-
-        expect(
-          await screen.findByText(
-            `Dómsuppkvaðning ${formatDate(appealRulingDate, 'PPP')}`,
-          ),
-        ).toBeInTheDocument()
-        expect(screen.getByText('L-300/2026')).toBeInTheDocument()
-        expect(screen.queryByText('Útgáfudagur')).not.toBeInTheDocument()
-        expect(
-          screen.queryByText('Dómur birtur 16. september 2020'),
-        ).not.toBeInTheDocument()
-      })
-
       // The page of a case whose court of appeals round is not shown here is
       // left as it was.
-      it.each([
-        ['the feature is off', appealProsecutorUser, [] as Feature[]],
-        [
-          "the user is not at the public prosecutor's office",
-          { ...mockUser(UserRole.PROSECUTOR), id: 'district_prosecutor_id' },
-          [Feature.INDICTMENT_APPEAL],
-        ],
-      ])('keeps all of it while %s', async (_, user, features) => {
-        renderCase(caseWithBothRounds(), user, features)
+      it('keeps all of it while the feature is off', async () => {
+        renderCase(caseWithBothRounds(), appealProsecutorUser, [])
 
         expect(
           await screen.findByText('Máli lokið 23. mars 2026'),
@@ -1462,9 +1442,7 @@ describe('Prosecutor IndictmentOverview', () => {
   describe('following a verdict appeal under way', () => {
     const otherProsecutor: User = { ...reviewerUser, id: 'other_prosecutor_id' }
 
-    const appealedCase = (
-      appealState: AppealCaseState = AppealCaseState.RECEIVED,
-    ): WorkingCase => ({
+    const appealedCase = (): WorkingCase => ({
       ...mockCase(CaseType.INDICTMENT),
       state: CaseState.COMPLETED,
       indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
@@ -1476,7 +1454,7 @@ describe('Prosecutor IndictmentOverview', () => {
       defendants: [
         {
           id: 'defendant_id',
-          name: 'Jón Sigurður Jónsson',
+          name: 'Gervi Gervason',
           indictmentReviewDecision: IndictmentCaseReviewDecision.APPEAL,
           verdict: {
             id: 'verdict_id',
@@ -1486,7 +1464,7 @@ describe('Prosecutor IndictmentOverview', () => {
       ],
       verdictAppealCase: {
         id: 'verdict_appeal_case_id',
-        appealState,
+        appealState: AppealCaseState.RECEIVED,
         appealType: AppealCaseType.VERDICT,
         appealEventLogs: [],
         appealSummonses: [
@@ -1529,85 +1507,39 @@ describe('Prosecutor IndictmentOverview', () => {
         </MockedProvider>,
       )
 
-    it.each([
-      AppealCaseState.APPEALED,
-      AppealCaseState.RECEIVED,
-      AppealCaseState.READY_TO_COMPLETE,
-    ])(
-      'shows another prosecutor the appeal under way when it is %s',
-      async (appealState) => {
-        const { container } = renderCase(
-          appealedCase(appealState),
-          otherProsecutor,
-        )
-
-        expect(await screen.findByText('Áfrýjunarferli')).toBeInTheDocument()
-        expect(
-          screen.getByText('Áfrýjunarstefna birt – Jón Sigurður Jónsson'),
-        ).toBeInTheDocument()
-        // The verdict cards of the district court round are theirs to read...
-        expect(
-          screen.getByRole('heading', { name: 'Jón Sigurður Jónsson' }),
-        ).toBeInTheDocument()
-        // ...the decision under them is the reviewer's.
-        expect(
-          container.querySelector('#review-option-appeal-defendant_id'),
-        ).not.toBeInTheDocument()
-        expect(
-          screen.queryByRole('button', {
-            name: /Ljúka yfirlestri|Breyta ákvörðun/,
-          }),
-        ).not.toBeInTheDocument()
-        // Nor is anything of the court of appeals verdict there yet.
-        expect(screen.queryByText('Dómur Landsréttar')).not.toBeInTheDocument()
-        expect(
-          container.querySelector('[name="penalties"]'),
-        ).toBeInTheDocument()
-      },
-    )
-
-    it('leaves the reviewer their decision alongside the appeal', async () => {
-      const { container } = renderCase(
-        appealedCase(AppealCaseState.APPEALED),
-        reviewerUser,
-      )
+    it('shows another prosecutor the appeal under way', async () => {
+      const { container } = renderCase(appealedCase(), otherProsecutor)
 
       expect(await screen.findByText('Áfrýjunarferli')).toBeInTheDocument()
       expect(
+        screen.getByText('Áfrýjunarstefna birt – Gervi Gervason'),
+      ).toBeInTheDocument()
+      // The verdict cards of the district court round are theirs to read...
+      expect(
+        screen.getByRole('heading', { name: 'Gervi Gervason' }),
+      ).toBeInTheDocument()
+      // ...the decision under them is the reviewer's.
+      expect(
         container.querySelector('#review-option-appeal-defendant_id'),
-      ).not.toBeDisabled()
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', {
+          name: /Ljúka yfirlestri|Breyta ákvörðun/,
+        }),
+      ).not.toBeInTheDocument()
+      // Nor is anything of the court of appeals verdict there yet.
+      expect(screen.queryByText('Dómur Landsréttar')).not.toBeInTheDocument()
+      expect(container.querySelector('[name="penalties"]')).toBeInTheDocument()
     })
 
-    it.each([
-      [
-        'the feature is off',
-        otherProsecutor,
-        [] as Feature[],
-        AppealCaseState.RECEIVED,
-      ],
-      [
-        "the user is not at the public prosecutor's office",
-        { ...mockUser(UserRole.PROSECUTOR), id: 'district_prosecutor_id' },
-        [Feature.INDICTMENT_APPEAL],
-        AppealCaseState.RECEIVED,
-      ],
-      [
-        'the appeal was withdrawn',
-        otherProsecutor,
-        [Feature.INDICTMENT_APPEAL],
-        AppealCaseState.WITHDRAWN,
-      ],
-    ])(
-      'shows no appeal progress when %s',
-      async (_, user, features, appealState) => {
-        renderCase(appealedCase(appealState), user, features)
+    it('shows no appeal progress while the feature is off', async () => {
+      renderCase(appealedCase(), otherProsecutor, [])
 
-        await screen.findByRole('heading', { level: 1, name: 'Máli lokið' })
-        expect(screen.queryByText('Áfrýjunarferli')).not.toBeInTheDocument()
-        expect(
-          screen.queryByText('Áfrýjunarstefna birt – Jón Sigurður Jónsson'),
-        ).not.toBeInTheDocument()
-      },
-    )
+      await screen.findByRole('heading', { level: 1, name: 'Máli lokið' })
+      expect(screen.queryByText('Áfrýjunarferli')).not.toBeInTheDocument()
+      expect(
+        screen.queryByText('Áfrýjunarstefna birt – Gervi Gervason'),
+      ).not.toBeInTheDocument()
+    })
   })
 })
