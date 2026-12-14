@@ -93,7 +93,9 @@ const createSentToPrisonAdminPdf = ({
   addEmptyLines(doc, 2)
 
   const signatureDateText = `Dagsetning áritunar: `
-  const signatureDate = `${formatDate(reviewDate)}`
+  // Blank rather than "undefined" when no review was recorded, as when a
+  // served verdict is sent before the public prosecution decides on it
+  const signatureDate = formatDate(reviewDate) ?? ''
 
   const reviewedByText = 'Yfirlestur: '
   const reviewerNameText = reviewerName || ''
@@ -255,14 +257,12 @@ export const isAppealVerdictSentToPrisonAdmin = (
 /**
  * The reviewing prosecutor's signature on the court of appeals verdict of the
  * defendants sent to enforcement: when the public prosecution's decision on it
- * was recorded, and by whom. The name falls back to the case's reviewer when
- * the event does not carry one.
+ * was recorded, and by whom. Both are empty when the verdict was sent without
+ * a recorded decision: no one signed it, and the indictment's reviewer did not
+ * review the court of appeals verdict.
  */
 export const getAppealVerdictReview = (
-  theCase: Pick<
-    Case,
-    'verdictAppealCase' | 'defendants' | 'indictmentReviewer'
-  >,
+  theCase: Pick<Case, 'verdictAppealCase' | 'defendants'>,
 ): { date?: Date; reviewerName?: string } => {
   const reviewEvent = DefendantEventLog.getEventLogByEventType(
     DefendantEventType.APPEAL_VERDICT_REVIEWED,
@@ -273,7 +273,7 @@ export const getAppealVerdictReview = (
 
   return {
     date: reviewEvent?.created,
-    reviewerName: reviewEvent?.userName ?? theCase.indictmentReviewer?.name,
+    reviewerName: reviewEvent?.userName,
   }
 }
 

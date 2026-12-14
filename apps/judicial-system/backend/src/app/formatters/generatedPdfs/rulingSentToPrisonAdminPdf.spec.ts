@@ -112,6 +112,23 @@ const appealedCase = {
   ],
 } as unknown as Case
 
+// A served court of appeals verdict sent to enforcement before the public
+// prosecution recorded a decision on it
+const sentWithoutDecisionCase = {
+  ...appealedCase,
+  defendants: [
+    {
+      ...appealedCase.defendants?.[0],
+      appealVerdictReviewDecision: undefined,
+      eventLogs: appealedCase.defendants?.[0].eventLogs?.filter(
+        (eventLog) =>
+          eventLog.eventType !== DefendantEventType.APPEAL_VERDICT_REVIEWED,
+      ),
+    },
+    ...(appealedCase.defendants?.slice(1) ?? []),
+  ],
+} as Case
+
 const renderedText = async (render: () => Promise<Buffer>) => {
   const textSpy = jest.spyOn(PDFDocument.prototype, 'text')
 
@@ -201,25 +218,10 @@ describe('getAppealVerdictReview', () => {
     })
   })
 
-  it('falls back to the case reviewer when the event has no name', () => {
-    expect(
-      getAppealVerdictReview({
-        ...appealedCase,
-        defendants: [
-          {
-            ...appealedCase.defendants?.[0],
-            eventLogs: [
-              {
-                eventType: DefendantEventType.APPEAL_VERDICT_REVIEWED,
-                created: appealVerdictReviewedDate,
-              },
-            ],
-          },
-        ],
-      } as Case),
-    ).toEqual({
-      date: appealVerdictReviewedDate,
-      reviewerName: 'Case Reviewer',
+  it('is empty when the verdict was sent without a recorded decision', () => {
+    expect(getAppealVerdictReview(sentWithoutDecisionCase)).toEqual({
+      date: undefined,
+      reviewerName: undefined,
     })
   })
 })
@@ -250,6 +252,18 @@ describe('createAppealVerdictSentToPrisonAdminPdf', () => {
     expect(text).not.toContain('S-1/2026')
     expect(text).not.toContain('Defendant Two')
     expect(text).not.toContain('Defendant Three')
+    expect(text).not.toContain('Other Reviewer')
+  })
+
+  it('leaves the sign-off blank when the verdict was sent without a recorded decision', async () => {
+    const text = await renderedText(() =>
+      createAppealVerdictSentToPrisonAdminPdf(sentWithoutDecisionCase),
+    )
+
+    expect(text).toContain('Dagsetning áritunar: ')
+    expect(text).toContain('Yfirlestur: ')
+    expect(text).not.toContain('undefined')
+    expect(text).not.toContain('Case Reviewer')
     expect(text).not.toContain('Other Reviewer')
   })
 })
