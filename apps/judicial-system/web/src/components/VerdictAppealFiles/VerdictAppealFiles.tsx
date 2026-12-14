@@ -42,7 +42,6 @@ import {
   getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   showsAppealSummonses,
-  showsVerdictAppealFileBlockTitles,
 } from './VerdictAppealFiles.logic'
 
 /**
@@ -91,10 +90,6 @@ const VerdictAppealFiles: FC = () => {
   const summonses = getAppealSummonsRows(workingCase, user)
   const appointmentLetters = getAppealAppointmentLetters(workingCase, user)
   const abstractFiles = getVerdictAppealAbstractFiles(workingCase, user)
-  const showBlockTitles = showsVerdictAppealFileBlockTitles(
-    groups.length,
-    abstractFiles.length > 0,
-  )
   const showAddFilesButton = canShowAddVerdictAppealFiles(
     workingCase,
     user,
@@ -400,7 +395,7 @@ const VerdictAppealFiles: FC = () => {
         )}
         {groups.map((group) => (
           <Box key={getVerdictAppealFileGroupKey(group)}>
-            {showBlockTitles && (
+            {groups.length > 1 && (
               <Text variant="eyebrow" marginBottom={1}>
                 {getVerdictAppealFileGroupTitle(group)}
               </Text>
@@ -440,11 +435,6 @@ const VerdictAppealFiles: FC = () => {
         ))}
         {abstractFiles.length > 0 && (
           <Box dataTestId="verdictAppealAbstractFiles">
-            {showBlockTitles && (
-              <Text variant="eyebrow" marginBottom={1}>
-                Ágrip
-              </Text>
-            )}
             {abstractFiles.map((file) => (
               <AppealProcessFileRow
                 key={file.id}

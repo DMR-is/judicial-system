@@ -37,7 +37,6 @@ import {
   getVerdictAppealFileSentInBy,
   hasStandingVerdictAppeal,
   showsAppealSummonses,
-  showsVerdictAppealFileBlockTitles,
 } from './VerdictAppealFiles.logic'
 
 const publicProsecutorUser = (): User => {
@@ -951,24 +950,6 @@ describe('getVerdictAppealAbstractFiles', () => {
       ).map((f) => f.id),
     ).toEqual(['abstract'])
   })
-})
-
-describe('showsVerdictAppealFileBlockTitles', () => {
-  it.each([
-    [0, false, false],
-    [1, false, false],
-    [0, true, false],
-    [1, true, true],
-    [2, false, true],
-    [2, true, true],
-  ])(
-    'with %i party groups and ágrip %s titles the blocks: %s',
-    (groupCount, hasAbstractFiles, expected) => {
-      expect(
-        showsVerdictAppealFileBlockTitles(groupCount, hasAbstractFiles),
-      ).toBe(expected)
-    },
-  )
 })
 
 describe('canShowAddVerdictAppealFiles', () => {

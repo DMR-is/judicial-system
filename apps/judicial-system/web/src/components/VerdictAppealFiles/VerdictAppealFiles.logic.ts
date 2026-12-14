@@ -308,13 +308,6 @@ export const getVerdictAppealAbstractFiles = (
     .sort(byCreatedAsc)
 }
 
-// The blocks of files are titled only when there is more than one of them, so
-// a lone block reads as the section itself. The ágrip is a block of its own.
-export const showsVerdictAppealFileBlockTitles = (
-  groupCount: number,
-  hasAbstractFiles: boolean,
-): boolean => groupCount + (hasAbstractFiles ? 1 : 0) > 1
-
 export const getVerdictAppealFileGroupKey = (
   group: VerdictAppealFileGroup,
 ): string => group.defendant?.id ?? group.civilClaimant?.id ?? 'prosecution'

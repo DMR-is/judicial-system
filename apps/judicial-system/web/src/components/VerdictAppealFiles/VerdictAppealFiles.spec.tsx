@@ -318,19 +318,9 @@ describe('VerdictAppealFiles', () => {
         within(block).getByText(/^05\.06\.2026 kl\. \d{2}:\d{2}$/),
       ).toBeInTheDocument()
       expect(within(block).getByText('Ákæruvald sendi inn')).toBeInTheDocument()
-      // One party block and the ágrip: both titled.
-      expect(within(block).getByText('Ágrip')).toBeInTheDocument()
-      expect(screen.getByText('Eigin sakborningur')).toBeInTheDocument()
       // The declaration row above it still shows the date alone.
       expect(screen.getByText('04.06.2026')).toBeInTheDocument()
       expect(screen.getAllByText(/kl\./)).toHaveLength(1)
-    })
-
-    it('should not title the ágrip when it is all there is', async () => {
-      renderAs(appealed([abstract]), mockUser(UserRole.COURT_OF_APPEALS_JUDGE))
-
-      expect(await screen.findByText('agrip.pdf')).toBeInTheDocument()
-      expect(screen.queryByText('Ágrip')).not.toBeInTheDocument()
     })
 
     it('should offer staff the button and lead to the upload screen', async () => {
