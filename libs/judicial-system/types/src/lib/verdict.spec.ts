@@ -106,11 +106,27 @@ describe('information for defendant court filters', () => {
       'ósk ákæruvaldsins þér til hagsbóta',
     )
     expect(text(description?.en)).toContain(
-      'acquitted of the charge in the district court but convicted by the Landsréttur Court',
+      'acquitted of the charge in the district court but convicted by the Court of Appeals',
     )
     expect(text(description?.en)).toContain(
-      'at the request of the prosecution for your benefit',
+      'at the request of the prosecution for their benefit',
     )
+  })
+
+  it('describes Supreme Court appeals in English', () => {
+    const description = informationForDefendantMap.get(
+      InformationForDefendant.INFORMATION_ON_APPEAL_TO_SUPREME_COURT,
+    )?.description
+    const text = description?.en.replace(/\s+/g, ' ')
+
+    expect(text).toContain(
+      'may and can only appeal its judgment to the Supreme Court',
+    )
+    expect(text).toContain(
+      'must be submitted to the <b>Director of Public Prosecutions</b>',
+    )
+    expect(text).toContain('within <b>four weeks</b>')
+    expect(text).toContain('within <b>three months</b>')
   })
 })
 

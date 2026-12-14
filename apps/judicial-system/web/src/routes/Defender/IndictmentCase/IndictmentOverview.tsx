@@ -21,6 +21,7 @@ import {
   hasFiledAppealStatement,
   isCompletedCase,
   isRulingOrDismissalCase,
+  isStandingVerdictAppellant,
   isSuccessfulServiceStatus,
 } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
@@ -46,14 +47,17 @@ import {
   PageTitle,
   RulingModifiedAlert,
   serviceAnnouncementsStrings,
+  SpokespersonVerdictTimelineCard,
   UserContext,
   VerdictAppealConclusion,
   VerdictAppealFiles,
   ZipButton,
 } from '@judicial/judicial-system-web/src/components'
 import { hasVerdictServiceDecision } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/DefenderVerdictTimelineCard.logic'
+import { withCivilClaimantName } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/SpokespersonVerdictTimelineCard.logic'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import type {
+  CivilClaimant,
   Defendant,
   Subpoena,
 } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -81,6 +85,8 @@ import {
 import type { VerdictAppealAction } from './verdictAppealActions.logic'
 import {
   canDefenderFileVerdictStatementOf,
+  canSpokespersonFileVerdictStatementOf,
+  getAppealSpokespersonCivilClaimants,
   getVerdictAppealActions,
   isConfirmedAppealDefenderOf,
   isVerdictAppealOpen,
@@ -264,11 +270,39 @@ const IndictmentOverview: FC = () => {
     })
   }
 
+  // The civil claimants this user speaks for in the verdict appeal. Their
+  // card covers every defendant with a standing appeal, since a civil claim is
+  // part of the whole appeal rather than of one defendant's.
+  const appealSpokespersonCivilClaimants = getAppealSpokespersonCivilClaimants(
+    workingCase,
+    user,
+  )
+
+  // Whether this defendant's card carries the statement lines and actions of
+  // the civil claimants the user speaks for: on every defendant with a
+  // standing appeal.
+  const hasSpokespersonStatementsOnCard = (defendant: Defendant): boolean =>
+    appealSpokespersonCivilClaimants.length > 0 &&
+    isStandingVerdictAppellant(
+      workingCase.verdictAppealCase?.appealEventLogs,
+      defendant.id,
+    )
+
+  // A lawyer who is also this defendant's defender gets the defender card,
+  // which then carries the claimants' statement lines and actions too.
+  const shouldShowSpokespersonVerdictTimelineCard = (
+    defendant: Defendant,
+  ): boolean =>
+    hasSpokespersonStatementsOnCard(defendant) &&
+    !shouldShowDefenderVerdictTimelineCard(defendant)
+
   const showVerdictTimelineCards =
     displayVerdictTimeline &&
     Boolean(
-      workingCase.defendants?.some((defendant) =>
-        shouldShowDefenderVerdictTimelineCard(defendant),
+      workingCase.defendants?.some(
+        (defendant) =>
+          shouldShowDefenderVerdictTimelineCard(defendant) ||
+          shouldShowSpokespersonVerdictTimelineCard(defendant),
       ),
     )
 
@@ -277,6 +311,44 @@ const IndictmentOverview: FC = () => {
     showVerdictStatusAlerts ||
     showVerdictTimelineCards ||
     showServiceNotices
+
+  const getStatementMenuItem = (
+    title: string,
+    statementHref: string,
+    isDeadlineExpired?: boolean | null,
+  ): ContextMenuItem => ({
+    title,
+    onClick: () => {
+      if (isDeadlineExpired) {
+        setConfirmStatementRoute(statementHref)
+        openConfirmStatementAfterDeadline()
+        return
+      }
+
+      router.push(statementHref)
+    },
+  })
+
+  // One statement action per civil claimant that may still file. The
+  // claimant's statement covers the whole appeal, so the same actions appear
+  // on every defendant's card.
+  const getSpokespersonVerdictTimelineMenuItems = (
+    shouldName: boolean,
+  ): ContextMenuItem[] =>
+    appealSpokespersonCivilClaimants
+      .filter((civilClaimant) =>
+        canSpokespersonFileVerdictStatementOf(workingCase, civilClaimant),
+      )
+      .map((civilClaimant: CivilClaimant) =>
+        getStatementMenuItem(
+          withCivilClaimantName('Senda greinargerð', civilClaimant, shouldName),
+          `${DEFENDER_INDICTMENT_CASE_STATEMENT_ROUTE}/${workingCase.id}?civilClaimantId=${civilClaimant.id}`,
+          findAppealStatementDeadline(
+            workingCase.verdictAppealCase?.statementDeadlines,
+            { civilClaimantId: civilClaimant.id },
+          )?.isExpired,
+        ),
+      )
 
   // Appeal / withdraw / accept stay behind the service-decision gate. The card
   // can mount earlier for greinargerð, but widening those actions was not in
@@ -322,18 +394,20 @@ const IndictmentOverview: FC = () => {
         { defendantId: defendant.id },
       )
 
-      items.push({
-        title: 'Senda greinargerð',
-        onClick: () => {
-          if (statementDeadline?.isExpired) {
-            setConfirmStatementRoute(statementHref)
-            openConfirmStatementAfterDeadline()
-            return
-          }
+      items.push(
+        getStatementMenuItem(
+          'Senda greinargerð',
+          statementHref,
+          statementDeadline?.isExpired,
+        ),
+      )
+    }
 
-          router.push(statementHref)
-        },
-      })
+    // A defender who also speaks for civil claimants files their statements
+    // from this card. Each is named, so it is not mistaken for the
+    // defendant's own.
+    if (hasSpokespersonStatementsOnCard(defendant)) {
+      items.push(...getSpokespersonVerdictTimelineMenuItems(true))
     }
 
     return items
@@ -434,23 +508,47 @@ const IndictmentOverview: FC = () => {
                       />
                     ),
                 )}
+                {/* One card per defendant, in defendant order: the defender's
+                    card where the user defends them, otherwise the appeal
+                    spokesperson's where the defendant's appeal stands. A
+                    defender card carries the claimants' statements too. */}
                 {displayVerdictTimeline &&
-                  workingCase.defendants?.map(
-                    (defendant) =>
-                      shouldShowDefenderVerdictTimelineCard(defendant) && (
+                  workingCase.defendants?.map((defendant) =>
+                    shouldShowDefenderVerdictTimelineCard(defendant) ? (
+                      <Box
+                        key={`${defendant.id}${defendant.verdict?.id}-timeline`}
+                        dataTestId="defenderVerdictTimelineCard"
+                      >
+                        <DefenderVerdictTimelineCard
+                          defendant={defendant}
+                          verdictAppealCase={workingCase.verdictAppealCase}
+                          contextMenuItems={getVerdictTimelineMenuItems(
+                            defendant,
+                          )}
+                          civilClaimants={
+                            hasSpokespersonStatementsOnCard(defendant)
+                              ? appealSpokespersonCivilClaimants
+                              : undefined
+                          }
+                        />
+                      </Box>
+                    ) : (
+                      shouldShowSpokespersonVerdictTimelineCard(defendant) && (
                         <Box
-                          key={`${defendant.id}${defendant.verdict?.id}-timeline`}
-                          dataTestId="defenderVerdictTimelineCard"
+                          key={`${defendant.id}-spokesperson-timeline`}
+                          dataTestId="spokespersonVerdictTimelineCard"
                         >
-                          <DefenderVerdictTimelineCard
+                          <SpokespersonVerdictTimelineCard
                             defendant={defendant}
                             verdictAppealCase={workingCase.verdictAppealCase}
-                            contextMenuItems={getVerdictTimelineMenuItems(
-                              defendant,
+                            civilClaimants={appealSpokespersonCivilClaimants}
+                            contextMenuItems={getSpokespersonVerdictTimelineMenuItems(
+                              appealSpokespersonCivilClaimants.length > 1,
                             )}
                           />
                         </Box>
-                      ),
+                      )
+                    ),
                   )}
                 {!caseIsClosed &&
                   workingCase.defendants?.map((defendant) => (

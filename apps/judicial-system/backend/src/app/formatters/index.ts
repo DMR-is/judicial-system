@@ -51,11 +51,13 @@ export { createRulingSentToPrisonAdminPdf } from './generatedPdfs/rulingSentToPr
 export { createFineSentToPrisonAdminPdf } from './generatedPdfs/fineSentToPrisonAdminPdf'
 export { getCaseFileHash } from './confirmation/getCaseFileHash'
 export type { Confirmation } from './pdfHelpers/pdfHelpers'
-export { createVerdictServiceCertificate } from './generatedPdfs/verdictServiceCertificatePdf'
+export {
+  createAppealVerdictServiceCertificate,
+  createVerdictServiceCertificate,
+} from './generatedPdfs/verdictServiceCertificatePdf'
 export {
   AppealAppointmentKind,
   createAppealAppointmentLetter,
-  getAppealAppointmentDefendantNames,
   getCourtNameInGenitive,
   NOT_RECORDED,
 } from './generatedPdfs/appealAppointmentLetterPdf'

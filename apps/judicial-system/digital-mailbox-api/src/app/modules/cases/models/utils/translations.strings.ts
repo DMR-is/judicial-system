@@ -42,7 +42,6 @@ type Translations = {
     parliamentaryConfirmation: string
     phoneNumber: string
     prosecutor: string
-    publicProsecutor: string
     prosecutorsOffice: string
     ruling: string
     rulingDate: string
@@ -106,7 +105,6 @@ const translations: Translations = {
     parliamentaryConfirmation: 'Parliamentary confirmation',
     phoneNumber: 'Phone Nr.',
     prosecutor: 'Prosecutor',
-    publicProsecutor: 'Public prosecutor',
     prosecutorsOffice: 'Institution',
     ruling: 'Sentence',
     rulingDate: 'Date of judgement',
@@ -167,7 +165,6 @@ const translations: Translations = {
     parliamentaryConfirmation: 'Þingfesting',
     phoneNumber: 'Símanúmer',
     prosecutor: 'Ákærandi',
-    publicProsecutor: 'Saksóknari',
     prosecutorsOffice: 'Embætti',
     ruling: 'Dómsorð',
     rulingDate: 'Dómur kveðinn upp',
