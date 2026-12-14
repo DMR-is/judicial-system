@@ -2352,7 +2352,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     }.`
     const html = (url?: string) =>
       url
-        ? `${details}<br/><br/>Hægt er að nálgast gögnin á <a href="${url}">yfirliti málsins</a> í Réttarvörslugátt.`
+        ? `${details}<br/><br/>Hægt er að nálgast gögnin á <a href="${url}">yfirliti málsins í Réttarvörslugátt</a>.`
         : details
 
     const seen = new Set<string>()

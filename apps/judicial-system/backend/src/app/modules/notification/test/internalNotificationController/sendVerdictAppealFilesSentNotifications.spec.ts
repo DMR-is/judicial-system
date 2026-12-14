@@ -194,7 +194,7 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
     const subject = `Gögn vegna áfrýjunar í máli ${courtCaseNumber} (${appealCaseNumber})`
     const details = `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber} (Landsréttarmál nr. ${appealCaseNumber}).`
     const htmlWithLink = (url: string) =>
-      `${details}<br/><br/>Hægt er að nálgast gögnin á <a href="${url}">yfirliti málsins</a> í Réttarvörslugátt.`
+      `${details}<br/><br/>Hægt er að nálgast gögnin á <a href="${url}">yfirliti málsins í Réttarvörslugátt</a>.`
     let then: Then
 
     beforeEach(async () => {
@@ -304,14 +304,14 @@ describe('InternalNotificationController - Send verdict appeal files sent notifi
         expect.objectContaining({
           to: [{ name: 'Landsréttur', address: coa.email }],
           subject: `Gögn vegna áfrýjunar í máli ${courtCaseNumber}`,
-          html: `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}.<br/><br/>Hægt er að nálgast gögnin á <a href="${overviewUrl}">yfirliti málsins</a> í Réttarvörslugátt.`,
+          html: `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}.<br/><br/>Hægt er að nálgast gögnin á <a href="${overviewUrl}">yfirliti málsins í Réttarvörslugátt</a>.`,
         }),
       )
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: [{ name: appealDefender.name, address: appealDefender.email }],
           subject: `Gögn vegna áfrýjunar í máli ${courtCaseNumber}`,
-          html: `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}.<br/><br/>Hægt er að nálgast gögnin á <a href="${defenderUrl}">yfirliti málsins</a> í Réttarvörslugátt.`,
+          html: `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}.<br/><br/>Hægt er að nálgast gögnin á <a href="${defenderUrl}">yfirliti málsins í Réttarvörslugátt</a>.`,
         }),
       )
       expect(then.result).toEqual({ delivered: true })
