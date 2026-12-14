@@ -321,11 +321,11 @@ describe('Delete Appeal Case File Guard', () => {
     })
   })
 
-  // The abstract is locked on the verdict appeal's number, not on that of a
-  // ruling appeal of the same case.
-  describe('verdict appeal abstract', () => {
+  // The prosecution's appeal case files are locked on the verdict appeal's
+  // number, not on that of a ruling appeal of the same case.
+  describe('prosecution verdict appeal case file', () => {
     const caseFile = {
-      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
     }
 
     describe('the court of appeals has not registered the verdict appeal', () => {

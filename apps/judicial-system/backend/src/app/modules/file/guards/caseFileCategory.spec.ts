@@ -1034,9 +1034,9 @@ describe('canLimitedAccessUserViewCaseFile - incomplete verdict statements', () 
   })
 })
 
-describe('canLimitedAccessUserViewCaseFile - verdict appeal abstract', () => {
+describe('canLimitedAccessUserViewCaseFile - prosecution verdict appeal case file', () => {
   const nationalId = '1234567890'
-  const category = CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT
+  const category = CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE
   const defender = {
     nationalId,
     name: 'Defender',

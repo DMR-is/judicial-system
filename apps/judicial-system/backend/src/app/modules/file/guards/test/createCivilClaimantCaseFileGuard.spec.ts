@@ -106,8 +106,9 @@ describe('Create Civil Claimant Case File Guard', () => {
   describe.each([
     CaseFileCategory.DEFENDANT_APPEAL_STATEMENT,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
-    // The abstract belongs to the appeal as a whole, not to any one party.
-    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+    // The prosecution's appeal case files belong to the appeal as a whole, not
+    // to any one party.
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
     CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
     CaseFileCategory.COURT_RECORD,
     undefined,

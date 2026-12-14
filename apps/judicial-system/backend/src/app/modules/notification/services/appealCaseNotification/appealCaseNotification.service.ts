@@ -2331,13 +2331,13 @@ export class AppealCaseNotificationService extends BaseNotificationService {
   //#endregion
 
   //#region VERDICT_APPEAL_FILES_SENT notifications
-  // The public prosecution office has sent new files in a verdict appeal, such
-  // as the appeal's abstract (ágrip). Landsréttur is mailed only once the
-  // appeal is open to it - an appeal summons has been sent there - since until
-  // then it cannot open the overview of the appeal the mail points it at. The
-  // defence of the appeal is pointed at the case on their own pages. A defence
-  // recipient without a national id cannot sign in, so they are told of the
-  // files without a link to them. Each address is mailed once.
+  // The public prosecution office has sent new files in a verdict appeal.
+  // Landsréttur is mailed only once the appeal is open to it - an appeal
+  // summons has been sent there - since until then it cannot open the overview
+  // of the appeal the mail points it at. The defence of the appeal is pointed
+  // at the case on their own pages. A defence recipient without a national id
+  // cannot sign in, so they are told of the files without a link to them. Each
+  // address is mailed once.
   private async sendVerdictAppealFilesSentNotifications(
     theCase: Case,
     appealCase: AppealCase,

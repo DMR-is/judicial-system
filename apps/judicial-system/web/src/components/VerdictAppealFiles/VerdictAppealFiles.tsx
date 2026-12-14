@@ -36,7 +36,7 @@ import {
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
   getAppealSummonsServiceRecipientOptions,
-  getVerdictAppealAbstractFiles,
+  getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
   getVerdictAppealFileGroupTitle,
@@ -47,10 +47,10 @@ import {
 /**
  * The appeal-process section of a completed indictment: the áfrýjunarstefna
  * the public prosecution office issues, each defendant's áfrýjunaryfirlýsing,
- * greinargerðir once filed, and the ágrip the office files for the appeal.
+ * greinargerðir once filed, and the files the office sends in the appeal.
  * Renders nothing until there is something to show. Which files that is, and
  * for whom, is decided by getVerdictAppealFileGroups and
- * getVerdictAppealAbstractFiles.
+ * getProsecutionVerdictAppealCaseFiles.
  *
  * The rows offer no deletion: a declaration is the appeal itself, and the way to
  * take it back is to withdraw the appeal from the verdict timeline card.
@@ -89,7 +89,10 @@ const VerdictAppealFiles: FC = () => {
     isIndictmentAppealEnabled && canShowIssueAppealSummons(workingCase, user)
   const summonses = getAppealSummonsRows(workingCase, user)
   const appointmentLetters = getAppealAppointmentLetters(workingCase, user)
-  const abstractFiles = getVerdictAppealAbstractFiles(workingCase, user)
+  const prosecutionCaseFiles = getProsecutionVerdictAppealCaseFiles(
+    workingCase,
+    user,
+  )
   const showAddFilesButton = canShowAddVerdictAppealFiles(
     workingCase,
     user,
@@ -98,7 +101,7 @@ const VerdictAppealFiles: FC = () => {
 
   if (
     groups.length === 0 &&
-    abstractFiles.length === 0 &&
+    prosecutionCaseFiles.length === 0 &&
     !showSummonses &&
     appointmentLetters.length === 0 &&
     !showAddFilesButton
@@ -433,9 +436,9 @@ const VerdictAppealFiles: FC = () => {
             ))}
           </Box>
         ))}
-        {abstractFiles.length > 0 && (
-          <Box dataTestId="verdictAppealAbstractFiles">
-            {abstractFiles.map((file) => (
+        {prosecutionCaseFiles.length > 0 && (
+          <Box dataTestId="verdictAppealProsecutionCaseFiles">
+            {prosecutionCaseFiles.map((file) => (
               <AppealProcessFileRow
                 key={file.id}
                 title={file.name ?? ''}
@@ -451,9 +454,9 @@ const VerdictAppealFiles: FC = () => {
                 ]}
                 meta={
                   <>
-                    {/* With the time of day, unlike the rows above: the ágrip
-                  is only ever uploaded in the portal, so its upload time is
-                  the time it was sent in. */}
+                    {/* With the time of day, unlike the rows above: these files
+                  are only ever uploaded in the portal, so their upload time
+                  is the time they were sent in. */}
                     <Text whiteSpace="nowrap">
                       {formatAppealProcessDateTime(file.created)}
                     </Text>

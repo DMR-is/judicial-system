@@ -25,9 +25,9 @@ import {
   isSameAppealBench,
   isSameAppealStatementParty,
   prosecutionRoles,
+  prosecutionVerdictAppealCaseFileCategories,
   type User,
   UserRole,
-  verdictAppealAbstractFileCategories,
   verdictAppealDeclarationFileCategories,
   verdictAppealFileCategories,
   verdictAppealStatementFileCategories,
@@ -158,8 +158,9 @@ export const changedLockedCompletedVerdictAppealFields = (
 
 // The appeal case a case file belongs to: the ruling-order appeal the file
 // carries in its rulingFileId, the verdict appeal for an appeal declaration or
-// statement and what is filed with either, and for the abstract (ágrip) of the
-// appeal, or the case-level ruling appeal for everything else.
+// statement and what is filed with either, and for the files the public
+// prosecution office sends in it, or the case-level ruling appeal for
+// everything else.
 //
 // The verdict appeal files need their own arm because they are case level too -
 // the verdict appeal and the ruling appeal are told apart by appeal type, not
@@ -1397,9 +1398,10 @@ const filedStatementParties = (
  * The documents of a verdict appeal the court of appeals is sent once it has
  * registered its case number: the áfrýjunaryfirlýsingar and what was filed with
  * them, the district court verdict, the statements (greinargerðir) of the
- * parties that have already filed theirs, and the abstract (ágrip) the public
- * prosecution office has filed. A statement still being prepared is sent when
- * its party files it, and an abstract filed later is sent when it is uploaded.
+ * parties that have already filed theirs, and the files the public prosecution
+ * office has sent in the appeal. A statement still being prepared is sent when
+ * its party files it, and a file the office sends later is sent when it is
+ * uploaded.
  *
  * A declaration is uploaded before its appeal is registered, so one whose
  * registration failed is left on the case with no appeal behind it. Only the
@@ -1436,7 +1438,7 @@ export const getVerdictAppealFilesForCourtOfAppeals = (
       )
     }
 
-    if (verdictAppealAbstractFileCategories.includes(file.category)) {
+    if (prosecutionVerdictAppealCaseFileCategories.includes(file.category)) {
       return true
     }
 

@@ -265,14 +265,15 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
     })
   })
 
-  // The abstract names no party and has no filing event: it was sent when it
-  // was uploaded, whatever the appeal's statements have recorded.
-  describe('verdict appeal abstract delivered', () => {
-    const abstract = {
+  // The prosecution's appeal case file names no party and has no filing event:
+  // it was sent when it was uploaded, whatever the appeal's statements have
+  // recorded.
+  describe('prosecution verdict appeal case file delivered', () => {
+    const prosecutionCaseFile = {
       id: uuid(),
       caseId,
       created,
-      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
       name,
       key,
       isKeyAccessible: true,
@@ -283,9 +284,9 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
         {
           id: caseId,
           type: CaseType.INDICTMENT,
-          caseFiles: [abstract],
+          caseFiles: [prosecutionCaseFile],
         } as Case,
-        abstract,
+        prosecutionCaseFile,
         {
           ...appealCase,
           appealType: AppealCaseType.VERDICT,
@@ -301,10 +302,10 @@ describe('InternalFileController - Deliver case file to court of appeals', () =>
       expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
         user,
         caseId,
-        abstract.id,
+        prosecutionCaseFile.id,
         AppealCaseType.VERDICT,
         appealCaseNumber,
-        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
         name,
         url,
         created,

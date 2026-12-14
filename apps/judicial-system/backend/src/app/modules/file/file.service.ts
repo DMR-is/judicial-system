@@ -24,7 +24,7 @@ import {
   AppealCaseState,
   AppealCaseTransition,
   AppealCaseType,
-  canSendVerdictAppealAbstract,
+  canSendVerdictAppealCaseFiles,
   CaseFileCategory,
   CaseFileState,
   CaseOrigin,
@@ -41,8 +41,8 @@ import {
   isRequestCase,
   isRulingOrderWithoutDocument,
   isVerdictAppealConfirmed,
+  prosecutionVerdictAppealCaseFileCategories,
   type User,
-  verdictAppealAbstractFileCategories,
 } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
@@ -616,23 +616,23 @@ export class FileService {
       )
     }
 
-    const isVerdictAppealAbstractCategory =
+    const isProsecutionVerdictAppealCaseFileCategory =
       createFile.category !== undefined &&
-      verdictAppealAbstractFileCategories.includes(createFile.category)
+      prosecutionVerdictAppealCaseFileCategories.includes(createFile.category)
 
-    // The public prosecution office files the abstract (ágrip) of an open
-    // verdict appeal. The abstract belongs to the appeal as a whole, so it
-    // names no party and no ruling order.
-    if (isVerdictAppealAbstractCategory) {
+    // The public prosecution office sends files in an open verdict appeal.
+    // They belong to the appeal as a whole, so they name no party and no
+    // ruling order.
+    if (isProsecutionVerdictAppealCaseFileCategory) {
       if (!isPublicProsecutionOfficeUser(user)) {
         throw new ForbiddenException(
-          'Only public prosecution office users can create a verdict appeal abstract',
+          'Only public prosecution office users can create a prosecution verdict appeal case file',
         )
       }
 
-      if (!canSendVerdictAppealAbstract(user, theCase.verdictAppealCase)) {
+      if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
         throw new BadRequestException(
-          `Cannot upload a verdict appeal abstract when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn`,
+          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn`,
         )
       }
 
@@ -642,7 +642,7 @@ export class FileService {
         rulingFileId
       ) {
         throw new BadRequestException(
-          `Verdict appeal abstract files for case ${theCase.id} must not name a defendant, civil claimant or ruling order`,
+          `Prosecution verdict appeal case files for case ${theCase.id} must not name a defendant, civil claimant or ruling order`,
         )
       }
     }
@@ -796,11 +796,12 @@ export class FileService {
       }
     }
 
-    // An abstract filed after the court of appeals has registered its case
-    // number goes to the court of appeals at once. One filed before that is
-    // sent with the rest of the appeal's files when the number is registered.
+    // A prosecution case file sent after the court of appeals has registered
+    // its case number goes to the court of appeals at once. One sent before
+    // that goes with the rest of the appeal's files when the number is
+    // registered.
     if (
-      isVerdictAppealAbstractCategory &&
+      isProsecutionVerdictAppealCaseFileCategory &&
       theCase.verdictAppealCase?.appealCaseNumber
     ) {
       queueMessagesAfterCommit({

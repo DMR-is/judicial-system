@@ -2,9 +2,9 @@ import { AppealCaseState } from './appealCase'
 import type { InstitutionUser } from './user'
 import { isPublicProsecutionOfficeUser } from './user'
 
-// The public prosecution office files the ágrip of a verdict appeal while the
+// The public prosecution office sends files in a verdict appeal while the
 // appeal is still open. A withdrawn or completed appeal takes no more files.
-export const canSendVerdictAppealAbstract = (
+export const canSendVerdictAppealCaseFiles = (
   user: InstitutionUser | undefined,
   verdictAppealCase:
     | { appealState?: AppealCaseState | null }

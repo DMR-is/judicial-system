@@ -178,16 +178,16 @@ describe('isAppealFileDeletionLocked', () => {
     ).toBe(false)
   })
 
-  it('should lock a verdict appeal abstract once the court of appeals has a case number', () => {
+  it('should lock a prosecution verdict appeal case file once the court of appeals has a case number', () => {
     expect(
       getAppealFileDeletionLockReason(
-        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
         { appealCaseNumber: null },
       ),
     ).toBeNull()
     expect(
       getAppealFileDeletionLockReason(
-        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
         { appealCaseNumber: 'LRE-1/2026' },
       ),
     ).toBe('case_number')

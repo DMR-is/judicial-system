@@ -1598,7 +1598,7 @@ export const getLimitedAccessCaseInclude = (
           CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
           CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
           CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
-          CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+          CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
           CaseFileCategory.APPEAL_RULING,
           CaseFileCategory.APPEAL_COURT_RECORD,
           CaseFileCategory.COURT_RECORD,

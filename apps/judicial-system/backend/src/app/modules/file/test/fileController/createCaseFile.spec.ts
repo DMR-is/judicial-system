@@ -1003,7 +1003,7 @@ describe('FileController - Create case file', () => {
     })
   })
 
-  describe('verdict appeal abstract', () => {
+  describe('prosecution verdict appeal case file', () => {
     const caseId = uuid()
     const verdictAppealCaseId = uuid()
     const openVerdictAppeal = {
@@ -1013,9 +1013,9 @@ describe('FileController - Create case file', () => {
     }
     const createCaseFile: CreateFileDto = {
       type: 'application/pdf',
-      key: `${caseId}/${uuid()}/agrip.pdf`,
+      key: `${caseId}/${uuid()}/gogn.pdf`,
       size: 99,
-      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
     }
     const publicProsecutorStaff = {
       id: uuid(),
@@ -1025,7 +1025,7 @@ describe('FileController - Create case file', () => {
     const caseFile = {
       ...createCaseFile,
       id: uuid(),
-      name: 'agrip.pdf',
+      name: 'gogn.pdf',
       state: CaseFileState.STORED_IN_RVG,
     }
 
@@ -1086,7 +1086,7 @@ describe('FileController - Create case file', () => {
       it('should refuse creation', () => {
         expect(then.error).toBeInstanceOf(BadRequestException)
         expect(then.error.message).toBe(
-          `Cannot upload a verdict appeal abstract when the verdict appeal of case ${caseId} is missing, completed, or withdrawn`,
+          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${caseId} is missing, completed, or withdrawn`,
         )
         expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
       })
@@ -1117,7 +1117,7 @@ describe('FileController - Create case file', () => {
       it('should refuse creation', () => {
         expect(then.error).toBeInstanceOf(BadRequestException)
         expect(then.error.message).toBe(
-          `Verdict appeal abstract files for case ${caseId} must not name a defendant, civil claimant or ruling order`,
+          `Prosecution verdict appeal case files for case ${caseId} must not name a defendant, civil claimant or ruling order`,
         )
         expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
       })

@@ -19,10 +19,10 @@ import { isProsecutionAppealFileOfAnotherOffice } from './prosecutionAppealFile'
 
 // Appeal files submitted by the parties are delivered to the court of appeals
 // as soon as it registers its case number, so from that point on they can no
-// longer be deleted. So is the abstract (ágrip) of a verdict appeal, locked on
-// the verdict appeal's number. A verdict-appeal greinargerð also locks once
-// that party has recorded APPEAL_STATEMENT_SENT. The court of appeals' own documents are
-// not affected, and its judgment or ruling on a verdict appeal is its own to
+// longer be deleted. So are the files the public prosecution office sends in a
+// verdict appeal, locked on the verdict appeal's number. A verdict-appeal
+// greinargerð also locks once that party has recorded APPEAL_STATEMENT_SENT.
+// The court of appeals' own documents are not affected, and its judgment or ruling on a verdict appeal is its own to
 // delete until the appeal is completed.
 @Injectable()
 export class DeleteAppealCaseFileGuard implements CanActivate {

@@ -90,7 +90,7 @@ describe('findAppealCaseOfCaseFile', () => {
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
-    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
   ])('finds the verdict appeal for %s', (category) => {
     expect(findAppealCaseOfCaseFile(theCase, { category } as CaseFile)).toBe(
       verdictAppeal,
@@ -1124,21 +1124,25 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     expect(filesSent([verdict], [])).toEqual([verdict.id])
   })
 
-  // The abstract belongs to the appeal as a whole, so it is sent no matter who
-  // appealed.
-  it('sends the abstract', () => {
-    const abstract = file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT)
+  // The prosecution's appeal case files belong to the appeal as a whole, so
+  // they are sent no matter who appealed.
+  it('sends the prosecution case files', () => {
+    const prosecutionCaseFile = file(
+      CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+    )
 
-    expect(filesSent([abstract], [])).toEqual([abstract.id])
+    expect(filesSent([prosecutionCaseFile], [])).toEqual([
+      prosecutionCaseFile.id,
+    ])
   })
 
   it.each([
     ['deleted', { state: CaseFileState.DELETED }],
     ['missing from storage', { isKeyAccessible: false }],
-  ])('does not send an abstract that is %s', (_, fields) => {
+  ])('does not send a prosecution case file that is %s', (_, fields) => {
     expect(
       filesSent(
-        [file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT, fields)],
+        [file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE, fields)],
         [],
       ),
     ).toEqual([])

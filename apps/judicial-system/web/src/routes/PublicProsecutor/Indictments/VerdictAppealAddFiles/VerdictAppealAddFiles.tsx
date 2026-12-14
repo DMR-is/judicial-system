@@ -10,7 +10,7 @@ import {
 } from '@judicial/island-ui/core'
 import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
 import {
-  canSendVerdictAppealAbstract,
+  canSendVerdictAppealCaseFiles,
   Feature,
 } from '@judicial/judicial-system/types'
 import { core } from '@judicial/judicial-system-web/messages'
@@ -49,13 +49,13 @@ import {
 } from './VerdictAppealAddFiles.logic'
 
 /**
- * Where the public prosecution office sends the ágrip of a verdict appeal to
- * the court of appeals. The files are staged here and uploaded on submit, and
+ * Where the public prosecution office sends files in a verdict appeal to the
+ * court of appeals. The files are staged here and uploaded on submit, and
  * the court and the parties are told once at least one of them is in.
  *
  * The page guards itself the way the office's appeal registration does: while
  * the case and the feature flags load it shows the loading state, and when
- * the feature is hidden or the user may not send the ágrip, it sends the user
+ * the feature is hidden or the user may not send the files, it sends the user
  * back to the overview. The backend enforces the same rules again.
  */
 const VerdictAppealAddFiles = () => {
@@ -80,7 +80,7 @@ const VerdictAppealAddFiles = () => {
   const overviewUrl = `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE}/${workingCase.id}`
 
   const isFeatureEnabled = features.includes(Feature.INDICTMENT_APPEAL)
-  const maySend = canSendVerdictAppealAbstract(user, verdictAppealCase)
+  const maySend = canSendVerdictAppealCaseFiles(user, verdictAppealCase)
 
   useEffect(() => {
     if (isLoadingWorkingCase || isLoadingFeatures || caseNotFound) {
@@ -116,7 +116,7 @@ const VerdictAppealAddFiles = () => {
   // submit does, and it picks them out by their untouched progress.
   const handleChange = (files: File[]) => {
     addUploadFiles(files, {
-      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
       status: FileUploadStatus.done,
     })
   }
@@ -209,7 +209,7 @@ const VerdictAppealAddFiles = () => {
                   marginBottom={0}
                 />
                 <InputFileUpload
-                  name="verdictAppealAbstract"
+                  name="verdictAppealProsecutionCaseFiles"
                   files={uploadFiles}
                   accept="application/pdf"
                   title="Dragðu gögn hingað til að hlaða upp"

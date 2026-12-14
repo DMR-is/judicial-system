@@ -172,7 +172,9 @@ const renderPage = (
   )
 
 const fileInput = (container: HTMLElement): HTMLInputElement => {
-  const input = container.querySelector('input[name="verdictAppealAbstract"]')
+  const input = container.querySelector(
+    'input[name="verdictAppealProsecutionCaseFiles"]',
+  )
 
   if (!(input instanceof HTMLInputElement)) {
     throw new Error('No upload input')
@@ -181,7 +183,7 @@ const fileInput = (container: HTMLElement): HTMLInputElement => {
   return input
 }
 
-const choosePdf = async (container: HTMLElement, name = 'agrip.pdf') =>
+const choosePdf = async (container: HTMLElement, name = 'gogn.pdf') =>
   userEvent.upload(
     fileInput(container),
     new File(['%PDF'], name, { type: 'application/pdf' }),
@@ -218,7 +220,7 @@ describe('VerdictAppealAddFiles', () => {
 
     await choosePdf(container)
 
-    expect(screen.getByText('agrip.pdf')).toBeInTheDocument()
+    expect(screen.getByText('gogn.pdf')).toBeInTheDocument()
     expect(screen.getByTestId('continueButton')).toBeEnabled()
   })
 
@@ -229,12 +231,12 @@ describe('VerdictAppealAddFiles', () => {
     await screen.findByTestId('continueButton')
     await user.upload(
       fileInput(container),
-      new File(['text'], 'agrip.docx', {
+      new File(['text'], 'gogn.docx', {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       }),
     )
 
-    expect(screen.queryByText('agrip.docx')).not.toBeInTheDocument()
+    expect(screen.queryByText('gogn.docx')).not.toBeInTheDocument()
     expect(screen.getByTestId('continueButton')).toBeDisabled()
   })
 
@@ -245,11 +247,11 @@ describe('VerdictAppealAddFiles', () => {
     await choosePdf(container)
     await userEvent.click(screen.getByLabelText('Fjarlægja skrá'))
 
-    expect(screen.queryByText('agrip.pdf')).not.toBeInTheDocument()
+    expect(screen.queryByText('gogn.pdf')).not.toBeInTheDocument()
     expect(screen.getByTestId('continueButton')).toBeDisabled()
   })
 
-  it('uploads the ágrip, tells the court once and confirms', async () => {
+  it('uploads the files, tells the court once and confirms', async () => {
     mockHandleUpload.mockResolvedValue('ALL_SUCCEEDED')
     const { container } = renderPage()
 
@@ -263,7 +265,7 @@ describe('VerdictAppealAddFiles', () => {
     expect(uploaded).toHaveLength(2)
     uploaded.forEach((file: Record<string, unknown>) => {
       expect(file.category).toBe(
-        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
       )
       expect(file.defendantId).toBeUndefined()
       expect(file.civilClaimantId).toBeUndefined()
@@ -434,7 +436,8 @@ describe('VerdictAppealAddFiles', () => {
     ).not.toBeInTheDocument()
   })
 
-  // The ágrip is the office staff's to send, not its prosecutors'.
+  // The prosecution's appeal case files are the office staff's to send, not its
+  // prosecutors'.
   it('sends a prosecutor of the public prosecution office back', async () => {
     renderPage(undefined, { user: officeProsecutor() })
 

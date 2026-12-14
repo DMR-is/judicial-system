@@ -30,7 +30,7 @@ import {
   getAppealSummonsRows,
   getAppealSummonsServiceBanners,
   getAppealSummonsServiceRecipientOptions,
-  getVerdictAppealAbstractFiles,
+  getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
   getVerdictAppealFileGroupTitle,
@@ -862,7 +862,7 @@ describe('formatAppealProcessDateTime', () => {
   })
 })
 
-describe('getVerdictAppealAbstractFiles', () => {
+describe('getProsecutionVerdictAppealCaseFiles', () => {
   const defenderNationalId = '1111111111'
 
   const file = (
@@ -872,7 +872,7 @@ describe('getVerdictAppealAbstractFiles', () => {
   ): CaseFile => ({
     id,
     name: `${id}.pdf`,
-    category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+    category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
     created,
     ...overrides,
   })
@@ -896,7 +896,7 @@ describe('getVerdictAppealAbstractFiles', () => {
       caseFiles,
     } as WorkingCase)
 
-  const abstracts = [
+  const prosecutionCaseFiles = [
     file('later', '2026-06-05T13:34:00.000Z'),
     file('earlier', '2026-06-04T13:34:00.000Z'),
   ]
@@ -916,22 +916,31 @@ describe('getVerdictAppealAbstractFiles', () => {
     ['a district prosecutor', mockUser(UserRole.PROSECUTOR)],
     ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
     ['a defender with access to the case files', defender],
-  ])('lists the ágrip, oldest first, for %s', (_name, user) => {
-    expect(
-      getVerdictAppealAbstractFiles(theCase(abstracts), user).map((f) => f.id),
-    ).toEqual(['earlier', 'later'])
-  })
+  ])(
+    'lists the prosecution case files, oldest first, for %s',
+    (_name, user) => {
+      expect(
+        getProsecutionVerdictAppealCaseFiles(
+          theCase(prosecutionCaseFiles),
+          user,
+        ).map((f) => f.id),
+      ).toEqual(['earlier', 'later'])
+    },
+  )
 
   it('lists nothing for a defender without access to the case files', () => {
     expect(
-      getVerdictAppealAbstractFiles(theCase(abstracts, false), defender),
+      getProsecutionVerdictAppealCaseFiles(
+        theCase(prosecutionCaseFiles, false),
+        defender,
+      ),
     ).toEqual([])
   })
 
   it('lists nothing for a district court user', () => {
     expect(
-      getVerdictAppealAbstractFiles(
-        theCase(abstracts),
+      getProsecutionVerdictAppealCaseFiles(
+        theCase(prosecutionCaseFiles),
         mockUser(UserRole.DISTRICT_COURT_JUDGE),
       ),
     ).toEqual([])
@@ -939,16 +948,16 @@ describe('getVerdictAppealAbstractFiles', () => {
 
   it('leaves out files of other categories', () => {
     expect(
-      getVerdictAppealAbstractFiles(
+      getProsecutionVerdictAppealCaseFiles(
         theCase([
-          file('abstract', '2026-06-04T13:34:00.000Z'),
+          file('prosecution_case_file', '2026-06-04T13:34:00.000Z'),
           file('statement', '2026-06-04T13:36:00.000Z', {
             category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
           }),
         ]),
         mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
       ).map((f) => f.id),
-    ).toEqual(['abstract'])
+    ).toEqual(['prosecution_case_file'])
   })
 })
 

@@ -8,7 +8,7 @@ import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
-  canSendVerdictAppealAbstract,
+  canSendVerdictAppealCaseFiles,
   Feature,
   findFiledAppealStatementEvent,
   isCourtOfAppealsUser,
@@ -17,7 +17,7 @@ import {
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isSuccessfulVerdictServiceStatus,
-  verdictAppealAbstractFileCategories,
+  prosecutionVerdictAppealCaseFileCategories,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
 } from '@judicial/judicial-system/types'
@@ -276,14 +276,14 @@ export const getVerdictAppealFileGroups = (
 }
 
 /**
- * The ágrip the public prosecution office files for the appeal as a whole,
- * oldest first. It names no party, so it is listed apart from the party
+ * The files the public prosecution office sends for the appeal as a whole,
+ * oldest first. They name no party, so they are listed apart from the party
  * groups, for everyone who may open verdict appeal files: the office itself,
  * the court of appeals, prosecution and defence users who can download appeal
- * files. It is sent in one go from its own screen, so there is no filing event
- * to wait for, unlike a greinargerð.
+ * files. They are sent in one go from their own screen, so there is no filing
+ * event to wait for, unlike a greinargerð.
  */
-export const getVerdictAppealAbstractFiles = (
+export const getProsecutionVerdictAppealCaseFiles = (
   workingCase: Pick<WorkingCase, 'caseFiles' | 'defendants' | 'civilClaimants'>,
   user: User | undefined,
 ): CaseFile[] => {
@@ -302,7 +302,7 @@ export const getVerdictAppealAbstractFiles = (
       (file) =>
         Boolean(
           file.category &&
-            verdictAppealAbstractFileCategories.includes(file.category),
+            prosecutionVerdictAppealCaseFileCategories.includes(file.category),
         ) && (file.rulingFileId ?? null) === null,
     )
     .sort(byCreatedAsc)
@@ -462,7 +462,7 @@ export const canShowAddVerdictAppealFiles = (
   features: Feature[],
 ): boolean =>
   features.includes(Feature.INDICTMENT_APPEAL) &&
-  canSendVerdictAppealAbstract(user, workingCase.verdictAppealCase)
+  canSendVerdictAppealCaseFiles(user, workingCase.verdictAppealCase)
 
 export const formatAppealSummonsFileName = (
   summons: Pick<AppealSummons, 'created'>,

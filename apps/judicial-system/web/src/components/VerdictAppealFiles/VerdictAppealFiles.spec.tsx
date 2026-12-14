@@ -257,13 +257,14 @@ describe('VerdictAppealFiles', () => {
     })
   })
 
-  // Who sees the ágrip and the button is covered in the logic spec; what is
-  // left here is that the row and the button reach the page.
-  describe('the ágrip', () => {
-    const abstract = {
-      id: 'abstract_id',
-      name: 'agrip.pdf',
-      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT,
+  // Who sees the prosecution's appeal case files and the button is covered in
+  // the logic spec; what is left here is that the row and the button reach the
+  // page.
+  describe('the prosecution case files', () => {
+    const prosecutionCaseFile = {
+      id: 'prosecution_case_file_id',
+      name: 'gogn.pdf',
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
       created: '2026-06-05T13:34:00.000Z',
       isKeyAccessible: true,
     }
@@ -305,15 +306,17 @@ describe('VerdictAppealFiles', () => {
       mockPush.mockClear()
     })
 
-    it('should list the ágrip with its time and that the prosecution sent it in', async () => {
+    it('should list a prosecution case file with its time and that the prosecution sent it in', async () => {
       renderAs(
-        appealed([declaration, abstract]),
+        appealed([declaration, prosecutionCaseFile]),
         mockUser(UserRole.COURT_OF_APPEALS_JUDGE),
       )
 
-      const block = await screen.findByTestId('verdictAppealAbstractFiles')
+      const block = await screen.findByTestId(
+        'verdictAppealProsecutionCaseFiles',
+      )
 
-      expect(within(block).getByText('agrip.pdf')).toBeInTheDocument()
+      expect(within(block).getByText('gogn.pdf')).toBeInTheDocument()
       expect(
         within(block).getByText(/^05\.06\.2026 kl\. \d{2}:\d{2}$/),
       ).toBeInTheDocument()
