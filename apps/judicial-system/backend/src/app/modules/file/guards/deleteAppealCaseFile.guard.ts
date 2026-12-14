@@ -14,7 +14,7 @@ import {
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
 import { Case, CaseFile } from '../../repository'
-import { canUserAccessCaseFileCategory } from './caseFileCategory'
+import { canUserModifyCaseFileCategory } from './caseFileCategory'
 import { isProsecutionAppealFileOfAnotherOffice } from './prosecutionAppealFile'
 
 // Appeal files submitted by the parties are delivered to the court of appeals
@@ -41,7 +41,7 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     }
 
     if (
-      !canUserAccessCaseFileCategory(
+      !canUserModifyCaseFileCategory(
         request.user?.currentUser,
         caseFile.category,
       )

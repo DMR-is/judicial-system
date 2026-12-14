@@ -43,6 +43,7 @@ import {
   AppealSummons,
   Case,
   CaseFile,
+  CivilClaimant,
 } from '../../../repository'
 import { UserService } from '../../../user'
 import { UpdateAppealCaseDto } from '../../dto/updateAppealCase.dto'
@@ -1195,6 +1196,74 @@ describe('AppealCaseController - Update', () => {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_RECEIVED_DATE,
         }),
       )
+    })
+  })
+
+  describe('a verdict appeal is given a case number with victims', () => {
+    const confirmedLawyerId = uuid()
+    const confirmedSpokespersonId = uuid()
+    const civilClaimant = (fields: Partial<CivilClaimant>): CivilClaimant =>
+      ({
+        id: uuid(),
+        hasAppealSpokesperson: true,
+        appealSpokespersonName: 'Lögmaður Prófsson',
+        isAppealSpokespersonConfirmed: true,
+        ...fields,
+      } as CivilClaimant)
+
+    const theCase = {
+      id: caseId,
+      type: CaseType.INDICTMENT,
+      civilClaimants: [
+        civilClaimant({
+          id: confirmedLawyerId,
+          appealSpokespersonIsLawyer: true,
+        }),
+        civilClaimant({ isAppealSpokespersonConfirmed: false }),
+        civilClaimant({ hasAppealSpokesperson: false }),
+        civilClaimant({ appealSpokespersonName: undefined }),
+        civilClaimant({
+          id: confirmedSpokespersonId,
+          hasAppealSpokesperson: undefined,
+          appealSpokespersonIsLawyer: false,
+        }),
+      ],
+    } as Case
+    const appealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+    } as AppealCase
+
+    beforeEach(async () => {
+      await givenWhenThen(theCase, appealCase, { appealCaseNumber: '100/2026' })
+    })
+
+    it('should queue one message for each confirmed lawyer with a name', () => {
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+        ),
+      ).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+            user,
+            caseId,
+            elementId: confirmedLawyerId,
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+            user,
+            caseId,
+            elementId: confirmedSpokespersonId,
+          },
+        ],
+      ])
     })
   })
 
