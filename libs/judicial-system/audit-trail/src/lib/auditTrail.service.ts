@@ -10,6 +10,11 @@ import type { ConfigType } from '@judicial/nest/config'
 
 import { auditTrailModuleConfig } from './auditTrail.config'
 
+// winston-cloudwatch loads aws-sdk at runtime without declaring it as a
+// dependency, so import it here to make sure it ships with every service
+// that uses the audit trail.
+import 'aws-sdk'
+
 export enum AuditedAction {
   LOGIN = 'LOGIN',
   GET_CASES = 'GET_CASES',

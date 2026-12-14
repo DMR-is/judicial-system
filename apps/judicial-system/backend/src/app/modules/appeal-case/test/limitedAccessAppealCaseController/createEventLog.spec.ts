@@ -258,6 +258,137 @@ describe('LimitedAccessAppealCaseController - Create event log', () => {
     })
   })
 
+  // A filed statement goes to the court of appeals robot, one email per file,
+  // once the court has registered its case number.
+  describe('delivery of a filed verdict appeal statement to the court of appeals', () => {
+    const otherDefendantId = uuid()
+    const statementFileId = uuid()
+    const statementCaseFileId = uuid()
+    const theCase = {
+      id: caseId,
+      type: CaseType.INDICTMENT,
+      defendants: [
+        {
+          id: defendantId,
+          isAppealDefenderConfirmed: true,
+          appealDefenderNationalId: defenderNationalId,
+        },
+        { id: otherDefendantId },
+      ],
+      caseFiles: [
+        {
+          id: statementFileId,
+          category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+          state: CaseFileState.STORED_IN_RVG,
+          isKeyAccessible: true,
+          defendantId,
+        },
+        {
+          id: statementCaseFileId,
+          category:
+            CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+          state: CaseFileState.STORED_IN_RVG,
+          isKeyAccessible: true,
+          defendantId,
+        },
+        // Another party's statement, and the prosecution's.
+        {
+          id: uuid(),
+          category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+          state: CaseFileState.STORED_IN_RVG,
+          isKeyAccessible: true,
+          defendantId: otherDefendantId,
+        },
+        {
+          id: uuid(),
+          category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+          state: CaseFileState.STORED_IN_RVG,
+          isKeyAccessible: true,
+        },
+        // A file of the defendant's that is not part of the statement.
+        {
+          id: uuid(),
+          category: CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+          state: CaseFileState.STORED_IN_RVG,
+          isKeyAccessible: true,
+          defendantId,
+        },
+      ],
+    } as unknown as Case
+    const dto = {
+      eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+      defendantId,
+    }
+
+    it("should queue the filing party's statement files when the appeal has a case number", async () => {
+      await givenWhenThen(theCase, dto, {
+        ...verdictAppealCase,
+        appealCaseNumber: '100/2026',
+      } as AppealCase)
+
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, statementFileId],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: defender,
+            caseId,
+            elementId: [appealCaseId, statementCaseFileId],
+          },
+        ],
+        [
+          expect.objectContaining({
+            type: MessageType.APPEAL_CASE_NOTIFICATION,
+            body: { type: AppealCaseNotificationType.APPEAL_STATEMENT },
+          }),
+        ],
+      ])
+    })
+
+    it('should queue no delivery before the appeal has a case number', async () => {
+      await givenWhenThen(theCase, dto, verdictAppealCase)
+
+      expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(1)
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.APPEAL_CASE_NOTIFICATION,
+        }),
+      )
+    })
+
+    // A kæra statement is delivered when it is uploaded, as before.
+    it('should queue no delivery for a statement in a ruling appeal', async () => {
+      await givenWhenThen(
+        {
+          ...theCase,
+          defendants: [
+            {
+              id: defendantId,
+              isDefenderChoiceConfirmed: true,
+              defenderNationalId,
+            },
+          ],
+        } as unknown as Case,
+        undefined,
+        { ...appealCase, appealCaseNumber: '100/2026' } as AppealCase,
+      )
+
+      expect(queueMessagesAfterCommit).toHaveBeenCalledTimes(1)
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.APPEAL_CASE_NOTIFICATION,
+        }),
+      )
+    })
+  })
+
   describe('appeal-confirmed defender sends a verdict-appeal statement without a statement file', () => {
     const theCase = {
       id: caseId,

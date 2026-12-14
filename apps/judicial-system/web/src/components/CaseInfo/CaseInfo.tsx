@@ -141,7 +141,14 @@ export const ProsecutorAndDefendantsEntries: FC<Props> = ({
   </Box>
 )
 
-export const CourtCaseInfo: FC<Props> = ({ workingCase }) => {
+export const CourtCaseInfo: FC<
+  Props & {
+    // The day the court of appeals handed down its verdict. Given by a page
+    // that is about that verdict, it takes the place of the day the district
+    // court closed the case.
+    courtOfAppealsVerdictDate?: string | null
+  }
+> = ({ workingCase, courtOfAppealsVerdictDate }) => {
   const { formatMessage } = useIntl()
 
   return (
@@ -162,12 +169,20 @@ export const CourtCaseInfo: FC<Props> = ({ workingCase }) => {
       isCompletedCase(workingCase.state) ? (
         <Box marginTop={1}>
           <Text as="h5" variant="h5">
-            {formatMessage(
-              { id: strings.rulingDate, defaultMessage: strings.rulingDate },
-              {
-                rulingDate: formatDate(workingCase.rulingDate, 'PPP') ?? '',
-              },
-            ).trim()}
+            {courtOfAppealsVerdictDate
+              ? `${strings.courtOfAppealsVerdictDate} ${formatDate(
+                  courtOfAppealsVerdictDate,
+                  'PPP',
+                )}`
+              : formatMessage(
+                  {
+                    id: strings.rulingDate,
+                    defaultMessage: strings.rulingDate,
+                  },
+                  {
+                    rulingDate: formatDate(workingCase.rulingDate, 'PPP') ?? '',
+                  },
+                ).trim()}
           </Text>
           {workingCase.hasBeenAppealed && (
             <Box marginBottom={1}>

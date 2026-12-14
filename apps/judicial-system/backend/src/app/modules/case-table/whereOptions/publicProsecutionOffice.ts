@@ -4,8 +4,10 @@ import {
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
   IndictmentCaseReviewDecision,
+  isSuccessfulVerdictServiceStatus,
   ServiceRequirement,
   VERDICT_APPEAL_WINDOW_DAYS,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import {
@@ -43,6 +45,94 @@ const afterVerdictAppeal = (decision: AppealVerdictReviewDecision | null) => ({
     { appeal_verdict_review_decision: decision },
   ],
 })
+
+// The court of appeals verdict is the one that counts for this defendant - see
+// buildAppealVerdictInEffectCondition - and it is recorded as an acquittal.
+// One condition for the two lists it moves a defendant between, so that the
+// reviewed list lets go of exactly the defendants the list of acquittals
+// takes. A co-defendant the appeal did not concern is never one of them: the
+// district court verdict still counts for them, with its own record.
+const courtOfAppealsVerdictIsAcquittal = {
+  [Op.and]: [
+    buildAppealVerdictInEffectCondition(true),
+    literal(`EXISTS (
+      SELECT 1
+      FROM appeal_verdict
+      WHERE appeal_verdict.defendant_id = defendants.id
+        AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE
+    )`),
+  ],
+}
+
+// The public prosecution has accepted the court of appeals verdict, and it is
+// not an acquittal: what is left is to enforce it, once its appeal window has
+// closed. The reviewed list holds such a defendant while the window is open
+// and the list of expired appeal periods from then on.
+const courtOfAppealsVerdictAwaitsEnforcement = {
+  [Op.and]: [
+    afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
+    { [Op.not]: courtOfAppealsVerdictIsAcquittal },
+  ],
+}
+
+const successfulVerdictServiceStatusList = Object.values(VerdictServiceStatus)
+  .filter(isSuccessfulVerdictServiceStatus)
+  .map((status) => `'${status}'`)
+  .join(', ')
+
+const notServedRequirementList = `'${ServiceRequirement.NOT_REQUIRED}', '${ServiceRequirement.NOT_APPLICABLE}'`
+const servedRequirement = `'${ServiceRequirement.REQUIRED}'`
+
+// The appeal window of the court of appeals verdict has closed for this
+// defendant. The district court rule with the same window, read off the
+// record of the court of appeals verdict:
+// - a verdict that is to be served closes its window that long after it was
+//   served. Served is what isCourtOfAppealsVerdictServed says of it on the
+//   web: a service date with a service status that is a successful one. A
+//   failed attempt carries a date too, and closes nothing;
+// - a verdict that is not served - it needs no service, or the defendant was
+//   there when it was given - closes it that long after the date the court of
+//   appeals recorded for its conclusion. In the district court round a
+//   defendant who was there has the verdict date written as the service date,
+//   and the window runs from that; nothing writes a service date on a court
+//   of appeals verdict but its service, so the verdict date is read where it
+//   is kept.
+// Only a service decision the office has confirmed counts. A draft can still
+// be changed, and with it which of the two dates the window runs from.
+//
+// False for everything else - no record, no confirmed decision, not served,
+// no date - so that a defendant stays in the reviewed list until the record
+// says the window has closed. One condition for the two lists it moves a
+// defendant between, so that the reviewed list lets go of exactly the
+// defendants the list of expired appeal periods takes.
+//
+// What the defendant said of appealing is not asked, as in the district court
+// round. A defendant has one appeal verdict at most - the table allows no
+// second - so there is no latest one to pick.
+//
+// The negation is written into the literal, as in ./conditions: Sequelize
+// drops an Op.not that is put around a bare literal, without a word.
+const buildCourtOfAppealsVerdictAppealWindowHasClosedCondition = (
+  hasClosed: boolean,
+) =>
+  literal(`${hasClosed ? '' : 'NOT '}EXISTS (
+  SELECT 1
+  FROM appeal_verdict
+  JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id
+  WHERE appeal_verdict.defendant_id = "defendants".id
+    AND appeal_verdict.service_decision_confirmed_date IS NOT NULL
+    AND (
+      (
+        appeal_verdict.service_requirement IN (${notServedRequirementList})
+        AND ac."appeal_ruling_date" < ${APPEAL_WINDOW_CUTOFF}
+      )
+      OR (
+        appeal_verdict.service_requirement = ${servedRequirement}
+        AND appeal_verdict.service_status IN (${successfulVerdictServiceStatusList})
+        AND appeal_verdict.service_date < ${APPEAL_WINDOW_CUTOFF}
+      )
+    )
+)`)
 
 export const publicProsecutionOfficeIndictmentsNewWhereOptions =
   (): CaseWhereOptions => ({
@@ -171,10 +261,19 @@ const districtCourtVerdictIsWithinAppealWindow = {
   ],
 }
 
-// Reviewed and waiting: on the district court verdict, for its appeal window to
-// close, and on a court of appeals verdict the public prosecution has accepted.
-// Nothing moves the latter on from here yet - its service, its deadline and its
-// enforcement are still to come.
+// Reviewed and waiting for an appeal window to close: that of the district
+// court verdict, or that of a court of appeals verdict the public prosecution
+// has accepted. Once it has closed the defendant is in the list of expired
+// appeal periods instead.
+//
+// An accepted acquittal waits for none of that, on either verdict: it is in
+// the list of acquittals instead. The district court rule keeps it out inside
+// its verdict conditions, the court of appeals rule beside the decision.
+//
+// The court of appeals rule asks that of its own verdict only. A co-defendant
+// the appeal did not concern, decided on after it, is listed here whatever
+// their district court verdict was - an accepted acquittal by the district
+// court too, which is then in both lists. That is as it was, and not settled.
 export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -187,7 +286,14 @@ export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
             { is_closed_without_enforcement: { [Op.not]: true } },
             {
               [Op.or]: [
-                afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
+                {
+                  [Op.and]: [
+                    courtOfAppealsVerdictAwaitsEnforcement,
+                    buildCourtOfAppealsVerdictAppealWindowHasClosedCondition(
+                      false,
+                    ),
+                  ],
+                },
                 districtCourtVerdictIsWithinAppealWindow,
               ],
             },
@@ -204,6 +310,68 @@ export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
     displayCases: expandCasesWithDefendants,
   })
 
+// The district court verdict stands for this defendant, as in
+// districtCourtVerdictIsWithinAppealWindow, and its appeal window has closed.
+// A fine is listed at once, as it always was.
+const districtCourtVerdictAppealWindowHasClosed = {
+  [Op.and]: [
+    { indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT },
+    {
+      [Op.or]: [
+        {
+          '$Case.indictment_ruling_decision$':
+            CaseIndictmentRulingDecision.FINE,
+        },
+        {
+          [Op.and]: [
+            {
+              '$Case.ruling_date$': {
+                [Op.lt]: literal(APPEAL_WINDOW_CUTOFF),
+              },
+            },
+            literal(`
+            EXISTS (
+              SELECT 1
+              FROM verdict
+              WHERE verdict.defendant_id = "defendants".id
+                AND verdict.service_requirement = '${ServiceRequirement.NOT_REQUIRED}'
+                AND verdict.is_acquitted_by_public_prosecution_office IS NOT TRUE
+                AND verdict.defendant_has_requested_appeal IS NOT TRUE
+                AND verdict.appeal_date IS NULL
+                AND verdict.created = (
+                  SELECT MAX(v2.created)
+                  FROM verdict v2
+                  WHERE v2.defendant_id = "defendants".id
+                )
+            )`),
+          ],
+        },
+        literal(`
+        EXISTS (
+          SELECT 1
+          FROM verdict
+          WHERE verdict.defendant_id = "defendants".id
+            AND verdict.service_requirement IN ('${ServiceRequirement.REQUIRED}', '${ServiceRequirement.NOT_APPLICABLE}')
+            AND verdict.is_acquitted_by_public_prosecution_office IS NOT TRUE
+            AND verdict.defendant_has_requested_appeal IS NOT TRUE
+            AND verdict.appeal_date IS NULL
+            AND verdict.service_date < ${APPEAL_WINDOW_CUTOFF}
+            AND verdict.created = (
+              SELECT MAX(v2.created)
+              FROM verdict v2
+              WHERE v2.defendant_id = "defendants".id
+            )
+        )`),
+      ],
+    },
+  ],
+}
+
+// The appeal window has closed and the verdict is waiting to be enforced: the
+// district court verdict, or a court of appeals verdict the public prosecution
+// has accepted. The latter with no accepted district court review to go by -
+// that review may have been to appeal, or never made - so the two are
+// alternatives, and what applies to both stays outside the choice.
 export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -212,55 +380,19 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
         required: true,
         where: {
           [Op.and]: [
-            { indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT },
             { is_sent_to_prison_admin: { [Op.not]: true } },
             { is_closed_without_enforcement: { [Op.not]: true } },
             {
               [Op.or]: [
                 {
-                  '$Case.indictment_ruling_decision$':
-                    CaseIndictmentRulingDecision.FINE,
-                },
-                {
                   [Op.and]: [
-                    {
-                      '$Case.ruling_date$': {
-                        [Op.lt]: literal(APPEAL_WINDOW_CUTOFF),
-                      },
-                    },
-                    literal(`
-                      EXISTS (
-                        SELECT 1
-                        FROM verdict
-                        WHERE verdict.defendant_id = "defendants".id
-                          AND verdict.service_requirement = '${ServiceRequirement.NOT_REQUIRED}'
-                          AND verdict.is_acquitted_by_public_prosecution_office IS NOT TRUE
-                          AND verdict.defendant_has_requested_appeal IS NOT TRUE
-                          AND verdict.appeal_date IS NULL
-                          AND verdict.created = (
-                            SELECT MAX(v2.created)
-                            FROM verdict v2
-                            WHERE v2.defendant_id = "defendants".id
-                          )
-                      )`),
+                    courtOfAppealsVerdictAwaitsEnforcement,
+                    buildCourtOfAppealsVerdictAppealWindowHasClosedCondition(
+                      true,
+                    ),
                   ],
                 },
-                literal(`
-                  EXISTS (
-                    SELECT 1
-                    FROM verdict
-                    WHERE verdict.defendant_id = "defendants".id
-                      AND verdict.service_requirement IN ('${ServiceRequirement.REQUIRED}', '${ServiceRequirement.NOT_APPLICABLE}')
-                      AND verdict.is_acquitted_by_public_prosecution_office IS NOT TRUE
-                      AND verdict.defendant_has_requested_appeal IS NOT TRUE
-                      AND verdict.appeal_date IS NULL
-                      AND verdict.service_date < ${APPEAL_WINDOW_CUTOFF}
-                      AND verdict.created = (
-                        SELECT MAX(v2.created)
-                        FROM verdict v2
-                        WHERE v2.defendant_id = "defendants".id
-                      )
-                  )`),
+                districtCourtVerdictAppealWindowHasClosed,
               ],
             },
           ],
@@ -282,6 +414,13 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
     displayCases: expandCasesWithDefendants,
   })
 
+// Sent for enforcement, on either verdict. The district court verdict is sent
+// once the reviewer has accepted it. A court of appeals verdict is sent with
+// no such decision on record: the district court review of a defendant who
+// went to the court of appeals may have been to appeal, or never made - the
+// defence can appeal before the reviewer decides. The completed verdict appeal
+// stands in for it, so that a defendant sent after it does not drop off every
+// list of the office - the reviewed list lets go of anyone sent.
 export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -289,8 +428,18 @@ export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
         attributes: [],
         required: true,
         where: {
-          indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT,
-          is_sent_to_prison_admin: true,
+          [Op.and]: [
+            { is_sent_to_prison_admin: true },
+            {
+              [Op.or]: [
+                {
+                  indictment_review_decision:
+                    IndictmentCaseReviewDecision.ACCEPT,
+                },
+                buildHasCompletedVerdictAppealCondition(true),
+              ],
+            },
+          ],
         },
       },
     },
@@ -354,6 +503,12 @@ export const publicProsecutionOfficeIndictmentsAppealedWhereOptions =
 // verdict has taken its place - see buildAppealVerdictInEffectCondition. Once
 // it has, only the court of appeals verdict's record is read, so an acquittal
 // recorded on the district court verdict before the appeal no longer counts.
+//
+// Either way the acquittal has to be accepted first, by the decision of its
+// own round. Until the prosecutor who argued the appeal has decided on the
+// court of appeals verdict the defendant is in review only, and one the
+// public prosecution asks for leave to appeal is in the leave to appeal list
+// only.
 export const publicProsecutionOfficeIndictmentsAcquittedWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -386,13 +541,8 @@ export const publicProsecutionOfficeIndictmentsAcquittedWhereOptions =
             },
             {
               [Op.and]: [
-                buildAppealVerdictInEffectCondition(true),
-                literal(`EXISTS (
-                  SELECT 1
-                  FROM appeal_verdict
-                  WHERE appeal_verdict.defendant_id = defendants.id
-                    AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE
-                )`),
+                afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
+                courtOfAppealsVerdictIsAcquittal,
               ],
             },
           ],

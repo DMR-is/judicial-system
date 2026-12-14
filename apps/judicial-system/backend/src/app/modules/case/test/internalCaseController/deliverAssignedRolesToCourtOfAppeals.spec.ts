@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid'
 
-import { CaseType, User } from '@judicial/judicial-system/types'
+import { AppealCaseType, CaseType, User } from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 
@@ -13,7 +13,7 @@ interface Then {
   error: Error
 }
 
-type GivenWhenThen = () => Promise<Then>
+type GivenWhenThen = (appealCase: AppealCase) => Promise<Then>
 
 describe('InternalCaseController - Deliver assigned roles to court of appeals', () => {
   const user = { id: uuid() } as User
@@ -42,8 +42,10 @@ describe('InternalCaseController - Deliver assigned roles to court of appeals', 
   } as Case
 
   // The bench is stored in order; the robot gets every judge, presiding first.
+  // Only a verdict appeal can seat more than three judges.
   const appealCase = {
     id: appealCaseId,
+    appealType: AppealCaseType.VERDICT,
     appealCaseNumber,
     appealAssistantId,
     appealAssistant: {
@@ -86,7 +88,7 @@ describe('InternalCaseController - Deliver assigned roles to court of appeals', 
       mockCourtService.updateAppealCaseWithAssignedRoles as jest.Mock
     mockUpdateAppealCaseWithAssignedRoles.mockResolvedValue(uuid())
 
-    givenWhenThen = async () => {
+    givenWhenThen = async (appealCase: AppealCase) => {
       const then = {} as Then
 
       await internalCaseController
@@ -110,7 +112,7 @@ describe('InternalCaseController - Deliver assigned roles to court of appeals', 
     let then: Then
 
     beforeEach(async () => {
-      then = await givenWhenThen()
+      then = await givenWhenThen(appealCase)
     })
 
     it('should deliver every seated judge in display order', () => {
@@ -119,6 +121,7 @@ describe('InternalCaseController - Deliver assigned roles to court of appeals', 
       ).toHaveBeenCalledWith(
         user,
         caseId,
+        AppealCaseType.VERDICT,
         appealCaseNumber,
         appealAssistantNationalId,
         appealAssistantName,
@@ -138,6 +141,48 @@ describe('InternalCaseController - Deliver assigned roles to court of appeals', 
           {
             nationalId: appealJudge4NationalId,
             name: appealJudge4Name,
+          },
+        ],
+      )
+      expect(then.result).toEqual({ delivered: true })
+    })
+  })
+
+  describe('assigned roles of a ruling appeal delivered', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen({
+        ...appealCase,
+        appealType: AppealCaseType.RULING,
+        appealJudges: appealCase.appealJudges?.filter(
+          (judge) => judge.userId !== appealJudge4Id,
+        ),
+      } as AppealCase)
+    })
+
+    it('should pass the ruling appeal type to the court service', () => {
+      expect(
+        mockCourtService.updateAppealCaseWithAssignedRoles,
+      ).toHaveBeenCalledWith(
+        user,
+        caseId,
+        AppealCaseType.RULING,
+        appealCaseNumber,
+        appealAssistantNationalId,
+        appealAssistantName,
+        [
+          {
+            nationalId: appealJudge1NationalId,
+            name: appealJudge1Name,
+          },
+          {
+            nationalId: appealJudge2NationalId,
+            name: appealJudge2Name,
+          },
+          {
+            nationalId: appealJudge3NationalId,
+            name: appealJudge3Name,
           },
         ],
       )

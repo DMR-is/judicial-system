@@ -82,11 +82,13 @@ export const judgeAmendsCase = async (page: Page, caseId: string) => {
     ])
   } else {
     // SigningMethodSelectionModal: close without signing, then go to overview (case already transitioned).
-    // The backdrop and the X share the name; either closes.
+    // The backdrop and the X share the name. The backdrop comes first in the
+    // DOM, but the panel covers its centre and intercepts the click, so use
+    // the X.
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Loka glugga' })
-      .first()
+      .last()
       .click()
     await Promise.all([
       page.goto(`/krafa/yfirlit/${caseId}`),

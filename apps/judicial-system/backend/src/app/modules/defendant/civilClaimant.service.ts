@@ -22,6 +22,7 @@ import {
   namesADifferentAdvocate,
 } from '../appeal-case/appealCase.helpers'
 import { CourtService } from '../court'
+import { LawyerRegistryService } from '../lawyer-registry'
 import {
   AppealEventLogRepositoryService,
   AppealStatementDeadlineRepositoryService,
@@ -45,6 +46,7 @@ export class CivilClaimantService {
     private readonly caseFileRepositoryService: CaseFileRepositoryService,
     private readonly caseDefendantPoliceCaseNumberRepositoryService: CaseDefendantPoliceCaseNumberRepositoryService,
     private readonly courtService: CourtService,
+    private readonly lawyerRegistryService: LawyerRegistryService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
@@ -90,6 +92,53 @@ export class CivilClaimantService {
         body: {
           type: CivilClaimantNotificationType.SPOKESPERSON_COURT_DATE_FOLLOW_UP,
         },
+        elementId: updatedCivilClaimant.id,
+      })
+    }
+
+    this.addMessagesForVerdictAppealSpokespersonToQueue(
+      theCase,
+      oldCivilClaimant,
+      updatedCivilClaimant,
+      user,
+    )
+  }
+
+  // The court of appeals robot is told about a victim's lawyer in a verdict
+  // appeal when the court of appeals confirms the lawyer, and again while the
+  // lawyer stays confirmed whenever what the email says changes: the lawyer's
+  // title, email or phone number, or the victim's name or national id. Before
+  // the court of appeals has registered its case number nothing is sent:
+  // registering the number sends every confirmed lawyer.
+  private addMessagesForVerdictAppealSpokespersonToQueue(
+    theCase: Case,
+    oldCivilClaimant: CivilClaimant,
+    updatedCivilClaimant: CivilClaimant,
+    user: User,
+  ): void {
+    if (!theCase.verdictAppealCase?.appealCaseNumber) {
+      return
+    }
+
+    const wasConfirmed = Boolean(oldCivilClaimant.isAppealSpokespersonConfirmed)
+    const isConfirmed = Boolean(
+      updatedCivilClaimant.isAppealSpokespersonConfirmed,
+    )
+    const emailContentChanged =
+      oldCivilClaimant.name !== updatedCivilClaimant.name ||
+      oldCivilClaimant.nationalId !== updatedCivilClaimant.nationalId ||
+      oldCivilClaimant.appealSpokespersonIsLawyer !==
+        updatedCivilClaimant.appealSpokespersonIsLawyer ||
+      oldCivilClaimant.appealSpokespersonEmail !==
+        updatedCivilClaimant.appealSpokespersonEmail ||
+      oldCivilClaimant.appealSpokespersonPhoneNumber !==
+        updatedCivilClaimant.appealSpokespersonPhoneNumber
+
+    if (isConfirmed && (!wasConfirmed || emailContentChanged)) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+        user,
+        caseId: theCase.id,
         elementId: updatedCivilClaimant.id,
       })
     }
@@ -312,6 +361,60 @@ export class CivilClaimantService {
     } catch (reason) {
       this.logger.error(
         `Failed to update civil claimant info for civil claimant ${civilClaimant.id} of indictment case ${theCase.id}`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
+  }
+
+  // Only a lawyer the court of appeals has confirmed reaches its robot, and
+  // only once the court of appeals has registered its case number. Anything
+  // else is treated as delivered so the message is not retried.
+  async deliverCivilClaimantSpokespersonToCourtOfAppeals(
+    theCase: Case,
+    civilClaimant: CivilClaimant,
+    user: User,
+  ): Promise<DeliverResponse> {
+    const appealCaseNumber = theCase.verdictAppealCase?.appealCaseNumber
+
+    if (
+      !appealCaseNumber ||
+      !civilClaimant.isAppealSpokespersonConfirmed ||
+      civilClaimant.hasAppealSpokesperson === false ||
+      !civilClaimant.appealSpokespersonName
+    ) {
+      return { delivered: true }
+    }
+
+    try {
+      const practice = await this.lawyerRegistryService.getPracticeByNationalId(
+        civilClaimant.appealSpokespersonNationalId,
+      )
+
+      await this.courtService.updateVerdictAppealCaseWithCivilClaimantSpokesperson(
+        user,
+        theCase.id,
+        appealCaseNumber,
+        {
+          id: civilClaimant.id,
+          nationalId: civilClaimant.nationalId,
+          name: civilClaimant.name,
+        },
+        {
+          nationalId: civilClaimant.appealSpokespersonNationalId,
+          name: civilClaimant.appealSpokespersonName,
+          isLawyer: civilClaimant.appealSpokespersonIsLawyer,
+          practice,
+          phoneNumber: civilClaimant.appealSpokespersonPhoneNumber,
+          email: civilClaimant.appealSpokespersonEmail,
+        },
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to deliver the appeal spokesperson of civil claimant ${civilClaimant.id} of case ${theCase.id} to court of appeals`,
         { reason },
       )
 

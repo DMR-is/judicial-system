@@ -82,6 +82,7 @@ import { UpdateFilesDto } from './dto/updateFile.dto'
 import { UpdatePoliceDigitalCaseFilesDto } from './dto/updatePoliceDigitalCaseFiles.dto'
 import { CurrentCaseFile } from './guards/caseFile.decorator'
 import { CaseFileExistsGuard } from './guards/caseFileExists.guard'
+import { CreateAppealCaseFileGuard } from './guards/createAppealCaseFile.guard'
 import { CreateCivilClaimantCaseFileGuard } from './guards/createCivilClaimantCaseFile.guard'
 import { CreateDefendantCaseFileGuard } from './guards/createDefendantCaseFile.guard'
 import { DeleteAppealCaseFileGuard } from './guards/deleteAppealCaseFile.guard'
@@ -141,7 +142,12 @@ export class FileController {
   // the request. Their roles rules are bare - none has a canActivate that
   // reads the case - so RolesGuard runs ahead of the locking read and a caller
   // in a role the route has no rule for never takes the lock.
-  @UseGuards(RolesGuard, CaseExistsForUpdateGuard, CaseWriteGuard)
+  @UseGuards(
+    RolesGuard,
+    CaseExistsForUpdateGuard,
+    CaseWriteGuard,
+    CreateAppealCaseFileGuard,
+  )
   @RolesRules(
     prosecutorRule,
     prosecutorRepresentativeRule,

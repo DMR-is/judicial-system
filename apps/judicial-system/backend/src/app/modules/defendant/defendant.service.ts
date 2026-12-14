@@ -17,6 +17,7 @@ import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
   AppealCaseTransition,
+  AppealCaseType,
   CaseIndictmentRulingDecision,
   DefendantEventType,
   DefendantNotificationType,
@@ -31,11 +32,16 @@ import {
 import { queueMessagesAfterCommit } from '../../middleware'
 import {
   buildAdvocateConfirmedEvent,
+  getVerdictAppealDefender,
   hasStandingVerdictAppeal,
   namesADifferentAdvocate,
+  presentValue,
+  shouldResendVerdictAppealDefendantMail,
+  verdictAppealConcernedDefendantIds,
 } from '../appeal-case/appealCase.helpers'
 import { AppealCaseService } from '../appeal-case/appealCase.service'
 import { CourtService } from '../court'
+import { LawyerRegistryService } from '../lawyer-registry'
 import {
   AppealCase,
   AppealEventLogRepositoryService,
@@ -65,6 +71,7 @@ export class DefendantService {
     private readonly appealVerdictRepositoryService: AppealVerdictRepositoryService,
     private readonly caseFileRepositoryService: CaseFileRepositoryService,
     private readonly courtService: CourtService,
+    private readonly lawyerRegistryService: LawyerRegistryService,
     @Inject(forwardRef(() => AppealCaseService))
     private readonly appealCaseService: AppealCaseService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
@@ -216,6 +223,44 @@ export class DefendantService {
         theCase.id,
       )
     }
+  }
+
+  // The court of appeals robot was told who this defendant is and who defends
+  // them on the verdict appeal when the court registered its case number, so a
+  // later change of either has to reach it too - for a defendant the appeal
+  // concerns, as those are the ones it was told about. A new appeal defender,
+  // or a waiver, reaches it when the court confirms it rather than when it is
+  // picked (shouldResendVerdictAppealDefendantMail). The district court's
+  // defender is held to the same: one the district court has not confirmed is
+  // never sent, so a new choice or another defender made through the digital
+  // mailbox, which takes that confirmation back, sends nothing. As with the
+  // district court, the appeal being over does not stop the update. A change
+  // made on the defendant's own behalf, through the digital mailbox, has no
+  // user.
+  private addMessagesForVerdictAppealDefendantChangedToQueue(
+    theCase: Case,
+    updatedDefendant: Defendant,
+    oldDefendant: Defendant,
+    user?: User,
+  ): void {
+    const verdictAppealCase = theCase.verdictAppealCase
+
+    if (
+      !verdictAppealCase?.appealCaseNumber ||
+      !verdictAppealConcernedDefendantIds(verdictAppealCase).includes(
+        updatedDefendant.id,
+      ) ||
+      !shouldResendVerdictAppealDefendantMail(oldDefendant, updatedDefendant)
+    ) {
+      return
+    }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+      user,
+      caseId: theCase.id,
+      elementId: [verdictAppealCase.id, updatedDefendant.id],
+    })
   }
 
   async createForNewCase(
@@ -532,6 +577,13 @@ export class DefendantService {
       user,
     )
 
+    this.addMessagesForVerdictAppealDefendantChangedToQueue(
+      theCase,
+      updatedDefendant,
+      defendant,
+      user,
+    )
+
     // Before the event log, not after: a request that registers the appeal and
     // confirms an advocate on it in one go has no proceeding to record the
     // confirmation against until this has run. The two are independent
@@ -795,6 +847,12 @@ export class DefendantService {
       transaction,
     )
 
+    this.addMessagesForVerdictAppealDefendantChangedToQueue(
+      theCase,
+      updatedDefendant,
+      defendant,
+    )
+
     // Only when this request sets DELEGATE — not when appeal-counsel patches
     // touch a defendant who already delegated their district defender.
     if (update.defenderChoice === DefenderChoice.DELEGATE) {
@@ -946,5 +1004,79 @@ export class DefendantService {
 
         return { delivered: false }
       })
+  }
+
+  /**
+   * The defender's firm. It lives in the lawyer register rather than on the
+   * defendant, and only for a defender picked out of that register - one typed
+   * in by hand has no national id to find them by. The defendant is worth
+   * sending without the firm, so a lookup that finds nothing is not an error.
+   * A lookup that fails for any other reason is: the delivery is tried again
+   * rather than sent without a firm the register may hold.
+   */
+  private async getDefenderPractice(
+    nationalId?: string,
+  ): Promise<string | undefined> {
+    if (!nationalId) {
+      return undefined
+    }
+
+    try {
+      const lawyer = await this.lawyerRegistryService.getByNationalId(
+        nationalId,
+      )
+
+      return presentValue(lawyer.practice)
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return undefined
+      }
+
+      throw error
+    }
+  }
+
+  // One defendant of a verdict appeal as a party before the court of appeals:
+  // who they are, the defender who represents them on the appeal and whether
+  // they appealed the verdict themselves.
+  async deliverDefendantToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    defendant: Defendant,
+    user?: User,
+  ): Promise<DeliverResponse> {
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      return { delivered: true }
+    }
+
+    const defender = getVerdictAppealDefender(defendant)
+
+    try {
+      const defenderPractice = await this.getDefenderPractice(
+        defender?.nationalId,
+      )
+
+      await this.courtService.updateVerdictAppealCaseWithDefendant(
+        user,
+        theCase.id,
+        appealCase.appealCaseNumber,
+        {
+          id: defendant.id,
+          nationalId: defendant.nationalId ?? undefined,
+          name: defendant.name ?? undefined,
+        },
+        defender && { ...defender, practice: defenderPractice },
+        hasStandingVerdictAppeal(appealCase, defendant.id, 'DEFENCE'),
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to update appeal case ${appealCase.id} of case ${theCase.id} with defendant ${defendant.id}`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 }

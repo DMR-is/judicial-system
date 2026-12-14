@@ -25,6 +25,11 @@ export interface Props {
   displayAppealExpirationInfo?: boolean
   displayVerdictViewDate?: boolean
   displaySentToPrisonAdminDate?: boolean
+  // The day the indictment was issued. Shown unless turned off.
+  displayIndictmentCreated?: boolean
+  // How the verdict appeal ended and when, in the Court of Appeals section.
+  // Shown, to those it is released to, unless turned off.
+  displayVerdictAppealOutcome?: boolean
   // The appeal the Court of Appeals section describes. Left undefined, the
   // card takes the appeal named in the query string, or when none is named the
   // case level appeal, then a completed verdict appeal; null means there is no
@@ -77,6 +82,8 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
     displayAppealExpirationInfo,
     displayVerdictViewDate,
     displaySentToPrisonAdminDate,
+    displayIndictmentCreated = true,
+    displayVerdictAppealOutcome = true,
   } = props
 
   const excludedDefendants =
@@ -106,7 +113,7 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
         {
           id: 'case-info-section',
           items: [
-            indictmentCreated,
+            ...(displayIndictmentCreated ? [indictmentCreated] : []),
             policeCaseNumbers,
             courtCaseNumber,
             prosecutorsOffice,
@@ -138,7 +145,8 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
                       appealAssistant,
                     },
                   ),
-                  ...(shouldShowVerdictAppealOutcome(targetAppealCase, user)
+                  ...(displayVerdictAppealOutcome &&
+                  shouldShowVerdictAppealOutcome(targetAppealCase, user)
                     ? [
                         appealRulingDecision,
                         ...(targetAppealCase?.appealRulingDate
