@@ -49,7 +49,10 @@ import { isVerdictAppealPastReview } from '@judicial/judicial-system-web/src/com
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
-import { getAppealSummonsServiceBanners } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import {
+  getAppealSummonsServiceBanners,
+  isVerdictAppealFollower,
+} from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import {
   AppealCaseState,
@@ -83,7 +86,6 @@ import {
   isAppealVerdictReader,
   isAppealVerdictReviewer,
   isAppealVerdictReviewMissing,
-  isVerdictAppealFollower,
   wasAppealVerdictReviewed,
 } from './AppealVerdictReview.logic'
 import { AppealVerdictReviewDecision } from './AppealVerdictReviewDecision'

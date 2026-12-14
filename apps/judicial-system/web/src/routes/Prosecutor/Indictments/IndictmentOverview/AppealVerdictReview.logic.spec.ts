@@ -23,7 +23,6 @@ import {
   isAppealVerdictReader,
   isAppealVerdictReviewer,
   isAppealVerdictReviewMissing,
-  isVerdictAppealFollower,
   wasAppealVerdictReviewed,
 } from './AppealVerdictReview.logic'
 
@@ -34,80 +33,30 @@ const defendant = (
   appealVerdictReviewDecision?: AppealVerdictReviewDecision | null,
 ): Defendant => ({ id, appealVerdictReviewDecision })
 
-describe('isVerdictAppealFollower', () => {
-  const publicProsecutionUser = {
-    role: UserRole.PROSECUTOR,
-    institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
-  } as User
+// A prosecutor at the public prosecutor's office, and users who are not.
+const publicProsecutionUser = {
+  role: UserRole.PROSECUTOR,
+  institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+} as User
 
-  it.each(
-    Object.values(AppealCaseState).filter(
-      (state) => state !== AppealCaseState.WITHDRAWN,
-    ),
-  )('is any prosecutor at the office while the appeal is %s', (appealState) => {
-    expect(
-      isVerdictAppealFollower(
-        { verdictAppealCase: { id: 'appeal', appealState } },
-        publicProsecutionUser,
-      ),
-    ).toBe(true)
-  })
-
-  it('is nobody once the appeal is withdrawn, or without one', () => {
-    expect(
-      isVerdictAppealFollower(
-        {
-          verdictAppealCase: {
-            id: 'appeal',
-            appealState: AppealCaseState.WITHDRAWN,
-          },
-        },
-        publicProsecutionUser,
-      ),
-    ).toBe(false)
-    expect(
-      isVerdictAppealFollower(
-        { verdictAppealCase: null },
-        publicProsecutionUser,
-      ),
-    ).toBe(false)
-  })
-
-  it.each([
-    [
-      'a prosecutor at another office',
-      {
-        role: UserRole.PROSECUTOR,
-        institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
-      },
-    ],
-    [
-      'the office staff',
-      {
-        role: UserRole.PUBLIC_PROSECUTOR_STAFF,
-        institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
-      },
-    ],
-  ])('is not %s', (_, user) => {
-    expect(
-      isVerdictAppealFollower(
-        {
-          verdictAppealCase: {
-            id: 'appeal',
-            appealState: AppealCaseState.RECEIVED,
-          },
-        },
-        user as User,
-      ),
-    ).toBe(false)
-  })
-})
+const otherUsers: [string, User | undefined][] = [
+  [
+    'a prosecutor at another office',
+    {
+      role: UserRole.PROSECUTOR,
+      institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+    } as User,
+  ],
+  [
+    'the office staff',
+    {
+      role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+      institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+    } as User,
+  ],
+]
 
 describe('isAppealVerdictReader', () => {
-  const publicProsecutionUser = {
-    role: UserRole.PROSECUTOR,
-    institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
-  } as User
   const completed = { id: 'appeal', appealState: AppealCaseState.COMPLETED }
 
   it('is any prosecutor at the office once the verdict appeal is completed', () => {
@@ -132,23 +81,7 @@ describe('isAppealVerdictReader', () => {
     ).toBe(false)
   })
 
-  it.each([
-    [
-      'a prosecutor at another office',
-      {
-        role: UserRole.PROSECUTOR,
-        institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
-      },
-    ],
-    [
-      'the office staff',
-      {
-        role: UserRole.PUBLIC_PROSECUTOR_STAFF,
-        institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
-      },
-    ],
-    ['no user', undefined],
-  ])('is not %s', (_, user) => {
+  it.each([...otherUsers, ['no user', undefined]])('is not %s', (_, user) => {
     expect(
       isAppealVerdictReader(
         { verdictAppealCase: completed },
