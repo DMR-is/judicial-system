@@ -92,6 +92,7 @@ export {
   AlternativeServiceAnnouncement,
 } from './ServiceAnnouncement/ServiceAnnouncements'
 export { strings as serviceAnnouncementsStrings } from './ServiceAnnouncement/ServiceAnnouncements.strings'
+export { default as ServiceStatusBanner } from './ServiceStatusBanner/ServiceStatusBanner'
 export { default as ServiceInterruptionBanner } from './ServiceInterruptionBanner/ServiceInterruptionBanner'
 export { default as SignedDocument } from './SignedDocument/SignedDocument'
 export { default as TagAppealState } from './Tags/TagAppealState/TagAppealState'

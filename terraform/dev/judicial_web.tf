@@ -96,6 +96,7 @@ module "judicial_web" {
     API_URL          = "https://${local.judicial_host}"
     INTERNAL_API_URL = local.api_internal_url
     ENVIRONMENT      = local.env
+    APP_VERSION      = local.judicial_web_dd_version
   }
 
   # JUD-65 pilot: web migrated SM -> SSM Parameter Store. Values seeded
