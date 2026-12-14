@@ -33,6 +33,7 @@ import {
   IndictmentDecision,
   IndictmentSubtypeMap,
   isAcquittedOnVerdictInEffect,
+  isAppealVerdictInEffect,
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
@@ -1841,6 +1842,17 @@ const indictmentReviewDecision: CaseTableCellGenerator<TagGroupValue> = {
 // Each fetches the appeal state itself: the row only carries the appeal if the
 // state says it is completed.
 
+// The type and the service state are about the defendant's own verdict, and a
+// co-defendant who is not party to the appeal keeps the district court
+// verdict - see isAppealVerdictInEffect. Their row is on the office's lists
+// for that verdict, so these two columns answer from the appeal only where
+// the court of appeals verdict is in effect for a defendant of the row. The
+// office's lists have a row per defendant.
+const isCourtOfAppealsVerdictInEffect = (c: CaseTableRowCase): boolean =>
+  (c.defendants ?? []).some((defendant) =>
+    isAppealVerdictInEffect(c.completedVerdictAppeal, defendant.id),
+  )
+
 // Whether the court of appeals concluded with a judgment or a ruling.
 const rulingTypeAfterVerdictAppeal: CaseTableCellGenerator<TagValue> = {
   ...rulingType,
@@ -1852,7 +1864,7 @@ const rulingTypeAfterVerdictAppeal: CaseTableCellGenerator<TagValue> = {
     },
   },
   generate: (c: CaseTableRowCase, user: TUser): CaseTableCell<TagValue> => {
-    if (!c.completedVerdictAppeal) {
+    if (!c.completedVerdictAppeal || !isCourtOfAppealsVerdictInEffect(c)) {
       return rulingType.generate(c, user)
     }
 
@@ -1874,14 +1886,14 @@ const rulingTypeAfterVerdictAppeal: CaseTableCellGenerator<TagValue> = {
 // records it on the defendant's appeal verdict. It is read as the office's
 // lists read it: the service decision counts once the office has confirmed
 // it, and a verdict that must be served is served once the service has a date
-// and a successful status. A verdict that
-// needs no service counts from the date the court of appeals recorded for its
-// conclusion, as a district court verdict counts from the ruling date.
+// and a successful status. A verdict that needs no service counts from the
+// date the court of appeals recorded for its conclusion, as a district court
+// verdict counts from the ruling date.
 //
-// Empty while no service decision counts - which includes a defendant with no
-// appeal verdict at all. The service of the district court verdict is not
-// shown in its place: it would read as the service of the conclusion the row
-// is about.
+// Empty while no service decision counts - which includes a party to the
+// appeal with no appeal verdict yet. The service of the district court verdict
+// is not shown in its place: it would read as the service of the conclusion
+// the row is about.
 const getAppealVerdictInfo = (
   c: CaseTableRowCase,
 ): VerdictInfo[] | undefined => {
@@ -1961,10 +1973,17 @@ const subpoenaServiceStateAfterVerdictAppeal: CaseTableCellGenerator<TagValue> =
           },
         },
       },
-      verdictAppealCase: { attributes: ['appealState', 'appealRulingDate'] },
+      verdictAppealCase: {
+        attributes: ['appealState', 'appealRulingDate'],
+        includes: {
+          appealEventLogs: {
+            attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+          },
+        },
+      },
     },
     generate: (c: CaseTableRowCase, user: TUser): CaseTableCell<TagValue> => {
-      if (!c.completedVerdictAppeal) {
+      if (!c.completedVerdictAppeal || !isCourtOfAppealsVerdictInEffect(c)) {
         return subpoenaServiceState.generate(c, user)
       }
 

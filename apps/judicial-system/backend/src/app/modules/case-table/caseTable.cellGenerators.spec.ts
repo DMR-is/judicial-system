@@ -1320,12 +1320,23 @@ describe('public prosecution office columns after a verdict appeal', () => {
   const withinWindow = daysAgo(2)
   const pastWindow = daysAgo(60)
 
+  const appealedBy = (...defendantIds: string[]) =>
+    defendantIds.map((defendantId) => ({
+      defendantId,
+      eventType: AppealEventType.APPEALED,
+      userRole: UserRole.DEFENDER,
+      created: pastWindow,
+    })) as AppealCase['appealEventLogs']
+
+  // The defendant of the row is party to the appeal unless a test says
+  // otherwise.
   const completedAppeal = (appeal: Partial<AppealCase> = {}) =>
     ({
       appealState: AppealCaseState.COMPLETED,
       appealCaseNumber: '555/2026',
       appealRulingType: AppealRulingType.VERDICT,
       appealRulingDate: withinWindow,
+      appealEventLogs: appealedBy('defendant_1'),
       ...appeal,
     } as AppealCase)
 
@@ -1406,6 +1417,32 @@ describe('public prosecution office columns after a verdict appeal', () => {
         ).toBe(expected)
       },
     )
+
+    // A co-defendant who is not party to the appeal keeps the district court
+    // verdict, and is on the office's lists for it.
+    it('keeps the district court type for a defendant who is not party to the appeal', () => {
+      const appeal = completedAppeal({
+        appealRulingType: AppealRulingType.RULING,
+        appealEventLogs: appealedBy('co_defendant'),
+      })
+
+      expect(
+        text(
+          row({
+            verdict: { isAcquittedByPublicProsecutionOffice: true },
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Sýknudómur')
+      expect(
+        text(
+          row({
+            indictmentRulingDecision: CaseIndictmentRulingDecision.FINE,
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Viðurlagaákvörðun')
+    })
 
     it('keeps the district court type for a row that never went to the court of appeals', () => {
       expect(
@@ -1578,10 +1615,13 @@ describe('public prosecution office columns after a verdict appeal', () => {
           ),
           completedVerdictAppeal: completedAppeal({
             appealRulingDate: withinWindow,
+            appealEventLogs: appealedBy(
+              ...appealVerdicts.map((_, index) => `defendant_${index}`),
+            ),
           }),
         })
 
-      it('skips a co-defendant who has no appeal verdict', () => {
+      it('skips a defendant who has no appeal verdict', () => {
         expect(text(rowWith([servedLongAgo], []))).toBe('Frestur liðinn')
       })
 
@@ -1624,6 +1664,53 @@ describe('public prosecution office columns after a verdict appeal', () => {
       })
     })
 
+    // The row of a co-defendant who is not party to the appeal is about their
+    // own district court verdict, so its service is what the office follows.
+    it('keeps the district court service state for a defendant who is not party to the appeal', () => {
+      const appeal = completedAppeal({
+        appealEventLogs: appealedBy('co_defendant'),
+      })
+
+      expect(
+        text(
+          row({
+            verdict: { serviceRequirement: ServiceRequirement.REQUIRED },
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Óbirt')
+      expect(
+        text(
+          row({
+            verdict: servedDistrictVerdict,
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Frestur liðinn')
+    })
+
+    // A party that withdrew is no longer party to the appeal.
+    it('keeps the district court service state for a defendant who withdrew the appeal', () => {
+      expect(
+        text(
+          row({
+            verdict: { serviceRequirement: ServiceRequirement.REQUIRED },
+            completedVerdictAppeal: completedAppeal({
+              appealEventLogs: [
+                ...(appealedBy('defendant_1') ?? []),
+                {
+                  defendantId: 'defendant_1',
+                  eventType: AppealEventType.APPEAL_WITHDRAWN,
+                  userRole: UserRole.DEFENDER,
+                  created: withinWindow,
+                },
+              ] as AppealCase['appealEventLogs'],
+            }),
+          }),
+        ),
+      ).toBe('Óbirt')
+    })
+
     it('keeps the district court service state for a row that never went to the court of appeals', () => {
       expect(text(row({ verdict: servedDistrictVerdict }))).toBe(
         'Frestur liðinn',
@@ -1642,7 +1729,7 @@ describe('public prosecution office columns after a verdict appeal', () => {
       ).toBe('Óbirt')
     })
 
-    it('fetches the service of both verdicts and the conclusion of the appeal', () => {
+    it('fetches the service of both verdicts, the conclusion of the appeal and its parties', () => {
       expect(
         caseTableCellGenerators.subpoenaServiceStateAfterVerdictAppeal.includes,
       ).toEqual({
@@ -1661,7 +1748,14 @@ describe('public prosecution office columns after a verdict appeal', () => {
             },
           },
         },
-        verdictAppealCase: { attributes: ['appealState', 'appealRulingDate'] },
+        verdictAppealCase: {
+          attributes: ['appealState', 'appealRulingDate'],
+          includes: {
+            appealEventLogs: {
+              attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+            },
+          },
+        },
       })
     })
   })
@@ -1803,6 +1897,14 @@ describe('case number and ruling type after a verdict appeal', () => {
     ({
       appealState: AppealCaseState.COMPLETED,
       appealCaseNumber: '2041/2022',
+      // The defendant of the row is party to the appeal.
+      appealEventLogs: [
+        {
+          defendantId: 'defendant_1',
+          eventType: AppealEventType.APPEALED,
+          userRole: UserRole.DEFENDER,
+        },
+      ],
       ...appeal,
     } as AppealCase)
 
