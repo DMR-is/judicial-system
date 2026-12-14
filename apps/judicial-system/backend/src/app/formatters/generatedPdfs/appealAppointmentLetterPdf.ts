@@ -29,11 +29,12 @@ export interface AppealAppointmentLetter {
   /** Style-of-cause for the appeal ("Ákæruvaldið gegn …" or a free-form edit). */
   caseName: string
   /**
-   * The party this advocate is appointed to, which the appointing sentence
-   * names. Only a defender's letter carries one - the injured party is not
-   * named on the letters this reproduces.
+   * The names of the accused on the case, as the case records them. The title
+   * puts each accused on a line of its own, finding them in the case name by
+   * its separators; a name that itself contains one - a company such as
+   * "Jón og synir ehf." - makes that impossible, and these are what tell.
    */
-  clientName?: string | null
+  defendantNames: string[]
   /** The district court and its case number, which a completed case always has. */
   courtName: string
   courtCaseNumber: string
@@ -94,10 +95,43 @@ const COPY_BLOCK_GAP = 24
 const COPY_BLOCK_BOTTOM_GAP = 14
 
 /**
- * The same title as the letter heads itself with: three lines when the stored
- * name contains " gegn ", otherwise a single line for free-form edits.
+ * Splits the accused named after " gegn " into one name each: on ", ", and
+ * the last of those on its last " og ".
  */
-export const getAppealAppointmentCaseTitleLines = (caseName: string) => {
+const splitDefendantNames = (names: string): string[] => {
+  const parts = names.split(', ')
+  const last = parts.pop() ?? ''
+  const index = last.lastIndexOf(' og ')
+
+  return index === -1
+    ? [...parts, last]
+    : [...parts, last.slice(0, index), last.slice(index + ' og '.length)]
+}
+
+// What separates the accused in a case name, and so what no name may contain
+// for the case name to be split on it.
+const NAME_SEPARATORS = [', ', ' og ']
+
+/**
+ * The same title as the letter heads itself with: the prosecution, "gegn" and
+ * the accused, each on a line of its own, when the stored name contains
+ * " gegn ", otherwise a single line for free-form edits.
+ *
+ * Several accused are set one per line, as court documents head a case: a
+ * comma after each name but the last two, which are joined by "og" at the end
+ * of the line before the last. The case name need not list every accused on
+ * the case - often only those who appealed - so any number of names found
+ * there is split.
+ *
+ * The exception is a case where one of the accused has ", " or " og " in their
+ * own name. Then a separator cannot be told from part of a name, and the
+ * accused stay on one line. Declension leaves both in place, so the names as
+ * the case records them answer that for the declined names in the title too.
+ */
+export const getAppealAppointmentCaseTitleLines = (
+  caseName: string,
+  defendantNames: string[],
+) => {
   const separator = ' gegn '
   const index = caseName.indexOf(separator)
 
@@ -105,11 +139,24 @@ export const getAppealAppointmentCaseTitleLines = (caseName: string) => {
     return [caseName]
   }
 
-  return [
-    caseName.slice(0, index),
-    'gegn',
-    caseName.slice(index + separator.length),
-  ]
+  const accused = caseName.slice(index + separator.length)
+  const names = splitDefendantNames(accused)
+  const separatorInAName = defendantNames.some((name) =>
+    NAME_SEPARATORS.some((nameSeparator) => name.includes(nameSeparator)),
+  )
+
+  const accusedLines =
+    names.length > 1 && !separatorInAName
+      ? names.map((name, nameIndex) =>
+          nameIndex === names.length - 2
+            ? `${name} og`
+            : nameIndex < names.length - 2
+            ? `${name},`
+            : name,
+        )
+      : [accused]
+
+  return [caseName.slice(0, index), 'gegn', ...accusedLines]
 }
 
 /** The court of appeals number, or what stands in for it until one is recorded. */
@@ -125,24 +172,6 @@ export const getAppealCaseNumberOrPlaceholder = (
  */
 export const getCourtNameInGenitive = (courtName?: string | null) =>
   courtName?.replace('dómur', 'dóms') ?? ''
-
-/**
- * How the letter names the accused. The title names the case, not the party
- * the letter appoints an advocate for, so a case with several accused carries
- * all of them - abbreviated the way court documents abbreviate it once there
- * are more than two.
- */
-export const getAppealAppointmentDefendantNames = (names: string[]): string => {
-  if (names.length === 0) {
-    return ''
-  }
-
-  if (names.length === 1) {
-    return names[0]
-  }
-
-  return names.length === 2 ? `${names[0]} og ${names[1]}` : `${names[0]} o.fl.`
-}
 
 /**
  * Who the letter is addressed to. Every advocate the court appoints is a
@@ -176,24 +205,19 @@ export const getAppealAppointmentSubject = (
  * One paragraph rather than two lines: the notice about the deadline runs on
  * from the appointment in both letters.
  *
- * The court speaks in its own name rather than addressing the advocate in the
- * formal plural. The old wording - "Þér eruð hér með skipaðir ..." - forced a
- * gender on whoever it was sent to, and had no neutral form that courts use;
- * the registry settled on this instead (parent ticket, 2026-10-09).
+ * The court speaks in its own name and addresses the advocate as "þig", which
+ * is gender-neutral, rather than in the formal plural, which has no neutral
+ * form.
  *
- * The defender's letter names the accused they are appointed to, because a
- * case may have several and each gets their own letter. The spokesperson's
- * does not: the injured party is not named on the letters this reproduces.
+ * It names nobody: the title above it already names the accused, and the
+ * injured party is not named on these letters.
  */
-export const getAppealAppointmentSentence = (
-  kind: AppealAppointmentKind,
-  clientName?: string | null,
-) =>
-  `Landsréttur hefur skipað þig ${
+export const getAppealAppointmentSentence = (kind: AppealAppointmentKind) =>
+  `Landsréttur skipar þig hér með ${
     kind === AppealAppointmentKind.DEFENDER
-      ? `verjanda ákærða${clientName ? ` ${clientName}` : ''}`
+      ? 'verjanda ákærða'
       : 'réttargæslumann brotaþola'
-  } í ofangreindu máli. Tilkynnt verður síðar um frest til greinargerðar í málinu.`
+  }. Tilkynnt verður síðar um frest til greinargerðar í málinu.`
 
 /**
  * What reached this court, and how. It carries both values the portal cannot
@@ -286,22 +310,31 @@ const drawStationery = (doc: PDFKit.PDFDocument) => {
 /**
  * The copy line, anchored to the foot of the page as the letters have it -
  * unless the body has already run that far, in which case it follows the
- * signature instead of being overprinted by it.
+ * signature instead of being overprinted by it, and when that would carry it
+ * into the stationery, it starts the next page.
  */
 const drawCopyRecipients = (doc: PDFKit.PDFDocument, copyTo: string[]) => {
   const lines = ['Afrit:', ...copyTo]
+  const height = lines.length * COPY_LINE_HEIGHT
+  const bottom = FOOTER_RULE_Y - COPY_BLOCK_BOTTOM_GAP
 
   // Where the letters put it, unless the list is long enough to reach the
   // stationery - a case with several accused names a party per line - in which
   // case it starts higher so it still ends above the rule. A body that has
   // already run that far pushes it down regardless.
-  const top = Math.max(
+  let top = Math.max(
     doc.y + COPY_BLOCK_GAP,
-    Math.min(
-      COPY_BLOCK_Y,
-      FOOTER_RULE_Y - COPY_BLOCK_BOTTOM_GAP - lines.length * COPY_LINE_HEIGHT,
-    ),
+    Math.min(COPY_BLOCK_Y, bottom - height),
   )
+
+  // The title also sets a line per accused, so with enough of them the body
+  // and the list together no longer fit above the footer. Drawn at an exact
+  // spot, the list would overprint it rather than flow on; it moves to the
+  // head of a page of its own instead.
+  if (top + height > bottom) {
+    doc.addPage()
+    top = TEXT_TOP
+  }
 
   drawAbsolute(doc, () => {
     doc.font('Times-Roman').fontSize(basePlusFontSize).fillColor('black')
@@ -379,7 +412,10 @@ export const createAppealAppointmentLetter = (
 
   addEmptyLines(doc)
 
-  for (const line of getAppealAppointmentCaseTitleLines(letter.caseName)) {
+  for (const line of getAppealAppointmentCaseTitleLines(
+    letter.caseName,
+    letter.defendantNames,
+  )) {
     addNormalPlusText(doc, line, 'Times-Bold')
   }
 
@@ -395,7 +431,7 @@ export const createAppealAppointmentLetter = (
 
   addNormalPlusJustifiedText(
     doc,
-    getAppealAppointmentSentence(letter.kind, letter.clientName),
+    getAppealAppointmentSentence(letter.kind),
     'Times-Roman',
   )
 

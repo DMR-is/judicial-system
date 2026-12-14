@@ -894,14 +894,14 @@ describe('VerdictAppealStatus', () => {
     it('takes the state the status save returns', async () => {
       mockUpdateAppealCase.mockResolvedValue({
         id: 'verdict-appeal',
-        appealState: AppealCaseState.APPEALED,
+        appealState: AppealCaseState.RECEIVED,
       })
       renderPage(appealIn(finishedCase, AppealCaseState.READY_TO_COMPLETE))
 
       await userEvent.click(screen.getByLabelText('Dómtekið'))
       await userEvent.click(screen.getByTestId('continueButton'))
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
     })
 
     it('keeps its state when the status save returns none', async () => {
@@ -935,7 +935,7 @@ describe('VerdictAppealStatus', () => {
 
       await chooseRulingDocument(container)
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
     })
 
     it('keeps its state when the upload fails, and is taken back once a retry succeeds', async () => {
@@ -958,7 +958,7 @@ describe('VerdictAppealStatus', () => {
         expect.objectContaining({ name: 'nyr-domur.pdf' }),
         expect.any(Function),
       )
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
     })
 
     it('keeps its state when a retry fails', async () => {
@@ -995,7 +995,7 @@ describe('VerdictAppealStatus', () => {
         screen.getByRole('button', { name: 'Fjarlægja skrá' }),
       )
 
-      await waitFor(() => expect(appealState()).toBe(AppealCaseState.APPEALED))
+      await waitFor(() => expect(appealState()).toBe(AppealCaseState.RECEIVED))
     })
 
     // A failed removal never calls back.
@@ -1012,7 +1012,7 @@ describe('VerdictAppealStatus', () => {
       expect(appealState()).toBe(AppealCaseState.READY_TO_COMPLETE)
     })
 
-    it.each([AppealCaseState.APPEALED, AppealCaseState.COMPLETED])(
+    it.each([AppealCaseState.RECEIVED, AppealCaseState.COMPLETED])(
       'leaves an appeal that is %s as it is after a removal and an upload',
       async (state) => {
         const { container } = renderPage(appealIn(finishedCase, state))

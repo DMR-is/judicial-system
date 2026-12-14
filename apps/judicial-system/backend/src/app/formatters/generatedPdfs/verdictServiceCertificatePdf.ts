@@ -8,11 +8,17 @@ import {
 import { hasTimestamp } from '@judicial/judicial-system/types'
 import {
   UserRole,
+  VerdictAppealDecision,
   VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import { serviceCertificate as strings } from '../../messages'
-import { Case, Defendant, Verdict } from '../../modules/repository'
+import {
+  AppealVerdict,
+  Case,
+  Defendant,
+  Verdict,
+} from '../../modules/repository'
 import {
   addEmptyLines,
   addLargeHeading,
@@ -33,16 +39,60 @@ const getRole = (userRole?: UserRole) => {
   }
 }
 
-export const createVerdictServiceCertificate = ({
-  theCase,
-  defendant,
-  verdict,
+// The court of appeals verdict is appealed on behalf of the public
+// prosecution office, which therefore prosecutes the case at that stage
+const COURT_OF_APPEALS_PROSECUTOR = 'Ríkissaksóknari'
+
+const COURT_OF_APPEALS_NAME = 'Landsréttur'
+
+/**
+ * Lists the judges on a court of appeals bench, in bench order, the way the
+ * certificate prints them: "x", "x og y" or "x, y og z".
+ */
+export const getAppealJudgesLine = (
+  judgeNames: string[],
+): { label: string; value: string } => {
+  if (judgeNames.length === 0) {
+    return { label: 'Dómari', value: 'Ekki skráður' }
+  }
+
+  if (judgeNames.length === 1) {
+    return { label: 'Dómari', value: judgeNames[0] }
+  }
+
+  const allButLast = judgeNames.slice(0, -1).join(', ')
+  const last = judgeNames[judgeNames.length - 1]
+
+  return { label: 'Dómarar', value: `${allButLast} og ${last}` }
+}
+
+type ServiceFields = Pick<
+  Verdict,
+  'serviceDate' | 'serviceStatus' | 'servedBy' | 'comment'
+>
+
+const createServiceCertificate = ({
+  caseNumber,
+  courtName,
+  service,
   deliveredToDefenderName,
+  defendant,
+  prosecutorName,
+  judgesLine,
+  closingSentence,
+  appealDecision,
+  appealDate,
 }: {
-  theCase: Case
-  defendant: Defendant
-  verdict: Verdict
+  caseNumber?: string
+  courtName?: string
+  service: ServiceFields
   deliveredToDefenderName?: string
+  defendant: Defendant
+  prosecutorName?: string
+  judgesLine: { label: string; value: string }
+  closingSentence: string
+  appealDecision?: VerdictAppealDecision
+  appealDate?: Date
 }): Promise<Buffer> => {
   const doc = new PDFDocument({
     size: 'A4',
@@ -64,18 +114,18 @@ export const createVerdictServiceCertificate = ({
   addLargeHeading(doc, strings.title.toUpperCase(), 'Times-Bold')
   addMediumCenteredText(
     doc,
-    `Dómur í máli nr. ${theCase.courtCaseNumber || ''}`,
+    `Dómur í máli nr. ${caseNumber || ''}`,
     'Times-Bold',
   )
-  addNormalCenteredText(doc, theCase.court?.name || '', 'Times-Bold')
+  addNormalCenteredText(doc, courtName || '', 'Times-Bold')
 
   addEmptyLines(doc, 3)
 
-  if (verdict.serviceDate) {
-    const format = hasTimestamp(verdict.serviceDate) ? 'PPPp' : 'PPP'
+  if (service.serviceDate) {
+    const format = hasTimestamp(service.serviceDate) ? 'PPPp' : 'PPP'
     addMediumCenteredText(
       doc,
-      `Birting tókst ${formatDate(verdict.serviceDate, format)}`,
+      `Birting tókst ${formatDate(service.serviceDate, format)}`,
       'Times-Bold',
     )
   }
@@ -85,8 +135,8 @@ export const createVerdictServiceCertificate = ({
   addNormalText(
     doc,
     `${
-      verdict.serviceStatus === VerdictServiceStatus.LEGAL_PAPER ||
-      verdict.serviceStatus === VerdictServiceStatus.ELECTRONICALLY
+      service.serviceStatus === VerdictServiceStatus.LEGAL_PAPER ||
+      service.serviceStatus === VerdictServiceStatus.ELECTRONICALLY
         ? 'Birtingarleið'
         : 'Birtingaraðili'
     }: `,
@@ -95,25 +145,25 @@ export const createVerdictServiceCertificate = ({
   )
   addNormalText(
     doc,
-    verdict.serviceStatus === VerdictServiceStatus.ELECTRONICALLY
+    service.serviceStatus === VerdictServiceStatus.ELECTRONICALLY
       ? 'Rafrænt pósthólf island.is'
-      : verdict.serviceStatus === VerdictServiceStatus.LEGAL_PAPER
+      : service.serviceStatus === VerdictServiceStatus.LEGAL_PAPER
       ? 'Lögbirtingur'
-      : verdict.servedBy || 'Ekki skráð',
+      : service.servedBy || 'Ekki skráð',
     'Times-Roman',
   )
 
   addEmptyLines(doc)
 
-  if (verdict.serviceStatus !== VerdictServiceStatus.ELECTRONICALLY) {
+  if (service.serviceStatus !== VerdictServiceStatus.ELECTRONICALLY) {
     addNormalText(doc, 'Athugasemd: ', 'Times-Bold', true)
     addNormalText(
       doc,
-      verdict.serviceStatus === VerdictServiceStatus.DEFENDER
+      service.serviceStatus === VerdictServiceStatus.DEFENDER
         ? `Birt fyrir verjanda ${
             deliveredToDefenderName ? `- ${deliveredToDefenderName}` : ''
           }`
-        : verdict.comment || 'Ekki skráð',
+        : service.comment || 'Ekki skráð',
       'Times-Roman',
     )
   }
@@ -144,40 +194,16 @@ export const createVerdictServiceCertificate = ({
   addEmptyLines(doc, 3)
 
   addNormalText(doc, 'Ákærandi: ', 'Times-Bold', true)
-  addNormalText(
-    doc,
-    theCase.prosecutor?.institution
-      ? theCase.prosecutor.institution.name
-      : 'Ekki skráður',
-    'Times-Roman',
-  )
+  addNormalText(doc, prosecutorName || 'Ekki skráður', 'Times-Roman')
 
   addEmptyLines(doc)
 
-  addNormalText(doc, `${getRole(theCase.judge?.role)}: `, 'Times-Bold', true)
-  addNormalText(
-    doc,
-    theCase.judge ? theCase.judge.name : 'Ekki skráður',
-    'Times-Roman',
-  )
+  addNormalText(doc, `${judgesLine.label}: `, 'Times-Bold', true)
+  addNormalText(doc, judgesLine.value, 'Times-Roman')
 
   addEmptyLines(doc, 3)
 
-  if (verdict.isDefaultJudgement) {
-    addNormalText(
-      doc,
-      'Dómur ásamt leiðbeiningum um rétt til endurupptöku málsins hefur verið birt fyrir dómfellda.',
-      'Times-Bold',
-      true,
-    )
-  } else {
-    addNormalText(
-      doc,
-      'Dómur ásamt leiðbeiningum um áfrýjun og áfrýjunarfrest hefur verið birt fyrir dómfellda.',
-      'Times-Bold',
-      true,
-    )
-  }
+  addNormalText(doc, closingSentence, 'Times-Bold', true)
 
   addEmptyLines(doc)
   addEmptyLines(doc)
@@ -185,8 +211,8 @@ export const createVerdictServiceCertificate = ({
   addNormalText(doc, 'Ákvörðun dómþola: ', 'Times-Bold', true)
   addNormalText(
     doc,
-    `${getVerdictAppealDecision(verdict.appealDecision)} ${
-      verdict.appealDate ? formatDate(verdict.appealDate, 'PPPp') : ''
+    `${getVerdictAppealDecision(appealDecision)} ${
+      appealDate ? formatDate(appealDate, 'PPPp') : ''
     }`,
     'Times-Roman',
   )
@@ -197,3 +223,69 @@ export const createVerdictServiceCertificate = ({
     doc.on('end', () => resolve(Buffer.concat(sinc))),
   )
 }
+
+const APPEAL_INSTRUCTIONS_SENTENCE =
+  'Dómur ásamt leiðbeiningum um áfrýjun og áfrýjunarfrest hefur verið birt fyrir dómfellda.'
+
+export const createVerdictServiceCertificate = ({
+  theCase,
+  defendant,
+  verdict,
+  deliveredToDefenderName,
+}: {
+  theCase: Case
+  defendant: Defendant
+  verdict: Verdict
+  deliveredToDefenderName?: string
+}): Promise<Buffer> =>
+  createServiceCertificate({
+    caseNumber: theCase.courtCaseNumber,
+    courtName: theCase.court?.name,
+    service: verdict,
+    deliveredToDefenderName,
+    defendant,
+    prosecutorName: theCase.prosecutor?.institution?.name,
+    judgesLine: {
+      label: getRole(theCase.judge?.role),
+      value: theCase.judge ? theCase.judge.name : 'Ekki skráður',
+    },
+    closingSentence: verdict.isDefaultJudgement
+      ? 'Dómur ásamt leiðbeiningum um rétt til endurupptöku málsins hefur verið birt fyrir dómfellda.'
+      : APPEAL_INSTRUCTIONS_SENTENCE,
+    appealDecision: verdict.appealDecision,
+    appealDate: verdict.appealDate,
+  })
+
+export const createAppealVerdictServiceCertificate = ({
+  theCase,
+  defendant,
+  appealVerdict,
+  deliveredToDefenderName,
+}: {
+  theCase: Case
+  defendant: Defendant
+  appealVerdict: AppealVerdict
+  deliveredToDefenderName?: string
+}): Promise<Buffer> =>
+  createServiceCertificate({
+    // Same fallback as the court of appeals verdict sent to the police
+    caseNumber:
+      theCase.verdictAppealCase?.appealCaseNumber ?? theCase.courtCaseNumber,
+    courtName: COURT_OF_APPEALS_NAME,
+    service: appealVerdict,
+    deliveredToDefenderName,
+    defendant,
+    prosecutorName: COURT_OF_APPEALS_PROSECUTOR,
+    judgesLine: getAppealJudgesLine(
+      (theCase.verdictAppealCase?.appealJudges ?? [])
+        .slice()
+        .sort((a, b) => a.displayOrder - b.displayOrder)
+        .map((judge) => judge.user?.name)
+        .filter((name): name is string => Boolean(name)),
+    ),
+    // The district wording does not name a court, so it reads correctly for
+    // the court of appeals verdict as well
+    closingSentence: APPEAL_INSTRUCTIONS_SENTENCE,
+    appealDecision: appealVerdict.appealDecision,
+    appealDate: appealVerdict.appealDate,
+  })

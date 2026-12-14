@@ -4,10 +4,12 @@ import { v4 as uuid } from 'uuid'
 import { CallHandler, ExecutionContext } from '@nestjs/common'
 
 import {
+  AppealCaseState,
   CaseFileCategory,
   CaseState,
   CaseType,
   indictmentCases,
+  InstitutionType,
   UserRole,
 } from '@judicial/judicial-system/types'
 
@@ -386,6 +388,66 @@ describe('LimitedAccessCaseFileInterceptor', () => {
           const result = then.result as { caseFiles: unknown[] }
           expect(result.caseFiles).toHaveLength(0)
         })
+      })
+    })
+  })
+
+  describe('court of appeals verdict ruling', () => {
+    const nationalId = uuid()
+
+    describe.each([
+      ['a defender', { role: UserRole.DEFENDER, nationalId }],
+      [
+        'a prison admin user',
+        {
+          role: UserRole.PRISON_SYSTEM_STAFF,
+          nationalId,
+          institution: { type: InstitutionType.PRISON_ADMIN },
+        },
+      ],
+    ])('for %s', (_, currentUser) => {
+      const presentCase = async (appealState: AppealCaseState) => {
+        mockRequest.mockImplementationOnce(() => ({ user: { currentUser } }))
+        mockHandle.mockReturnValueOnce(
+          of({
+            type: CaseType.INDICTMENT,
+            state: CaseState.COMPLETED,
+            defendants: [
+              {
+                id: uuid(),
+                appealDefenderNationalId: nationalId,
+                isAppealDefenderConfirmed: true,
+              },
+            ],
+            verdictAppealCase: { appealState },
+            caseFiles: [
+              { id: 'district', category: CaseFileCategory.RULING },
+              {
+                id: 'appeal',
+                category: CaseFileCategory.VERDICT_APPEAL_RULING,
+              },
+            ],
+          }),
+        )
+
+        const then = await givenWhenThen()
+
+        return (then.result as { caseFiles: { id: string }[] }).caseFiles.map(
+          (file) => file.id,
+        )
+      }
+
+      it('should include it beside the district ruling once the appeal is completed', async () => {
+        expect(await presentCase(AppealCaseState.COMPLETED)).toEqual([
+          'district',
+          'appeal',
+        ])
+      })
+
+      it('should filter it out before the appeal is completed', async () => {
+        expect(await presentCase(AppealCaseState.READY_TO_COMPLETE)).toEqual([
+          'district',
+        ])
       })
     })
   })
