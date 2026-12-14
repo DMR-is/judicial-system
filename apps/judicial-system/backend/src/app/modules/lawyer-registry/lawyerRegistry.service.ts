@@ -148,4 +148,28 @@ export class LawyerRegistryService {
 
     return lawyer
   }
+
+  // The firm (practice) of a lawyer, looked up by national id. A lawyer who is
+  // not in the registry, or who has no national id because they were typed in
+  // by hand, simply has no firm on record, so a miss gives undefined rather
+  // than an error. Any other failure of the lookup is thrown.
+  async getPracticeByNationalId(
+    nationalId?: string | null,
+  ): Promise<string | undefined> {
+    if (!nationalId) {
+      return undefined
+    }
+
+    try {
+      const lawyer = await this.getByNationalId(nationalId)
+
+      return lawyer.practice
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        return undefined
+      }
+
+      throw error
+    }
+  }
 }

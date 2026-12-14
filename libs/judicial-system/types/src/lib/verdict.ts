@@ -254,38 +254,41 @@ const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION = `
 const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION_EN = `
   <div>
     <p>
-      An appeal is a request for a higher court to review a judgment.
-      A judgment of the Landsréttur Court (the Court of Appeals) can
-      only be appealed to the Supreme Court if the Supreme Court grants
-      leave (permission) to appeal. An individual who has been convicted
-      by the Landsréttur Court may apply for leave to appeal. Leave is
-      only granted if the appeal concerns a matter of significant
-      general importance, or if there are other reasons why it is very
-      important to obtain a ruling from the Supreme Court, for example
-      if the proceedings were seriously flawed or the judgment of the
-      Landsréttur Court is clearly wrong. If you were acquitted of the
-      charge in the district court but convicted by the Landsréttur
-      Court, leave must be granted at your request, or at the request
-      of the prosecution for your benefit, unless the Supreme Court
-      considers it clear that the appeal would not change the judgment
-      of the Landsréttur Court.
+      An appeal is a request for a higher court to review a judgment. One
+      who has been convicted by the Court of Appeals, i.e. Landsréttur, may
+      and can only appeal its judgment to the Supreme Court, i.e.
+      Hæstiréttur. The appeal is subject to leave (permission) being
+      granted by the Supreme Court. Leave is only granted if the appeal
+      concerns a matter of significant general importance, or if there are
+      other reasons why it is very important to obtain a ruling from the
+      Supreme Court. Other reasons can be for example if the Court of
+      Appeals had seriously flawed proceedings or its judgment is clearly
+      wrong. If one was acquitted of the charge in the district court but
+      convicted by the Court of Appeals, leave must be granted at their
+      request, or at the request of the prosecution for their benefit,
+      unless the Supreme Court considers it clear that the appeal would not
+      change the judgment of the Court of Appeals.
     </p>
     <p>
-      An application for leave to appeal a judgment of the Landsréttur
-      Court to the Supreme Court, together with a written notice of
-      appeal, must be received by the <b>Director of Public
-      Prosecutions</b> within <b>four weeks</b> of the date on which the
-      judgment was served on you or, if service was not required, the
-      date on which it was delivered. The application must explain in
-      detail how the conditions for leave are met, state your claims
-      (the outcome you are asking the Supreme Court for) and include a
-      request to have defence counsel appointed. If neither you nor the
-      Director of Public Prosecutions has applied for leave to appeal
-      within that time, both parties are considered to have accepted the
-      judgment of the Landsréttur Court. However, the Supreme Court may
-      still grant an application for leave to appeal that is received
-      within <b>three months</b> after the end of that period, provided
-      that the delay is sufficiently justified.
+      To appeal to the Supreme Court, an application for leave to appeal
+      and a written notice of appeal must be submitted to the <b>Director
+      of Public Prosecutions</b>, i.e. Ríkissaksóknari. Both documents must be
+      received within <b>four weeks</b> of the Court of Appeals’ judgment
+      being served on one who has been convicted by it. If service is not
+      required, the four-week period begins on the date that the judgment
+      was delivered. The application must explain in detail how the
+      conditions for leave are met, state the outcome sought from the
+      Supreme Court, and include a request for the appointment of defence
+      counsel.
+    </p>
+    <p>
+      If neither the convicted individual nor the Director of Public
+      Prosecutions has applied for leave to appeal within that period, both
+      parties are deemed to have accepted the judgment of the Court of
+      Appeals. However, the Supreme Court may still grant leave to appeal if
+      the application is received within <b>three months</b> after that
+      period expires, provided there is sufficient justification for the
+      delay.
     </p>
     <p>
       <a

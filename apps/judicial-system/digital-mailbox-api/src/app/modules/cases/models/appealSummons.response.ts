@@ -272,8 +272,12 @@ export class AppealSummonsResponse {
       : undefined
 
     const courtName = internalCase.court?.name ?? t.notAvailable
-    const appealCaseNumber =
-      internalCase.verdictAppealCase?.appealCaseNumber ?? t.notAvailable
+    // Until the Court of Appeals assigns its own case number, the summons is
+    // identified by the district court case number.
+    const caseNumber =
+      internalCase.verdictAppealCase?.appealCaseNumber ||
+      internalCase.courtCaseNumber ||
+      t.notAvailable
     const courtNameAndAddress = internalCase.court?.address
       ? `${courtName}, ${internalCase.court.address}`
       : courtName
@@ -300,7 +304,7 @@ export class AppealSummonsResponse {
         ],
         groups: [
           {
-            label: `${t.caseNumber} ${appealCaseNumber}`,
+            label: `${t.caseNumber} ${caseNumber}`,
             items: [
               [t.date, formatDate(service.sentToServiceDate, 'PP')],
               [
@@ -309,10 +313,8 @@ export class AppealSummonsResponse {
                   internalCase.prosecutorsOffice?.name ??
                   t.notAvailable,
               ],
-              [t.publicProsecutor, internalCase.prosecutor?.name],
+              [t.prosecutor, internalCase.prosecutor?.name],
               [recipientLabel, recipientName],
-              [t.court, courtName],
-              [t.courtCaseNumber, internalCase.courtCaseNumber],
             ].map((item) => ({
               label: item[0] ?? '',
               value: item[1] ?? t.notAvailable,

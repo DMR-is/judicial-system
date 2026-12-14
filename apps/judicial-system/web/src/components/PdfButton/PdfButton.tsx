@@ -30,6 +30,7 @@ interface Props {
     | 'subpoena'
     | 'subpoenaServiceCertificate'
     | 'verdictServiceCertificate'
+    | 'appealVerdictServiceCertificate'
     | 'rulingSentToPrisonAdmin'
     | 'appealSummons'
     | 'appealAppointmentLetter'
