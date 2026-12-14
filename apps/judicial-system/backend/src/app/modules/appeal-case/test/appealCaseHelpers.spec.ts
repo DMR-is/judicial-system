@@ -1117,14 +1117,15 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     ).toEqual([])
   })
 
-  // The district court verdict goes whoever appealed.
+  // The district court verdict is sent no matter who appealed.
   it('sends the verdict', () => {
     const verdict = file(CaseFileCategory.RULING)
 
     expect(filesSent([verdict], [])).toEqual([verdict.id])
   })
 
-  // The abstract belongs to the appeal as a whole and goes whoever appealed.
+  // The abstract belongs to the appeal as a whole, so it is sent no matter who
+  // appealed.
   it('sends the abstract', () => {
     const abstract = file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ABSTRACT)
 
