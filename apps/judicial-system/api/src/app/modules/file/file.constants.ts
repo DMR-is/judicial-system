@@ -36,6 +36,10 @@ export const VERDICT_SERVICE_CERTIFICATE_ENDPOINTS = [
   'verdictServiceCertificate/:defendantId',
   'verdictServiceCertificate/:defendantId/:fileName',
 ]
+export const APPEAL_VERDICT_SERVICE_CERTIFICATE_ENDPOINTS = [
+  'appealVerdictServiceCertificate/:defendantId',
+  'appealVerdictServiceCertificate/:defendantId/:fileName',
+]
 export const SUBPOENA_SERVICE_CERTIFICATE_ENDPOINTS = [
   'subpoenaServiceCertificate/:defendantId/:subpoenaId',
   'subpoenaServiceCertificate/:defendantId/:subpoenaId/:fileName',

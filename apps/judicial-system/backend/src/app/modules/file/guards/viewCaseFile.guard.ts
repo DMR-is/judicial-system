@@ -17,7 +17,7 @@ import {
 } from '@judicial/judicial-system/types'
 
 import { Case, CaseFile } from '../../repository'
-import { canUserAccessCaseFileCategory } from './caseFileCategory'
+import { canUserViewCaseFileCategory } from './caseFileCategory'
 
 @Injectable()
 export class ViewCaseFileGuard implements CanActivate {
@@ -42,7 +42,13 @@ export class ViewCaseFileGuard implements CanActivate {
       throw new InternalServerErrorException('Missing case file')
     }
 
-    if (!canUserAccessCaseFileCategory(user, caseFile.category)) {
+    if (
+      !canUserViewCaseFileCategory(
+        user,
+        caseFile.category,
+        theCase.verdictAppealCase?.appealState,
+      )
+    ) {
       throw new ForbiddenException(`Forbidden for ${user.role}`)
     }
 

@@ -1,12 +1,16 @@
+import { Response } from 'express'
 import { Sequelize } from 'sequelize-typescript'
 
 import {
   Body,
   Controller,
+  Get,
+  Header,
   Inject,
   Param,
   Patch,
   Post,
+  Res,
   UseGuards,
 } from '@nestjs/common'
 import { InjectConnection } from '@nestjs/sequelize'
@@ -23,20 +27,24 @@ import {
 } from '@judicial/judicial-system/auth'
 import { indictmentCases, type User } from '@judicial/judicial-system/types'
 
-import { publicProsecutorStaffRule } from '../../guards'
+import { prisonSystemStaffRule, publicProsecutorStaffRule } from '../../guards'
 import { getOrCreateTransaction } from '../../middleware'
 import {
   CaseCompletedGuard,
   CaseExistsForUpdateGuard,
   CaseExistsGuard,
+  CaseReadGuard,
   CaseTypeGuard,
   CaseWriteGuard,
   CurrentCase,
+  PdfService,
 } from '../case'
-import { DefendantExistsGuard } from '../defendant'
-import { AppealVerdict, Case } from '../repository'
+import { CurrentDefendant, DefendantExistsGuard } from '../defendant'
+import { AppealVerdict, Case, Defendant } from '../repository'
 import { UpdateAppealVerdictDto } from './dto/updateAppealVerdict.dto'
 import { UpdateAppealVerdictAcquittalDto } from './dto/updateAppealVerdictAcquittal.dto'
+import { CurrentAppealVerdict } from './guards/appealVerdict.decorator'
+import { DefendantAppealVerdictExistsGuard } from './guards/defendantAppealVerdictExists.guard'
 import { AppealVerdictService } from './appealVerdict.service'
 
 @Controller('api/case/:caseId/appealVerdict')
@@ -45,6 +53,7 @@ import { AppealVerdictService } from './appealVerdict.service'
 export class AppealVerdictController {
   constructor(
     private readonly appealVerdictService: AppealVerdictService,
+    private readonly pdfService: PdfService,
     @InjectConnection() private readonly sequelize: Sequelize,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
@@ -202,5 +211,46 @@ export class AppealVerdictController {
       dto.isAcquittedByPublicProsecutionOffice,
       transaction,
     )
+  }
+
+  @UseGuards(
+    CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    CaseReadGuard,
+    DefendantExistsGuard,
+    DefendantAppealVerdictExistsGuard,
+    CaseCompletedGuard,
+  )
+  @RolesRules(publicProsecutorStaffRule, prisonSystemStaffRule)
+  @Get('defendant/:defendantId/serviceCertificate')
+  @Header('Content-Type', 'application/pdf')
+  @ApiOkResponse({
+    content: { 'application/pdf': {} },
+    description:
+      'Gets the court of appeals verdict service certificate for a given defendant as a pdf document',
+  })
+  async getServiceCertificatePdf(
+    @Param('caseId') caseId: string,
+    @Param('defendantId') defendantId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentDefendant() defendant: Defendant,
+    @CurrentAppealVerdict() appealVerdict: AppealVerdict,
+    @Res() res: Response,
+  ): Promise<void> {
+    this.logger.debug(
+      `Getting court of appeals verdict service certificate for defendant ${defendantId} of case ${caseId} as a pdf document`,
+    )
+
+    const pdf = await this.pdfService.getAppealVerdictServiceCertificatePdf(
+      theCase,
+      defendant,
+      appealVerdict,
+      await this.appealVerdictService.getDeliveredToDefenderName(
+        defendant,
+        appealVerdict,
+      ),
+    )
+
+    res.end(pdf)
   }
 }

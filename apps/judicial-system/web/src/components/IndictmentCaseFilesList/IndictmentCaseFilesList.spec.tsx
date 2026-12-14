@@ -87,6 +87,68 @@ describe('IndictmentCaseFilesList', () => {
     ).not.toBeInTheDocument()
   })
 
+  describe('court of appeals verdict', () => {
+    const caseWithBothVerdicts = {
+      ...mockCase(CaseType.INDICTMENT),
+      state: CaseState.COMPLETED,
+      caseFiles: [
+        {
+          ...mockCaseFile(CaseFileCategory.RULING),
+          userGeneratedFilename: 'District Verdict.pdf',
+          isKeyAccessible: true,
+        },
+        {
+          ...mockCaseFile(CaseFileCategory.VERDICT_APPEAL_RULING),
+          userGeneratedFilename: 'Appeal Verdict.pdf',
+          isKeyAccessible: true,
+        },
+      ],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any
+
+    const renderWithBothVerdicts = (role: UserRole, type: InstitutionType) =>
+      render(
+        <IntlProviderWrapper>
+          <ApolloProviderWrapper>
+            <UserContext.Provider
+              value={
+                {
+                  user: { role, institution: { type } },
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                } as any
+              }
+            >
+              <IndictmentCaseFilesList workingCase={caseWithBothVerdicts} />
+            </UserContext.Provider>
+          </ApolloProviderWrapper>
+        </IntlProviderWrapper>,
+      )
+
+    it('is shown beside the district verdict', async () => {
+      renderWithBothVerdicts(
+        UserRole.PROSECUTOR,
+        InstitutionType.POLICE_PROSECUTORS_OFFICE,
+      )
+
+      expect(
+        await screen.findByText('District Verdict.pdf'),
+      ).toBeInTheDocument()
+      expect(screen.getByText('Appeal Verdict.pdf')).toBeInTheDocument()
+    })
+
+    it('is not shown to the court of appeals among the district documents', async () => {
+      renderWithBothVerdicts(
+        UserRole.COURT_OF_APPEALS_JUDGE,
+        InstitutionType.COURT_OF_APPEALS,
+      )
+
+      expect(
+        await screen.findByText('District Verdict.pdf'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Appeal Verdict.pdf')).not.toBeInTheDocument()
+    })
+  })
+
   it('should render court records if there are courtRecord case files', async () => {
     render(
       <IntlProviderWrapper>
