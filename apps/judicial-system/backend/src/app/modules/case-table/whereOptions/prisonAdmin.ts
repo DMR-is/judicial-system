@@ -2,7 +2,10 @@ import { fn, Op } from 'sequelize'
 
 import { IndictmentCaseReviewDecision } from '@judicial/judicial-system/types'
 
-import { CaseWhereOptions, expandCasesWithDefendants } from '../caseTable.types'
+import {
+  CaseWhereOptions,
+  expandCasesWithDefendantsOnVerdictInEffect,
+} from '../caseTable.types'
 import {
   prisonAdminIndictmentsAccessWhereOptions,
   prisonAdminRequestCasesAccessWhereOptions,
@@ -66,7 +69,7 @@ export const prisonAdminIndictmentsSentToPrisonAdminWhereOptions =
       },
     },
     where: prisonAdminIndictmentsAccessWhereOptions,
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })
 
 export const prisonAdminIndictmentsRegisteredRulingWhereOptions =
@@ -84,5 +87,5 @@ export const prisonAdminIndictmentsRegisteredRulingWhereOptions =
       },
     },
     where: prisonAdminIndictmentsAccessWhereOptions,
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })

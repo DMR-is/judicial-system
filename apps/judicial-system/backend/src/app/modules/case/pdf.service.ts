@@ -28,6 +28,7 @@ import type { AppealSummonsPdfDefendant } from '../../formatters'
 import {
   Confirmation,
   createAppealSummons,
+  createAppealVerdictServiceCertificate,
   createCaseFilesRecord,
   createFineSentToPrisonAdminPdf,
   createIndictment,
@@ -46,6 +47,7 @@ import { verdictAppellantSide } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import {
   AppealSummons,
+  AppealVerdict,
   Case,
   CaseRepositoryService,
   Defendant,
@@ -538,6 +540,20 @@ export class PdfService {
     })
 
     return generatedPdf
+  }
+
+  async getAppealVerdictServiceCertificatePdf(
+    theCase: Case,
+    defendant: Defendant,
+    appealVerdict: AppealVerdict,
+    deliveredToDefenderName?: string,
+  ): Promise<Buffer> {
+    return createAppealVerdictServiceCertificate({
+      theCase,
+      defendant,
+      appealVerdict,
+      deliveredToDefenderName,
+    })
   }
 
   async getRulingSentToPrisonAdminPdf(theCase: Case): Promise<Buffer> {

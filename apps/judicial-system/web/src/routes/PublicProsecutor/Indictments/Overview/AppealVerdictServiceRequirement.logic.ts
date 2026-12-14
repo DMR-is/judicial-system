@@ -1,10 +1,16 @@
 import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
+import type { Lawyer } from '@judicial/judicial-system/types'
 import {
   isStandingVerdictAppellant,
   isSuccessfulVerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import {
+  findLawyer,
+  getServedBannerText,
+  getSettledAppealDefenderNationalId,
+} from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import type {
   AppealVerdict,
   Defendant,
@@ -212,6 +218,7 @@ export type AppealVerdictServiceBanner = {
   key: string
   title: string
   message: string
+  details?: string[]
   type: 'info' | 'success' | 'error'
 }
 
@@ -221,7 +228,22 @@ const formatDateAndTime = (date: string): string =>
 // One banner per defendant whose Landsréttur verdict is being served, showing
 // whether it is still in the service process, has been served or failed.
 export const getAppealVerdictServiceBanners = (
-  defendants: Pick<Defendant, 'id' | 'name' | 'appealVerdicts'>[],
+  defendants: Pick<
+    Defendant,
+    | 'id'
+    | 'name'
+    | 'appealVerdicts'
+    | 'appealDefenderNationalId'
+    | 'isAppealDefenderConfirmed'
+    | 'isAppealDefenderWaived'
+  >[],
+  {
+    // How the banner of a verdict still in the service process words the
+    // time it was sent. A page may word it its own way.
+    sentToServiceText = 'Dómur fór í birtingu',
+    // The lawyer registry, to name the defender a verdict was served on.
+    lawyers = [],
+  }: { sentToServiceText?: string; lawyers?: Lawyer[] } = {},
 ): AppealVerdictServiceBanner[] => {
   const banners: AppealVerdictServiceBanner[] = []
 
@@ -265,14 +287,27 @@ export const getAppealVerdictServiceBanners = (
         title: isLegalPaper
           ? `Dómur Landsréttar birtur í Lögbirtingablaðinu${suffix}`
           : `Dómur Landsréttar birtur${suffix}`,
-        message: servedAt ? `Birt ${servedAt}` : 'Birt',
+        ...(isLegalPaper
+          ? { message: servedAt ? `Birt ${servedAt}` : 'Birt' }
+          : getServedBannerText(
+              appealVerdict,
+              // The police name the lawyer they served the verdict on. Until
+              // they do, it is the lawyer settled before the Court of
+              // Appeals, if any. Otherwise the banner names no one.
+              findLawyer(
+                lawyers,
+                appealVerdict.deliveredToDefenderNationalId ??
+                  getSettledAppealDefenderNationalId(defendant),
+              ),
+              servedAt ? `Birt ${servedAt}` : 'Birt',
+            )),
       })
     } else if (appealVerdict.sentToServiceDate) {
       banners.push({
         key,
         type: 'info',
         title: `Dómur Landsréttar í birtingarferli${suffix}`,
-        message: `Dómur fór í birtingu ${formatDateAndTime(
+        message: `${sentToServiceText} ${formatDateAndTime(
           appealVerdict.sentToServiceDate,
         )}`,
       })

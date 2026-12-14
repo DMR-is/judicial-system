@@ -1,6 +1,11 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
-import { getIndictmentAppealDeadline } from '@judicial/judicial-system/types'
+import {
+  type InstitutionUser,
+  isPublicProsecutionUser,
+} from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
+import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
 import type { VerdictTimelineItem } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import type {
   Defendant,
@@ -31,6 +36,19 @@ export const isAppealVerdictReviewer = (
       workingCase.appealProsecutor?.id === user.id &&
       workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED,
   )
+
+/**
+ * Whether this user reads the case as the court of appeals round: a prosecutor
+ * at the public prosecutor's office, from the moment the court completes the
+ * verdict appeal. Every such prosecutor sees that round as the one who argued
+ * the appeal does; only the deciding is left to them (isAppealVerdictReviewer).
+ */
+export const isAppealVerdictReader = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: InstitutionUser | undefined,
+): boolean =>
+  isPublicProsecutionUser(user) &&
+  workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED
 
 // Defendants whose indictment was cancelled or dismissed (completed for some)
 // received no verdict, so there is nothing to decide on for them.
@@ -88,31 +106,81 @@ export const getAppealVerdictReviewDecisionLabel = (
     ? 'Áfrýjunarleyfi til Hæstaréttar'
     : form === 'short'
     ? 'Una dómi'
-    : 'Una dómi Landsréttar'
+    : 'Una Landsréttardómi'
 
 /**
- * What the card says about the court of appeals verdict.
+ * The lines of one defendant's "Dómur Landsréttar" card.
  *
- * The prosecution's deadline is taken to run like the one on a district court
- * verdict, from the day the court of appeals concluded the appeal. That is an
- * assumption carried over from the district court round rather than a rule
- * this code has been given. The verdict's service and the defendant's stance
- * join the list once they are recorded.
+ * They come from the public prosecution office's list, read in three parts so
+ * that this page can order them without knowing how any line is worded: the
+ * service decision, the prosecution's deadline, then the rest. The prosecutor
+ * is deciding whether to take the verdict further, and what is to happen to
+ * the verdict is read before the time left to act on it.
+ *
+ * Only the court of appeals verdict's own record is handed over. What the
+ * office did about enforcement stays off this card: every defendant with a
+ * verdict gets one here, and for a defendant who did not appeal, enforcement
+ * is that of the district court verdict.
  */
-export const getAppealVerdictReviewItems = (
-  verdictAppealCase: WorkingCase['verdictAppealCase'],
+const getAppealVerdictReviewItems = (
+  defendant: Pick<Defendant, 'appealVerdicts'>,
+  prosecutionAppealDeadline: Date | undefined,
 ): VerdictTimelineItem[] => {
-  if (!verdictAppealCase?.appealRulingDate) {
-    return []
-  }
+  const verdictRecord = { appealVerdicts: defendant.appealVerdicts }
+  const deadline = getPublicProsecutorCourtOfAppealsVerdictItems(
+    {},
+    prosecutionAppealDeadline,
+  )
+  const withServiceDecision = getPublicProsecutorCourtOfAppealsVerdictItems(
+    verdictRecord,
+    undefined,
+  )
+  const rest = getPublicProsecutorCourtOfAppealsVerdictItems(
+    verdictRecord,
+    undefined,
+    false,
+  )
+  // The office lists the service decision ahead of what follows it.
+  const serviceDecision = withServiceDecision.slice(
+    0,
+    withServiceDecision.length - rest.length,
+  )
 
-  const { deadlineDate } = getIndictmentAppealDeadline({
-    baseDate: new Date(verdictAppealCase.appealRulingDate),
-  })
-
-  return [
-    {
-      text: `Áfrýjunarfrestur ákæruvalds: ${formatDate(deadlineDate)}`,
-    },
-  ]
+  return [...serviceDecision, ...deadline, ...rest]
 }
+
+export interface AppealVerdictReviewCard {
+  defendant: Defendant
+  items: VerdictTimelineItem[]
+}
+
+/**
+ * The "Dómur Landsréttar" card of each defendant the prosecutor decides on.
+ * The lines are only read here - the office acts on them from its own page.
+ * A defendant with nothing to say gets no card.
+ *
+ * The service decision is for the public prosecution office and its
+ * prosecutors. The appeal prosecutor is always one of them - the backend
+ * accepts no one else in that role - so it is shown without asking who reads.
+ */
+export const getAppealVerdictReviewCards = (
+  defendants: Defendant[],
+  prosecutionAppealDeadline: Date | undefined,
+): AppealVerdictReviewCard[] =>
+  defendants
+    .map((defendant) => ({
+      defendant,
+      items: getAppealVerdictReviewItems(defendant, prosecutionAppealDeadline),
+    }))
+    .filter(({ items }) => items.length > 0)
+
+// The line under the decision's heading, in the words of the district court
+// round. Without a verdict date there is no deadline, and so no line.
+export const getAppealVerdictReviewDeadlineText = (
+  deadline: ProsecutionSupremeCourtAppealDeadline | undefined,
+): string | undefined =>
+  deadline
+    ? `Frestur til að áfrýja dómi ${
+        deadline.isDeadlineExpired ? 'rann' : 'rennur'
+      } út ${formatDate(deadline.deadlineDate)}`
+    : undefined

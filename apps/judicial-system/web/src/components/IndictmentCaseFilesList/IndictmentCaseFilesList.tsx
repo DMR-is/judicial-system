@@ -55,8 +55,10 @@ import { isAppealFileCategoryVisible } from '@judicial/judicial-system-web/src/u
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
+  getAppealVerdictServiceCertificateFileName,
   getIndictmentPdfDisplayName,
   getVisibleSubpoenas,
+  hasAppealVerdictServiceCertificate,
   shouldHideCaseFilesRecordFromDefender,
   shouldShowPoliceDigitalCaseFilesSection,
   shouldShowUploadedCaseFilesSection,
@@ -326,6 +328,9 @@ const useFilteredCaseFiles = (
       costBreakdowns: filterByCategories(CaseFileCategory.COST_BREAKDOWN),
       others: filterByCategories(CaseFileCategory.CASE_FILE),
       rulings: filterByCategories(CaseFileCategory.RULING),
+      verdictAppealRulings: filterByCategories(
+        CaseFileCategory.VERDICT_APPEAL_RULING,
+      ),
       defendantRulings: filterByCategories(CaseFileCategory.DEFENDANT_RULING),
       rulingOrders: filterByCategories(
         CaseFileCategory.COURT_INDICTMENT_RULING_ORDER,
@@ -367,6 +372,10 @@ const useFilePermissions = (workingCase: CaseFilesListCase, user?: User) => {
       canViewRulings:
         isDistrictCourtUser(user) || isCompletedCase(workingCase.state),
       canViewDefendantRulings: !isDefenceUser(user),
+      // The court of appeals has the verdict on its own pages and reaches
+      // this list only for the district court's documents. Who else gets it,
+      // and from when, the server decides.
+      canViewVerdictAppealRulings: !isCourtOfAppealsUser(user),
       // Not the court of appeals. This certifies service of the verdict, and
       // the only list of theirs this component reaches is the ruling appeal,
       // which is a different proceeding - it appeals a ruling order made
@@ -746,6 +755,8 @@ const IndictmentCaseFilesList: FC<Props> = ({
               hasGeneratedCourtRecord ||
               (permissions.canViewRulings &&
                 filteredFiles.rulings.length > 0) ||
+              (permissions.canViewVerdictAppealRulings &&
+                filteredFiles.verdictAppealRulings.length > 0) ||
               (permissions.canViewDefendantRulings &&
                 filteredFiles.defendantRulings.length > 0) ||
               permissions.canViewVerdictServiceCertificate ||
@@ -783,6 +794,12 @@ const IndictmentCaseFilesList: FC<Props> = ({
                 {permissions.canViewRulings && (
                   <RenderFiles
                     caseFiles={filteredFiles.rulings}
+                    onOpenFile={onOpen}
+                  />
+                )}
+                {permissions.canViewVerdictAppealRulings && (
+                  <RenderFiles
+                    caseFiles={filteredFiles.verdictAppealRulings}
                     onOpenFile={onOpen}
                   />
                 )}
@@ -825,6 +842,26 @@ const IndictmentCaseFilesList: FC<Props> = ({
                         title={serviceCertificateFileName}
                         pdfType="verdictServiceCertificate"
                         elementId={[defendant.id, serviceCertificateFileName]}
+                        renderAs="row"
+                      />
+                    )
+                  })}
+                {permissions.canViewVerdictServiceCertificate &&
+                  workingCase.defendants?.map((defendant) => {
+                    if (!hasAppealVerdictServiceCertificate(defendant)) {
+                      return null
+                    }
+
+                    const fileName =
+                      getAppealVerdictServiceCertificateFileName(defendant)
+
+                    return (
+                      <PdfButton
+                        key={`appealVerdict-${defendant.id}`}
+                        caseId={workingCase.id}
+                        title={fileName}
+                        pdfType="appealVerdictServiceCertificate"
+                        elementId={[defendant.id, fileName]}
                         renderAs="row"
                       />
                     )

@@ -29,6 +29,10 @@ import {
   getIdAndTitleForPdfButtonForRulingSentToPrisonPdf,
   useSentToPrisonAdminDate,
 } from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList'
+import {
+  getAppealVerdictServiceCertificateFileName,
+  hasAppealVerdictServiceCertificate,
+} from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList.logic'
 import { isPrisonAdminOnCourtOfAppealsVerdict } from '@judicial/judicial-system-web/src/components/InfoCard/InfoCardClosedIndictment.logic'
 import { getVerdictAppealConclusion } from '@judicial/judicial-system-web/src/components/VerdictAppealConclusion/VerdictAppealConclusion.logic'
 import type {
@@ -50,6 +54,7 @@ import { DefendantPrisonAdminCard } from './DefendantPrisonAdminCard'
 import {
   getCaseAppealConclusion,
   getOverviewHeader,
+  getRulingDocuments,
   getVerdictServiceDate,
 } from './IndictmentOverview.logic'
 
@@ -110,12 +115,8 @@ const IndictmentOverview = () => {
     (isCompletedWithRulingOrFine && sentToPrisonAdminDate) ||
     isNonEmptyArray(sentToPrisonAdminFiles)
 
-  const hasRuling = workingCase.caseFiles?.some(
-    (file) => file.category === CaseFileCategory.RULING,
-  )
-  const fileCategory = hasRuling
-    ? CaseFileCategory.RULING
-    : CaseFileCategory.COURT_RECORD
+  const rulingDocuments = getRulingDocuments(workingCase.caseFiles)
+  const { hasRuling } = rulingDocuments
 
   // We show a court record pdf button if the case does not have a ruling
   // and it should have court sessions (not an uploaded court record)
@@ -286,7 +287,7 @@ const IndictmentOverview = () => {
         )}
         <Box marginBottom={5}>
           <Text variant="h4" as="h4" marginBottom={1}>
-            {hasRuling ? 'Dómur' : 'Þingbók'}
+            {rulingDocuments.heading}
           </Text>
           {showGeneratedCourtRecord && (
             <PdfButton
@@ -298,14 +299,7 @@ const IndictmentOverview = () => {
               disabled={!hasGeneratedCourtRecord}
             />
           )}
-          <RenderFiles
-            onOpenFile={onOpen}
-            caseFiles={
-              workingCase.caseFiles?.filter(
-                (file) => file.category === fileCategory,
-              ) ?? []
-            }
-          />
+          <RenderFiles onOpenFile={onOpen} caseFiles={rulingDocuments.files} />
           {workingCase.defendants?.map((defendant) => {
             if (
               !defendant.verdict?.serviceDate ||
@@ -323,6 +317,25 @@ const IndictmentOverview = () => {
                 title={serviceCertificateFileName}
                 pdfType="verdictServiceCertificate"
                 elementId={[defendant.id, serviceCertificateFileName]}
+                renderAs="row"
+              />
+            )
+          })}
+          {workingCase.defendants?.map((defendant) => {
+            if (!hasAppealVerdictServiceCertificate(defendant)) {
+              return null
+            }
+
+            const fileName =
+              getAppealVerdictServiceCertificateFileName(defendant)
+
+            return (
+              <PdfButton
+                key={`appealVerdict-${defendant.id}`}
+                caseId={workingCase.id}
+                title={fileName}
+                pdfType="appealVerdictServiceCertificate"
+                elementId={[defendant.id, fileName]}
                 renderAs="row"
               />
             )

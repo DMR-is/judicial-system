@@ -58,6 +58,7 @@ query Case($input: CaseQueryInput!) {
         serviceInformationForDefendant
         servedBy
         comment
+        deliveredToDefenderNationalId
         isAcquittedByPublicProsecutionOffice
       }
       connectedCases {
@@ -273,6 +274,7 @@ query Case($input: CaseQueryInput!) {
       appealType
       verdictAppealStatus
       appealCaseNumber
+      appealReceivedByCourtDate
       appealRulingDecision
       appealRulingType
       appealRulingDate

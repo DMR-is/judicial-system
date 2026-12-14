@@ -83,14 +83,19 @@ import {
   changesConfirmedVerdictAppealOutcome,
   findUserRulingOrderAppealDecision,
   getRequestCaseLevelAppealInfo,
+  getVerdictAppealDeclarationFilesOfDefendant,
+  getVerdictAppealFilesForCourtOfAppeals,
+  getVerdictAppealSummonsIssuedDate,
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
   resolveDefenceParties,
   standingVerdictAppellants,
   userRulingOrderAppealDecisions,
+  verdictAppealConcernedDefendantIds,
   type VerdictAppellantSide,
 } from './appealCase.helpers'
+import { queueVerdictAppealStatementDelivery } from './verdictAppealStatementDelivery'
 
 // What a verdict appeal is filed with, beyond the case and the user. A defender
 // appealing in the system supplies the defendant only; the public prosecution
@@ -435,6 +440,35 @@ export class AppealCaseService {
     appealCase: AppealCase,
     user: User,
   ): void {
+    if (appealCase.appealType === AppealCaseType.VERDICT) {
+      this.addMessagesForNewVerdictAppealCaseNumberToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    } else {
+      this.addMessagesForNewRulingAppealCaseNumberToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    }
+
+    if (
+      this.allAppealRolesAssigned(
+        appealCase.appealAssistantId,
+        getAppealJudgeUserIds(appealCase),
+      )
+    ) {
+      this.addMessagesForAssignedAppealRolesToQueue(theCase, appealCase, user)
+    }
+  }
+
+  private addMessagesForNewRulingAppealCaseNumberToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
     for (const caseFile of theCase.caseFiles ?? []) {
       if (
         caseFile.isKeyAccessible &&
@@ -463,15 +497,142 @@ export class AppealCaseService {
       caseId: theCase.id,
       elementId: appealCase.id,
     })
+  }
 
-    if (
-      this.allAppealRolesAssigned(
-        appealCase.appealAssistantId,
-        getAppealJudgeUserIds(appealCase),
-      )
-    ) {
-      this.addMessagesForAssignedAppealRolesToQueue(theCase, appealCase, user)
+  // Each document of a verdict appeal goes to the court of appeals robot as an
+  // email of its own: the files the appeal has so far, and every appeal
+  // summons that has been sent to the court of appeals. The robot also gets
+  // the district court info of the case and, when a summons has been sent,
+  // the date the appeal summons was issued. Nothing else triggers those two.
+  // It also gets one email describing the prosecution party of the appeal and
+  // one for each defendant the appeal concerns. So does every statement
+  // deadline the court has already given, each as a first deadline. Each
+  // message carries the deadline as it stands now, so an extension given
+  // before the message is delivered still reaches the robot as a change.
+  // Each victim whose lawyer the court of appeals has confirmed gets an
+  // email of its own too.
+  private addMessagesForNewVerdictAppealCaseNumberToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
+    for (const caseFile of getVerdictAppealFilesForCourtOfAppeals(
+      theCase,
+      appealCase,
+    )) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+        user,
+        caseId: theCase.id,
+        elementId: [appealCase.id, caseFile.id],
+      })
     }
+
+    for (const summons of appealCase.appealSummonses ?? []) {
+      if (summons.sentToCourtOfAppealsDate) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS,
+          user,
+          caseId: theCase.id,
+          elementId: [appealCase.id, summons.id],
+        })
+      }
+    }
+
+    for (const civilClaimant of theCase.civilClaimants ?? []) {
+      if (
+        civilClaimant.isAppealSpokespersonConfirmed &&
+        civilClaimant.hasAppealSpokesperson !== false &&
+        civilClaimant.appealSpokespersonName
+      ) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CIVIL_CLAIMANT_SPOKESPERSON,
+          user,
+          caseId: theCase.id,
+          elementId: civilClaimant.id,
+        })
+      }
+    }
+
+    for (const statementDeadline of appealCase.statementDeadlines ?? []) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_STATEMENT_DEADLINE,
+        user,
+        caseId: theCase.id,
+        elementId: [appealCase.id, statementDeadline.id],
+        body: {
+          extended: false,
+          deadline: statementDeadline.deadline,
+          grantedDate: statementDeadline.created,
+        },
+      })
+    }
+
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
+
+    if (getVerdictAppealSummonsIssuedDate(appealCase)) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE,
+        user,
+        caseId: theCase.id,
+        elementId: appealCase.id,
+      })
+    }
+
+    this.addMessagesForVerdictAppealProsecutionToQueue(
+      theCase,
+      appealCase,
+      user,
+    )
+
+    for (const defendantId of verdictAppealConcernedDefendantIds(appealCase)) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
+        user,
+      )
+    }
+  }
+
+  // The court of appeals robot email on a defendant of a verdict appeal names
+  // their defender and says whether they appealed, so the court of appeals is
+  // sent it when it registers its case number, and again whenever the
+  // defendant becomes a party, appeals or withdraws their appeal after that.
+  private addMessagesForVerdictAppealDefendantToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    defendantId: string,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+      user,
+      caseId: theCase.id,
+      elementId: [appealCase.id, defendantId],
+    })
+  }
+
+  // The court of appeals robot email on the prosecution party of a verdict
+  // appeal says whether the prosecution appealed, so the court of appeals is
+  // sent it when it registers its case number, and again whenever the
+  // prosecution appeals or withdraws its appeal after that.
+  private addMessagesForVerdictAppealProsecutionToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
   }
 
   private addMessagesForAssignedAppealRolesToQueue(
@@ -919,16 +1080,27 @@ export class AppealCaseService {
 
     // A defendant may appeal again within the deadline after every appellant had
     // withdrawn, which left this shared appeal case WITHDRAWN. It is the same
-    // Landsréttur case coming back to life rather than a new one, so it returns
-    // to APPEALED - otherwise it would stand withdrawn while carrying a standing
-    // appellant. Only from WITHDRAWN: once Landsréttur has received the appeal a
-    // late appellant is its own problem, and must not reset the state under it.
+    // Landsréttur case coming back to life rather than a new one, so it is no
+    // longer withdrawn - otherwise it would stand withdrawn while carrying a
+    // standing appellant. It returns to RECEIVED when the court of appeals has
+    // registered its case number, as the court already has it, keeping the date
+    // it was received; one given its number while withdrawn was never received,
+    // so it is dated now. Without a number it returns to APPEALED. Only from
+    // WITHDRAWN: an appeal that has not been withdrawn is left in its state, so
+    // a late appellant does not reset it under the court.
     if (existingAppealCase?.appealState === AppealCaseState.WITHDRAWN) {
+      const isReceived = Boolean(existingAppealCase.appealCaseNumber)
+
       appealCase = await this.appealCaseRepositoryService.update(
         existingAppealCase.id,
         {
-          appealState: AppealCaseState.APPEALED,
+          appealState: isReceived
+            ? AppealCaseState.RECEIVED
+            : AppealCaseState.APPEALED,
           appealDate: appealedAt,
+          ...(isReceived && !existingAppealCase.appealReceivedByCourtDate
+            ? { appealReceivedByCourtDate: nowFactory() }
+            : {}),
         },
         { transaction },
       )
@@ -966,6 +1138,48 @@ export class AppealCaseService {
         verdict.id,
         { appealDate: appealedAt },
         { transaction },
+      )
+    }
+
+    // A defendant joining an appeal the court of appeals has already given a
+    // case number has missed the delivery that came with the number, so the
+    // declaration goes to the robot now. Without a number it goes with the
+    // number.
+    if (side === 'DEFENCE' && appealCase.appealCaseNumber) {
+      for (const caseFile of getVerdictAppealDeclarationFilesOfDefendant(
+        theCase,
+        defendantId,
+      )) {
+        queueMessagesAfterCommit({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+          user,
+          caseId: theCase.id,
+          elementId: [appealCase.id, caseFile.id],
+        })
+      }
+    }
+
+    // A court of appeals that has registered its case number is told that the
+    // prosecution now appeals. Without a number it learns it with the number.
+    if (side === 'PROSECUTION' && appealCase.appealCaseNumber) {
+      this.addMessagesForVerdictAppealProsecutionToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    }
+
+    // An appeal on either side concerns the defendant, so a court of appeals
+    // that has registered its case number is sent the defendant again: the
+    // prosecution's appeal may make them a party, and their own says they
+    // appealed. A defender the office registered with the appeal is not
+    // confirmed, so the court of appeals is told of them once it confirms.
+    if (appealCase.appealCaseNumber) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
+        user,
       )
     }
 
@@ -1188,7 +1402,7 @@ export class AppealCaseService {
 
     // The bench is not a column: it is replaced as rows, below.
     const { appealJudgeIds, ...columnUpdate } = update
-    const data: UpdateAppealCase = { ...columnUpdate }
+    let data: UpdateAppealCase = { ...columnUpdate }
 
     if (update.appealRulingModifiedHistory) {
       const existingHistory = appealCase.appealRulingModifiedHistory
@@ -1198,12 +1412,14 @@ export class AppealCaseService {
       data.appealRulingModifiedHistory = `${existingHistory}${today} - ${user.name} ${user.title}\n\n${update.appealRulingModifiedHistory}`
     }
 
+    const isVerdictAppeal = appealCase.appealType === AppealCaseType.VERDICT
+
     // The court of appeals confirmed a verdict appeal with the outcome on
     // record then, so a change to it has the appeal confirmed again. It goes
-    // back to APPEALED in the same write, with everything recorded kept.
+    // back to RECEIVED in the same write, with everything recorded kept.
     // Nothing is announced: the outcome was never released.
     const takesConfirmationBack =
-      appealCase.appealType === AppealCaseType.VERDICT &&
+      isVerdictAppeal &&
       appealCase.appealState === AppealCaseState.READY_TO_COMPLETE &&
       changesConfirmedVerdictAppealOutcome(appealCase, update)
 
@@ -1214,7 +1430,25 @@ export class AppealCaseService {
         appealCase,
       )
 
-      Object.assign(data, appealCaseUpdate)
+      data = { ...data, ...appealCaseUpdate }
+    }
+
+    // A verdict appeal is received when the court of appeals registers its
+    // case number for the first time, in the same write: an appeal still
+    // APPEALED becomes RECEIVED. An appeal in another state, such as one
+    // withdrawn before the court gave it a number, only stores the number.
+    // Nothing is announced: the court has the appeal already, and a changed
+    // number later on does not receive it again. A ruling appeal is received
+    // by its own transition, which a verdict appeal has no part in.
+    const receivesVerdictAppeal =
+      isVerdictAppeal &&
+      appealCase.appealState === AppealCaseState.APPEALED &&
+      !appealCase.appealCaseNumber &&
+      Boolean(update.appealCaseNumber)
+
+    if (receivesVerdictAppeal) {
+      data.appealState = AppealCaseState.RECEIVED
+      data.appealReceivedByCourtDate = nowFactory()
     }
 
     let updatedAppealCase = appealCase
@@ -1423,6 +1657,8 @@ export class AppealCaseService {
         [partyRow],
         transaction,
       )
+
+      queueVerdictAppealStatementDelivery(theCase, appealCase, partyRow, user)
     } else {
       // The defence of a request case is its defendants' defenders, the same
       // as for the appeal itself.
@@ -1861,6 +2097,33 @@ export class AppealCaseService {
       }
     }
 
+    // The court of appeals is told the prosecution no longer appeals, also when
+    // this was the last standing appeal and the appeal case is withdrawn. The
+    // number is read from the appeal case as it stands under the lock.
+    if (side === 'PROSECUTION' && lockedAppealCase?.appealCaseNumber) {
+      this.addMessagesForVerdictAppealProsecutionToQueue(
+        theCase,
+        appealCase,
+        user,
+      )
+    }
+
+    // Likewise the court of appeals is told the defendant no longer appeals,
+    // also when this ends the appeal, and is told the defendant again when any
+    // withdrawal leaves them no standing appeal: that clears their appeal
+    // defender. One message covers both.
+    if (
+      lockedAppealCase?.appealCaseNumber &&
+      (side === 'DEFENCE' || !defendantStillHasStandingAppeal)
+    ) {
+      this.addMessagesForVerdictAppealDefendantToQueue(
+        theCase,
+        appealCase,
+        defendantId,
+        user,
+      )
+    }
+
     if (remainingAppellants.length === 0) {
       return this.applyTransition(
         theCase,
@@ -1878,8 +2141,8 @@ export class AppealCaseService {
 
   // Everything about how a verdict appeal ended has to be on record both when
   // the court confirms it and when its outcome is released: the appeal has
-  // been sent to the court, the court has given it a status of completed, the
-  // outcome, whether it is a judgment or a ruling, the concluding words, the
+  // been sent to the court, the court has registered its case number and given
+  // it a status of completed, the outcome, whether it is a judgment or a ruling, the concluding words, the
   // date it ended and the document itself, stored as a PDF. The court can
   // still edit the record after confirming, so the release checks it again
   // rather than publish an empty or contradictory outcome.
@@ -1900,6 +2163,7 @@ export class AppealCaseService {
     )
 
     if (
+      !appealCase.appealCaseNumber?.trim() ||
       appealCase.verdictAppealStatus !== VerdictAppealStatus.COMPLETED ||
       !appealCase.appealRulingDecision ||
       !appealCase.appealRulingType ||
@@ -1908,7 +2172,7 @@ export class AppealCaseService {
       !hasRulingFile
     ) {
       throw new BadRequestException(
-        `Verdict appeal ${appealCase.id} cannot be confirmed or completed before its status is completed and its outcome, ruling type, conclusion, date of conclusion and ruling document, a PDF, are in place`,
+        `Verdict appeal ${appealCase.id} cannot be confirmed or completed before it has a case number, its status is completed and its outcome, ruling type, conclusion, date of conclusion and ruling document, a PDF, are in place`,
       )
     }
   }
@@ -1952,7 +2216,9 @@ export class AppealCaseService {
   // release is recorded as an event of the court, naming the user who made it.
   // It does not go through applyTransition, where completing an appeal
   // notifies the parties and delivers the ruling: the court's ruling document
-  // stays with the court, so nothing is queued or delivered here.
+  // stays with the court, so the parties are not notified and the ruling is
+  // not delivered here. Only the conclusion goes to the court's own robot,
+  // filed under the court's case number, which the record check requires.
   //
   // Completing one appeal and completing many come through here alike.
   private async releaseVerdictAppeal(
@@ -1994,7 +2260,24 @@ export class AppealCaseService {
       transaction,
     )
 
+    this.addMessagesForReleasedVerdictAppealToQueue(theCase, appealCase, user)
+
     return { caseUpdate, appealCaseUpdate, appealCase: updatedAppealCase }
+  }
+
+  // The court of appeals robot files the conclusion under the case number the
+  // court registered.
+  private addMessagesForReleasedVerdictAppealToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+    })
   }
 
   // The public prosecutor's office registered the district court's verdict in

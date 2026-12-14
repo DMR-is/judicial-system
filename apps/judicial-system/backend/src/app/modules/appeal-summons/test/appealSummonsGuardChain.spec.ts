@@ -5,7 +5,11 @@ import { v4 as uuid } from 'uuid'
 import { ForbiddenException, NotFoundException } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
-import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
+import {
+  JwtAuthUserGuard,
+  RolesGuard,
+  TokenGuard,
+} from '@judicial/judicial-system/auth'
 import {
   AppealCaseType,
   CaseIndictmentRulingDecision,
@@ -21,6 +25,7 @@ import {
 import { createTestingCaseModule } from '../../case/test/createTestingCaseModule'
 
 import { runGuardChain, runInRequestContext } from '../../../test'
+import { AppealCaseExistsGuard } from '../../appeal-case/guards/appealCaseExists.guard'
 import { CaseExistsGuard } from '../../case/guards/caseExists.guard'
 import { CaseExistsForUpdateGuard } from '../../case/guards/caseExistsForUpdate.guard'
 import { CaseReadGuard } from '../../case/guards/caseRead.guard'
@@ -36,6 +41,7 @@ import {
 } from '../../repository'
 import { AppealSummonsController } from '../appealSummons.controller'
 import { AppealSummonsExistsGuard } from '../guards/appealSummonsExists.guard'
+import { InternalAppealSummonsController } from '../internalAppealSummons.controller'
 
 // The guards of the seven appeal summons routes, executed rather than merely
 // declared.
@@ -556,6 +562,191 @@ describe('AppealSummonsController - confirm admitted through the appealed-verdic
       expect(then.allowed).toBe(false)
       expect(then.rejectedBy).toBe(CaseReadGuard.name)
       expect(then.error).toBeInstanceOf(ForbiddenException)
+    })
+  })
+})
+
+// The message handler's route that delivers a sent summons to the court of
+// appeals robot. It names the verdict appeal and the summons, and both are
+// resolved from the case the guard reads - so the verdict appeal has to be one
+// AppealCaseExistsGuard knows about, or the message is never handled.
+describe('InternalAppealSummonsController - deliverAppealSummonsToCourtOfAppeals guard chain', () => {
+  const secretToken = 'secret-token'
+
+  let mockCaseRepositoryService: CaseRepositoryService
+  let request: {
+    case?: Case
+    appealCase?: AppealCase
+    appealSummons?: AppealSummons
+  }
+  let runChain: (
+    caseId: string,
+    appealCaseId: string,
+    requestedSummonsId?: string,
+    authorization?: string,
+  ) => Promise<{ allowed: boolean; rejectedBy?: string; error?: Error }>
+
+  beforeEach(async () => {
+    const { caseRepositoryService, caseService, sequelize } =
+      await createTestingCaseModule()
+
+    mockCaseRepositoryService = caseRepositoryService
+
+    const guards = [
+      new TokenGuard({ secretToken } as ConstructorParameters<
+        typeof TokenGuard
+      >[0]),
+      new CaseExistsGuard(caseService),
+      new CaseExistsForUpdateGuard(caseService, sequelize),
+      new AppealCaseExistsGuard(),
+      new AppealSummonsExistsGuard(),
+    ]
+
+    runChain = (
+      caseId,
+      appealCaseId,
+      requestedSummonsId = appealSummonsId,
+      authorization = `Bearer ${secretToken}`,
+    ) => {
+      request = {
+        params: {
+          caseId,
+          appealCaseId,
+          appealSummonsId: requestedSummonsId,
+        },
+        headers: { authorization },
+        body: {},
+        case: undefined,
+      } as typeof request
+
+      return runInRequestContext(() =>
+        runGuardChain(
+          InternalAppealSummonsController,
+          'deliverAppealSummonsToCourtOfAppeals',
+          guards,
+          request,
+        ),
+      )
+    }
+  })
+
+  const primeCase = (theCase: Case | null) => {
+    const mockFindLiveById = mockCaseRepositoryService.findLiveById as jest.Mock
+    mockFindLiveById.mockResolvedValueOnce(theCase)
+  }
+
+  describe('a summons of the verdict appeal', () => {
+    const caseId = uuid()
+    const theCase = verdictAppealedIndictmentCase(caseId)
+    const verdictAppealCaseId = theCase.verdictAppealCase?.id ?? ''
+    let then: Awaited<ReturnType<typeof runChain>>
+
+    beforeEach(async () => {
+      primeCase(theCase)
+
+      then = await runChain(caseId, verdictAppealCaseId)
+    })
+
+    it('should let the whole chain through', () => {
+      expect(then.error).toBeUndefined()
+      expect(then.rejectedBy).toBeUndefined()
+      expect(then.allowed).toBe(true)
+    })
+
+    it('should read the case without locking it', () => {
+      expect(mockCaseRepositoryService.findLiveById).toHaveBeenCalledWith(
+        caseId,
+        expect.anything(),
+      )
+      expect(
+        mockCaseRepositoryService.findLiveByIdForUpdate,
+      ).not.toHaveBeenCalled()
+    })
+
+    it('should hand the handler the verdict appeal and its summons', () => {
+      expect(request.appealCase).toBe(request.case?.verdictAppealCase)
+      expect(request.appealSummons).toBe(
+        request.case?.verdictAppealCase?.appealSummonses?.[0],
+      )
+    })
+  })
+
+  describe('an appeal the case does not have', () => {
+    const caseId = uuid()
+    let then: Awaited<ReturnType<typeof runChain>>
+
+    beforeEach(async () => {
+      primeCase(verdictAppealedIndictmentCase(caseId))
+
+      then = await runChain(caseId, uuid())
+    })
+
+    it('should be rejected by AppealCaseExistsGuard', () => {
+      expect(then.allowed).toBe(false)
+      expect(then.rejectedBy).toBe(AppealCaseExistsGuard.name)
+      expect(then.error).toBeInstanceOf(NotFoundException)
+    })
+  })
+
+  describe('a summons the verdict appeal does not have', () => {
+    const caseId = uuid()
+    const theCase = verdictAppealedIndictmentCase(caseId)
+    let then: Awaited<ReturnType<typeof runChain>>
+
+    beforeEach(async () => {
+      primeCase(theCase)
+
+      then = await runChain(caseId, theCase.verdictAppealCase?.id ?? '', uuid())
+    })
+
+    it('should be rejected by AppealSummonsExistsGuard', () => {
+      expect(then.allowed).toBe(false)
+      expect(then.rejectedBy).toBe(AppealSummonsExistsGuard.name)
+      expect(then.error).toBeInstanceOf(NotFoundException)
+    })
+  })
+
+  describe('a case that is not an indictment case', () => {
+    const caseId = uuid()
+    const theCase = {
+      ...verdictAppealedIndictmentCase(caseId),
+      type: CaseType.CUSTODY,
+    } as Case
+    let then: Awaited<ReturnType<typeof runChain>>
+
+    beforeEach(async () => {
+      primeCase(theCase)
+
+      then = await runChain(caseId, theCase.verdictAppealCase?.id ?? '')
+    })
+
+    it('should be rejected by CaseTypeGuard', () => {
+      expect(then.allowed).toBe(false)
+      expect(then.rejectedBy).toBe(CaseTypeGuard.name)
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+    })
+  })
+
+  describe('a caller without the token', () => {
+    const caseId = uuid()
+    const theCase = verdictAppealedIndictmentCase(caseId)
+    let then: Awaited<ReturnType<typeof runChain>>
+
+    beforeEach(async () => {
+      primeCase(theCase)
+
+      then = await runChain(
+        caseId,
+        theCase.verdictAppealCase?.id ?? '',
+        appealSummonsId,
+        'Bearer not-the-token',
+      )
+    })
+
+    it('should be rejected by TokenGuard before the case is read', () => {
+      expect(then.allowed).toBe(false)
+      expect(then.rejectedBy).toBe(TokenGuard.name)
+      expect(mockCaseRepositoryService.findLiveById).not.toHaveBeenCalled()
     })
   })
 })

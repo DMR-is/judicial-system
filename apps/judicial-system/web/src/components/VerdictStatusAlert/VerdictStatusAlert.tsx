@@ -5,6 +5,7 @@ import { TIME_FORMAT } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import type { Lawyer } from '@judicial/judicial-system/types'
 import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
+import { getServedMessages } from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import type {
   Defendant,
   Verdict,
@@ -20,42 +21,9 @@ import {
 const mapServiceStatusMessages = (verdict: Verdict, lawyer?: Lawyer) => {
   switch (verdict.serviceStatus) {
     case VerdictServiceStatus.DEFENDER:
-      return [
-        `${verdict.servedBy ? verdict.servedBy : ''}${
-          verdict.serviceDate
-            ? ` - ${formatDate(verdict.serviceDate)} kl. ${formatDate(
-                verdict.serviceDate,
-                TIME_FORMAT,
-              )}`
-            : ''
-        }`,
-        `Birt fyrir verjanda${
-          lawyer ? ` - ${lawyer.name} ${lawyer.practice}` : ''
-        }`,
-      ]
     case VerdictServiceStatus.ELECTRONICALLY:
-      return [
-        `Rafrænt pósthólf island.is - ${
-          verdict.serviceDate
-            ? `${formatDate(verdict.serviceDate)} kl. ${formatDate(
-                verdict.serviceDate,
-                TIME_FORMAT,
-              )}`
-            : ''
-        }`,
-      ]
     case VerdictServiceStatus.IN_PERSON:
-      return [
-        `${verdict.servedBy ? verdict.servedBy : ''}${
-          verdict.serviceDate
-            ? ` - ${formatDate(verdict.serviceDate)} kl. ${formatDate(
-                verdict.serviceDate,
-                TIME_FORMAT,
-              )}`
-            : ''
-        }`,
-        verdict.comment,
-      ]
+      return getServedMessages(verdict, lawyer) ?? []
     case VerdictServiceStatus.LEGAL_PAPER:
       return [
         `Dómur birtur í Lögbirtingablaðinu - ${

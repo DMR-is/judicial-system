@@ -6,7 +6,13 @@ import {
   auditTrailModuleConfig,
 } from '@judicial/judicial-system/audit-trail'
 
-import { AwsS3Module, CaseModule, PoliceModule, RepositoryModule } from '..'
+import {
+  AwsS3Module,
+  CaseModule,
+  CourtModule,
+  PoliceModule,
+  RepositoryModule,
+} from '..'
 import { AppealSummonsController } from './appealSummons.controller'
 import { AppealSummonsService } from './appealSummons.service'
 import { InternalAppealSummonsController } from './internalAppealSummons.controller'
@@ -18,6 +24,7 @@ import { InternalAppealSummonsController } from './internalAppealSummons.control
     forwardRef(() => RepositoryModule),
     forwardRef(() => AwsS3Module),
     forwardRef(() => PoliceModule),
+    forwardRef(() => CourtModule),
     ConfigModule.forRoot({
       isGlobal: true,
       load: [auditTrailModuleConfig],

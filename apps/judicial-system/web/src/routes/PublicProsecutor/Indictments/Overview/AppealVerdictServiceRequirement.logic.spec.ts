@@ -1,3 +1,4 @@
+import type { Lawyer } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealVerdict,
@@ -268,6 +269,21 @@ describe('getAppealVerdictServiceBanners', () => {
     expect(banners[0].message).toContain('Dómur fór í birtingu 01.06.2026')
   })
 
+  it('words the time it was sent the way the page asks', () => {
+    const [banner] = getAppealVerdictServiceBanners(
+      [
+        makeDefendant({
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          externalPoliceDocumentId: 'doc',
+          sentToServiceDate: '2026-06-01T10:00:00.000Z',
+        }),
+      ],
+      { sentToServiceText: 'Sent í birtingu' },
+    )
+
+    expect(banner.message).toMatch(/^Sent í birtingu 01\.06\.2026 kl\. /)
+  })
+
   it('shows a success banner when the verdict has been served', () => {
     const banners = getAppealVerdictServiceBanners([
       makeDefendant({
@@ -284,8 +300,78 @@ describe('getAppealVerdictServiceBanners', () => {
       type: 'success',
       title: 'Dómur Landsréttar birtur - Jón Jónsson',
     })
-    expect(banners[0].message).toContain('Birt 02.06.2026')
+    expect(banners[0].message).toContain(
+      'Rafrænt pósthólf island.is - 02.06.2026 kl.',
+    )
   })
+
+  it('shows who served the verdict and the police comment when served', () => {
+    const [banner] = getAppealVerdictServiceBanners([
+      makeDefendant({
+        serviceRequirement: ServiceRequirement.REQUIRED,
+        externalPoliceDocumentId: 'doc',
+        serviceStatus: VerdictServiceStatus.IN_PERSON,
+        serviceDate: '2026-06-02T10:00:00.000Z',
+        servedBy: 'Lögreglumaður 1',
+        comment: 'Afhent á vinnustað',
+      }),
+    ])
+
+    expect(banner.message).toMatch(/^Lögreglumaður 1 - 02\.06\.2026 kl\. /)
+    expect(banner.details).toEqual(['Afhent á vinnustað'])
+  })
+
+  it.each([
+    {
+      case: 'the lawyer the police served it on',
+      deliveredToDefenderNationalId: 'served',
+      isAppealDefenderConfirmed: true,
+      expected: 'Birt fyrir verjanda - Lára Lögmaður Stofan',
+    },
+    {
+      case: 'the confirmed appeal defender when the police name no one',
+      deliveredToDefenderNationalId: null,
+      isAppealDefenderConfirmed: true,
+      expected: 'Birt fyrir verjanda - Áfrýjun A',
+    },
+    {
+      case: 'no one when the appeal defender is not confirmed',
+      deliveredToDefenderNationalId: null,
+      isAppealDefenderConfirmed: false,
+      expected: 'Birt fyrir verjanda',
+    },
+  ])(
+    'names $case',
+    ({
+      deliveredToDefenderNationalId,
+      isAppealDefenderConfirmed,
+      expected,
+    }) => {
+      const [banner] = getAppealVerdictServiceBanners(
+        [
+          {
+            ...makeDefendant({
+              serviceRequirement: ServiceRequirement.REQUIRED,
+              externalPoliceDocumentId: 'doc',
+              serviceStatus: VerdictServiceStatus.DEFENDER,
+              serviceDate: '2026-06-02T10:00:00.000Z',
+              deliveredToDefenderNationalId,
+            }),
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed,
+          },
+        ],
+        {
+          lawyers: [
+            { nationalId: 'appeal', name: 'Áfrýjun', practice: 'A' },
+            { nationalId: 'served', name: 'Lára Lögmaður', practice: 'Stofan' },
+          ] as Lawyer[],
+        },
+      )
+
+      expect(banner.details).toEqual([expected])
+    },
+  )
 
   it('shows the legal paper wording for publication in the Lögbirtingablað', () => {
     const [banner] = getAppealVerdictServiceBanners([

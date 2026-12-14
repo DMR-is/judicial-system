@@ -55,7 +55,7 @@ import {
 } from '../../appeal-case'
 import { getMostPermissiveRequestSharedWithDefenderForNationalId } from '../../defendant/requestSharedWithDefender.logic'
 import {
-  canUserAccessCaseFileCategory,
+  canUserViewCaseFileCategory,
   isRulingOrderInConfirmedCourtSession,
 } from '../../file/guards/caseFileCategory'
 import { canDefenceUserViewCivilClaimCaseFile } from '../../file/guards/civilClaimFileVisibility'
@@ -642,9 +642,41 @@ const DEFENDANT_VERDICT_DETAIL_EVENT_TYPES = new Set<DefendantEventType>([
   DefendantEventType.CLOSED_WITHOUT_ENFORCEMENT,
 ])
 
+// A spokesperson the court of appeals has appointed or confirmed for a civil
+// claimant is a party to the whole verdict appeal, not to one defendant's.
+const isDefenceUserAppealSpokesperson = (
+  theCase: Case,
+  nationalId: string,
+): boolean =>
+  isIndictmentCase(theCase.type) &&
+  Boolean(
+    CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
+      nationalId,
+      theCase.civilClaimants,
+    ),
+  )
+
+// An appeal spokesperson keeps, of each defendant's verdict, whether it was a
+// default judgement - so the verdict is labelled as it is for the defence -
+// and the date the defendant appealed it, when they did. Service and
+// enforcement details stay hidden.
+const getVerdictAppealSummary = (
+  verdict:
+    | { id?: string; appealDate?: Date; isDefaultJudgement?: boolean }
+    | undefined,
+) =>
+  verdict
+    ? {
+        id: verdict.id,
+        isDefaultJudgement: verdict.isDefaultJudgement,
+        appealDate: verdict.appealDate,
+      }
+    : undefined
+
 const stripDefendantVerdictDetailsForDefenceUser = (
   defendants: ReturnType<typeof transformDefendants>,
   representedDefendantIds: Set<string>,
+  isAppealSpokesperson: boolean,
 ) =>
   defendants?.map((defendant) => {
     if (!defendant.id) {
@@ -657,7 +689,9 @@ const stripDefendantVerdictDetailsForDefenceUser = (
 
     return {
       ...defendant,
-      verdict: undefined,
+      verdict: isAppealSpokesperson
+        ? getVerdictAppealSummary(defendant.verdict)
+        : undefined,
       verdictAppealDeadline: undefined,
       isVerdictAppealDeadlineExpired: undefined,
       sentToPrisonAdminDate: undefined,
@@ -714,13 +748,23 @@ const isVerdictAppealStatementFilingStatusEvent = (
   )
 }
 
+// Who appealed the verdict regarding each defendant, and who withdrew again.
+// An appeal spokesperson is told this for every defendant, since the civil
+// claim is part of the whole appeal.
+const isVerdictAppellantEvent = (eventLog: AppealEventLog): boolean =>
+  Boolean(eventLog.defendantId) &&
+  (eventLog.eventType === AppealEventType.APPEALED ||
+    eventLog.eventType === AppealEventType.APPEAL_WITHDRAWN)
+
 const shouldKeepVerdictAppealEventLogForDefenceUser = (
   eventLog: AppealEventLog,
   theCase: Case,
   partyIds: { defendantIds: Set<string>; civilClaimantIds: Set<string> },
+  isAppealSpokesperson: boolean,
 ): boolean =>
   isVerdictAppealPartyRow(eventLog, partyIds) ||
-  isVerdictAppealStatementFilingStatusEvent(eventLog, theCase)
+  isVerdictAppealStatementFilingStatusEvent(eventLog, theCase) ||
+  (isAppealSpokesperson && isVerdictAppellantEvent(eventLog))
 
 const serializeVerdictAppealStatementDeadline = (
   deadline: NonNullable<AppealCase['statementDeadlines']>[number],
@@ -739,6 +783,10 @@ const transformVerdictAppealCaseForUser = (
     theCase,
     defenceUser.nationalId,
   )
+  const isAppealSpokesperson = isDefenceUserAppealSpokesperson(
+    theCase,
+    defenceUser.nationalId,
+  )
 
   return {
     ...appealCase.toJSON(),
@@ -747,13 +795,15 @@ const transformVerdictAppealCaseForUser = (
       .map(serializeVerdictAppealStatementDeadline),
     // Own-party rows stay full. Co-party / unscoped prosecution SENT rows
     // are filing-status only — enough for the overview list, without filer
-    // name/title/institution.
+    // name/title/institution. Appellant events an appeal spokesperson keeps
+    // are reduced the same way.
     appealEventLogs: appealCase.appealEventLogs
       ?.filter((eventLog) =>
         shouldKeepVerdictAppealEventLogForDefenceUser(
           eventLog,
           theCase,
           partyIds,
+          isAppealSpokesperson,
         ),
       )
       .map((eventLog) =>
@@ -992,6 +1042,9 @@ const transformCase = (
             rulingDate: stateOverride.rulingDate ?? theCase.rulingDate,
           }),
           defenceRepresentedDefendantIds,
+          Boolean(
+            user && isDefenceUserAppealSpokesperson(theCase, user.nationalId),
+          ),
         )
       : transformDefendants({
           defendants: transformedDefendants,
@@ -1034,7 +1087,13 @@ const transformCase = (
       civilClaimants: theCase.civilClaimants,
     }),
     caseFiles: theCase.caseFiles
-      ?.filter((file) => canUserAccessCaseFileCategory(user, file.category))
+      ?.filter((file) =>
+        canUserViewCaseFileCategory(
+          user,
+          file.category,
+          theCase.verdictAppealCase?.appealState,
+        ),
+      )
       .filter(
         (file) =>
           // The user must be known

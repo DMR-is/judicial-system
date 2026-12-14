@@ -4,6 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException, ForbiddenException } from '@nestjs/common'
 
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -332,6 +333,48 @@ describe('AppealCaseController - Register verdict appeal', () => {
         { appealDate },
         { transaction },
       )
+    })
+  })
+
+  // The defendant's appeal, and the defender the office records with it, reach
+  // a court of appeals that has registered its case number.
+  describe('the office registers an appeal the court of appeals has numbered', () => {
+    const numberedAppealCase = {
+      id: appealCaseId,
+      caseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.RECEIVED,
+      appealCaseNumber: '100/2026',
+      appealDate: new Date('2026-05-30T09:00:00Z'),
+    } as AppealCase
+
+    let then: Then
+
+    beforeEach(async () => {
+      ;(
+        mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+      ).mockResolvedValue(numberedAppealCase)
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          defendantId: uuid(),
+          eventType: AppealEventType.APPEALED,
+          created: new Date('2026-05-30T09:00:00Z'),
+        },
+      ])
+
+      then = await givenWhenThen(buildCase(), dto)
+    })
+
+    it('should send the defendant to the court of appeals', () => {
+      expect(then.error).toBeUndefined()
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        user: publicProsecutorStaff,
+        caseId,
+        elementId: [appealCaseId, defendantId],
+      })
     })
   })
 

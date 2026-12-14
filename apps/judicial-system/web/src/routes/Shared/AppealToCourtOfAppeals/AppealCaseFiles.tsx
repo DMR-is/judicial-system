@@ -1,4 +1,4 @@
-import { useCallback, useContext, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
@@ -21,6 +21,7 @@ import {
   isDefenceUser,
   isIndictmentCase,
   isProsecutionUser,
+  isProsecutionUserAtOffice,
 } from '@judicial/judicial-system/types'
 import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
@@ -54,7 +55,8 @@ import {
 } from '@judicial/judicial-system-web/src/utils/utils'
 
 const AppealFiles = () => {
-  const { workingCase, refreshCase } = useContext(FormContext)
+  const { workingCase, isLoadingWorkingCase, refreshCase } =
+    useContext(FormContext)
   const { user } = useContext(UserContext)
   const { formatMessage } = useIntl()
   const router = useRouter()
@@ -99,7 +101,35 @@ const AppealFiles = () => {
       : SIGNED_VERDICT_OVERVIEW_ROUTE
   }/${workingCase.id}`
 
+  // Files on a ruling appeal are added by the office that prosecutes the
+  // case. A prosecutor at another office - the reviewer at the public
+  // prosecutor's office, say - can open the case but is no party to the appeal,
+  // and the backend refuses their files.
+  const isProsecutorOutsideAppeal =
+    isProsecutionUser(user) &&
+    !isProsecutionUserAtOffice(user, workingCase.prosecutorsOffice?.id)
+
+  useEffect(() => {
+    if (isLoadingWorkingCase || !workingCase.id) {
+      return
+    }
+
+    if (isProsecutorOutsideAppeal) {
+      router.replace(previousUrl)
+    }
+  }, [
+    isLoadingWorkingCase,
+    workingCase.id,
+    isProsecutorOutsideAppeal,
+    router,
+    previousUrl,
+  ])
+
   const handleNextButtonClick = useCallback(async () => {
+    if (isProsecutorOutsideAppeal) {
+      return
+    }
+
     const uploadResult = await handleUpload(
       uploadFiles.filter((file) => file.percent === 0),
       updateUploadFile,
@@ -121,6 +151,7 @@ const AppealFiles = () => {
 
     setVisibleModal(true)
   }, [
+    isProsecutorOutsideAppeal,
     handleUpload,
     uploadFiles,
     updateUploadFile,
@@ -143,6 +174,15 @@ const AppealFiles = () => {
       category: appealCaseFilesType,
       status: FileUploadStatus.done,
     })
+  }
+
+  // Nothing to file while they are being sent back to the case.
+  if (isProsecutorOutsideAppeal) {
+    return (
+      <PageLayout workingCase={workingCase} isLoading={false} notFound={false}>
+        <PageHeader title={titles.shared.appealToCourtOfAppeals} />
+      </PageLayout>
+    )
   }
 
   return (

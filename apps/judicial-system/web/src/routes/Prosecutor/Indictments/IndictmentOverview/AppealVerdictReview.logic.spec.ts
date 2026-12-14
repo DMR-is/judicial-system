@@ -1,18 +1,26 @@
-import { formatDate } from '@judicial/judicial-system/formatters'
-import { getIndictmentAppealDeadline } from '@judicial/judicial-system/types'
-import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import type {
+  Defendant,
+  User,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
+  InstitutionType,
+  ServiceRequirement,
+  UserRole,
+  VerdictAppealDecision,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
+  getAppealVerdictReviewCards,
+  getAppealVerdictReviewDeadlineText,
   getAppealVerdictReviewDecisionLabel,
   getAppealVerdictReviewDecisions,
-  getAppealVerdictReviewItems,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsRequiringAppealVerdictReview,
+  isAppealVerdictReader,
   isAppealVerdictReviewer,
   isAppealVerdictReviewMissing,
   wasAppealVerdictReviewed,
@@ -24,6 +32,64 @@ const defendant = (
   id: string,
   appealVerdictReviewDecision?: AppealVerdictReviewDecision | null,
 ): Defendant => ({ id, appealVerdictReviewDecision })
+
+// A prosecutor at the public prosecutor's office, and users who are not.
+const publicProsecutionUser = {
+  role: UserRole.PROSECUTOR,
+  institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+} as User
+
+const otherUsers: [string, User | undefined][] = [
+  [
+    'a prosecutor at another office',
+    {
+      role: UserRole.PROSECUTOR,
+      institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+    } as User,
+  ],
+  [
+    'the office staff',
+    {
+      role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+      institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+    } as User,
+  ],
+]
+
+describe('isAppealVerdictReader', () => {
+  const completed = { id: 'appeal', appealState: AppealCaseState.COMPLETED }
+
+  it('is any prosecutor at the office once the verdict appeal is completed', () => {
+    expect(
+      isAppealVerdictReader(
+        { verdictAppealCase: completed },
+        publicProsecutionUser,
+      ),
+    ).toBe(true)
+  })
+
+  it.each(
+    Object.values(AppealCaseState).filter(
+      (state) => state !== AppealCaseState.COMPLETED,
+    ),
+  )('is nobody while the verdict appeal is %s', (appealState) => {
+    expect(
+      isAppealVerdictReader(
+        { verdictAppealCase: { id: 'appeal', appealState } },
+        publicProsecutionUser,
+      ),
+    ).toBe(false)
+  })
+
+  it.each([...otherUsers, ['no user', undefined]])('is not %s', (_, user) => {
+    expect(
+      isAppealVerdictReader(
+        { verdictAppealCase: completed },
+        user as User | undefined,
+      ),
+    ).toBe(false)
+  })
+})
 
 describe('isAppealVerdictReviewer', () => {
   const user = { id: 'appeal_prosecutor_id' }
@@ -174,7 +240,7 @@ describe('wasAppealVerdictReviewed', () => {
 describe('getAppealVerdictReviewDecisionLabel', () => {
   it('spells the decision out', () => {
     expect(getAppealVerdictReviewDecisionLabel(ACCEPT)).toBe(
-      'Una dómi Landsréttar',
+      'Una Landsréttardómi',
     )
     expect(getAppealVerdictReviewDecisionLabel(REQUEST_LEAVE_TO_APPEAL)).toBe(
       'Áfrýjunarleyfi til Hæstaréttar',
@@ -191,25 +257,123 @@ describe('getAppealVerdictReviewDecisionLabel', () => {
   })
 })
 
-describe('getAppealVerdictReviewItems', () => {
-  // Built from the clock: a fixed date passes until the window closes.
-  it('gives the prosecution deadline counted from the day the appeal ended', () => {
-    const appealRulingDate = new Date().toISOString()
-    const { deadlineDate } = getIndictmentAppealDeadline({
-      baseDate: new Date(appealRulingDate),
-    })
+describe('getAppealVerdictReviewCards', () => {
+  const deadlineDate = new Date(2026, 5, 13)
+
+  it('gives each defendant the lines of the office card, the service decision first', () => {
+    const served: Defendant = {
+      id: 'served',
+      // What the office did about enforcement is not for this card.
+      isSentToPrisonAdmin: true,
+      sentToPrisonAdminDate: '2026-05-25T10:00:00.000Z',
+      isClosedWithoutEnforcement: true,
+      closedWithoutEnforcementDate: '2026-05-26T10:00:00.000Z',
+      appealVerdicts: [
+        {
+          id: 'appeal_verdict_id',
+          defendantId: 'served',
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          serviceDecisionConfirmedDate: '2026-05-17T13:31:00.000Z',
+          serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+          serviceDate: '2026-05-20T10:00:00.000Z',
+          externalPoliceDocumentId: 'police_document_id',
+          appealDecision: VerdictAppealDecision.POSTPONE,
+        },
+      ],
+    }
+    const untouched = defendant('untouched')
 
     expect(
-      getAppealVerdictReviewItems({ id: 'appeal', appealRulingDate }),
+      getAppealVerdictReviewCards([served, untouched], deadlineDate),
     ).toEqual([
-      { text: `Áfrýjunarfrestur ákæruvalds: ${formatDate(deadlineDate)}` },
+      {
+        defendant: served,
+        items: [
+          { text: 'Birta skal dómfellda dóminn' },
+          { text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' },
+          { text: 'Dómur birtur 20.05.2026' },
+          { text: 'Afstaða dómfellda: Tekur áfrýjunarfrest' },
+        ],
+      },
+      {
+        defendant: untouched,
+        items: [{ text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' }],
+      },
     ])
   })
 
-  it.each([undefined, null, { id: 'appeal' }])(
-    'has nothing to say for %j',
-    (verdictAppealCase) => {
-      expect(getAppealVerdictReviewItems(verdictAppealCase)).toEqual([])
-    },
-  )
+  // A service decision still in draft is not on the office's list, so there
+  // is nothing to move.
+  it('leaves the deadline first while the service decision is not confirmed', () => {
+    const draft: Defendant = {
+      id: 'draft',
+      appealVerdicts: [
+        {
+          id: 'appeal_verdict_id',
+          defendantId: 'draft',
+          serviceRequirement: ServiceRequirement.NOT_APPLICABLE,
+          appealDecision: VerdictAppealDecision.ACCEPT,
+          externalPoliceDocumentId: 'police_document_id',
+        },
+      ],
+    }
+
+    expect(getAppealVerdictReviewCards([draft], deadlineDate)).toEqual([
+      {
+        defendant: draft,
+        items: [
+          { text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' },
+          { text: 'Afstaða dómfellda: Unir dómi' },
+        ],
+      },
+    ])
+  })
+
+  // A defendant who did not appeal has no court of appeals verdict record,
+  // and the enforcement of the district court verdict is not this card's.
+  it('says nothing of enforcement for a defendant who did not appeal', () => {
+    const enforced: Defendant = {
+      id: 'enforced',
+      isSentToPrisonAdmin: true,
+      sentToPrisonAdminDate: '2026-04-01T10:00:00.000Z',
+    }
+
+    expect(getAppealVerdictReviewCards([enforced], deadlineDate)).toEqual([
+      {
+        defendant: enforced,
+        items: [{ text: 'Áfrýjunarfrestur ákæruvalds: 13.06.2026' }],
+      },
+    ])
+    expect(getAppealVerdictReviewCards([enforced], undefined)).toEqual([])
+  })
+
+  it('has no card for a defendant with nothing to say', () => {
+    expect(getAppealVerdictReviewCards([defendant('a')], undefined)).toEqual([])
+  })
+})
+
+describe('getAppealVerdictReviewDeadlineText', () => {
+  const deadlineDate = new Date(2026, 5, 13)
+
+  it('says when the deadline runs out', () => {
+    expect(
+      getAppealVerdictReviewDeadlineText({
+        deadlineDate,
+        isDeadlineExpired: false,
+      }),
+    ).toBe('Frestur til að áfrýja dómi rennur út 13.06.2026')
+  })
+
+  it('says when it ran out once it is past', () => {
+    expect(
+      getAppealVerdictReviewDeadlineText({
+        deadlineDate,
+        isDeadlineExpired: true,
+      }),
+    ).toBe('Frestur til að áfrýja dómi rann út 13.06.2026')
+  })
+
+  it('says nothing without a deadline', () => {
+    expect(getAppealVerdictReviewDeadlineText(undefined)).toBeUndefined()
+  })
 })

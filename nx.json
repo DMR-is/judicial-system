@@ -29,16 +29,6 @@
         "linter": "eslint"
       }
     },
-    "@nx/cypress": {
-      "cypress-project": {
-        "linter": "eslint"
-      }
-    },
-    "@nx/web": {
-      "application": {
-        "linter": "eslint"
-      }
-    },
     "@nx/react": {
       "application": {
         "style": "scss",
@@ -57,14 +47,6 @@
       }
     },
     "@nx/node": {
-      "application": {
-        "linter": "eslint"
-      },
-      "library": {
-        "linter": "eslint"
-      }
-    },
-    "@nx/express": {
       "application": {
         "linter": "eslint"
       },
@@ -227,4 +209,3 @@
   },
   "analytics": false
 }
-
