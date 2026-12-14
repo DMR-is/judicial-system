@@ -106,7 +106,7 @@ describe.each([
     expect(result).toMatchObject({
       id: appealCase.id,
       appealCaseNumber: '2/2024',
-      appealState: AppealCaseState.APPEALED,
+      appealState: AppealCaseState.RECEIVED,
       appealRulingDecision: undefined,
       appealRulingType: undefined,
       appealConclusion: undefined,

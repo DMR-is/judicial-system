@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
 import type { Option } from '@judicial/island-ui/core'
-import { AlertMessage, Box } from '@judicial/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   canDefendantAppealVerdict,
@@ -31,6 +31,7 @@ import {
   PageTitle,
   PublicProsecutorCourtOfAppealsVerdictCard,
   RulingModifiedAlert,
+  ServiceStatusBanner,
   UserContext,
   VerdictAppealConclusion,
   VerdictAppealFiles,
@@ -38,6 +39,7 @@ import {
 } from '@judicial/judicial-system-web/src/components'
 import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import type { FormFooterAction } from '@judicial/judicial-system-web/src/components/FormFooter/FormFooter'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
 import { getAppealSummonsServiceBanners } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import { mayShowVerdictStatusAlert } from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert.logic'
@@ -80,6 +82,7 @@ import { strings } from './Overview.strings'
 export const Overview = () => {
   const { user } = useContext(UserContext)
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
+  const { lawyers } = useContext(LawyerRegistryContext)
   const router = useRouter()
   const { formatMessage: fm } = useIntl()
   const { updateCase } = useCase()
@@ -445,11 +448,11 @@ export const Overview = () => {
   // The summonses to the Court of Appeals are done with once it has ruled.
   const appealSummonsServiceBanners = isCourtOfAppealsVerdictShown
     ? []
-    : getAppealSummonsServiceBanners(workingCase)
+    : getAppealSummonsServiceBanners(workingCase, lawyers)
   // Defenders are not shown the Landsréttur verdict service banners yet.
   const appealVerdictServiceBanners =
     isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user)
-      ? getAppealVerdictServiceBanners(appealVerdictDefendants)
+      ? getAppealVerdictServiceBanners(appealVerdictDefendants, { lawyers })
       : []
   const hasBanners =
     appealSummonsServiceBanners.length > 0 ||
@@ -484,21 +487,11 @@ export const Overview = () => {
         <div className={stack({ gap: 5 })}>
           {hasBanners && (
             <div className={stack({ gap: 2 })} data-testid="verdictBanners">
-              {appealSummonsServiceBanners.map((banner) => (
-                <AlertMessage
-                  key={banner.key}
-                  type={banner.type}
-                  title={banner.title}
-                  message={banner.message}
-                />
+              {appealSummonsServiceBanners.map(({ key, ...banner }) => (
+                <ServiceStatusBanner key={key} {...banner} />
               ))}
-              {appealVerdictServiceBanners.map((banner) => (
-                <AlertMessage
-                  key={banner.key}
-                  type={banner.type}
-                  title={banner.title}
-                  message={banner.message}
-                />
+              {appealVerdictServiceBanners.map(({ key, ...banner }) => (
+                <ServiceStatusBanner key={key} {...banner} />
               ))}
               {verdictStatusAlerts}
             </div>
