@@ -50,6 +50,32 @@ export class DefendantEventLog extends Model {
       ?.created
   }
 
+  // When the prison admin received what the defendant is now sent on. A
+  // defendant withdrawn and sent again - on the court of appeals verdict in
+  // place of the district court verdict - starts afresh, so an opening that
+  // predates the latest send no longer counts.
+  //
+  // An opening with no send on record does count, which is where this parts
+  // from hasValidOpenByPrisonAdminEvent below: that one decides whether an
+  // opening has to be logged, and logging one too many costs nothing, while
+  // this one is shown to the prison admin.
+  static getDateOpenedByPrisonAdmin(
+    eventLogs: DefendantEventLog[] | undefined,
+  ): Date | undefined {
+    const dateOpened = DefendantEventLog.getEventLogDateByEventType(
+      DefendantEventType.OPENED_BY_PRISON_ADMIN,
+      eventLogs,
+    )
+    const dateSent = DefendantEventLog.getEventLogDateByEventType(
+      DefendantEventType.SENT_TO_PRISON_ADMIN,
+      eventLogs,
+    )
+
+    return dateOpened && dateSent && dateSent > dateOpened
+      ? undefined
+      : dateOpened
+  }
+
   static hasValidOpenByPrisonAdminEvent(
     eventLogs: DefendantEventLog[],
   ): boolean {
