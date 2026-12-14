@@ -273,6 +273,7 @@ query Case($input: CaseQueryInput!) {
       appealType
       verdictAppealStatus
       appealCaseNumber
+      appealReceivedByCourtDate
       appealRulingDecision
       appealRulingType
       appealRulingDate
