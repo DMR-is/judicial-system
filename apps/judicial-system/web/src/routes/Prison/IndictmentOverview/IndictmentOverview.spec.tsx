@@ -310,6 +310,27 @@ describe('Prison IndictmentOverview', () => {
       expect(screen.queryByText('Dómsorð Landsréttar')).toBeNull()
     })
 
+    it("leaves out a case level appeal's concluding words", async () => {
+      const caseAppealConclusion = 'Hinn kærði úrskurður er staðfestur.'
+
+      renderOverview(
+        appealedCase({
+          appealCase: {
+            id: 'case_appeal_id',
+            appealState: AppealCaseState.COMPLETED,
+            appealConclusion: caseAppealConclusion,
+          },
+          verdictAppealCase: verdictAppealCase({
+            appealRulingType: AppealRulingType.RULING,
+          }),
+        }),
+      )
+
+      expect(await screen.findByText(appealConclusion)).toBeInTheDocument()
+      expect(screen.getAllByText('Úrskurðarorð Landsréttar')).toHaveLength(1)
+      expect(screen.queryByText(caseAppealConclusion)).toBeNull()
+    })
+
     it("reads the service of the Court of Appeals' verdict for a defendant it is in effect for", async () => {
       renderOverview(appealedCase())
 

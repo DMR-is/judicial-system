@@ -1,6 +1,7 @@
 import { isAppealVerdictInEffect } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealCaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 
 /**
  * The case number and ruling date in the page heading: the Court of Appeals'
@@ -38,3 +39,17 @@ export const getVerdictServiceDate = (
   isAppealVerdictInEffect(workingCase.verdictAppealCase, defendant.id)
     ? defendant.appealVerdicts?.[0]?.serviceDate
     : defendant.verdict?.serviceDate
+
+/**
+ * The concluding words of a completed case level appeal, or undefined when the
+ * page leaves them out: once it follows the verdict appeal, that appeal's
+ * words are the only "Úrskurðarorð Landsréttar" it shows.
+ */
+export const getCaseAppealConclusion = (
+  workingCase: Pick<WorkingCase, 'appealCase'>,
+  isCourtOfAppealsVerdict: boolean,
+): string | undefined =>
+  !isCourtOfAppealsVerdict &&
+  workingCase.appealCase?.appealState === AppealCaseState.COMPLETED
+    ? workingCase.appealCase.appealConclusion ?? undefined
+    : undefined

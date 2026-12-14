@@ -6,6 +6,7 @@ import {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
+  getCaseAppealConclusion,
   getOverviewHeader,
   getVerdictServiceDate,
 } from './IndictmentOverview.logic'
@@ -151,5 +152,39 @@ describe('getVerdictServiceDate', () => {
         false,
       ),
     ).toBe(districtServiceDate)
+  })
+})
+
+describe('getCaseAppealConclusion', () => {
+  const withCaseAppeal = (
+    appealState: AppealCaseState,
+  ): Pick<WorkingCase, 'appealCase'> => ({
+    appealCase: {
+      id: 'case-appeal',
+      appealState,
+      appealConclusion: 'Hinn kærði úrskurður er staðfestur.',
+    },
+  })
+
+  it('is the concluding words of a completed case level appeal', () => {
+    expect(
+      getCaseAppealConclusion(withCaseAppeal(AppealCaseState.COMPLETED), false),
+    ).toBe('Hinn kærði úrskurður er staðfestur.')
+  })
+
+  it('steps aside once the page follows the verdict appeal', () => {
+    expect(
+      getCaseAppealConclusion(withCaseAppeal(AppealCaseState.COMPLETED), true),
+    ).toBeUndefined()
+  })
+
+  it('is undefined while the case level appeal is not completed', () => {
+    expect(
+      getCaseAppealConclusion(withCaseAppeal(AppealCaseState.RECEIVED), false),
+    ).toBeUndefined()
+  })
+
+  it('is undefined with no case level appeal', () => {
+    expect(getCaseAppealConclusion({}, false)).toBeUndefined()
   })
 })

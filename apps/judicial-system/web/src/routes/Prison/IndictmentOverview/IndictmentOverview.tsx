@@ -36,7 +36,6 @@ import type {
   PunishmentType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
-  AppealCaseState,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -49,6 +48,7 @@ import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { DefendantPrisonAdminCard } from './DefendantPrisonAdminCard'
 import {
+  getCaseAppealConclusion,
   getOverviewHeader,
   getVerdictServiceDate,
 } from './IndictmentOverview.logic'
@@ -67,6 +67,10 @@ const IndictmentOverview = () => {
     workingCase,
     user,
     isIndictmentAppealEnabled,
+  )
+  const caseAppealConclusion = getCaseAppealConclusion(
+    workingCase,
+    isCourtOfAppealsVerdict,
   )
   const { caseNumber, rulingDate } = getOverviewHeader(
     workingCase,
@@ -258,13 +262,12 @@ const IndictmentOverview = () => {
               />
             </Box>
           )}
-        {workingCase.appealCase?.appealState === AppealCaseState.COMPLETED &&
-          workingCase.appealCase?.appealConclusion && (
-            <Conclusion
-              title="Úrskurðarorð Landsréttar"
-              conclusionText={workingCase.appealCase?.appealConclusion}
-            />
-          )}
+        {caseAppealConclusion && (
+          <Conclusion
+            title="Úrskurðarorð Landsréttar"
+            conclusionText={caseAppealConclusion}
+          />
+        )}
         {isCourtOfAppealsVerdict && getVerdictAppealConclusion(workingCase) && (
           <Box component="section" marginBottom={5}>
             <VerdictAppealConclusion />
