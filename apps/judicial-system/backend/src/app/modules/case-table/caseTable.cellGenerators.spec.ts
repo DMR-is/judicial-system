@@ -1564,11 +1564,20 @@ describe('case number and ruling type after a verdict appeal', () => {
     })
 
     // The state is what building the row decides on.
-    it('fetches the number and the state of the verdict appeal', () => {
+    // The event logs say whom the appeal concerns, for a list with a row per
+    // defendant.
+    it('fetches the number, the state and the event logs of the verdict appeal', () => {
       expect(
         caseTableCellGenerators.caseNumberAfterVerdictAppeal.includes
           ?.verdictAppealCase,
-      ).toEqual({ attributes: ['appealCaseNumber', 'appealState'] })
+      ).toEqual({
+        attributes: ['appealCaseNumber', 'appealState'],
+        includes: {
+          appealEventLogs: {
+            attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+          },
+        },
+      })
     })
   })
 

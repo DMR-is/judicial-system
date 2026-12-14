@@ -1,6 +1,7 @@
 import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
+  AppealEventType,
   AppealRulingType,
   CaseIndictmentRulingDecision,
   caseTables,
@@ -221,28 +222,87 @@ describe('prison admin indictment lists after a verdict appeal', () => {
       },
     )
 
+    const appealed = (defendantId: string, created = '2026-01-10') => ({
+      eventType: AppealEventType.APPEALED,
+      defendantId,
+      userRole: UserRole.DEFENDER,
+      created,
+    })
+
+    const completedAppeal = (appealEventLogs: unknown[]) => ({
+      id: 'verdict_appeal_id',
+      appealCaseNumber: '555/2026',
+      appealState: AppealCaseState.COMPLETED,
+      appealRulingType: AppealRulingType.RULING,
+      appealEventLogs,
+    })
+
+    const appealNumbers = {
+      strList: ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
+      hasCheckMark: false,
+    }
+    const districtNumbers = {
+      strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+      hasCheckMark: false,
+    }
+    const appealType = { color: 'blueberry', text: 'Úrskurður' }
+    const districtType = { color: 'darkerBlue', text: 'Dómur' }
+
     it.each(lists)(
-      'gives each defendant a row that carries the court of appeals number and outcome in %s',
+      'gives each defendant party to the appeal a row that carries the court of appeals number and outcome in %s',
       (tableType) => {
         const cells = cellsOf(
           tableType,
-          caseWith({
-            id: 'verdict_appeal_id',
-            appealCaseNumber: '555/2026',
-            appealState: AppealCaseState.COMPLETED,
-            appealRulingType: AppealRulingType.RULING,
-          }),
+          caseWith(
+            completedAppeal([appealed('defendant_1'), appealed('defendant_2')]),
+          ),
         )
 
-        expect(cells).toHaveLength(2)
+        expect(cells).toEqual([
+          [appealNumbers, expect.anything(), appealType],
+          [appealNumbers, expect.anything(), appealType],
+        ])
+      },
+    )
 
-        for (const [caseNumber, , rulingType] of cells) {
-          expect(caseNumber).toEqual({
-            strList: ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
-            hasCheckMark: false,
-          })
-          expect(rulingType).toEqual({ color: 'blueberry', text: 'Úrskurður' })
-        }
+    // Only defendant_1 appealed; defendant_2 accepted the district court
+    // verdict and was sent on it.
+    it.each(lists)(
+      'shows the district court verdict for a co-defendant who was no party to the appeal in %s',
+      (tableType) => {
+        const cells = cellsOf(
+          tableType,
+          caseWith(completedAppeal([appealed('defendant_1')])),
+        )
+
+        expect(cells).toEqual([
+          [appealNumbers, expect.anything(), appealType],
+          [districtNumbers, expect.anything(), districtType],
+        ])
+      },
+    )
+
+    it.each(lists)(
+      'shows the district court verdict for a defendant whose appeal was withdrawn in %s',
+      (tableType) => {
+        const cells = cellsOf(
+          tableType,
+          caseWith(
+            completedAppeal([
+              appealed('defendant_1'),
+              appealed('defendant_2'),
+              {
+                ...appealed('defendant_2', '2026-01-20'),
+                eventType: AppealEventType.APPEAL_WITHDRAWN,
+              },
+            ]),
+          ),
+        )
+
+        expect(cells).toEqual([
+          [appealNumbers, expect.anything(), appealType],
+          [districtNumbers, expect.anything(), districtType],
+        ])
       },
     )
 

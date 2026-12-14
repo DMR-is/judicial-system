@@ -583,7 +583,16 @@ const caseNumberAfterVerdictAppeal: CaseTableCellGenerator<StringGroupValue> = {
   includes: {
     court: { attributes: ['name'] },
     defendants: { attributes: ['publicProsecutorIsRegisteredInPoliceSystem'] },
-    verdictAppealCase: { attributes: ['appealCaseNumber', 'appealState'] },
+    verdictAppealCase: {
+      attributes: ['appealCaseNumber', 'appealState'],
+      // Whom the appeal concerns, for a list with a row per defendant - see
+      // expandCasesWithDefendantsOnVerdictInEffect.
+      includes: {
+        appealEventLogs: {
+          attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+        },
+      },
+    },
   },
   generate: (
     c: CaseTableRowCase,
