@@ -94,6 +94,7 @@ module "judicial_web" {
     API_URL          = "https://${local.judicial_host}"
     INTERNAL_API_URL = local.api_internal_url
     ENVIRONMENT      = local.env
+    APP_VERSION      = local.judicial_web_dd_version
   }
 
   # All app secrets come from SSM Parameter Store (judicial_ssm_secrets). The
