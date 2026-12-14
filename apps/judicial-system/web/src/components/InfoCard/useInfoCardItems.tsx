@@ -50,6 +50,7 @@ import { DefendantInfo } from './DefendantInfo/DefendantInfo'
 import RenderPersonalData from './RenderPersonalInfo/RenderPersonalInfo'
 import { VictimInfo } from './VictimInfo/VictimInfo'
 import type { Item } from './InfoCard'
+import type { AppealVerdictReviewDecisionLine } from './InfoCardClosedIndictment.logic'
 import { strings } from './useInfoCardItems.strings'
 import * as styles from './InfoCard.css'
 
@@ -506,6 +507,30 @@ const useInfoCardItems = (
     values: [formatDate(date, 'PP')],
   })
 
+  // The review of the Court of Appeals' verdict, under the same titles as the
+  // review of the district court verdict it stands in for.
+  const appealVerdictReviewer: Item = {
+    id: 'appeal-verdict-reviewer-item',
+    title: strings.indictmentReviewer,
+    values: [workingCase.appealProsecutor?.name],
+  }
+
+  const appealVerdictReviewDecision = (
+    lines: AppealVerdictReviewDecisionLine[],
+  ): Item => ({
+    id: 'appeal-verdict-review-decision-item',
+    title: strings.indictmentReviewDecision,
+    values: lines.map(({ defendantId, text }) => (
+      <Text key={defendantId}>{text}</Text>
+    )),
+  })
+
+  const appealVerdictReviewedDate = (date: string): Item => ({
+    id: 'appeal-verdict-reviewed-date-item',
+    title: strings.indictmentReviewedDateTitle,
+    values: [formatDate(date, 'PP')],
+  })
+
   const parentCaseValidToDate: Item = {
     id: 'parent-case-valid-to-date-item',
     title: workingCase.parentCase
@@ -654,6 +679,9 @@ const useInfoCardItems = (
     indictmentReviewer,
     indictmentReviewDecision,
     indictmentReviewedDate,
+    appealVerdictReviewer,
+    appealVerdictReviewDecision,
+    appealVerdictReviewedDate,
     parentCaseValidToDate,
     civilClaimants,
     splitCases,

@@ -95,13 +95,17 @@ export const wasAppealVerdictReviewed = (
   defendants.length > 0 &&
   defendants.every((defendant) => Boolean(originalDecisions[defendant.id]))
 
-// The decision in the words of the radio the prosecutor picked, which is also
-// how the confirmation spells it out.
+// The decision in words. The long form is the radio the prosecutor picked and
+// the confirmation; the short form is for a block already headed by the Court
+// of Appeals' verdict, where naming the court again is noise.
 export const getAppealVerdictReviewDecisionLabel = (
   decision: AppealVerdictReviewDecision,
+  form: 'long' | 'short' = 'long',
 ): string =>
   decision === AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL
     ? 'Áfrýjunarleyfi til Hæstaréttar'
+    : form === 'short'
+    ? 'Una dómi'
     : 'Una Landsréttardómi'
 
 /**
