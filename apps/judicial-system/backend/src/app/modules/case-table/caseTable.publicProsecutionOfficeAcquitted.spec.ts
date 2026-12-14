@@ -16,8 +16,9 @@ import { caseTableWhereOptions } from './caseTable.whereOptions'
  * The public prosecution office's list of acquittals reads the record on the
  * verdict that counts for each defendant: the district court verdict, or the
  * court of appeals verdict once the verdict appeal is completed and the
- * defendant is party to it. Membership is decided in SQL, so it is asserted on
- * the SQL.
+ * defendant is party to it. Either acquittal is listed once the public
+ * prosecution has accepted it, by the decision of its own round. Membership is
+ * decided in SQL, so it is asserted on the SQL.
  */
 describe('public prosecution office list of acquittals', () => {
   const officeUser = {
@@ -59,6 +60,8 @@ describe('public prosecution office list of acquittals', () => {
 
   const districtAcquittal = `EXISTS ( SELECT 1 FROM verdict WHERE verdict.defendant_id = defendants.id AND verdict.is_acquitted_by_public_prosecution_office = TRUE AND verdict.appeal_date IS NULL AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = defendants.id ) )`
 
+  const completedVerdictAppeal = `EXISTS ( SELECT 1 FROM "appeal_case" ac WHERE ac."case_id" = "Case"."id" AND ac."appeal_type" = 'VERDICT' AND ac."appeal_state" = 'COMPLETED' )`
+
   const appealAcquittal = `EXISTS ( SELECT 1 FROM appeal_verdict WHERE appeal_verdict.defendant_id = defendants.id AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE )`
 
   it('keeps out defendants closed without enforcement', async () => {
@@ -73,10 +76,25 @@ describe('public prosecution office list of acquittals', () => {
     )
   })
 
-  it('reads the court of appeals acquittal once that verdict counts', async () => {
+  // The court of appeals acquittal waits for its decision as the district
+  // court acquittal waits for the reviewer's: until the prosecutor who argued
+  // the appeal accepts the verdict the defendant is in review only. The
+  // completed appeal is asked beside the decision, as wherever that decision
+  // is read - a completed appeal can be reopened.
+  it('reads the court of appeals acquittal once that verdict counts and is accepted', async () => {
     expect(await membershipSql()).toContain(
-      `OR ( ${appealVerdictInEffect} AND ${appealAcquittal}))`,
+      `OR (( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND ( ${appealVerdictInEffect} AND ${appealAcquittal})))`,
     )
+  })
+
+  // One decision column is read for the court of appeals verdict, and only
+  // for ACCEPT: an undecided defendant, and one the public prosecution asks
+  // for leave to appeal, are in no branch of this list on that verdict.
+  it('lists no court of appeals acquittal that is undecided or to be appealed', async () => {
+    const sql = await membershipSql()
+
+    expect(sql.split('"appeal_verdict_review_decision"')).toHaveLength(2)
+    expect(sql).not.toContain('REQUEST_LEAVE_TO_APPEAL')
   })
 
   it('still asks for a reviewer at the case level', async () => {

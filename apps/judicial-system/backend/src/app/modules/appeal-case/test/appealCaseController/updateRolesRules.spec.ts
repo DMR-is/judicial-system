@@ -3,7 +3,12 @@ import { Reflector } from '@nestjs/core'
 
 import type { RolesRule } from '@judicial/judicial-system/auth'
 import { RolesGuard } from '@judicial/judicial-system/auth'
-import { courtOfAppealsRoles, UserRole } from '@judicial/judicial-system/types'
+import {
+  AppealCaseType,
+  courtOfAppealsRoles,
+  InstitutionType,
+  UserRole,
+} from '@judicial/judicial-system/types'
 
 import { AppealCaseController } from '../../appealCase.controller'
 import {
@@ -64,7 +69,15 @@ describe('AppealCaseController - Update rules', () => {
       'update',
     )
 
-    const canUpdate = (role: UserRole, body: Record<string, unknown>) => {
+    // A ruling appeal of a case the user's office prosecutes: the
+    // prosecution's rule asks for that, on top of the fields.
+    const prosecutorsOfficeId = 'prosecutors-office-id'
+
+    const canUpdate = (
+      role: UserRole,
+      body: Record<string, unknown>,
+      institutionId = prosecutorsOfficeId,
+    ) => {
       if (typeof update !== 'function') {
         throw new Error('No update handler')
       }
@@ -73,7 +86,17 @@ describe('AppealCaseController - Update rules', () => {
         getHandler: () => update,
         switchToHttp: () => ({
           getRequest: () => ({
-            user: { currentUser: { role } },
+            user: {
+              currentUser: {
+                role,
+                institution: {
+                  id: institutionId,
+                  type: InstitutionType.POLICE_PROSECUTORS_OFFICE,
+                },
+              },
+            },
+            case: { prosecutorsOfficeId },
+            appealCase: { appealType: AppealCaseType.RULING },
             body,
           }),
         }),
@@ -93,6 +116,19 @@ describe('AppealCaseController - Update rules', () => {
         }),
       ).toBe(true)
     })
+
+    it.each([UserRole.PROSECUTOR, UserRole.PROSECUTOR_REPRESENTATIVE])(
+      'should not let a %s at another office update a ruling appeal',
+      (role) => {
+        expect(
+          canUpdate(
+            role,
+            { requestAppealRulingNotToBePublished: true },
+            'public-prosecutors-office-id',
+          ),
+        ).toBe(false)
+      },
+    )
 
     it.each(courtOfAppealsRoles)(
       'should let a %s record the date a verdict appeal ended',

@@ -3,6 +3,8 @@
 # Source: island.is apps/judicial-system/web/infra/judicial-system-web.ts
 # Single-host path split: web is the "/*" catch-all at listener priority 100,
 # evaluated AFTER api's /api/* rule (10). Same-origin with api (no CORS).
+# Exception: web's own Next.js API routes (/api/geoLocation/*,
+# /api/nationalRegistry/*) are sent to web at priority 5 (rule at the bottom).
 #
 #   API_URL          = https://rettarvorslugatt.is (apex, browser)
 #   INTERNAL_API_URL = http://judicial-system-api.judicial-dmr.local:3333   (server-side, CloudMap)
@@ -105,4 +107,44 @@ module "judicial_web" {
     CONFIGCAT_SDK_KEY         = module.infra_outputs.parameter_names["shared/CONFIGCAT_SDK_KEY"]
     AUTH_JWT_SECRET           = module.infra_outputs.parameter_names["shared/AUTH_JWT_SECRET"]
   }
+}
+
+# web's own Next.js API routes (pages/api/geoLocation, pages/api/nationalRegistry)
+# live under /api/*, which api's rule (priority 10, judicial_api.tf) would
+# otherwise claim -> api answered "Cannot GET /api/geoLocation/getCountryCode"
+# (404). island.is only routed api's own prefixes (/api/graphql, /api/auth,
+# /api/case, /api/feature, /api/defender) to api and left the rest on web; this
+# rule restores that for web's routes by matching them BEFORE api (priority 5).
+resource "aws_lb_listener_rule" "judicial_web_nextjs_api_routes" {
+  listener_arn = module.infra_outputs.alb_https_listener_arn
+  priority     = 5
+
+  action {
+    type             = "forward"
+    target_group_arn = module.judicial_web.service_target_group_arn
+  }
+
+  condition {
+    host_header {
+      values = [local.judicial_host]
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = ["/api/geoLocation/*", "/api/nationalRegistry/*"]
+    }
+  }
+
+  tags = {
+    Name = "judicial-system-web-nextjs-api-routes"
+  }
+}
+
+# The rule was first created by hand with the AWS CLI during cutover
+# (2026-12-08) to verify the fix. Adopt it into state instead of creating a
+# duplicate at the same priority. Safe to delete this block after the first apply.
+import {
+  to = aws_lb_listener_rule.judicial_web_nextjs_api_routes
+  id = "arn:aws:elasticloadbalancing:eu-west-1:141145165006:listener-rule/app/ecs-alb-prod-dmr-judicial/b9edf8a0f60c5446/4835ad2545c15a12/6d26760cf96bcdfe"
 }

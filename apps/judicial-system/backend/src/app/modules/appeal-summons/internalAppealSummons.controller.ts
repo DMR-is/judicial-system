@@ -22,13 +22,12 @@ import {
   AuditTrailService,
 } from '@judicial/judicial-system/audit-trail'
 import { TokenGuard } from '@judicial/judicial-system/auth'
-import {
-  messageEndpoint,
-  MessageType,
-} from '@judicial/judicial-system/message'
+import { messageEndpoint, MessageType } from '@judicial/judicial-system/message'
 import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { getOrCreateTransaction } from '../../middleware'
+import { CurrentAppealCase } from '../appeal-case/guards/appealCase.decorator'
+import { AppealCaseExistsGuard } from '../appeal-case/guards/appealCaseExists.guard'
 import {
   CaseExistsForUpdateGuard,
   CaseExistsGuard,
@@ -36,6 +35,7 @@ import {
   CurrentCase,
 } from '../case'
 import {
+  AppealCase,
   AppealSummons,
   AppealSummonsRepositoryService,
   AppealSummonsServiceRecipient,
@@ -142,6 +142,45 @@ export class InternalAppealSummonsController {
 
       throw error
     }
+  }
+
+  // AppealCaseExistsGuard resolves the verdict appeal from the case the read
+  // put on the request, and AppealSummonsExistsGuard the summons from that
+  // appeal's own summonses.
+  @UseGuards(
+    CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    AppealCaseExistsGuard,
+    AppealSummonsExistsGuard,
+  )
+  @Post(
+    `case/:caseId/${
+      messageEndpoint[MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS]
+    }/:appealCaseId/:appealSummonsId`,
+  )
+  @ApiOkResponse({
+    type: DeliverResponse,
+    description: 'Delivers an appeal summons to the court of appeals',
+  })
+  deliverAppealSummonsToCourtOfAppeals(
+    @Param('caseId') caseId: string,
+    @Param('appealCaseId') appealCaseId: string,
+    @Param('appealSummonsId') appealSummonsId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentAppealCase() appealCase: AppealCase,
+    @CurrentAppealSummons() summons: AppealSummons,
+    @Body() deliverDto: DeliverDto,
+  ): Promise<DeliverResponse> {
+    this.logger.debug(
+      `Delivering appeal summons ${appealSummonsId} of appeal case ${appealCaseId} of case ${caseId} to the court of appeals`,
+    )
+
+    return this.appealSummonsService.deliverAppealSummonsToCourtOfAppeals(
+      theCase,
+      appealCase,
+      summons,
+      deliverDto.user,
+    )
   }
 
   // Police name the service row, not the case: the external-police guard

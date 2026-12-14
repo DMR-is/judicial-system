@@ -18,6 +18,8 @@ import {
   defenderTransitionRule,
   districtCourtJudgeTransitionRule,
   districtCourtRegistrarTransitionRule,
+  prosecutorEventLogRule,
+  prosecutorRepresentativeEventLogRule,
   prosecutorRepresentativeTransitionRule,
   prosecutorTransitionRule,
   publicProsecutorStaffCreateRule,
@@ -97,17 +99,21 @@ describe('AppealCaseController - transition rules for taking a confirmation back
 
 describe('AppealCaseController - transition withdrawal rules', () => {
   describe('prosecution', () => {
+    const prosecutorsOfficeId = 'prosecutors-office-id'
     const prosecutor = {
       role: UserRole.PROSECUTOR,
       nationalId: '0000000000',
-      institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+      institution: {
+        id: prosecutorsOfficeId,
+        type: InstitutionType.POLICE_PROSECUTORS_OFFICE,
+      },
     }
 
     it.each([prosecutorTransitionRule, prosecutorRepresentativeTransitionRule])(
       'allows withdrawing a case-level appeal the prosecution made',
       (rule) => {
         const request = buildRequest(
-          { type: CaseType.CUSTODY },
+          { type: CaseType.CUSTODY, prosecutorsOfficeId },
           { appealEventLogs: [appealed({ userRole: UserRole.PROSECUTOR })] },
           prosecutor,
         )
@@ -120,7 +126,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
       'denies withdrawing a case-level appeal the defence made',
       (rule) => {
         const request = buildRequest(
-          { type: CaseType.CUSTODY },
+          { type: CaseType.CUSTODY, prosecutorsOfficeId },
           { appealEventLogs: [appealed({ userRole: UserRole.DEFENDER })] },
           prosecutor,
         )
@@ -133,7 +139,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
       'allows withdrawing a ruling-order appeal the prosecution made',
       (rule) => {
         const request = buildRequest(
-          { type: CaseType.INDICTMENT },
+          { type: CaseType.INDICTMENT, prosecutorsOfficeId },
           {
             rulingFileId: 'ruling-file-id',
             appealEventLogs: [appealed({ userRole: UserRole.PROSECUTOR })],
@@ -149,7 +155,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
       'denies withdrawing a ruling-order appeal the defence made',
       (rule) => {
         const request = buildRequest(
-          { type: CaseType.INDICTMENT },
+          { type: CaseType.INDICTMENT, prosecutorsOfficeId },
           {
             rulingFileId: 'ruling-file-id',
             appealEventLogs: [
@@ -172,6 +178,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         const request = buildRequest(
           {
             type: CaseType.INDICTMENT,
+            prosecutorsOfficeId,
             appealDecisions: [
               {
                 rulingFileId: 'ruling-file-id',
@@ -194,6 +201,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         const request = buildRequest(
           {
             type: CaseType.INDICTMENT,
+            prosecutorsOfficeId,
             appealDecisions: [
               {
                 rulingFileId: 'ruling-file-id',
@@ -210,6 +218,87 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         expect(rule.canActivate?.(request)).toBe(false)
       },
     )
+
+    // A prosecutor at the public prosecutor's office can write a case of
+    // another office - as its reviewer, or to argue its verdict appeal. That
+    // does not make them a party to the ruling appeals of the district court
+    // proceedings, which only the prosecuting office withdraws.
+    describe("prosecutor at another office than the case's", () => {
+      const reviewer = {
+        role: UserRole.PROSECUTOR,
+        nationalId: '1111111111',
+        institution: {
+          id: 'public-prosecutors-office-id',
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      }
+
+      it.each([
+        prosecutorTransitionRule,
+        prosecutorRepresentativeTransitionRule,
+      ])(
+        'denies withdrawing a ruling-order appeal the prosecution made',
+        (rule) => {
+          const request = buildRequest(
+            { type: CaseType.INDICTMENT, prosecutorsOfficeId },
+            {
+              appealType: AppealCaseType.RULING,
+              rulingFileId: 'ruling-file-id',
+              appealEventLogs: [appealed({ userRole: UserRole.PROSECUTOR })],
+            },
+            reviewer,
+          )
+
+          expect(rule.canActivate?.(request)).toBe(false)
+        },
+      )
+
+      it.each([
+        prosecutorTransitionRule,
+        prosecutorRepresentativeTransitionRule,
+      ])(
+        'denies withdrawing an in-court ruling-order appeal the prosecution made',
+        (rule) => {
+          const request = buildRequest(
+            {
+              type: CaseType.INDICTMENT,
+              prosecutorsOfficeId,
+              appealDecisions: [
+                {
+                  rulingFileId: 'ruling-file-id',
+                  partyRole: AppealDecisionPartyRole.PROSECUTOR,
+                  decision: CaseAppealDecision.APPEAL,
+                },
+              ],
+            } as Partial<Case>,
+            {
+              appealType: AppealCaseType.RULING,
+              rulingFileId: 'ruling-file-id',
+            },
+            reviewer,
+          )
+
+          expect(rule.canActivate?.(request)).toBe(false)
+        },
+      )
+
+      it("allows it on a case the public prosecutor's office prosecutes", () => {
+        const request = buildRequest(
+          {
+            type: CaseType.INDICTMENT,
+            prosecutorsOfficeId: reviewer.institution.id,
+          },
+          {
+            appealType: AppealCaseType.RULING,
+            rulingFileId: 'ruling-file-id',
+            appealEventLogs: [appealed({ userRole: UserRole.PROSECUTOR })],
+          },
+          reviewer,
+        )
+
+        expect(prosecutorTransitionRule.canActivate?.(request)).toBe(true)
+      })
+    })
   })
 
   describe('defence', () => {
@@ -554,5 +643,101 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         false,
       )
     })
+  })
+})
+
+// Recording an event on an appeal - filing a statement - is for the prosecution
+// party of that appeal. On a ruling appeal that is the office prosecuting the
+// case; on a verdict appeal it is the public prosecutor's office.
+describe('AppealCaseController - event log rules', () => {
+  const prosecutorsOfficeId = 'prosecutors-office-id'
+  const prosecutor = {
+    role: UserRole.PROSECUTOR,
+    institution: {
+      id: prosecutorsOfficeId,
+      type: InstitutionType.POLICE_PROSECUTORS_OFFICE,
+    },
+  }
+  const publicProsecutor = {
+    role: UserRole.PROSECUTOR,
+    institution: {
+      id: 'public-prosecutors-office-id',
+      type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+    },
+  }
+  const rules = [prosecutorEventLogRule, prosecutorRepresentativeEventLogRule]
+
+  it.each(rules)(
+    'allows the prosecuting office on a case-level ruling appeal',
+    (rule) => {
+      const request = buildRequest(
+        { type: CaseType.CUSTODY, prosecutorsOfficeId },
+        { appealType: AppealCaseType.RULING },
+        prosecutor,
+      )
+
+      expect(rule.canActivate?.(request)).toBe(true)
+    },
+  )
+
+  it.each(rules)(
+    'allows the prosecuting office on a ruling-order appeal',
+    (rule) => {
+      const request = buildRequest(
+        { type: CaseType.INDICTMENT, prosecutorsOfficeId },
+        { appealType: AppealCaseType.RULING, rulingFileId: 'ruling-file-id' },
+        prosecutor,
+      )
+
+      expect(rule.canActivate?.(request)).toBe(true)
+    },
+  )
+
+  it.each(rules)(
+    'denies a prosecutor at another office on a ruling-order appeal',
+    (rule) => {
+      const request = buildRequest(
+        { type: CaseType.INDICTMENT, prosecutorsOfficeId },
+        { appealType: AppealCaseType.RULING, rulingFileId: 'ruling-file-id' },
+        publicProsecutor,
+      )
+
+      expect(rule.canActivate?.(request)).toBe(false)
+    },
+  )
+
+  it.each(rules)(
+    "allows the public prosecutor's office on a ruling-order appeal of its own case",
+    (rule) => {
+      const request = buildRequest(
+        {
+          type: CaseType.INDICTMENT,
+          prosecutorsOfficeId: publicProsecutor.institution.id,
+        },
+        { appealType: AppealCaseType.RULING, rulingFileId: 'ruling-file-id' },
+        publicProsecutor,
+      )
+
+      expect(rule.canActivate?.(request)).toBe(true)
+    },
+  )
+
+  it.each(rules)(
+    "allows the public prosecutor's office on a verdict appeal of another office's case",
+    (rule) => {
+      const request = buildRequest(
+        { type: CaseType.INDICTMENT, prosecutorsOfficeId },
+        { appealType: AppealCaseType.VERDICT },
+        publicProsecutor,
+      )
+
+      expect(rule.canActivate?.(request)).toBe(true)
+    },
+  )
+
+  it.each(rules)('denies when the case has not been read', (rule) => {
+    expect(rule.canActivate?.({ user: { currentUser: prosecutor } })).toBe(
+      false,
+    )
   })
 })

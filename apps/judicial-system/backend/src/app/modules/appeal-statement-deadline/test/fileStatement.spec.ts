@@ -3,7 +3,7 @@ import { v4 as uuid } from 'uuid'
 
 import { BadRequestException } from '@nestjs/common'
 
-import { type Message } from '@judicial/judicial-system/message'
+import { type Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseType,
   AppealEventType,
@@ -178,6 +178,69 @@ describe('AppealStatementController - File statement', () => {
       await fileStatement({ defendantId })
 
       expect(mockTransaction).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  // The court files the statement, so it goes to the court of appeals robot
+  // as the party's own filing would - once the court has a case number.
+  describe('delivery to the court of appeals', () => {
+    const stored = (caseFile: Partial<CaseFile>) =>
+      ({
+        id: uuid(),
+        state: CaseFileState.STORED_IN_RVG,
+        isKeyAccessible: true,
+        ...caseFile,
+      } as CaseFile)
+
+    const deliverableDefendantStatement = stored(defendantStatement)
+    const defendantStatementCaseFile = stored({
+      category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+      defendantId,
+    })
+    const deliverableCivilClaimantStatement = stored(civilClaimantStatement)
+    const deliverableProsecutionStatement = stored(prosecutionStatement)
+    const prosecutionStatementCaseFile = stored({
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    })
+    const caseFiles = [
+      deliverableDefendantStatement,
+      defendantStatementCaseFile,
+      deliverableCivilClaimantStatement,
+      deliverableProsecutionStatement,
+      prosecutionStatementCaseFile,
+    ]
+
+    const delivery = (caseFile: CaseFile) => ({
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+      user,
+      caseId,
+      elementId: [appealCaseId, caseFile.id],
+    })
+
+    it("queues the prosecution's statement files", async () => {
+      await fileStatement({}, caseFiles, { appealCaseNumber: '100/2026' })
+
+      expect(queuedMessages).toEqual([
+        delivery(deliverableProsecutionStatement),
+        delivery(prosecutionStatementCaseFile),
+      ])
+    })
+
+    it("queues a defendant's statement files", async () => {
+      await fileStatement({ defendantId }, caseFiles, {
+        appealCaseNumber: '100/2026',
+      })
+
+      expect(queuedMessages).toEqual([
+        delivery(deliverableDefendantStatement),
+        delivery(defendantStatementCaseFile),
+      ])
+    })
+
+    it('queues nothing before the appeal has a case number', async () => {
+      await fileStatement({}, caseFiles)
+
+      expect(queuedMessages).toEqual([])
     })
   })
 

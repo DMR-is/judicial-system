@@ -14,7 +14,8 @@ import {
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
 import { Case, CaseFile } from '../../repository'
-import { canUserAccessCaseFileCategory } from './caseFileCategory'
+import { canUserModifyCaseFileCategory } from './caseFileCategory'
+import { isProsecutionAppealFileOfAnotherOffice } from './prosecutionAppealFile'
 
 // Appeal files submitted by the parties are delivered to the court of appeals
 // as soon as it registers its case number, so from that point on they can no
@@ -40,13 +41,25 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     }
 
     if (
-      !canUserAccessCaseFileCategory(
+      !canUserModifyCaseFileCategory(
         request.user?.currentUser,
         caseFile.category,
       )
     ) {
       throw new ForbiddenException(
         'Only court of appeals users can delete this file',
+      )
+    }
+
+    if (
+      isProsecutionAppealFileOfAnotherOffice(
+        request.user?.currentUser,
+        theCase,
+        caseFile.category,
+      )
+    ) {
+      throw new ForbiddenException(
+        'Only the prosecuting office can delete the prosecution appeal files',
       )
     }
 

@@ -4,6 +4,7 @@ import { v4 as uuid } from 'uuid'
 
 import { ForbiddenException } from '@nestjs/common'
 
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   AppealCaseTransition,
@@ -18,7 +19,10 @@ import {
 
 import { createTestingAppealCaseModule } from '../createTestingAppealCaseModule'
 
-import { getOrCreateTransaction } from '../../../../middleware'
+import {
+  getOrCreateTransaction,
+  queueMessagesAfterCommit,
+} from '../../../../middleware'
 import { runInRequestContext } from '../../../../test'
 import {
   AppealCase,
@@ -345,6 +349,134 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
 
     it('should not clear the defence-side verdict mirror or declaration files', () => {
       expect(mockVerdictRepositoryService.update).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('the prosecution message to the court of appeals', () => {
+    const numberedAppealCase = {
+      ...appealCase,
+      appealCaseNumber: '100/2026',
+    } as AppealCase
+
+    const prosecutionMessage = {
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      user: reviewer,
+      caseId,
+      elementId: appealCaseId,
+    }
+
+    const prosecutionMessages = () =>
+      (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+        ([message]) =>
+          message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
+      )
+
+    const withdraw = async (
+      lockedAppealCase: AppealCase,
+      appealEventLogs: AppealEventLog[],
+    ) => {
+      ;(
+        mockAppealCaseRepositoryService.findById as jest.Mock
+      ).mockResolvedValue(lockedAppealCase)
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue(appealEventLogs)
+
+      return givenWhenThen(dto, lockedAppealCase)
+    }
+
+    const defenceAndProsecutionAppealed = [
+      event(
+        defendantId,
+        AppealEventType.APPEALED,
+        UserRole.DEFENDER,
+        '2026-06-04T13:34:00Z',
+      ),
+      event(
+        defendantId,
+        AppealEventType.APPEALED,
+        UserRole.PROSECUTOR,
+        '2026-06-05T09:00:00Z',
+      ),
+    ]
+
+    it('should tell the court of appeals once it has registered its number', async () => {
+      const then = await withdraw(
+        numberedAppealCase,
+        defenceAndProsecutionAppealed,
+      )
+
+      expect(then.error).toBeUndefined()
+      expect(prosecutionMessages()).toEqual([[prosecutionMessage]])
+    })
+
+    // The defendant's own appeal still stands, so what the court of appeals
+    // is told about the defendant, their defender included, is unchanged.
+    it('should not send the defendant while their own appeal stands', async () => {
+      await withdraw(numberedAppealCase, defenceAndProsecutionAppealed)
+
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        }),
+      )
+    })
+
+    // Nothing is left standing for the defendant, which clears their appeal
+    // defender, so the court of appeals is sent the defendant once.
+    it('should send the defendant when the withdrawal leaves them no appeal', async () => {
+      const then = await withdraw(numberedAppealCase, [
+        event(
+          defendantId,
+          AppealEventType.APPEALED,
+          UserRole.PROSECUTOR,
+          '2026-06-05T09:00:00Z',
+        ),
+      ])
+
+      expect(then.error).toBeUndefined()
+      expect(
+        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
+          ([message]) =>
+            message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+        ),
+      ).toEqual([
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
+            user: reviewer,
+            caseId,
+            elementId: [appealCaseId, defendantId],
+          },
+        ],
+      ])
+    })
+
+    // The court would otherwise go on holding that the prosecution appealed.
+    it('should tell the court of appeals when the withdrawal ends the appeal', async () => {
+      const then = await withdraw(numberedAppealCase, [
+        event(
+          defendantId,
+          AppealEventType.APPEALED,
+          UserRole.PROSECUTOR,
+          '2026-06-05T09:00:00Z',
+        ),
+      ])
+
+      expect(then.error).toBeUndefined()
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+        appealCaseId,
+        expect.objectContaining({ appealState: AppealCaseState.WITHDRAWN }),
+        { transaction },
+      )
+      expect(prosecutionMessages()).toEqual([[prosecutionMessage]])
+    })
+
+    it('should send nothing before the court of appeals has registered its number', async () => {
+      const then = await withdraw(appealCase, defenceAndProsecutionAppealed)
+
+      expect(then.error).toBeUndefined()
+      expect(prosecutionMessages()).toEqual([])
     })
   })
 

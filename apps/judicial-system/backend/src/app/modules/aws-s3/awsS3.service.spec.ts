@@ -1,3 +1,6 @@
+import { S3Client } from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+
 import type { Logger } from '@judicial/logging'
 import type { ConfigType } from '@judicial/nest/config'
 
@@ -15,6 +18,10 @@ jest.mock('@aws-sdk/client-s3', () => {
     S3Client: jest.fn().mockImplementation(() => ({ send: mockSend })),
   }
 })
+
+jest.mock('@aws-sdk/s3-request-presigner', () => ({
+  getSignedUrl: jest.fn().mockResolvedValue('https://s3.dummy.dd/signed'),
+}))
 
 describe('AwsS3Service - copyObject', () => {
   const bucket = 'test-bucket'
@@ -61,5 +68,106 @@ describe('AwsS3Service - copyObject', () => {
     const arg = mockSend.mock.calls[0][0].input
 
     expect(arg.CopySource).toBe('test-bucket/indictments/caseId/uuid/file.pdf')
+  })
+})
+
+describe('AwsS3Service - signed urls for the court robot', () => {
+  const config = {
+    region: 'eu-west-1',
+    bucket: 'test-bucket',
+    timeToLiveGet: 5,
+    robotTimeToLiveGet: 86400,
+  } as ConfigType<typeof awsS3ModuleConfig>
+  const mockS3Client = S3Client as unknown as jest.Mock
+  const mockGetSignedUrl = getSignedUrl as jest.Mock
+  let service: AwsS3Service
+  let serviceClient: unknown
+
+  beforeEach(() => {
+    mockSend.mockClear()
+    mockS3Client.mockClear()
+    mockGetSignedUrl.mockClear()
+
+    service = new AwsS3Service(config, {
+      error: jest.fn(),
+    } as unknown as Logger)
+    serviceClient = mockS3Client.mock.results[0].value
+  })
+
+  // The robot fetches the document long after the service's own short-lived
+  // credentials have rotated, so the link gets its own session.
+  it('signs with the robot lifetime and a fresh session', async () => {
+    await service.getSignedUrlForRobot(
+      CaseType.INDICTMENT,
+      'caseId/uuid/file.pdf',
+      'file.pdf',
+    )
+
+    expect(mockS3Client).toHaveBeenCalledTimes(2)
+    expect(mockGetSignedUrl).toHaveBeenCalledWith(
+      mockS3Client.mock.results[1].value,
+      expect.objectContaining({
+        input: expect.objectContaining({
+          Bucket: 'test-bucket',
+          Key: 'indictments/caseId/uuid/file.pdf',
+        }),
+      }),
+      { expiresIn: 86400 },
+    )
+    expect(mockGetSignedUrl.mock.calls[0][0]).not.toBe(serviceClient)
+  })
+
+  it('signs an ordinary download with the short lifetime on the shared session', async () => {
+    await service.getSignedUrl(CaseType.INDICTMENT, 'caseId/uuid/file.pdf')
+
+    expect(mockS3Client).toHaveBeenCalledTimes(1)
+    expect(mockGetSignedUrl).toHaveBeenCalledWith(
+      serviceClient,
+      expect.anything(),
+      { expiresIn: 5 },
+    )
+  })
+
+  it('signs a confirmed copy for the robot the same way', async () => {
+    // The confirmed copy already exists.
+    mockSend.mockResolvedValueOnce({})
+
+    await service.getConfirmedIndictmentCaseSignedUrl(
+      CaseType.INDICTMENT,
+      'caseId/uuid/file.pdf',
+      false,
+      jest.fn(),
+      'file.pdf',
+      true,
+    )
+
+    expect(mockGetSignedUrl).toHaveBeenCalledWith(
+      mockS3Client.mock.results[1].value,
+      expect.objectContaining({
+        input: expect.objectContaining({
+          Key: 'indictments/caseId/uuid/confirmed/file.pdf',
+        }),
+      }),
+      { expiresIn: 86400 },
+    )
+  })
+
+  it('signs a confirmed copy for a user download as before', async () => {
+    mockSend.mockResolvedValueOnce({})
+
+    await service.getConfirmedIndictmentCaseSignedUrl(
+      CaseType.INDICTMENT,
+      'caseId/uuid/file.pdf',
+      false,
+      jest.fn(),
+      'file.pdf',
+    )
+
+    expect(mockS3Client).toHaveBeenCalledTimes(1)
+    expect(mockGetSignedUrl).toHaveBeenCalledWith(
+      serviceClient,
+      expect.anything(),
+      { expiresIn: 5 },
+    )
   })
 })

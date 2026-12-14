@@ -31,11 +31,9 @@ test.describe.serial('Travel ban tests', () => {
     await expect(page).toHaveURL('/krafa/ny/farbann')
 
     await page
-      .getByRole('textbox', {
-        name: 'Slá inn LÖKE málsnúmer',
-      })
+      .locator('input[name=policeCaseNumbers]')
       .fill(randomPoliceCaseNumber())
-    await page.getByRole('button', { name: 'Bæta við númeri' }).click()
+    await page.getByRole('button', { name: 'Skrá númer' }).click()
     await page
       .getByRole('checkbox', {
         name: 'Varnaraðili er ekki með íslenska kennitölu',

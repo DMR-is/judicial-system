@@ -18,6 +18,7 @@ import {
   isPrisonAdminUser,
   isPrisonSystemUser,
   isProsecutionUser,
+  isProsecutionUserAtOffice,
   isRestrictionCase,
 } from '@judicial/judicial-system/types'
 import {
@@ -582,8 +583,10 @@ export const SignedVerdictOverview: FC = () => {
               onRetryCleared={() => setRetrySignatureType(null)}
             />
 
-            {isProsecutionUser(user) &&
-              user?.institution?.id === workingCase.prosecutorsOffice?.id &&
+            {isProsecutionUserAtOffice(
+              user,
+              workingCase.prosecutorsOffice?.id,
+            ) &&
               isRestrictionCase(workingCase.type) && (
                 <ShareCase
                   selectedSharingInstitutionOption={
