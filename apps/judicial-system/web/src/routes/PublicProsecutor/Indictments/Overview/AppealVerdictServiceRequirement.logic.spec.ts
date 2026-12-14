@@ -302,6 +302,24 @@ describe('getAppealVerdictServiceBanners', () => {
     expect(banners[0].message).toContain('Birt 02.06.2026')
   })
 
+  it('shows who served the verdict and the police comment when served', () => {
+    const [banner] = getAppealVerdictServiceBanners([
+      makeDefendant({
+        serviceRequirement: ServiceRequirement.REQUIRED,
+        externalPoliceDocumentId: 'doc',
+        serviceStatus: VerdictServiceStatus.IN_PERSON,
+        serviceDate: '2026-06-02T10:00:00.000Z',
+        servedBy: 'Lögreglumaður 1',
+        comment: 'Afhent á vinnustað',
+      }),
+    ])
+
+    expect(banner.details).toEqual([
+      'Birtingaraðili: Lögreglumaður 1',
+      'Athugasemd: Afhent á vinnustað',
+    ])
+  })
+
   it('shows the legal paper wording for publication in the Lögbirtingablað', () => {
     const [banner] = getAppealVerdictServiceBanners([
       makeDefendant({

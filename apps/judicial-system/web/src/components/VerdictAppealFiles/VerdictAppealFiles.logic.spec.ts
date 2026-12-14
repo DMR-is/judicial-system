@@ -1124,6 +1124,7 @@ describe('getAppealSummonsServiceBanners', () => {
         type: 'success',
         title: 'Áfrýjunarstefna birt – Binni',
         message: expect.stringContaining('Birt'),
+        details: [],
       },
     ])
   })
@@ -1155,7 +1156,37 @@ describe('getAppealSummonsServiceBanners', () => {
         type: 'success',
         title: 'Áfrýjunarstefna birt í Lögbirtingablaðinu – Jón Jónsson',
         message: expect.stringContaining('Birt í Lögbirtingablaðinu'),
+        details: [],
       },
+    ])
+  })
+
+  it('shows who served the summons and the police comment when served', () => {
+    const [banner] = getAppealSummonsServiceBanners({
+      defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
+      verdictAppealCase: {
+        appealSummonses: [
+          {
+            id: 'summons',
+            services: [
+              {
+                id: 's1',
+                defendantId: 'd1',
+                sentToServiceDate: '2026-06-05T09:20:00.000Z',
+                serviceDate: '2026-06-06T10:00:00.000Z',
+                serviceStatus: VerdictServiceStatus.IN_PERSON,
+                servedBy: 'Lögreglumaður 1',
+                comment: 'Afhent á vinnustað',
+              },
+            ],
+          },
+        ],
+      },
+    } as WorkingCase)
+
+    expect(banner.details).toEqual([
+      'Birtingaraðili: Lögreglumaður 1',
+      'Athugasemd: Afhent á vinnustað',
     ])
   })
 

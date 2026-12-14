@@ -3,13 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import {
-  Accordion,
-  AccordionItem,
-  AlertMessage,
-  Box,
-  Text,
-} from '@judicial/island-ui/core'
+import { Accordion, AccordionItem, Box, Text } from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
@@ -40,6 +34,7 @@ import {
   PageTitle,
   RulingModifiedAlert,
   SectionHeading,
+  ServiceStatusBanner,
   UserContext,
   VerdictAppealConclusion,
   VerdictAppealFiles,
@@ -320,13 +315,9 @@ const IndictmentOverview: FC = () => {
                 </Box>
               ),
           )}
-          {appealVerdictServiceBanners.map((banner) => (
-            <Box key={banner.key} marginBottom={2}>
-              <AlertMessage
-                type={banner.type}
-                title={banner.title}
-                message={banner.message}
-              />
+          {appealVerdictServiceBanners.map(({ key, ...banner }) => (
+            <Box key={key} marginBottom={2}>
+              <ServiceStatusBanner {...banner} />
             </Box>
           ))}
           <div className={stack({ gap: 5 })}>

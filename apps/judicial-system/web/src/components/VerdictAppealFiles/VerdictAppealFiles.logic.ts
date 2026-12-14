@@ -20,6 +20,7 @@ import {
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import { getServedDetails } from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import {
   type AppealSummons,
   type CaseFile,
@@ -554,6 +555,7 @@ export type AppealSummonsServiceBanner = {
   key: string
   title: string
   message: string
+  details?: string[]
   type: 'info' | 'success' | 'error'
 }
 
@@ -612,6 +614,7 @@ export const getAppealSummonsServiceBanners = (
             : servedAt
             ? `Birt ${servedAt}`
             : 'Birt',
+          details: getServedDetails(service.servedBy, service.comment),
         })
         continue
       }

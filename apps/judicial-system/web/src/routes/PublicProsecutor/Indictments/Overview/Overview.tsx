@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
 import type { Option } from '@judicial/island-ui/core'
-import { AlertMessage, Box } from '@judicial/island-ui/core'
+import { Box } from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   canDefendantAppealVerdict,
@@ -31,6 +31,7 @@ import {
   PageTitle,
   PublicProsecutorCourtOfAppealsVerdictCard,
   RulingModifiedAlert,
+  ServiceStatusBanner,
   UserContext,
   VerdictAppealConclusion,
   VerdictAppealFiles,
@@ -484,21 +485,11 @@ export const Overview = () => {
         <div className={stack({ gap: 5 })}>
           {hasBanners && (
             <div className={stack({ gap: 2 })} data-testid="verdictBanners">
-              {appealSummonsServiceBanners.map((banner) => (
-                <AlertMessage
-                  key={banner.key}
-                  type={banner.type}
-                  title={banner.title}
-                  message={banner.message}
-                />
+              {appealSummonsServiceBanners.map(({ key, ...banner }) => (
+                <ServiceStatusBanner key={key} {...banner} />
               ))}
-              {appealVerdictServiceBanners.map((banner) => (
-                <AlertMessage
-                  key={banner.key}
-                  type={banner.type}
-                  title={banner.title}
-                  message={banner.message}
-                />
+              {appealVerdictServiceBanners.map(({ key, ...banner }) => (
+                <ServiceStatusBanner key={key} {...banner} />
               ))}
               {verdictStatusAlerts}
             </div>

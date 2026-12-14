@@ -1172,6 +1172,7 @@ describe('PublicProsecutor Overview', () => {
                 sentToServiceDate: serviceDate,
                 serviceStatus: VerdictServiceStatus.IN_PERSON,
                 serviceDate,
+                comment: 'Afhent á vinnustað',
               },
             ],
           },
@@ -1221,6 +1222,9 @@ describe('PublicProsecutor Overview', () => {
     const expectOldView = async () => {
       expect(
         await screen.findByText('Áfrýjunarstefna birt – Ari Prófsson'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('Athugasemd: Afhent á vinnustað'),
       ).toBeInTheDocument()
       expect(
         screen.getByText('Dómur birtur - Ari Prófsson'),

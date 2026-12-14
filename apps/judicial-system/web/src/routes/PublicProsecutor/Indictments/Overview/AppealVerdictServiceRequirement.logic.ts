@@ -5,6 +5,7 @@ import {
   isSuccessfulVerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { getServedDetails } from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import type {
   AppealVerdict,
   Defendant,
@@ -212,6 +213,7 @@ export type AppealVerdictServiceBanner = {
   key: string
   title: string
   message: string
+  details?: string[]
   type: 'info' | 'success' | 'error'
 }
 
@@ -269,6 +271,10 @@ export const getAppealVerdictServiceBanners = (
           ? `Dómur Landsréttar birtur í Lögbirtingablaðinu${suffix}`
           : `Dómur Landsréttar birtur${suffix}`,
         message: servedAt ? `Birt ${servedAt}` : 'Birt',
+        details: getServedDetails(
+          appealVerdict.servedBy,
+          appealVerdict.comment,
+        ),
       })
     } else if (appealVerdict.sentToServiceDate) {
       banners.push({
