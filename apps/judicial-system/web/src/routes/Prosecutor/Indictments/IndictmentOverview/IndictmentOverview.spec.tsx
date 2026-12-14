@@ -1475,6 +1475,7 @@ describe('Prosecutor IndictmentOverview', () => {
               {
                 id: 'summons_service_id',
                 defendantId: 'defendant_id',
+                sentToServiceDate: '2026-11-02T12:00:00.000Z',
                 serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
                 serviceDate: '2026-11-03T10:00:00.000Z',
               },
