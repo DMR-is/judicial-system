@@ -50,7 +50,7 @@ import { DefendantInfo } from './DefendantInfo/DefendantInfo'
 import RenderPersonalData from './RenderPersonalInfo/RenderPersonalInfo'
 import { VictimInfo } from './VictimInfo/VictimInfo'
 import type { Item } from './InfoCard'
-import { getAppealVerdictReviewDecisionLines } from './InfoCardClosedIndictment.logic'
+import type { AppealVerdictReviewDecisionLine } from './InfoCardClosedIndictment.logic'
 import { strings } from './useInfoCardItems.strings'
 import * as styles from './InfoCard.css'
 
@@ -515,13 +515,15 @@ const useInfoCardItems = (
     values: [workingCase.appealProsecutor?.name],
   }
 
-  const appealVerdictReviewDecision: Item = {
+  const appealVerdictReviewDecision = (
+    lines: AppealVerdictReviewDecisionLine[],
+  ): Item => ({
     id: 'appeal-verdict-review-decision-item',
     title: strings.indictmentReviewDecision,
-    values: getAppealVerdictReviewDecisionLines(workingCase.defendants).map(
-      ({ defendantId, text }) => <Text key={defendantId}>{text}</Text>,
-    ),
-  }
+    values: lines.map(({ defendantId, text }) => (
+      <Text key={defendantId}>{text}</Text>
+    )),
+  })
 
   const appealVerdictReviewedDate = (date: string): Item => ({
     id: 'appeal-verdict-reviewed-date-item',

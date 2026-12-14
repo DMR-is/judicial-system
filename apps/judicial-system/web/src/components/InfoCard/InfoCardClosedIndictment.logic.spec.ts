@@ -12,6 +12,7 @@ import {
 import {
   getAppealVerdictReviewDecisionLines,
   getAppealVerdictReviewedDate,
+  getAppealVerdictReviewSectionItems,
   getCourtOfAppealsMemberItems,
   isPrisonAdminOnCourtOfAppealsVerdict,
   resolveClosedIndictmentAppealCase,
@@ -545,5 +546,69 @@ describe('getAppealVerdictReviewedDate', () => {
       ]),
     ).toBeUndefined()
     expect(getAppealVerdictReviewedDate(undefined)).toBeUndefined()
+  })
+})
+
+describe('getAppealVerdictReviewSectionItems', () => {
+  const items = {
+    reviewer: 'reviewer',
+    decision: (lines: { text: string }[]) =>
+      `decision:${lines.map((line) => line.text).join('|')}`,
+    reviewedDate: (date: string) => `date:${date}`,
+  }
+  const appealProsecutor = { id: 'p1', name: 'Sara Saksóknari' }
+
+  it('lists the reviewer, the decisions and the sign-off date', () => {
+    expect(
+      getAppealVerdictReviewSectionItems(
+        {
+          appealProsecutor,
+          defendants: [
+            {
+              id: 'd1',
+              name: 'Jón Jónsson',
+              appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+              appealVerdictReviewedDate: '2026-05-25T10:00:00.000Z',
+            },
+          ],
+        },
+        items,
+      ),
+    ).toEqual([
+      'reviewer',
+      'decision:Jón Jónsson - Una dómi',
+      'date:2026-05-25T10:00:00.000Z',
+    ])
+  })
+
+  it('lists only the reviewer while no decision is taken', () => {
+    expect(
+      getAppealVerdictReviewSectionItems(
+        {
+          appealProsecutor,
+          defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
+        },
+        items,
+      ),
+    ).toEqual(['reviewer'])
+  })
+
+  it('is empty with no appeal prosecutor', () => {
+    expect(
+      getAppealVerdictReviewSectionItems(
+        {
+          appealProsecutor: null,
+          defendants: [
+            {
+              id: 'd1',
+              name: 'Jón Jónsson',
+              appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+              appealVerdictReviewedDate: '2026-05-25T10:00:00.000Z',
+            },
+          ],
+        },
+        items,
+      ),
+    ).toEqual([])
   })
 })

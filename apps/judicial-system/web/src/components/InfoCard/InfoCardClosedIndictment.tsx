@@ -17,8 +17,7 @@ import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHe
 
 import InfoCard from './InfoCard'
 import {
-  getAppealVerdictReviewDecisionLines,
-  getAppealVerdictReviewedDate,
+  getAppealVerdictReviewSectionItems,
   getCourtOfAppealsMemberItems,
   isPrisonAdminOnCourtOfAppealsVerdict,
   resolveClosedIndictmentAppealCase,
@@ -54,17 +53,13 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
     user,
     isIndictmentAppealEnabled,
   )
-  // The prison administration enforces the Court of Appeals' verdict once the
-  // verdict appeal is completed, and the review block is then about that
-  // verdict: who reviewed it, what they decided and when. The district court
-  // round steps aside whole - nothing of it fills in for what is missing.
+  // Once the verdict appeal is completed the prison administration's review
+  // block is about the Court of Appeals' verdict, with no district court
+  // fallback for what is missing.
   const isAppealVerdictReview = isPrisonAdminOnCourtOfAppealsVerdict(
     workingCase,
     user,
     isIndictmentAppealEnabled,
-  )
-  const appealVerdictReviewedDateValue = getAppealVerdictReviewedDate(
-    workingCase.defendants,
   )
 
   const {
@@ -95,6 +90,14 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
     appealRulingDate,
     linkedCaseSections,
   } = useInfoCardItems('h4', targetAppealCase ?? null)
+
+  const appealVerdictReviewItems = isAppealVerdictReview
+    ? getAppealVerdictReviewSectionItems(workingCase, {
+        reviewer: appealVerdictReviewer,
+        decision: appealVerdictReviewDecision,
+        reviewedDate: appealVerdictReviewedDate,
+      })
+    : []
 
   const {
     displayAppealExpirationInfo,
@@ -175,27 +178,11 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
             ]
           : []),
         ...(isAppealVerdictReview
-          ? workingCase.appealProsecutor?.name
+          ? isNonEmptyArray(appealVerdictReviewItems)
             ? [
                 {
                   id: 'additional-data-section',
-                  items: [
-                    appealVerdictReviewer,
-                    ...(isNonEmptyArray(
-                      getAppealVerdictReviewDecisionLines(
-                        workingCase.defendants,
-                      ),
-                    )
-                      ? [appealVerdictReviewDecision]
-                      : []),
-                    ...(appealVerdictReviewedDateValue
-                      ? [
-                          appealVerdictReviewedDate(
-                            appealVerdictReviewedDateValue,
-                          ),
-                        ]
-                      : []),
-                  ],
+                  items: appealVerdictReviewItems,
                   columns: 2,
                 },
               ]

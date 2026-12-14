@@ -14,17 +14,15 @@ import type {
 import {
   AppealCaseState,
   AppealCaseType,
-  AppealVerdictReviewDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { getVerdictAppealRulingDecisionLabel } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
+import { getAppealVerdictReviewDecisionLabel } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/IndictmentOverview/AppealVerdictReview.logic'
 import { resolveTargetAppealCaseByAppealCaseId } from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
 
 /**
- * Whether the prison administration is shown the Court of Appeals round of
- * the case: the verdict appeal is completed, so what is enforced is that
- * court's verdict, and what the card says of the case follows it. A rule of
- * the case, not of the defendant - a co-defendant who was not party to the
- * appeal is shown the same. Prison staff are not shown it, and nobody is
+ * Whether the prison administration is shown the Court of Appeals round: the
+ * verdict appeal is completed. A rule of the case, not the defendant - a
+ * co-defendant outside the appeal sees the same. Never for prison staff, nor
  * while verdict appeals are hidden.
  */
 export const isPrisonAdminOnCourtOfAppealsVerdict = (
@@ -144,15 +142,10 @@ export const getCourtOfAppealsMemberItems = <T>(
   return [items.appealCaseNumber, items.appealAssistant, ...judges]
 }
 
-// The decision in the words the prison administration reads it in. Shorter
-// than the prosecutor's radio: the block it stands in is already about the
-// Court of Appeals' verdict.
-const getAppealVerdictReviewDecisionText = (
-  decision: AppealVerdictReviewDecision,
-): string =>
-  decision === AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL
-    ? 'Áfrýjunarleyfi til Hæstaréttar'
-    : 'Una dómi'
+export interface AppealVerdictReviewDecisionLine {
+  defendantId: string
+  text: string
+}
 
 /**
  * The decision on the Court of Appeals' verdict, one line per defendant it was
@@ -165,14 +158,15 @@ export const getAppealVerdictReviewDecisionLines = (
     | Pick<Defendant, 'id' | 'name' | 'appealVerdictReviewDecision'>[]
     | null
     | undefined,
-): { defendantId: string; text: string }[] =>
+): AppealVerdictReviewDecisionLine[] =>
   (defendants ?? []).flatMap((defendant) =>
     defendant.appealVerdictReviewDecision
       ? [
           {
             defendantId: defendant.id,
-            text: `${defendant.name} - ${getAppealVerdictReviewDecisionText(
+            text: `${defendant.name} - ${getAppealVerdictReviewDecisionLabel(
               defendant.appealVerdictReviewDecision,
+              'short',
             )}`,
           },
         ]
@@ -180,9 +174,8 @@ export const getAppealVerdictReviewDecisionLines = (
   )
 
 /**
- * When the prosecutor signed off on the Court of Appeals' verdict: the latest
- * decision taken, as the district court round shows its latest review.
- * Undefined while no defendant has a decision.
+ * When the Court of Appeals' verdict was signed off: the latest decision
+ * taken. Undefined while no defendant has a decision.
  */
 export const getAppealVerdictReviewedDate = (
   defendants:
@@ -201,3 +194,30 @@ export const getAppealVerdictReviewedDate = (
         : [],
     )
     .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0]
+
+/**
+ * The items of the review block on the Court of Appeals' verdict: who reviewed
+ * it, then the decisions and the sign-off date once there are any. Empty with
+ * no appeal prosecutor - the block is then left out.
+ */
+export const getAppealVerdictReviewSectionItems = <T>(
+  workingCase: Pick<WorkingCase, 'appealProsecutor' | 'defendants'>,
+  items: {
+    reviewer: T
+    decision: (lines: AppealVerdictReviewDecisionLine[]) => T
+    reviewedDate: (date: string) => T
+  },
+): T[] => {
+  if (!workingCase.appealProsecutor?.name) {
+    return []
+  }
+
+  const lines = getAppealVerdictReviewDecisionLines(workingCase.defendants)
+  const reviewedDate = getAppealVerdictReviewedDate(workingCase.defendants)
+
+  return [
+    items.reviewer,
+    ...(lines.length > 0 ? [items.decision(lines)] : []),
+    ...(reviewedDate ? [items.reviewedDate(reviewedDate)] : []),
+  ]
+}
