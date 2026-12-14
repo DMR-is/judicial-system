@@ -493,9 +493,8 @@ export const transformDefendants = ({
             defendant.eventLogs,
           )
         : undefined,
-      // When the prosecutor who argued the appeal signed off on the court of
-      // appeals verdict. A decision changed is recorded again, so the latest
-      // event is the one that stands.
+      // When the court of appeals verdict was signed off. Each change of
+      // decision logs a new event; the latest one counts.
       appealVerdictReviewedDate: defendant.appealVerdictReviewDecision
         ? DefendantEventLog.getEventLogDateByEventType(
             DefendantEventType.APPEAL_VERDICT_REVIEWED,

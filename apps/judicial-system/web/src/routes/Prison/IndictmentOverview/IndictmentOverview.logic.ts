@@ -3,11 +3,9 @@ import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 
 /**
- * The case number and the day of judgment the page is headed with. Once the
- * prison administration is shown the Court of Appeals round, both are that
- * court's: its verdict is the one being enforced. Nothing of the district
- * court fills in for a value the Court of Appeals has not recorded - a
- * district court number under this heading would name the wrong verdict.
+ * The case number and ruling date in the page heading: the Court of Appeals'
+ * once its round is shown, with no district court fallback for a missing
+ * value, since that would name the wrong verdict.
  */
 export const getOverviewHeader = (
   workingCase: Pick<
@@ -27,11 +25,9 @@ export const getOverviewHeader = (
       }
 
 /**
- * The day the verdict that counts for the defendant was served on them: the
- * Court of Appeals' verdict once it is in effect for the defendant, the
- * district court verdict otherwise - also for a co-defendant who was not party
- * to the appeal. A Court of Appeals verdict not yet served has no date; the
- * service of the district court verdict it replaced does not stand in.
+ * When the verdict in effect for the defendant was served: the Court of
+ * Appeals' verdict for a party to the completed appeal, the district court's
+ * otherwise. No district court fallback for an unserved appeal verdict.
  */
 export const getVerdictServiceDate = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
