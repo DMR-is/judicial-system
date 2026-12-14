@@ -15,8 +15,12 @@ import {
   UserContext,
 } from '@judicial/judicial-system-web/src/components'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
-import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
+import type {
+  AppealVerdict,
+  User,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
+  AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseType,
   AppealCourtSessionType,
@@ -27,6 +31,7 @@ import {
   CaseType,
   IndictmentCaseReviewDecision,
   InstitutionType,
+  ServiceRequirement,
   UserRole,
   VerdictAppealDecision,
   VerdictServiceStatus,
@@ -770,7 +775,7 @@ describe('Prosecutor IndictmentOverview', () => {
         }),
       ).not.toBeChecked()
       expect(
-        screen.getByLabelText('Una dómi Landsréttar', {
+        screen.getByLabelText('Una Landsréttardómi', {
           selector: acceptOf('decided_defendant_id'),
         }),
       ).toBeChecked()
@@ -788,6 +793,309 @@ describe('Prosecutor IndictmentOverview', () => {
         ),
       ).toHaveLength(2)
       expect(screen.getAllByText('Dómur Landsréttar')).toHaveLength(2)
+    })
+
+    // The lines the public prosecution office reads on its own card, here
+    // only to be read.
+    describe('the service of the court of appeals verdict', () => {
+      const sentToServiceDate = new Date(2026, 4, 17, 13, 31).toISOString()
+
+      const caseWithAppealVerdict = (
+        appealVerdict: Partial<AppealVerdict> = {},
+      ) => {
+        const theCase = returnedCase()
+
+        return returnedCase({
+          defendants: theCase.defendants?.map((defendant) =>
+            defendant.id === 'undecided_defendant_id'
+              ? {
+                  ...defendant,
+                  appealVerdicts: [
+                    {
+                      id: 'appeal_verdict_id',
+                      defendantId: defendant.id,
+                      serviceRequirement: ServiceRequirement.REQUIRED,
+                      serviceDecisionConfirmedDate: sentToServiceDate,
+                      sentToServiceDate,
+                      externalPoliceDocumentId: 'police_document_id',
+                      ...appealVerdict,
+                    },
+                  ],
+                }
+              : defendant,
+          ),
+        })
+      }
+
+      it('shows the service decision on the card of the defendant it is about', async () => {
+        renderCase(caseWithAppealVerdict())
+
+        const serviceDecision = await screen.findByText(
+          '• Birta skal dómfellda dóminn',
+        )
+        // Above the prosecution's deadline: what is to happen to the verdict
+        // is read before the time left to act on it. The first deadline in
+        // the document belongs to the defendant before this one.
+        const deadlines = screen.getAllByText(
+          `• Áfrýjunarfrestur ákæruvalds: ${formatDate(deadlineDate)}`,
+        )
+
+        expect(deadlines).toHaveLength(2)
+        expect(
+          serviceDecision.compareDocumentPosition(deadlines[1]) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy()
+        expect(screen.queryByText(/Dómur birtur/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/Afstaða dómfellda/)).not.toBeInTheDocument()
+      })
+
+      it('shows when the verdict was served and the stance the defendant took', async () => {
+        renderCase(
+          caseWithAppealVerdict({
+            serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+            serviceDate: new Date(2026, 4, 20, 10, 0).toISOString(),
+            appealDecision: VerdictAppealDecision.POSTPONE,
+          }),
+        )
+
+        expect(
+          await screen.findByText('• Dómur birtur 20.05.2026'),
+        ).toBeInTheDocument()
+        expect(
+          screen.getByText('• Afstaða dómfellda: Tekur áfrýjunarfrest'),
+        ).toBeInTheDocument()
+      })
+
+      it('reports that the verdict is in the service process', async () => {
+        renderCase(caseWithAppealVerdict())
+
+        expect(
+          await screen.findByText(
+            'Dómur Landsréttar í birtingarferli - Undecided Defendant',
+          ),
+        ).toBeInTheDocument()
+        expect(
+          screen.getByText('Sent í birtingu 17.05.2026 kl. 13:31'),
+        ).toBeInTheDocument()
+      })
+
+      it('reports that the verdict has been served', async () => {
+        renderCase(
+          caseWithAppealVerdict({
+            serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+            serviceDate: new Date(2026, 4, 20, 10, 0).toISOString(),
+          }),
+        )
+
+        expect(
+          await screen.findByText(
+            'Dómur Landsréttar birtur - Undecided Defendant',
+          ),
+        ).toBeInTheDocument()
+        expect(
+          screen.queryByText(/Dómur Landsréttar í birtingarferli/),
+        ).not.toBeInTheDocument()
+      })
+
+      it('has no banner for a verdict that is not being served', async () => {
+        renderCase(returnedCase())
+
+        await screen.findAllByText('Dómur Landsréttar')
+        expect(
+          screen.queryByText(/Dómur Landsréttar í birtingarferli/),
+        ).not.toBeInTheDocument()
+      })
+
+      // Enforcement is the office's to act on, from its own page.
+      it('offers no menu on the card', async () => {
+        renderCase(caseWithAppealVerdict())
+
+        await screen.findAllByText('Dómur Landsréttar')
+        expect(screen.queryByLabelText(/Valmynd fyrir/)).not.toBeInTheDocument()
+        expect(
+          screen.queryByText('Senda til fullnustu'),
+        ).not.toBeInTheDocument()
+      })
+
+      it('shows none of it while the feature is off', async () => {
+        renderCase(caseWithAppealVerdict(), appealProsecutorUser, [])
+
+        await screen.findAllByText('Máli lokið')
+        expect(
+          screen.queryByText(/Dómur Landsréttar í birtingarferli/),
+        ).not.toBeInTheDocument()
+        expect(
+          screen.queryByText('• Birta skal dómfellda dóminn'),
+        ).not.toBeInTheDocument()
+      })
+    })
+
+    // The heading and the info card are about the court of appeals verdict
+    // while it is being decided on.
+    describe('what the page says of the district court round', () => {
+      const districtRulingDate = '2026-03-23T12:00:00.000Z'
+      const caseSentToCourtDate = '2026-01-12T12:00:00.000Z'
+
+      const caseWithBothRounds = (theCase: Partial<WorkingCase> = {}) => {
+        const base = returnedCase()
+
+        return returnedCase({
+          rulingDate: districtRulingDate,
+          caseSentToCourtDate,
+          verdictAppealCase: {
+            ...base.verdictAppealCase,
+            id: 'verdict_appeal_case_id',
+            appealType: AppealCaseType.VERDICT,
+            appealCaseNumber: 'L-300/2026',
+            appealRulingDecision: AppealCaseRulingDecision.ACCEPTING,
+            appealAssistant: { id: 'assistant_id', name: 'Loki Lokason' },
+          },
+          defendants: base.defendants?.map((defendant) =>
+            defendant.id === 'decided_defendant_id'
+              ? {
+                  ...defendant,
+                  verdict: {
+                    ...defendant.verdict,
+                    id: 'verdict_id',
+                    serviceRequirement: ServiceRequirement.REQUIRED,
+                  },
+                }
+              : defendant,
+          ),
+          ...theCase,
+        })
+      }
+
+      it('dates the court of appeals verdict under the case number', async () => {
+        renderCase(caseWithBothRounds())
+
+        expect(
+          await screen.findByText(
+            `Dómsuppkvaðning ${formatDate(appealRulingDate, 'PPP')}`,
+          ),
+        ).toBeInTheDocument()
+        expect(
+          screen.queryByText('Máli lokið 23. mars 2026'),
+        ).not.toBeInTheDocument()
+      })
+
+      it('leaves the issue date, the appeal outcome and the district court verdict service off the info card', async () => {
+        renderCase(caseWithBothRounds())
+
+        // The people of the court of appeals stay.
+        expect(await screen.findByText('L-300/2026')).toBeInTheDocument()
+        expect(screen.getByText('Loki Lokason')).toBeInTheDocument()
+        expect(screen.queryByText('Útgáfudagur')).not.toBeInTheDocument()
+        expect(screen.queryByText('Lyktir')).not.toBeInTheDocument()
+        expect(screen.queryByText('Dagsetning lykta')).not.toBeInTheDocument()
+        expect(
+          screen.queryByText('Dómur birtur 16. september 2020'),
+        ).not.toBeInTheDocument()
+      })
+
+      // The page of a case whose verdict appeal is not being decided on here
+      // is left as it was.
+      it.each([
+        ['the feature is off', appealProsecutorUser, [] as Feature[]],
+        [
+          'the user is not the appeal prosecutor',
+          { ...appealProsecutorUser, id: 'another_prosecutor_id' },
+          [Feature.INDICTMENT_APPEAL],
+        ],
+      ])('keeps all of it while %s', async (_, user, features) => {
+        renderCase(caseWithBothRounds(), user, features)
+
+        expect(
+          await screen.findByText('Máli lokið 23. mars 2026'),
+        ).toBeInTheDocument()
+        expect(screen.queryByText(/Dómsuppkvaðning/)).not.toBeInTheDocument()
+        expect(screen.getByText('Útgáfudagur')).toBeInTheDocument()
+        expect(screen.getByText('Lyktir')).toBeInTheDocument()
+        expect(screen.getByText('Dagsetning lykta')).toBeInTheDocument()
+        expect(
+          screen.getByText('Dómur birtur 16. september 2020'),
+        ).toBeInTheDocument()
+      })
+
+      it('keeps all of it while the verdict appeal is not completed', async () => {
+        const theCase = caseWithBothRounds()
+
+        renderCase({
+          ...theCase,
+          verdictAppealCase: {
+            ...theCase.verdictAppealCase,
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.RECEIVED,
+          },
+        })
+
+        expect(
+          await screen.findByText('Máli lokið 23. mars 2026'),
+        ).toBeInTheDocument()
+        expect(screen.queryByText(/Dómsuppkvaðning/)).not.toBeInTheDocument()
+        expect(screen.getByText('Útgáfudagur')).toBeInTheDocument()
+        expect(
+          screen.getByText('Dómur birtur 16. september 2020'),
+        ).toBeInTheDocument()
+      })
+    })
+
+    describe('the deadline under the decision heading', () => {
+      it('says when the time to appeal runs out', async () => {
+        renderCase(returnedCase())
+
+        expect(
+          await screen.findByText(
+            `Frestur til að áfrýja dómi rennur út ${formatDate(deadlineDate)}`,
+          ),
+        ).toBeInTheDocument()
+      })
+
+      // Built from the clock: 29 days back is past the window whenever this
+      // runs.
+      it('says when it ran out once it is past', async () => {
+        const pastRulingDate = new Date(
+          Date.now() - 29 * 24 * 60 * 60 * 1000,
+        ).toISOString()
+
+        renderCase(
+          returnedCase({
+            verdictAppealCase: {
+              id: 'verdict_appeal_case_id',
+              appealState: AppealCaseState.COMPLETED,
+              appealRulingDate: pastRulingDate,
+              appealEventLogs: [],
+            },
+          }),
+        )
+
+        expect(
+          await screen.findByText(
+            `Frestur til að áfrýja dómi rann út ${formatDate(
+              getIndictmentAppealDeadline({
+                baseDate: new Date(pastRulingDate),
+              }).deadlineDate,
+            )}`,
+          ),
+        ).toBeInTheDocument()
+      })
+
+      it('says nothing before the court of appeals has dated its verdict', async () => {
+        renderCase(
+          returnedCase({
+            verdictAppealCase: {
+              id: 'verdict_appeal_case_id',
+              appealState: AppealCaseState.COMPLETED,
+              appealEventLogs: [],
+            },
+          }),
+        )
+
+        await screen.findByText('Ákvörðun um áfrýjun')
+        expect(
+          screen.queryByText(/Frestur til að áfrýja dómi/),
+        ).not.toBeInTheDocument()
+      })
     })
 
     // What the page shows of the district court round steps aside, also for a
@@ -853,12 +1161,34 @@ describe('Prosecutor IndictmentOverview', () => {
       await waitFor(() => expect(mockPush).toHaveBeenCalled())
     })
 
+    it('spells the decision out in the words of the radio when confirming', async () => {
+      renderCase(returnedCase())
+
+      await userEvent.click(
+        await screen.findByLabelText('Una Landsréttardómi', {
+          selector: acceptOf('undecided_defendant_id'),
+        }),
+      )
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Ljúka yfirlestri' }),
+      )
+
+      const confirmation = (
+        await screen.findByText('Undecided Defendant:', { exact: false })
+      ).closest('p')
+
+      expect(confirmation).toHaveTextContent(
+        'Undecided Defendant: Una Landsréttardómi',
+      )
+      expect(screen.queryByText(/Una dómi Landsréttar/)).not.toBeInTheDocument()
+    })
+
     it('stays on the page when the save fails', async () => {
       mockUpdateDefendants.mockResolvedValue(false)
       renderCase(returnedCase())
 
       await userEvent.click(
-        await screen.findByLabelText('Una dómi Landsréttar', {
+        await screen.findByLabelText('Una Landsréttardómi', {
           selector: acceptOf('undecided_defendant_id'),
         }),
       )

@@ -387,4 +387,37 @@ describe('getDefenderVerdictTimelineItems', () => {
       ])
     })
   })
+
+  describe('civil claimants the defender also speaks for', () => {
+    it('adds each claimant’s statement line, named, after the defendant’s own', () => {
+      expect(
+        getDefenderVerdictTimelineItems({
+          defendantId: 'defendant_id',
+          verdict: { id: 'verdict_id' } as Verdict,
+          verdictAppealCase: {
+            appealState: AppealCaseState.RECEIVED,
+            statementDeadlines: [
+              {
+                id: 'defendant_deadline',
+                defendantId: 'defendant_id',
+                deadline: '2026-09-10T00:00:00.000Z',
+                isExpired: false,
+              },
+              {
+                id: 'claimant_deadline',
+                civilClaimantId: 'claimant_id',
+                deadline: '2026-09-14T00:00:00.000Z',
+                isExpired: false,
+              },
+            ],
+          },
+          formatMessage,
+          civilClaimants: [{ id: 'claimant_id', name: 'Krafa Eitt' }],
+        }).map((item) => item.text),
+      ).toEqual([
+        'Frestur til að skila greinargerð er til 10.09.2026',
+        'Frestur til að skila greinargerð er til 14.09.2026 – Krafa Eitt',
+      ])
+    })
+  })
 })

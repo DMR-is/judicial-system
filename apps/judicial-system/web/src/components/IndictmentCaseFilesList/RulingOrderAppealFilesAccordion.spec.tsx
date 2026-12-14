@@ -8,12 +8,14 @@ import { UserContext } from '@judicial/judicial-system-web/src/components/UserPr
 import type {
   AppealCase,
   CaseFile,
+  User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   CaseFileCategory,
   CaseState,
   CaseType,
+  InstitutionType,
   UserRole,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -80,6 +82,7 @@ describe('RulingOrderAppealFilesAccordion', () => {
     ({
       ...mockCase(CaseType.INDICTMENT),
       state: CaseState.RECEIVED,
+      prosecutorsOffice: mockProsecutor.institution,
       rulingOrderAppealCases: [appealCase],
       caseFiles,
     } as WorkingCase)
@@ -104,10 +107,11 @@ describe('RulingOrderAppealFilesAccordion', () => {
   const wrapInProviders = (
     children: ReactNode,
     formContext: React.ContextType<typeof FormContext>,
+    user: User = mockProsecutor,
   ) => (
     <MockedProvider addTypename={false}>
       <IntlProviderWrapper>
-        <UserContext.Provider value={{ user: mockProsecutor }}>
+        <UserContext.Provider value={{ user }}>
           <FormContext.Provider value={formContext}>
             {children}
           </FormContext.Provider>
@@ -184,5 +188,47 @@ describe('RulingOrderAppealFilesAccordion', () => {
 
     expect(screen.queryByText('gogn.pdf')).not.toBeInTheDocument()
     expect(screen.getByText('kaera.pdf')).toBeInTheDocument()
+  })
+
+  // A prosecutor at the public prosecutor's office opens the case of another
+  // office - as its reviewer - and sees the appeal's files, but they are the
+  // prosecuting office's to delete.
+  it('does not offer a prosecutor at another office to delete the file', async () => {
+    const deletableFile = {
+      id: 'gogn-1',
+      name: 'gogn.pdf',
+      category: CaseFileCategory.PROSECUTOR_APPEAL_CASE_FILE,
+      rulingFileId,
+      isKeyAccessible: true,
+      created: '2026-08-25T11:00:00.000Z',
+    } as CaseFile
+    const publicProsecutor = {
+      ...mockProsecutor,
+      institution: {
+        id: 'public-prosecutors-office',
+        type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        name: 'Ríkissaksóknari',
+      },
+    } as User
+
+    render(
+      wrapInProviders(
+        accordion,
+        makeFormContext(makeCase([appealBriefFile, deletableFile])),
+        publicProsecutor,
+      ),
+    )
+
+    expect(await screen.findByText('gogn.pdf')).toBeInTheDocument()
+
+    const menu = screen.queryByLabelText('Valmynd fyrir gogn.pdf')
+
+    if (menu) {
+      fireEvent.click(menu)
+    }
+
+    await waitFor(() =>
+      expect(screen.queryByText('Eyða')).not.toBeInTheDocument(),
+    )
   })
 })

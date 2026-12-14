@@ -220,17 +220,20 @@ const transitionRows: AllowedRow[] = [
 ]
 
 // Whether the route names an appeal case, and so declares
-// AppealCaseExistsGuard after the locking read.
-const routes: [string, boolean, AllowedRow[]][] = [
-  ['create', false, createRows],
-  ['update', true, updateRows],
-  ['createEventLog', true, createEventLogRows],
-  ['transition', true, transitionRows],
+// AppealCaseExistsGuard after the locking read - and which guard turns away a
+// prosecutor at another office than the case's. Where the prosecutor's rule
+// itself asks for the prosecuting office, RolesGuard does, ahead of
+// CaseWriteGuard.
+const routes: [string, boolean, AllowedRow[], string][] = [
+  ['create', false, createRows, CaseWriteGuard.name],
+  ['update', true, updateRows, RolesGuard.name],
+  ['createEventLog', true, createEventLogRows, RolesGuard.name],
+  ['transition', true, transitionRows, RolesGuard.name],
 ]
 
 describe.each(routes)(
   'AppealCaseController - %s guard chain',
-  (methodName, namesAppealCase, allowedRows) => {
+  (methodName, namesAppealCase, allowedRows, otherOfficeRejectedBy) => {
     const allowedRoles = allowedRows.map(([role]) => role)
     const rejectedRoles = Object.values(UserRole).filter(
       (role) => !allowedRoles.includes(role),
@@ -374,31 +377,41 @@ describe.each(routes)(
     // The guards after the locking read all decide from request.case. Each
     // of them throws a 500 for a missing case and a 403 or 404 for the case
     // it was given, so the error type is what shows the read came first.
-    describe("prosecutor at another office than the case's", () => {
+    describe.each([
+      [UserRole.PROSECUTOR, appealedCustodyCase],
+      [UserRole.PROSECUTOR_REPRESENTATIVE, appealedIndictmentCase],
+    ])("%s at another office than the case's", (role, caseFor) => {
       const caseId = uuid()
       let then: Awaited<ReturnType<typeof runChain>>
 
       beforeEach(async () => {
         const mockFindLiveByIdForUpdate =
           mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
-        mockFindLiveByIdForUpdate.mockResolvedValueOnce(
-          appealedCustodyCase(caseId),
-        )
+        mockFindLiveByIdForUpdate.mockResolvedValueOnce(caseFor(caseId))
 
         then = await runChain(
-          prosecutionUser(UserRole.PROSECUTOR, uuid()),
+          prosecutionUser(role, uuid()),
           caseId,
           prosecutorBody,
         )
       })
 
       // What the pre-filter leaves: a caller in a listed role on a case they
-      // cannot write reaches the locking read, and is turned away by
-      // CaseWriteGuard from the case it read.
-      it('should be rejected by CaseWriteGuard', () => {
+      // cannot write reaches the locking read, and is turned away from the
+      // case it read - by CaseWriteGuard, or already by RolesGuard on the
+      // routes whose prosecutor rule asks for the prosecuting office.
+      it(`should be rejected by ${otherOfficeRejectedBy}`, () => {
         expect(then.allowed).toBe(false)
-        expect(then.rejectedBy).toBe(CaseWriteGuard.name)
-        expect(then.error).toBeInstanceOf(ForbiddenException)
+        expect(then.rejectedBy).toBe(otherOfficeRejectedBy)
+
+        // CaseWriteGuard throws for the case it was given; RolesGuard
+        // answers no without throwing. Either way it is not the 500 a guard
+        // deciding without a case would raise.
+        if (otherOfficeRejectedBy === CaseWriteGuard.name) {
+          expect(then.error).toBeInstanceOf(ForbiddenException)
+        } else {
+          expect(then.error).toBeUndefined()
+        }
       })
 
       it('should have read the case under the request transaction first', () => {
@@ -522,6 +535,122 @@ describe('AppealCaseController - rules that read the locked case', () => {
       ).toHaveBeenCalledWith(caseId, transaction)
     })
   })
+
+  // Sending a statement is the only event the prosecution records itself. The
+  // rest are written by the service with the action they describe; posted on
+  // their own they would forge it - an APPEALED event makes the prosecution an
+  // appellant of an appeal the defence made, which it could then withdraw.
+  describe.each([
+    [UserRole.PROSECUTOR, appealedCustodyCase],
+    [UserRole.PROSECUTOR_REPRESENTATIVE, appealedIndictmentCase],
+  ])('%s at the prosecuting office recording an event', (role, caseFor) => {
+    const caseId = uuid()
+    const otherEventTypes = Object.values(AppealEventType).filter(
+      (eventType) => eventType !== AppealEventType.APPEAL_STATEMENT_SENT,
+    )
+
+    beforeEach(() => {
+      const mockFindLiveByIdForUpdate =
+        mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
+      mockFindLiveByIdForUpdate.mockResolvedValueOnce(caseFor(caseId))
+    })
+
+    it.each(otherEventTypes)(
+      'should be rejected by RolesGuard for %s',
+      async (eventType) => {
+        const then = await runChain(
+          'createEventLog',
+          prosecutionUser(role),
+          caseId,
+          { eventType },
+        )
+
+        expect(then.allowed).toBe(false)
+        expect(then.rejectedBy).toBe(RolesGuard.name)
+        expect(then.error).toBeUndefined()
+      },
+    )
+
+    it('should be let through for a statement', async () => {
+      const then = await runChain(
+        'createEventLog',
+        prosecutionUser(role),
+        caseId,
+        { eventType: AppealEventType.APPEAL_STATEMENT_SENT },
+      )
+
+      expect(then.error).toBeUndefined()
+      expect(then.allowed).toBe(true)
+    })
+  })
+
+  // The reviewer of a completed indictment writes the case without being at
+  // the office that prosecutes it, so CaseWriteGuard lets them through. The
+  // rules are what keep them out of a ruling-order appeal still open on it.
+  describe.each([
+    ['update', { requestAppealRulingNotToBePublished: true }],
+    ['createEventLog', { eventType: AppealEventType.APPEAL_STATEMENT_SENT }],
+    ['transition', { transition: AppealCaseTransition.WITHDRAW_APPEAL }],
+  ])(
+    "reviewer at the public prosecutor's office on a ruling-order appeal - %s",
+    (methodName, body) => {
+      const caseId = uuid()
+      const reviewer = publicProsecutionUser(UserRole.PROSECUTOR)
+      const rulingOrderAppealedCase = (indictmentReviewerId?: string) =>
+        ({
+          ...verdictAppealedIndictmentCase(caseId),
+          prosecutorsOfficeId,
+          indictmentReviewerId,
+          verdictAppealCase: undefined,
+          rulingOrderAppealCases: [
+            { ...rulingAppealBy(UserRole.PROSECUTOR), rulingFileId: uuid() },
+          ],
+        } as Case)
+      let then: Awaited<ReturnType<typeof runChain>>
+
+      beforeEach(async () => {
+        const mockFindLiveByIdForUpdate =
+          mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
+        mockFindLiveByIdForUpdate.mockResolvedValueOnce(
+          rulingOrderAppealedCase(reviewer.id),
+        )
+
+        then = await runChain(methodName, reviewer, caseId, body)
+      })
+
+      it('should be rejected by RolesGuard', () => {
+        expect(then.allowed).toBe(false)
+        expect(then.rejectedBy).toBe(RolesGuard.name)
+      })
+
+      it('should have read the case under the request transaction first', () => {
+        expect(
+          mockCaseRepositoryService.findLiveByIdForUpdate,
+        ).toHaveBeenCalledWith(caseId, transaction)
+      })
+
+      // The control: the same request from the office that prosecutes the
+      // case passes, so the rejection above is about the office and not the
+      // fixture.
+      it('should let the prosecuting office through', async () => {
+        const mockFindLiveByIdForUpdate =
+          mockCaseRepositoryService.findLiveByIdForUpdate as jest.Mock
+        mockFindLiveByIdForUpdate.mockResolvedValueOnce(
+          rulingOrderAppealedCase(),
+        )
+
+        const result = await runChain(
+          methodName,
+          prosecutionUser(UserRole.PROSECUTOR),
+          caseId,
+          body,
+        )
+
+        expect(result.error).toBeUndefined()
+        expect(result.allowed).toBe(true)
+      })
+    },
+  )
 
   describe('public prosecution office withdrawing a ruling appeal', () => {
     const caseId = uuid()

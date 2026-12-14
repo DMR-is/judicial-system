@@ -5,18 +5,18 @@ import {
   getDefendantVerdictAppealDecisionLabel,
   getServiceRequirementText,
 } from '@judicial/judicial-system/formatters'
-import { findFiledAppealStatementEvent } from '@judicial/judicial-system/types'
 import { getAppealExpirationInfo } from '@judicial/judicial-system-web/src/components/InfoCard/DefendantInfo/DefendantInfo.logic'
 import type {
   AppealCase,
+  CivilClaimant,
   Defendant,
   Verdict,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/schema'
-import { isVerdictAppealOpen } from '@judicial/judicial-system-web/src/routes/Defender/IndictmentCase/verdictAppealActions.logic'
 
-import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
+import { getAppealStatementStatusItem } from './appealStatementDeadlineItem.logic'
 import { getProsecutionVerdictAppealItem } from './prosecutionVerdictAppeal.logic'
+import { getCivilClaimantStatementItems } from './SpokespersonVerdictTimelineCard.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import { strings } from './VerdictTimelineCard.strings'
 
@@ -44,6 +44,9 @@ interface DefenderVerdictTimeline {
     'appealState' | 'appealEventLogs' | 'statementDeadlines'
   > | null
   formatMessage: IntlShape['formatMessage']
+  // The civil claimants the viewing defender is also the appeal spokesperson
+  // of, whose statement lines this card then carries too.
+  civilClaimants?: Pick<CivilClaimant, 'id' | 'name'>[]
 }
 
 /**
@@ -57,6 +60,7 @@ export const getDefenderVerdictTimelineItems = ({
   isVerdictAppealDeadlineExpired,
   verdictAppealCase,
   formatMessage,
+  civilClaimants = [],
 }: DefenderVerdictTimeline): VerdictTimelineItem[] => {
   const items: VerdictTimelineItem[] = []
 
@@ -137,31 +141,19 @@ export const getDefenderVerdictTimelineItems = ({
 
   // Greinargerð: once the party has filed, the sent date replaces the deadline
   // line. Completed / withdrawn appeals leave this off the card for now.
-  if (isVerdictAppealOpen(verdictAppealCase)) {
-    const statementEvent = findFiledAppealStatementEvent(
-      verdictAppealCase?.appealEventLogs,
-      { defendantId },
-    )
+  const statementItem = getAppealStatementStatusItem(verdictAppealCase, {
+    defendantId,
+  })
 
-    if (statementEvent) {
-      // Filed status does not require a portal deadline — Landsréttur can
-      // record a statement received outside the system.
-      const sentDate = formatDate(statementEvent.created)
-
-      items.push({
-        text: sentDate ? `Greinargerð send ${sentDate}` : 'Greinargerð send',
-      })
-    } else {
-      const statementDeadlineItem = getOpenAppealStatementDeadlineItem(
-        verdictAppealCase,
-        { defendantId },
-      )
-
-      if (statementDeadlineItem) {
-        items.push(statementDeadlineItem)
-      }
-    }
+  if (statementItem) {
+    items.push(statementItem)
   }
+
+  // Each claimant's line is named, so it is not mistaken for the defendant's
+  // own statement line above it.
+  items.push(
+    ...getCivilClaimantStatementItems(verdictAppealCase, civilClaimants, true),
+  )
 
   return items
 }

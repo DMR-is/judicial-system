@@ -22,6 +22,7 @@ import {
   isDefenceUser,
   isIndictmentCase,
   isProsecutionUser,
+  isProsecutionUserAtOffice,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
 } from '@judicial/judicial-system/types'
@@ -187,6 +188,32 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       civilClaimantId,
     })
 
+  // A statement on a ruling appeal is filed by the office that prosecutes the
+  // case. A prosecutor at another office - the reviewer at the public
+  // prosecutor's office, say - can open the case but is no party to the appeal.
+  // The backend refuses their statement, but only after the file is uploaded,
+  // so turn them away before they can upload anything.
+  const isProsecutorOutsideAppeal =
+    !isVerdictAppeal &&
+    isProsecutionUser(user) &&
+    !isProsecutionUserAtOffice(user, workingCase.prosecutorsOffice?.id)
+
+  useEffect(() => {
+    if (isLoadingWorkingCase || !workingCase.id) {
+      return
+    }
+
+    if (isProsecutorOutsideAppeal) {
+      router.replace(previousUrl)
+    }
+  }, [
+    isLoadingWorkingCase,
+    workingCase.id,
+    isProsecutorOutsideAppeal,
+    router,
+    previousUrl,
+  ])
+
   // Overview already hides the CTA once the appeal is over; keep the direct
   // route from becoming a back door for completed / withdrawn appeals.
   useEffect(() => {
@@ -216,7 +243,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
       return
     }
 
-    if (!targetAppealCaseId) {
+    if (!targetAppealCaseId || isProsecutorOutsideAppeal) {
       return
     }
 
@@ -254,6 +281,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     isVerdictAppeal,
     isLoadingWorkingCase,
     isMissingVerdictAppealParty,
+    isProsecutorOutsideAppeal,
     handleUpload,
     uploadFiles,
     updateUploadFile,
@@ -329,8 +357,11 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
   // A user the page turns away sees no upload controls while the redirect
   // runs.
   const showFilingControls =
-    !isVerdictAppeal ||
-    (!isLoadingWorkingCase && !caseNotFound && canAccessVerdictAppealStatement)
+    !isProsecutorOutsideAppeal &&
+    (!isVerdictAppeal ||
+      (!isLoadingWorkingCase &&
+        !caseNotFound &&
+        canAccessVerdictAppealStatement))
 
   return (
     <PageLayout

@@ -34,11 +34,13 @@ import {
   type VerdictAppellantSide,
 } from '@judicial/judicial-system/types'
 
+import type { VerdictAppealStatementDeadline } from '../court'
 import {
   AppealCase,
   AppealCourtSession,
   AppealDecision,
   AppealEventLog,
+  AppealStatementDeadline,
   Case,
   CaseFile,
   CivilClaimant,
@@ -1542,3 +1544,62 @@ export const getVerdictAppealSummonsIssuedDate = (
     },
     undefined,
   )
+
+// The values of one grant of a statement deadline, as the message queued
+// for the grant carries them.
+export interface StatementDeadlineGrant {
+  extended?: boolean
+  deadline?: Date
+  grantedDate?: Date
+}
+
+/**
+ * What the court of appeals robot is told about a statement deadline
+ * (greinargerðarfrestur) granted in a verdict appeal.
+ *
+ * The values of the grant, when the message carries them, win over the row:
+ * the row may have been extended again by the time the message is delivered.
+ * A message without them tells of the deadline as a first one: not extended,
+ * granted when the row was created, with the deadline the row holds. Should a
+ * message say it is an extension without its dates, the row's last change and
+ * deadline stand in.
+ *
+ * A party that is no longer on the case is still named as a defendant or a
+ * civil claimant, with no name or national id.
+ */
+export const getVerdictAppealStatementDeadlineForCourtOfAppeals = (
+  theCase: Case,
+  statementDeadline: AppealStatementDeadline,
+  grant: StatementDeadlineGrant = {},
+): VerdictAppealStatementDeadline => {
+  const party = statementDeadline.defendantId
+    ? {
+        grantedTo: 'Ákærði' as const,
+        person: theCase.defendants?.find(
+          (defendant) => defendant.id === statementDeadline.defendantId,
+        ),
+      }
+    : statementDeadline.civilClaimantId
+    ? {
+        grantedTo: 'Brotaþoli' as const,
+        person: theCase.civilClaimants?.find(
+          (civilClaimant) =>
+            civilClaimant.id === statementDeadline.civilClaimantId,
+        ),
+      }
+    : { grantedTo: 'Ákæruvaldið' as const, person: undefined }
+
+  const extended = grant.extended ?? false
+
+  return {
+    id: statementDeadline.id,
+    grantedTo: party.grantedTo,
+    name: presentValue(party.person?.name),
+    nationalId: presentValue(party.person?.nationalId),
+    grantedDate:
+      grant.grantedDate ??
+      (extended ? statementDeadline.modified : statementDeadline.created),
+    deadline: grant.deadline ?? statementDeadline.deadline,
+    extended,
+  }
+}
