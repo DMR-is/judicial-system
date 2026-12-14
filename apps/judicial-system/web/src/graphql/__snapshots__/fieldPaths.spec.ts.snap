@@ -733,6 +733,7 @@ Array [
   "case.verdictAppealCase.appealJudges.user.id",
   "case.verdictAppealCase.appealJudges.user.name",
   "case.verdictAppealCase.appealJudges.userId",
+  "case.verdictAppealCase.appealReceivedByCourtDate",
   "case.verdictAppealCase.appealRulingDate",
   "case.verdictAppealCase.appealRulingDecision",
   "case.verdictAppealCase.appealRulingType",
