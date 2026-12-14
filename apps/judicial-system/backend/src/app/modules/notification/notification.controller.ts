@@ -27,8 +27,11 @@ import { NotificationDto } from './dto/notification.dto'
 import {
   defenderAppealNotificationRule,
   defenderNotificationRule,
+  districtCourtAssistantAppealNotificationRule,
   districtCourtAssistantNotificationRule,
+  districtCourtJudgeAppealNotificationRule,
   districtCourtJudgeNotificationRule,
+  districtCourtRegistrarAppealNotificationRule,
   districtCourtRegistrarNotificationRule,
   prosecutorAppealNotificationRule,
   prosecutorNotificationRule,
@@ -76,7 +79,13 @@ export class NotificationController {
   }
 
   @UseGuards(CaseWriteGuard, AppealCaseExistsGuard)
-  @RolesRules(prosecutorAppealNotificationRule, defenderAppealNotificationRule)
+  @RolesRules(
+    prosecutorAppealNotificationRule,
+    defenderAppealNotificationRule,
+    districtCourtJudgeAppealNotificationRule,
+    districtCourtRegistrarAppealNotificationRule,
+    districtCourtAssistantAppealNotificationRule,
+  )
   @Post('appeal/:appealCaseId/notification')
   @ApiCreatedResponse({
     type: SendNotificationResponse,

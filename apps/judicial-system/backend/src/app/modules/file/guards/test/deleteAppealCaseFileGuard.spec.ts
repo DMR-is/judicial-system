@@ -93,7 +93,8 @@ describe('Delete Appeal Case File Guard', () => {
     Object.values(CaseFileCategory).filter(
       (category) =>
         !partyAppealFileCategories.includes(category) &&
-        category !== CaseFileCategory.VERDICT_APPEAL_RULING,
+        category !== CaseFileCategory.VERDICT_APPEAL_RULING &&
+        category !== CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
     ),
   )('other case file category %s', (category) => {
     let then: Then
@@ -152,7 +153,7 @@ describe('Delete Appeal Case File Guard', () => {
       it('should throw ForbiddenException', () => {
         expect(then.error).toBeInstanceOf(ForbiddenException)
         expect(then.error.message).toBe(
-          'Only court of appeals users can delete this file',
+          'Forbidden to delete a file of this category',
         )
       })
     })

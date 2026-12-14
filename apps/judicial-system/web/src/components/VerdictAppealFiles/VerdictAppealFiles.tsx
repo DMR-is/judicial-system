@@ -4,7 +4,10 @@ import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
 import { Box, Button, Checkbox, Text } from '@judicial/island-ui/core'
-import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE } from '@judicial/judicial-system/consts'
+import {
+  DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
+} from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import { Feature } from '@judicial/judicial-system/types'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
@@ -23,6 +26,7 @@ import {
 import AppealProcessFileRow from './AppealProcessFileRow'
 import {
   canConfirmAppealSummonsRow,
+  canShowAddDistrictCourtVerdictAppealFiles,
   canShowIssueAppealSummons,
   formatAppealSummonsConfirmedDate,
   formatAppealSummonsFileName,
@@ -31,6 +35,7 @@ import {
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
   getAppealSummonsServiceRecipientOptions,
+  getDistrictCourtVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
   getVerdictAppealFileGroupTitle,
@@ -41,9 +46,10 @@ import {
 /**
  * The appeal-process section of a completed indictment: the áfrýjunarstefna
  * the public prosecution office issues, each defendant's áfrýjunaryfirlýsing,
- * and greinargerðir once filed. Renders nothing until there is something to
- * show. Which files that is, and for whom, is decided by
- * getVerdictAppealFileGroups.
+ * greinargerðir once filed, and the files the district court sends when asked
+ * for them. Renders nothing until there is something to show. Which files that
+ * is, and for whom, is decided by getVerdictAppealFileGroups and
+ * getDistrictCourtVerdictAppealCaseFiles.
  *
  * The rows offer no deletion: a declaration is the appeal itself, and the way to
  * take it back is to withdraw the appeal from the verdict timeline card.
@@ -82,11 +88,19 @@ const VerdictAppealFiles: FC = () => {
     isIndictmentAppealEnabled && canShowIssueAppealSummons(workingCase, user)
   const summonses = getAppealSummonsRows(workingCase, user)
   const appointmentLetters = getAppealAppointmentLetters(workingCase, user)
+  const districtCourtCaseFiles = getDistrictCourtVerdictAppealCaseFiles(
+    workingCase,
+    user,
+  )
+  const showAddDistrictCourtFilesButton =
+    canShowAddDistrictCourtVerdictAppealFiles(workingCase, user, features)
 
   if (
     groups.length === 0 &&
+    districtCourtCaseFiles.length === 0 &&
     !showSummonses &&
-    appointmentLetters.length === 0
+    appointmentLetters.length === 0 &&
+    !showAddDistrictCourtFilesButton
   ) {
     return null
   }
@@ -425,6 +439,39 @@ const VerdictAppealFiles: FC = () => {
             ))}
           </Box>
         ))}
+        {districtCourtCaseFiles.length > 0 && (
+          <Box dataTestId="verdictAppealDistrictCourtCaseFiles">
+            {districtCourtCaseFiles.map((file) => (
+              <AppealProcessFileRow
+                key={file.id}
+                title={file.name ?? ''}
+                disabled={!file.isKeyAccessible}
+                onOpen={() => onOpen(file.id)}
+                menuAriaLabel={`Valmynd fyrir ${file.name}`}
+                menuItems={[
+                  {
+                    title: 'Opna',
+                    onClick: () => onOpen(file.id),
+                    icon: 'open',
+                  },
+                ]}
+                meta={
+                  <>
+                    {/* With the time of day, unlike the party rows: these files
+                  are only ever uploaded in the portal, so their upload time
+                  is the time they were sent in. */}
+                    <Text whiteSpace="nowrap">
+                      {formatAppealSummonsConfirmedDate(file.created)}
+                    </Text>
+                    <Text whiteSpace="nowrap" variant="small">
+                      Héraðsdómur sendi inn
+                    </Text>
+                  </>
+                }
+              />
+            ))}
+          </Box>
+        )}
         {/* Last, because the court writes the letter once the appeal has
         reached it and it has settled who represents each party. Generated on
         demand rather than stored, so there is nothing to date it by here - the
@@ -442,6 +489,21 @@ const VerdictAppealFiles: FC = () => {
               />
             ))}
           </div>
+        )}
+        {showAddDistrictCourtFilesButton && (
+          <Box display="flex" justifyContent="flexEnd">
+            <Button
+              size="small"
+              icon="add"
+              onClick={() =>
+                router.push(
+                  `${DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE}/${workingCase.id}`,
+                )
+              }
+            >
+              Bæta við gögnum
+            </Button>
+          </Box>
         )}
       </div>
       <AnimatePresence>

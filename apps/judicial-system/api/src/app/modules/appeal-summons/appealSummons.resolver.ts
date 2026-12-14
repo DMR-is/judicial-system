@@ -15,6 +15,7 @@ import {
 import {
   Feature,
   isCourtOfAppealsUser,
+  isDistrictCourtUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   type User,
@@ -241,9 +242,11 @@ export class AppealCaseAppealSummonsResolver {
     @Parent() appealCase: AppealCase,
     @CurrentGraphQlUser() user: User,
   ): AppealSummons[] {
+    // The district court sees the sent summonses too: it is asked for the
+    // appeal's files once one is sent, and opens them.
     if (
       this.featureService.isHidden(Feature.INDICTMENT_APPEAL) ||
-      !isCourtOfAppealsUser(user)
+      !(isCourtOfAppealsUser(user) || isDistrictCourtUser(user))
     ) {
       return []
     }

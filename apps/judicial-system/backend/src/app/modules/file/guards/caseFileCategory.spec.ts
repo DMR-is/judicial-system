@@ -625,7 +625,9 @@ describe('verdict appeal ruling', () => {
 
     it('leaves every other category alone', () => {
       const others = Object.values(CaseFileCategory).filter(
-        (other) => other !== category,
+        (other) =>
+          other !== category &&
+          other !== CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
       )
 
       expect(
@@ -846,6 +848,56 @@ describe('verdict appeal ruling', () => {
         AppealCaseState.COMPLETED,
       ),
     ).toBe(false)
+  })
+})
+
+describe('district court verdict appeal case file', () => {
+  const category = CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE
+  const toUser = (role: UserRole, type?: InstitutionType) =>
+    ({ role, institution: type ? { type } : undefined } as User)
+  const appealStates = [...Object.values(AppealCaseState), undefined]
+
+  it.each([
+    [UserRole.DISTRICT_COURT_JUDGE, InstitutionType.DISTRICT_COURT, true],
+    [UserRole.DISTRICT_COURT_REGISTRAR, InstitutionType.DISTRICT_COURT, true],
+    [UserRole.DISTRICT_COURT_ASSISTANT, InstitutionType.DISTRICT_COURT, true],
+    [
+      UserRole.PUBLIC_PROSECUTOR_STAFF,
+      InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      true,
+    ],
+    [UserRole.PROSECUTOR, InstitutionType.POLICE_PROSECUTORS_OFFICE, false],
+    [UserRole.PROSECUTOR, InstitutionType.PUBLIC_PROSECUTORS_OFFICE, false],
+    [UserRole.COURT_OF_APPEALS_JUDGE, InstitutionType.COURT_OF_APPEALS, false],
+    [UserRole.PRISON_SYSTEM_STAFF, InstitutionType.PRISON_ADMIN, false],
+    [UserRole.DEFENDER, undefined, false],
+  ])(
+    'is viewed by %s at %s in every appeal state: %s',
+    (role, type, expected) => {
+      const user = toUser(role, type)
+
+      expect(
+        appealStates.map((state) =>
+          canUserViewCaseFileCategory(user, category, state),
+        ),
+      ).toEqual(appealStates.map(() => expected))
+    },
+  )
+
+  it.each([
+    [UserRole.DISTRICT_COURT_JUDGE, InstitutionType.DISTRICT_COURT, true],
+    [UserRole.DISTRICT_COURT_ASSISTANT, InstitutionType.DISTRICT_COURT, true],
+    [
+      UserRole.PUBLIC_PROSECUTOR_STAFF,
+      InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      false,
+    ],
+    [UserRole.PROSECUTOR, InstitutionType.PUBLIC_PROSECUTORS_OFFICE, false],
+    [UserRole.COURT_OF_APPEALS_JUDGE, InstitutionType.COURT_OF_APPEALS, false],
+  ])('is created or deleted by %s at %s: %s', (role, type, expected) => {
+    expect(canUserModifyCaseFileCategory(toUser(role, type), category)).toBe(
+      expected,
+    )
   })
 })
 

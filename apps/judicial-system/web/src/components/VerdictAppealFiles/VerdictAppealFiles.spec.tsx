@@ -249,6 +249,63 @@ describe('VerdictAppealFiles', () => {
     })
   })
 
+  // Who sees the district court's files and the button is covered in the logic
+  // spec; what is left here is that they reach the page.
+  describe("the district court's files", () => {
+    const districtCourtFile = {
+      id: 'district_court_file_id',
+      name: 'thingbok.pdf',
+      category: CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+      created: '2026-06-05T13:34:00.000Z',
+      isKeyAccessible: true,
+    }
+
+    const requested: WorkingCase = {
+      ...theCase([districtCourtFile]),
+      verdictAppealCase: {
+        id: 'verdict_appeal_id',
+        appealType: AppealCaseType.VERDICT,
+        appealState: AppealCaseState.RECEIVED,
+        sentAppealSummonses: [
+          {
+            id: 'summons_id',
+            created: '2026-06-01T12:00:00.000Z',
+            sentToCourtOfAppealsDate: '2026-06-02T12:00:00.000Z',
+          },
+        ],
+      },
+    }
+
+    it.each([
+      [UserRole.DISTRICT_COURT_JUDGE, true, true],
+      [UserRole.PUBLIC_PROSECUTOR_STAFF, true, false],
+      [UserRole.PROSECUTOR, false, false],
+    ])(
+      'for %s lists the files: %s, offers the button: %s',
+      async (userRole, listsFiles, offersButton) => {
+        renderSection(requested, userRole)
+
+        if (listsFiles) {
+          const block = await screen.findByTestId(
+            'verdictAppealDistrictCourtCaseFiles',
+          )
+
+          expect(block).toHaveTextContent('thingbok.pdf')
+          expect(block).toHaveTextContent(/05\.06\.2026 kl\. \d{2}:\d{2}/)
+          expect(block).toHaveTextContent('Héraðsdómur sendi inn')
+        } else {
+          expect(
+            screen.queryByTestId('verdictAppealDistrictCourtCaseFiles'),
+          ).not.toBeInTheDocument()
+        }
+
+        expect(
+          Boolean(screen.queryByRole('button', { name: 'Bæta við gögnum' })),
+        ).toBe(offersButton)
+      },
+    )
+  })
+
   // Which parties get a letter is covered in the logic spec; what is left here
   // is that the row reaches the page and opens the pdf route rather than a
   // stored file.

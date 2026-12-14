@@ -206,6 +206,8 @@ export const DISTRICT_COURT_INDICTMENT_CASE_ADD_FILES_IN_COURT_ROUTE =
   '/domur/akaera/gogn'
 export const DISTRICT_COURT_INDICTMENT_CASE_ADD_RULING_ORDER_IN_COURT_ROUTE =
   '/domur/akaera/urskurdir'
+export const DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE =
+  '/domur/akaera/afryjunargogn'
 
 //#endregion District court user routes
 

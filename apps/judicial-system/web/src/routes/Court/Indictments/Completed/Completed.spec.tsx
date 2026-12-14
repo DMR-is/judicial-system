@@ -1,7 +1,9 @@
 import { MockedProvider } from '@apollo/client/testing'
 import { render, screen } from '@testing-library/react'
 
+import { Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import {
   AppealCaseState,
   CaseIndictmentRulingDecision,
@@ -45,19 +47,21 @@ describe('Court Indictments Completed', () => {
       },
     })
 
-    const renderCompleted = (theCase: WorkingCase) =>
+    const renderCompleted = (theCase: WorkingCase, features: Feature[] = []) =>
       render(
         <MockedProvider
           mocks={[...mockCaseTableMembershipQuery('test_id')]}
           addTypename={false}
         >
-          <UserContextWrapper userRole={UserRole.DISTRICT_COURT_JUDGE}>
-            <IntlProviderWrapper>
-              <FormContextWrapper theCase={theCase}>
-                <Completed />
-              </FormContextWrapper>
-            </IntlProviderWrapper>
-          </UserContextWrapper>
+          <FeatureContext.Provider value={{ features, isLoading: false }}>
+            <UserContextWrapper userRole={UserRole.DISTRICT_COURT_JUDGE}>
+              <IntlProviderWrapper>
+                <FormContextWrapper theCase={theCase}>
+                  <Completed />
+                </FormContextWrapper>
+              </IntlProviderWrapper>
+            </UserContextWrapper>
+          </FeatureContext.Provider>
         </MockedProvider>,
       )
 
@@ -74,6 +78,38 @@ describe('Court Indictments Completed', () => {
       await screen.findAllByText('Gervi Sakborningur')
       expect(screen.queryByText('Dómsorð Landsréttar')).not.toBeInTheDocument()
       expect(screen.queryByText(conclusion)).not.toBeInTheDocument()
+    })
+
+    // When the banner shows is covered in Completed.logic.spec.ts; what is
+    // left here is that it reaches the page.
+    it('asks for the appeal files once a summons has been sent', async () => {
+      const appealed = completedCase(AppealCaseState.RECEIVED)
+
+      renderCompleted(
+        {
+          ...appealed,
+          verdictAppealCase: {
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.RECEIVED,
+            sentAppealSummonses: [
+              {
+                id: 'summons_id',
+                sentToCourtOfAppealsDate: new Date().toISOString(),
+              },
+            ],
+          },
+        },
+        [Feature.INDICTMENT_APPEAL],
+      )
+
+      expect(
+        await screen.findByText('Dómi hefur verið áfrýjað til Landsréttar'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Ríkissaksóknari óskar eftir gögnum máls vegna áfrýjunar.',
+        ),
+      ).toBeInTheDocument()
     })
   })
 })

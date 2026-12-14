@@ -9,9 +9,13 @@ import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSendDistrictCourtVerdictAppealCaseFiles,
+  districtCourtVerdictAppealCaseFileCategories,
+  Feature,
   findFiledAppealStatementEvent,
   isCourtOfAppealsUser,
   isDefenceUser,
+  isDistrictCourtUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
@@ -278,6 +282,33 @@ export const getVerdictAppealFileGroups = (
   return groups
 }
 
+/**
+ * The files the district court sends for a verdict appeal when the public
+ * prosecution office asks for them, oldest first. Only the district court and
+ * the office's staff are shown them; the backend withholds them from everyone
+ * else.
+ */
+export const getDistrictCourtVerdictAppealCaseFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles'>,
+  user: User | undefined,
+): CaseFile[] => {
+  if (!isDistrictCourtUser(user) && !isPublicProsecutionOfficeUser(user)) {
+    return []
+  }
+
+  return (workingCase.caseFiles ?? [])
+    .filter(
+      (file) =>
+        Boolean(
+          file.category &&
+            districtCourtVerdictAppealCaseFileCategories.includes(
+              file.category,
+            ),
+        ) && (file.rulingFileId ?? null) === null,
+    )
+    .sort(byCreatedAsc)
+}
+
 export const getVerdictAppealFileGroupKey = (
   group: VerdictAppealFileGroup,
 ): string => group.defendant?.id ?? group.civilClaimant?.id ?? 'prosecution'
@@ -363,7 +394,9 @@ export const showsAppealSummonses = (
     return true
   }
 
-  if (isCourtOfAppealsUser(user)) {
+  // The court of appeals, and the district court once it is asked for the
+  // appeal's files, see a summons only once it has been sent.
+  if (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) {
     return (workingCase.verdictAppealCase?.sentAppealSummonses?.length ?? 0) > 0
   }
 
@@ -374,7 +407,7 @@ export const getAppealSummonsRows = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
   user: User | undefined,
 ): AppealSummons[] => {
-  if (isCourtOfAppealsUser(user)) {
+  if (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) {
     return workingCase.verdictAppealCase?.sentAppealSummonses ?? []
   }
 
@@ -423,6 +456,17 @@ export const canShowIssueAppealSummons = (
   canIssueAppealSummons(
     user,
     hasStandingVerdictAppeal(workingCase.verdictAppealCase),
+  )
+
+export const canShowAddDistrictCourtVerdictAppealFiles = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: User | undefined,
+  features: Feature[],
+): boolean =>
+  features.includes(Feature.INDICTMENT_APPEAL) &&
+  canSendDistrictCourtVerdictAppealCaseFiles(
+    user,
+    workingCase.verdictAppealCase,
   )
 
 export const formatAppealSummonsFileName = (

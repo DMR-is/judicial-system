@@ -37,6 +37,9 @@ import {
   courtOfAppealsAssistantRule,
   courtOfAppealsJudgeRule,
   courtOfAppealsRegistrarRule,
+  districtCourtAssistantRule,
+  districtCourtJudgeRule,
+  districtCourtRegistrarRule,
   prosecutorRule,
   publicProsecutorStaffRule,
 } from '../../guards'
@@ -354,6 +357,9 @@ export class AppealSummonsController {
     courtOfAppealsJudgeRule,
     courtOfAppealsRegistrarRule,
     courtOfAppealsAssistantRule,
+    districtCourtJudgeRule,
+    districtCourtRegistrarRule,
+    districtCourtAssistantRule,
   )
   @Get(':appealSummonsId/pdf')
   @Header('Content-Type', 'application/pdf')
@@ -373,7 +379,8 @@ export class AppealSummonsController {
       `Getting appeal summons ${appealSummonsId} of case ${caseId} as a pdf document`,
     )
 
-    // CoA may open only after send; staff/prosecutors keep broader OPEN rights.
+    // The court of appeals and the district court may open only after send;
+    // staff/prosecutors keep broader OPEN rights.
     if (
       !canPerformAppealSummonsAction(AppealSummonsAction.OPEN, summons, user)
     ) {

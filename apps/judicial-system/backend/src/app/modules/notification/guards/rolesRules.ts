@@ -64,3 +64,32 @@ export const districtCourtAssistantNotificationRule: RolesRule = {
   dtoField: 'type',
   dtoFieldValues: [RequestCaseNotificationType.ADVOCATE_ASSIGNED],
 }
+
+// Allows the district court to tell the public prosecution office that it has
+// sent files in a verdict appeal
+export const districtCourtJudgeAppealNotificationRule: RolesRule = {
+  role: UserRole.DISTRICT_COURT_JUDGE,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'type',
+  dtoFieldValues: [
+    AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+  ],
+}
+
+export const districtCourtRegistrarAppealNotificationRule: RolesRule = {
+  role: UserRole.DISTRICT_COURT_REGISTRAR,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'type',
+  dtoFieldValues: [
+    AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+  ],
+}
+
+export const districtCourtAssistantAppealNotificationRule: RolesRule = {
+  role: UserRole.DISTRICT_COURT_ASSISTANT,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'type',
+  dtoFieldValues: [
+    AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+  ],
+}

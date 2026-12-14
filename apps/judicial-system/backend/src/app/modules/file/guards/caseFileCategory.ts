@@ -5,6 +5,7 @@ import {
   CaseState,
   CaseType,
   DefendantEventType,
+  districtCourtVerdictAppealCaseFileCategories,
   findFiledAppealStatementEvent,
   isCompletedCase,
   isCourtOfAppealsUser,
@@ -13,6 +14,7 @@ import {
   isIndictmentCase,
   isPrisonAdminUser,
   isPrisonStaffUser,
+  isPublicProsecutionOfficeUser,
   isRequestCase,
   User,
   verdictAppealStatementFileCategories,
@@ -26,27 +28,56 @@ import {
 } from '../../repository'
 import { canDefenceUserViewCivilClaimCaseFile } from './civilClaimFileVisibility'
 
+const isDistrictCourtVerdictAppealCaseFileCategory = (
+  category?: CaseFileCategory | null,
+): boolean =>
+  Boolean(category) &&
+  districtCourtVerdictAppealCaseFileCategories.includes(
+    category as CaseFileCategory,
+  )
+
 // The court of appeals' judgment or ruling on a verdict appeal is that
-// court's own document: nobody else can upload it or remove it.
+// court's own document: nobody else can upload it or remove it. The same holds
+// for the files the district court sends the public prosecution office in a
+// verdict appeal.
 export const canUserModifyCaseFileCategory = (
   user: User | undefined,
   category?: CaseFileCategory | null,
-): boolean =>
-  category !== CaseFileCategory.VERDICT_APPEAL_RULING ||
-  isCourtOfAppealsUser(user)
+): boolean => {
+  if (category === CaseFileCategory.VERDICT_APPEAL_RULING) {
+    return isCourtOfAppealsUser(user)
+  }
+
+  if (isDistrictCourtVerdictAppealCaseFileCategory(category)) {
+    return isDistrictCourtUser(user)
+  }
+
+  return true
+}
 
 // Until the verdict appeal is completed, the court of appeals' judgment or
 // ruling is a draft the court can still replace, and only the court sees it.
 // Once the outcome is released, the parties see it, but not the district
 // court, whose verdict it reviews.
+//
+// The files the district court sends in a verdict appeal are for the staff of
+// the public prosecution office, and nobody else but the district court sees
+// them, whatever the state of the appeal.
 export const canUserViewCaseFileCategory = (
   user: User | undefined,
   category: CaseFileCategory | null | undefined,
   verdictAppealState: AppealCaseState | null | undefined,
-): boolean =>
-  canUserModifyCaseFileCategory(user, category) ||
-  (verdictAppealState === AppealCaseState.COMPLETED &&
-    !isDistrictCourtUser(user))
+): boolean => {
+  if (isDistrictCourtVerdictAppealCaseFileCategory(category)) {
+    return isDistrictCourtUser(user) || isPublicProsecutionOfficeUser(user)
+  }
+
+  return (
+    canUserModifyCaseFileCategory(user, category) ||
+    (verdictAppealState === AppealCaseState.COMPLETED &&
+      !isDistrictCourtUser(user))
+  )
+}
 
 // A ruling order uploaded during the course of a case is only visible to
 // parties (everyone except district-court users) once it has been added to a
