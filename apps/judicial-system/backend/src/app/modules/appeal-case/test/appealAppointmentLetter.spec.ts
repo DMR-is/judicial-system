@@ -14,7 +14,7 @@ import {
 } from '../../repository'
 import {
   buildAppealAppointmentLetter,
-  getAppealSummonsDate,
+  getAppealSummons,
 } from '../appealAppointmentLetter'
 
 const confirmation = (fields: Partial<AppealEventLog> = {}): AppealEventLog =>
@@ -29,9 +29,9 @@ const confirmation = (fields: Partial<AppealEventLog> = {}): AppealEventLog =>
 const defendant = (fields: Partial<Defendant> = {}): Defendant =>
   ({
     id: 'defendant-id',
-    name: 'Gervimaður Jónsson',
+    name: 'Kristinn Kristinsson',
     isAppealDefenderConfirmed: true,
-    appealDefenderName: 'Þórður Már Jónsson',
+    appealDefenderName: 'Þórður Prufuson',
     ...fields,
   } as Defendant)
 
@@ -58,7 +58,7 @@ const theCase = (fields: Partial<Case> = {}): Case =>
     courtCaseNumber: 'S-4275/2025',
     court: { name: 'Héraðsdómur Reykjavíkur' },
     indictmentReviewer: {
-      name: 'Hrafnhildur M. Gunnarsdóttir',
+      name: 'Prufa Prufudóttir',
       title: 'saksóknari',
     },
     defendants: [defendant()],
@@ -76,10 +76,10 @@ describe('buildAppealAppointmentLetter', () => {
 
     expect(letter).toEqual({
       kind: AppealAppointmentKind.DEFENDER,
-      advocateName: 'Þórður Már Jónsson',
+      advocateName: 'Þórður Prufuson',
       advocatePractice: undefined,
-      clientName: 'Gervimaður Jónsson',
-      caseName: 'Ákæruvaldið gegn Gervimaður Jónsson',
+      caseName: 'Ákæruvaldið gegn Kristni Kristinssyni',
+      defendantNames: ['Kristinn Kristinsson'],
       courtName: 'Héraðsdóms Reykjavíkur',
       courtCaseNumber: 'S-4275/2025',
       appealCaseNumber: '593/2026',
@@ -89,7 +89,7 @@ describe('buildAppealAppointmentLetter', () => {
         title: 'aðstoðarmaður dómara',
       },
       appointedDate: new Date('2026-08-13'),
-      copyTo: ['Hrafnhildur M. Gunnarsdóttir saksóknari'],
+      copyTo: ['Prufa Prufudóttir saksóknari'],
     })
   })
 
@@ -190,7 +190,7 @@ describe('buildAppealAppointmentLetter', () => {
     })
 
     expect(letter?.copyTo).toEqual([
-      'Hrafnhildur M. Gunnarsdóttir saksóknari',
+      'Prufa Prufudóttir saksóknari',
       'Ekki skráð',
     ])
   })
@@ -249,8 +249,8 @@ describe('buildAppealAppointmentLetter', () => {
       expect(letter?.kind).toBe(AppealAppointmentKind.SPOKESPERSON)
       expect(letter?.advocateName).toBe('Brynjar Sveinsson')
       expect(letter?.copyTo).toEqual([
-        'Hrafnhildur M. Gunnarsdóttir saksóknari',
-        'Þórður Már Jónsson lögmaður',
+        'Prufa Prufudóttir saksóknari',
+        'Þórður Prufuson lögmaður',
       ])
     })
 
@@ -308,15 +308,17 @@ describe('buildAppealAppointmentLetter', () => {
   })
 
   describe('the case title', () => {
+    // An appeal with no stored name falls back to every accused in the case,
+    // declined into the dative that follows "gegn".
     it.each([
-      [['Gervimaður Jónsson'], 'Ákæruvaldið gegn Gervimaður Jónsson'],
+      [['Kristinn Kristinsson'], 'Ákæruvaldið gegn Kristni Kristinssyni'],
       [
         ['Jón Jónsson', 'Anna Önnudóttir'],
-        'Ákæruvaldið gegn Jón Jónsson og Anna Önnudóttir',
+        'Ákæruvaldið gegn Jóni Jónssyni og Önnu Önnudóttur',
       ],
       [
         ['Jón Jónsson', 'Anna Önnudóttir', 'Páll Pálsson'],
-        'Ákæruvaldið gegn Jón Jónsson o.fl.',
+        'Ákæruvaldið gegn Jóni Jónssyni, Önnu Önnudóttur og Páli Pálssyni',
       ],
     ])('names every accused in the case: %s', (names, expected) => {
       const letter = buildAppealAppointmentLetter({
@@ -329,6 +331,7 @@ describe('buildAppealAppointmentLetter', () => {
       })
 
       expect(letter?.caseName).toBe(expected)
+      expect(letter?.defendantNames).toEqual(names)
     })
 
     it('prefers a case name stored on the appeal case', () => {
@@ -342,6 +345,28 @@ describe('buildAppealAppointmentLetter', () => {
       })
 
       expect(letter?.caseName).toBe('Ákæruvaldið gegn Páli Pálssyni')
+    })
+
+    // The names are what tell the title whether a separator in it may be part
+    // of a name, so they are every accused on the case, not the one this
+    // letter is about, and a defendant with no name recorded adds nothing.
+    it('carries the name of every accused in the case', () => {
+      const letter = buildAppealAppointmentLetter({
+        theCase: theCase({
+          defendants: [
+            defendant({ id: 'first-id', name: 'Fyrsti Ákærði' }),
+            defendant({ id: 'second-id', name: 'Annar Ákærði' }),
+            defendant({ id: 'third-id', name: undefined }),
+          ],
+          verdictAppealCase: appealCase({
+            caseName: 'Ákæruvaldið gegn Fyrsta Ákærða og Öðrum Ákærða',
+            appealEventLogs: [confirmation({ defendantId: 'second-id' })],
+          }),
+        }),
+        defendant: defendant({ id: 'second-id', name: 'Annar Ákærði' }),
+      })
+
+      expect(letter?.defendantNames).toEqual(['Fyrsti Ákærði', 'Annar Ákærði'])
     })
   })
 
@@ -361,51 +386,14 @@ describe('buildAppealAppointmentLetter', () => {
       expect(letter?.copyTo).toEqual(['Áfrýjunar Saksóknari saksóknari'])
     })
 
-    // The appointing sentence names the accused this defender acts for, which
-    // is not the same as the case title when a case has several.
-    it('names the party the letter appoints the advocate to', () => {
-      expect(
-        buildAppealAppointmentLetter({
-          theCase: theCase({
-            defendants: [
-              defendant({ id: 'first-id', name: 'Fyrsti Ákærði' }),
-              defendant({ id: 'second-id', name: 'Annar Ákærði' }),
-            ],
-            verdictAppealCase: appealCase({
-              appealEventLogs: [confirmation({ defendantId: 'second-id' })],
-            }),
-          }),
-          defendant: defendant({ id: 'second-id', name: 'Annar Ákærði' }),
-        })?.clientName,
-      ).toBe('Annar Ákærði')
-    })
-
-    // A spokesperson is appointed to the injured party, who the letters do not
-    // name.
-    it('names nobody on a spokesperson letter', () => {
-      expect(
-        buildAppealAppointmentLetter({
-          theCase: theCase({
-            civilClaimants: [civilClaimant()],
-            verdictAppealCase: appealCase({
-              appealEventLogs: [
-                confirmation({ civilClaimantId: 'civil-claimant-id' }),
-              ],
-            }),
-          }),
-          civilClaimant: civilClaimant(),
-        })?.clientName,
-      ).toBeUndefined()
-    })
-
     it('carries the firm the caller looked up', () => {
       const letter = buildAppealAppointmentLetter({
         theCase: theCase(),
         defendant: defendant(),
-        advocatePractice: 'Vivos lögmenn',
+        advocatePractice: 'Prufulögmenn',
       })
 
-      expect(letter?.advocatePractice).toBe('Vivos lögmenn')
+      expect(letter?.advocatePractice).toBe('Prufulögmenn')
     })
 
     it('names a party the case records nobody for', () => {
@@ -430,8 +418,8 @@ describe('buildAppealAppointmentLetter', () => {
       })
 
       expect(letter?.copyTo).toEqual([
-        'Hrafnhildur M. Gunnarsdóttir saksóknari',
-        'Þórður Már Jónsson lögmaður',
+        'Prufa Prufudóttir saksóknari',
+        'Þórður Prufuson lögmaður',
         'Ekki skráð',
       ])
     })
@@ -495,8 +483,8 @@ describe('buildAppealAppointmentLetter', () => {
         })
 
         expect(letter?.copyTo).toEqual([
-          'Hrafnhildur M. Gunnarsdóttir saksóknari',
-          'Þórður Már Jónsson lögmaður',
+          'Prufa Prufudóttir saksóknari',
+          'Þórður Prufuson lögmaður',
         ])
       },
     )
@@ -512,7 +500,7 @@ describe('buildAppealAppointmentLetter', () => {
   })
 })
 
-describe('getAppealSummonsDate', () => {
+describe('getAppealSummons', () => {
   const summons = (
     confirmedDate: Date | undefined,
     defendantIds: string[],
@@ -523,7 +511,7 @@ describe('getAppealSummonsDate', () => {
     } as AppealSummons)
 
   it('reads the summons issued against the defendant', () => {
-    const date = getAppealSummonsDate(
+    const found = getAppealSummons(
       [
         summons(new Date('2026-07-01'), ['other-defendant-id']),
         summons(new Date('2026-07-08'), ['defendant-id']),
@@ -531,13 +519,13 @@ describe('getAppealSummonsDate', () => {
       'defendant-id',
     )
 
-    expect(date).toEqual(new Date('2026-07-08'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-08'))
   })
 
   // A corrected summons is confirmed again, and a later one naming the same
   // person replaces the earlier.
   it('takes the newest when several name the defendant', () => {
-    const date = getAppealSummonsDate(
+    const found = getAppealSummons(
       [
         summons(new Date('2026-07-08'), ['defendant-id']),
         summons(new Date('2026-07-01'), ['defendant-id']),
@@ -545,31 +533,66 @@ describe('getAppealSummonsDate', () => {
       'defendant-id',
     )
 
-    expect(date).toEqual(new Date('2026-07-08'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-08'))
   })
 
-  it('reads any summons of the appeal for a civil claimant', () => {
-    const date = getAppealSummonsDate([
+  // A spokesperson's letter is about the case, so it is dated by when the
+  // appeal was first lodged, against whichever of the accused.
+  it('reads the earliest summons of the appeal for a civil claimant', () => {
+    const found = getAppealSummons([
       summons(new Date('2026-07-01'), ['defendant-id']),
       summons(new Date('2026-07-08'), ['other-defendant-id']),
     ])
 
-    expect(date).toEqual(new Date('2026-07-08'))
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-01'))
+  })
+
+  it('does not depend on the order the summonses come in', () => {
+    const found = getAppealSummons([
+      summons(new Date('2026-07-08'), ['other-defendant-id']),
+      summons(new Date('2026-07-01'), ['defendant-id']),
+      summons(new Date('2026-07-15'), ['third-defendant-id']),
+    ])
+
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-01'))
+  })
+
+  // A draft is not issued, so it cannot be the earliest either.
+  it('skips an unconfirmed summons for a civil claimant', () => {
+    const found = getAppealSummons([
+      summons(undefined, ['defendant-id']),
+      summons(new Date('2026-07-08'), ['other-defendant-id']),
+    ])
+
+    expect(found?.confirmedDate).toEqual(new Date('2026-07-08'))
+  })
+
+  // A letter already issued must not change its date when a summons against
+  // another of the accused is confirmed afterwards.
+  it('keeps the date when a later summons is confirmed', () => {
+    const issued = [summons(new Date('2026-07-01'), ['defendant-id'])]
+
+    expect(getAppealSummons(issued)?.confirmedDate).toEqual(
+      new Date('2026-07-01'),
+    )
+    expect(
+      getAppealSummons([
+        ...issued,
+        summons(new Date('2026-07-20'), ['other-defendant-id']),
+      ])?.confirmedDate,
+    ).toEqual(new Date('2026-07-01'))
   })
 
   // A draft is not issued, whoever it names.
   it('ignores a summons that is not confirmed', () => {
     expect(
-      getAppealSummonsDate(
-        [summons(undefined, ['defendant-id'])],
-        'defendant-id',
-      ),
+      getAppealSummons([summons(undefined, ['defendant-id'])], 'defendant-id'),
     ).toBeUndefined()
   })
 
   it('finds nothing when no summons names the defendant', () => {
     expect(
-      getAppealSummonsDate(
+      getAppealSummons(
         [summons(new Date('2026-07-01'), ['other-defendant-id'])],
         'defendant-id',
       ),
@@ -591,6 +614,57 @@ describe('buildAppealAppointmentLetter - the summons date', () => {
     })
 
     expect(letter?.appealSummonsDate).toEqual(new Date('2026-07-08'))
+  })
+
+  // The case name on the appeal case follows the summons edited last, so it
+  // can name another of the accused than the summons the date comes from.
+  it('names the case as the summons the date comes from does', () => {
+    const letter = buildAppealAppointmentLetter({
+      theCase: theCase({
+        civilClaimants: [civilClaimant()],
+        verdictAppealCase: appealCase({
+          caseName: 'Ákæruvaldið gegn Páli Pálssyni',
+          appealEventLogs: [
+            confirmation({ civilClaimantId: 'civil-claimant-id' }),
+          ],
+        }),
+      }),
+      civilClaimant: civilClaimant(),
+      appealSummonses: [
+        {
+          confirmedDate: new Date('2026-07-01'),
+          caseName: 'Ákæruvaldið gegn Kristni Kristinssyni',
+          defendants: [{ defendantId: 'defendant-id' }],
+        } as AppealSummons,
+        {
+          confirmedDate: new Date('2026-07-08'),
+          caseName: 'Ákæruvaldið gegn Páli Pálssyni',
+          defendants: [{ defendantId: 'other-defendant-id' }],
+        } as AppealSummons,
+      ],
+    })
+
+    expect(letter?.caseName).toBe('Ákæruvaldið gegn Kristni Kristinssyni')
+    expect(letter?.appealSummonsDate).toEqual(new Date('2026-07-01'))
+  })
+
+  it('falls back to the appeal case for a summons without a case name', () => {
+    const letter = buildAppealAppointmentLetter({
+      theCase: theCase({
+        verdictAppealCase: appealCase({
+          caseName: 'Ákæruvaldið gegn Páli Pálssyni',
+        }),
+      }),
+      defendant: defendant(),
+      appealSummonses: [
+        {
+          confirmedDate: new Date('2026-07-08'),
+          defendants: [{ defendantId: 'defendant-id' }],
+        } as AppealSummons,
+      ],
+    })
+
+    expect(letter?.caseName).toBe('Ákæruvaldið gegn Páli Pálssyni')
   })
 
   it('leaves the date out when no summons has been issued', () => {

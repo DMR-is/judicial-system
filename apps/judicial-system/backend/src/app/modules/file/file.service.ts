@@ -70,7 +70,7 @@ import { AttachRulingOrderDocumentDto } from './dto/attachRulingOrderDocument.dt
 import { CreateFileDto } from './dto/createFile.dto'
 import { CreatePresignedPostDto } from './dto/createPresignedPost.dto'
 import { UpdateFileDto } from './dto/updateFile.dto'
-import { canUserAccessCaseFileCategory } from './guards/caseFileCategory'
+import { canUserModifyCaseFileCategory } from './guards/caseFileCategory'
 import { DeleteFileResponse } from './models/deleteFile.response'
 import { DeliverResponse } from './models/deliver.response'
 import { PresignedPost } from './models/presignedPost.model'
@@ -392,7 +392,7 @@ export class FileService {
 
   // The court of appeals confirmed a verdict appeal with the ruling document
   // it had then, so a new or removed one has the appeal confirmed again. The
-  // appeal goes back to APPEALED with everything recorded kept, and the
+  // appeal goes back to RECEIVED with everything recorded kept, and the
   // stamped copy of the ruling is no longer trusted. Nothing is announced:
   // the outcome was never released.
   private async takeVerdictAppealConfirmationBack(
@@ -588,7 +588,7 @@ export class FileService {
       )
     }
 
-    if (!canUserAccessCaseFileCategory(user, createFile.category)) {
+    if (!canUserModifyCaseFileCategory(user, createFile.category)) {
       throw new ForbiddenException(
         'Only court of appeals users can create a verdict appeal ruling',
       )

@@ -1494,6 +1494,8 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
         }
       },
     }
+    // The court has registered its case number, so an appeal in progress has
+    // been received.
     const verdictAppealCase = {
       id: 'verdict_appeal',
       appealState,
@@ -1569,7 +1571,7 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
     ],
   ])('when the user is %s', (_, currentUser) => {
     describe.each([
-      AppealCaseState.APPEALED,
+      AppealCaseState.RECEIVED,
       AppealCaseState.READY_TO_COMPLETE,
     ])('and the verdict appeal is %s', (appealState) => {
       let then: Then
@@ -1585,7 +1587,7 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
       it('presents the appeal as in progress', () => {
         expect(then.result.verdictAppealCase).toMatchObject({
           id: 'verdict_appeal',
-          appealState: AppealCaseState.APPEALED,
+          appealState: AppealCaseState.RECEIVED,
           appealCaseNumber: '2/2024',
         })
       })
@@ -1607,7 +1609,7 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
     // user may see, so a confirmed one carries exactly the same.
     it('presents the statement deadlines of a confirmed appeal as before it was confirmed', async () => {
       const appealed = await givenWhenThen(
-        AppealCaseState.APPEALED,
+        AppealCaseState.RECEIVED,
         currentUser,
       )
       const confirmed = await givenWhenThen(
@@ -1636,7 +1638,7 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
         )
 
         expect(then.result.verdictAppealCase).toMatchObject({
-          appealState: AppealCaseState.APPEALED,
+          appealState: AppealCaseState.RECEIVED,
           verdictAppealStatus: VerdictAppealStatus.UNDER_ADVISEMENT,
         })
       },
@@ -1651,7 +1653,7 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
       'presents an unconfirmed appeal with a recorded status %s as recorded',
       async (verdictAppealStatus) => {
         const then = await givenWhenThen(
-          AppealCaseState.APPEALED,
+          AppealCaseState.RECEIVED,
           currentUser,
           verdictAppealStatus,
         )
@@ -1663,7 +1665,8 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
     )
 
     // A completed appeal has its outcome released to everyone who can open
-    // it; the court's ruling document stays with the court.
+    // it, the court's ruling document included. Limited access users are
+    // narrowed further by their own file rules before this point.
     describe('and the verdict appeal is COMPLETED', () => {
       let then: Then
 
@@ -1684,10 +1687,13 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
         })
       })
 
-      it('leaves the court of appeals ruling out of the case files', () => {
-        expect(then.result.caseFiles.map((file) => file.id)).toEqual([
-          'district_ruling',
-        ])
+      // The district court is not shown the verdict that reviews its own
+      it('includes the court of appeals ruling beside the district ruling, except for the district court', () => {
+        expect(then.result.caseFiles.map((file) => file.id)).toEqual(
+          currentUser.role === UserRole.DISTRICT_COURT_JUDGE
+            ? ['district_ruling']
+            : ['district_ruling', 'verdict_appeal_ruling'],
+        )
       })
     })
 
@@ -1701,7 +1707,7 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
   })
 
   describe.each([
-    AppealCaseState.APPEALED,
+    AppealCaseState.RECEIVED,
     AppealCaseState.READY_TO_COMPLETE,
     AppealCaseState.COMPLETED,
   ])(

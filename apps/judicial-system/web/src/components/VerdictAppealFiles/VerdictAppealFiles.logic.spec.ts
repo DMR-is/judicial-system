@@ -1,3 +1,4 @@
+import type { Lawyer } from '@judicial/judicial-system/types'
 import { AppealEventType } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
@@ -1090,7 +1091,6 @@ describe('getAppealSummonsServiceBanners', () => {
     expect(
       getAppealSummonsServiceBanners({
         defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
-        civilClaimants: [{ id: 'c1', name: 'Binni' }],
         verdictAppealCase: {
           appealSummonses: [
             {
@@ -1100,13 +1100,6 @@ describe('getAppealSummonsServiceBanners', () => {
                   id: 's1',
                   defendantId: 'd1',
                   sentToServiceDate: '2026-06-05T09:20:00.000Z',
-                },
-                {
-                  id: 's2',
-                  civilClaimantId: 'c1',
-                  sentToServiceDate: '2026-06-05T09:20:00.000Z',
-                  serviceDate: '2026-06-06T10:00:00.000Z',
-                  serviceStatus: VerdictServiceStatus.IN_PERSON,
                 },
               ],
             },
@@ -1119,12 +1112,6 @@ describe('getAppealSummonsServiceBanners', () => {
         type: 'info',
         title: 'Áfrýjunarstefna bíður birtingar – Jón Jónsson',
         message: expect.stringContaining('Send í birtingu'),
-      },
-      {
-        key: 's2',
-        type: 'success',
-        title: 'Áfrýjunarstefna birt – Binni',
-        message: expect.stringContaining('Birt'),
       },
     ])
   })
@@ -1157,6 +1144,131 @@ describe('getAppealSummonsServiceBanners', () => {
         title: 'Áfrýjunarstefna birt í Lögbirtingablaðinu – Jón Jónsson',
         message: expect.stringContaining('Birt í Lögbirtingablaðinu'),
       },
+    ])
+  })
+
+  it('shows who served the summons and the police comment when served', () => {
+    const [banner] = getAppealSummonsServiceBanners({
+      defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
+      verdictAppealCase: {
+        appealSummonses: [
+          {
+            id: 'summons',
+            services: [
+              {
+                id: 's1',
+                defendantId: 'd1',
+                sentToServiceDate: '2026-06-05T09:20:00.000Z',
+                serviceDate: '2026-06-06T10:00:00.000Z',
+                serviceStatus: VerdictServiceStatus.IN_PERSON,
+                servedBy: 'Lögreglumaður 1',
+                comment: 'Afhent á vinnustað',
+              },
+            ],
+          },
+        ],
+      },
+    } as WorkingCase)
+
+    expect(banner.message).toMatch(/^Lögreglumaður 1 - 06\.06\.2026 kl\. /)
+    expect(banner.details).toEqual(['Afhent á vinnustað'])
+  })
+
+  it('says when a summons was served on a party with no name for who served it', () => {
+    const [banner] = getAppealSummonsServiceBanners({
+      civilClaimants: [{ id: 'c1', name: 'Binni' }],
+      verdictAppealCase: {
+        appealSummonses: [
+          {
+            id: 'summons',
+            services: [
+              {
+                id: 's1',
+                civilClaimantId: 'c1',
+                sentToServiceDate: '2026-06-05T09:20:00.000Z',
+                serviceDate: '2026-06-06T10:00:00.000Z',
+                serviceStatus: VerdictServiceStatus.IN_PERSON,
+              },
+            ],
+          },
+        ],
+      },
+    } as WorkingCase)
+
+    expect(banner).toEqual({
+      key: 's1',
+      type: 'success',
+      title: 'Áfrýjunarstefna birt – Binni',
+      message: expect.stringMatching(/^Birt 06\.06\.2026 kl\. /),
+      details: [],
+    })
+  })
+
+  it('names only a lawyer settled before the Court of Appeals', () => {
+    const servedOnDefender = (id: string, party: object) => ({
+      id,
+      ...party,
+      sentToServiceDate: '2026-06-05T09:20:00.000Z',
+      serviceDate: '2026-06-06T10:00:00.000Z',
+      serviceStatus: VerdictServiceStatus.DEFENDER,
+    })
+
+    const banners = getAppealSummonsServiceBanners(
+      {
+        defendants: [
+          {
+            id: 'confirmed',
+            defenderNationalId: 'district',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: true,
+          },
+          {
+            id: 'requested',
+            defenderNationalId: 'district',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: false,
+          },
+          {
+            id: 'waived',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: true,
+            isAppealDefenderWaived: true,
+          },
+        ],
+        civilClaimants: [
+          {
+            id: 'claimant',
+            spokespersonNationalId: 'district',
+            appealSpokespersonNationalId: 'spokesperson',
+            isAppealSpokespersonConfirmed: true,
+          },
+        ],
+        verdictAppealCase: {
+          appealSummonses: [
+            {
+              id: 'summons',
+              services: [
+                servedOnDefender('s1', { defendantId: 'confirmed' }),
+                servedOnDefender('s2', { defendantId: 'requested' }),
+                servedOnDefender('s3', { defendantId: 'waived' }),
+                servedOnDefender('s4', { civilClaimantId: 'claimant' }),
+              ],
+            },
+          ],
+        },
+      } as WorkingCase,
+      [
+        { nationalId: 'district', name: 'Héraðs', practice: 'H' },
+        { nationalId: 'appeal', name: 'Lára Lögmaður', practice: 'Stofan' },
+        { nationalId: 'spokesperson', name: 'Tala Maður', practice: 'T' },
+      ] as Lawyer[],
+    )
+
+    expect(banners.map((banner) => banner.details)).toEqual([
+      ['Birt fyrir verjanda - Lára Lögmaður Stofan'],
+      ['Birt fyrir verjanda'],
+      ['Birt fyrir verjanda'],
+      ['Birt fyrir verjanda - Tala Maður T'],
     ])
   })
 
@@ -1207,7 +1319,7 @@ describe('getAppealAppointmentLetters', () => {
           id: 'defendant_id',
           name: 'Gervimaður Jónsson',
           isAppealDefenderConfirmed: true,
-          appealDefenderName: 'Þórður Már Jónsson',
+          appealDefenderName: 'Þórður Prufuson',
         },
       ],
       civilClaimants: [],
@@ -1233,12 +1345,12 @@ describe('getAppealAppointmentLetters', () => {
     ).toEqual([
       {
         key: 'defendant-defendant_id',
-        fileName: 'Skipunarbréf Þórður Már Jónsson.pdf',
-        buttonLabel: 'Skipunarbréf Þórður Már Jónsson - PDF',
+        fileName: 'Skipunarbréf Þórður Prufuson.pdf',
+        buttonLabel: 'Skipunarbréf Þórður Prufuson - PDF',
         elementId: [
           'defendant',
           'defendant_id',
-          'Skipunarbréf Þórður Már Jónsson.pdf',
+          'Skipunarbréf Þórður Prufuson.pdf',
         ],
       },
       {
@@ -1263,7 +1375,7 @@ describe('getAppealAppointmentLetters', () => {
               id: 'defendant_id',
               name: 'Gervimaður Jónsson',
               isAppealDefenderConfirmed: false,
-              appealDefenderName: 'Þórður Már Jónsson',
+              appealDefenderName: 'Þórður Prufuson',
             },
           ],
         } as Partial<WorkingCase>),
@@ -1305,7 +1417,7 @@ describe('getAppealAppointmentLetters', () => {
               name: 'Gervimaður Jónsson',
               isAppealDefenderConfirmed: true,
               isAppealDefenderWaived: true,
-              appealDefenderName: 'Þórður Már Jónsson',
+              appealDefenderName: 'Þórður Prufuson',
             },
           ],
         } as Partial<WorkingCase>),
@@ -1401,7 +1513,7 @@ describe('getAppealAppointmentLetters', () => {
           isDefenderChoiceConfirmed: true,
           defenderNationalId: '0101302989',
           isAppealDefenderConfirmed: true,
-          appealDefenderName: 'Þórður Már Jónsson',
+          appealDefenderName: 'Þórður Prufuson',
         },
         {
           id: 'other_client_id',
@@ -1447,7 +1559,7 @@ describe('getAppealAppointmentLetters', () => {
                 isDefenderChoiceConfirmed: false,
                 defenderNationalId: '0101302989',
                 isAppealDefenderConfirmed: true,
-                appealDefenderName: 'Þórður Már Jónsson',
+                appealDefenderName: 'Þórður Prufuson',
                 appealDefenderNationalId: '0909713459',
               },
             ],
@@ -1495,7 +1607,7 @@ describe('getAppealAppointmentLetters', () => {
                 isDefenderChoiceConfirmed: true,
                 defenderNationalId: '0909713459',
                 isAppealDefenderConfirmed: true,
-                appealDefenderName: 'Þórður Már Jónsson',
+                appealDefenderName: 'Þórður Prufuson',
                 appealDefenderNationalId: '0101302989',
               },
             ],

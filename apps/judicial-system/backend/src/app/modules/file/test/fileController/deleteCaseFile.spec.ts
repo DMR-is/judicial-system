@@ -382,6 +382,7 @@ describe('FileController - Delete case file', () => {
           id: verdictAppealCaseId,
           appealType: AppealCaseType.VERDICT,
           appealState,
+          appealCaseNumber: '1/2026',
         } as AppealCase,
       } as Case)
 
@@ -411,7 +412,7 @@ describe('FileController - Delete case file', () => {
         )
         expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
           verdictAppealCaseId,
-          { appealState: AppealCaseState.APPEALED },
+          { appealState: AppealCaseState.RECEIVED },
           { transaction },
         )
         expect(

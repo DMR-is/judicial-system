@@ -3,13 +3,7 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import {
-  Accordion,
-  AccordionItem,
-  AlertMessage,
-  Box,
-  Text,
-} from '@judicial/island-ui/core'
+import { Accordion, AccordionItem, Box, Text } from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
@@ -40,6 +34,7 @@ import {
   PageTitle,
   RulingModifiedAlert,
   SectionHeading,
+  ServiceStatusBanner,
   UserContext,
   VerdictAppealConclusion,
   VerdictAppealFiles,
@@ -49,6 +44,7 @@ import { isVerdictAppealPastReview } from '@judicial/judicial-system-web/src/com
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
 import {
   getAppealSummonsServiceBanners,
   isVerdictAppealFollower,
@@ -95,6 +91,7 @@ import { strings } from './IndictmentOverview.strings'
 const IndictmentOverview: FC = () => {
   const { user } = useContext(UserContext)
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
+  const { lawyers } = useContext(LawyerRegistryContext)
   const { workingCase, isLoadingWorkingCase, caseNotFound } =
     useContext(FormContext)
 
@@ -228,16 +225,16 @@ const IndictmentOverview: FC = () => {
   // prosecution office's overview reports it, in this page's own words for
   // the time the verdict was sent.
   const appealVerdictServiceBanners = isShowingAppealVerdict
-    ? getAppealVerdictServiceBanners(
-        defendantsRequiringAppealVerdictReview,
-        'Sent í birtingu',
-      )
+    ? getAppealVerdictServiceBanners(defendantsRequiringAppealVerdictReview, {
+        sentToServiceText: 'Sent í birtingu',
+        lawyers,
+      })
     : []
 
   // Where the service of the appeal summons stands while the appeal is under
   // way, as the public prosecution office's overview reports it.
   const appealSummonsServiceBanners = isFollowingVerdictAppeal
-    ? getAppealSummonsServiceBanners(workingCase)
+    ? getAppealSummonsServiceBanners(workingCase, lawyers)
     : []
 
   const appealVerdictReviewDeadlineText = getAppealVerdictReviewDeadlineText(
@@ -354,13 +351,9 @@ const IndictmentOverview: FC = () => {
               ),
           )}
           {[...appealSummonsServiceBanners, ...appealVerdictServiceBanners].map(
-            (banner) => (
-              <Box key={banner.key} marginBottom={2}>
-                <AlertMessage
-                  type={banner.type}
-                  title={banner.title}
-                  message={banner.message}
-                />
+            ({ key, ...banner }) => (
+              <Box key={key} marginBottom={2}>
+                <ServiceStatusBanner {...banner} />
               </Box>
             ),
           )}
