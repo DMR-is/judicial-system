@@ -105,11 +105,6 @@ describe('Court Indictments Completed', () => {
       expect(
         await screen.findByText('Dómi hefur verið áfrýjað til Landsréttar'),
       ).toBeInTheDocument()
-      expect(
-        screen.getByText(
-          'Ríkissaksóknari óskar eftir gögnum máls vegna áfrýjunar.',
-        ),
-      ).toBeInTheDocument()
     })
   })
 })

@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common'
 
 import { MessageType } from '@judicial/judicial-system/message'
-import { CaseState, type User } from '@judicial/judicial-system/types'
+import {
+  canSendDistrictCourtVerdictAppealCaseFiles,
+  CaseState,
+  districtCourtVerdictAppealCaseFileCategories,
+  type User,
+} from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { type Case } from '../../repository'
@@ -52,6 +57,24 @@ export class NotificationService {
         if (appealCaseId !== theCase.verdictAppealCase?.id) {
           throw new BadRequestException(
             `Appeal case ${appealCaseId} is not the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
+        if (
+          !canSendDistrictCourtVerdictAppealCaseFiles(
+            user,
+            theCase.verdictAppealCase,
+          ) ||
+          !theCase.caseFiles?.some(
+            (file) =>
+              file.category &&
+              districtCourtVerdictAppealCaseFileCategories.includes(
+                file.category,
+              ),
+          )
+        ) {
+          throw new BadRequestException(
+            `Cannot send district court files for verdict appeal ${appealCaseId} of case ${theCase.id}`,
           )
         }
 

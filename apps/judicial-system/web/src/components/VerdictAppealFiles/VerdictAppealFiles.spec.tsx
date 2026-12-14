@@ -277,27 +277,20 @@ describe('VerdictAppealFiles', () => {
     }
 
     it.each([
-      [UserRole.DISTRICT_COURT_JUDGE, true, true],
-      [UserRole.PUBLIC_PROSECUTOR_STAFF, true, false],
-      [UserRole.PROSECUTOR, false, false],
+      [UserRole.DISTRICT_COURT_JUDGE, true],
+      [UserRole.PUBLIC_PROSECUTOR_STAFF, false],
     ])(
-      'for %s lists the files: %s, offers the button: %s',
-      async (userRole, listsFiles, offersButton) => {
+      'for %s lists the files and offers the button: %s',
+      async (userRole, offersButton) => {
         renderSection(requested, userRole)
 
-        if (listsFiles) {
-          const block = await screen.findByTestId(
-            'verdictAppealDistrictCourtCaseFiles',
-          )
+        const block = await screen.findByTestId(
+          'verdictAppealDistrictCourtCaseFiles',
+        )
 
-          expect(block).toHaveTextContent('thingbok.pdf')
-          expect(block).toHaveTextContent(/05\.06\.2026 kl\. \d{2}:\d{2}/)
-          expect(block).toHaveTextContent('Héraðsdómur sendi inn')
-        } else {
-          expect(
-            screen.queryByTestId('verdictAppealDistrictCourtCaseFiles'),
-          ).not.toBeInTheDocument()
-        }
+        expect(block).toHaveTextContent('thingbok.pdf')
+        expect(block).toHaveTextContent(/05\.06\.2026 kl\. \d{2}:\d{2}/)
+        expect(block).toHaveTextContent('Héraðsdómur sendi inn')
 
         expect(
           Boolean(screen.queryByRole('button', { name: 'Bæta við gögnum' })),

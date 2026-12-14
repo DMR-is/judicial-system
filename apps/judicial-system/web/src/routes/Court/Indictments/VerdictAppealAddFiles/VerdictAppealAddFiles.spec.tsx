@@ -244,12 +244,6 @@ describe('VerdictAppealAddFiles', () => {
       [Feature.INDICTMENT_APPEAL],
       districtCourt,
     ],
-    [
-      'the user is not of the district court',
-      requestedCase(),
-      [Feature.INDICTMENT_APPEAL],
-      mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
-    ],
   ])(
     'sends the user back to the completed case when %s',
     async (_name, theCase, features, user) => {

@@ -590,6 +590,12 @@ export class FileService {
       )
     }
 
+    if (!canUserModifyCaseFileCategory(user, createFile.category)) {
+      throw new ForbiddenException(
+        'Forbidden to create a file of this category',
+      )
+    }
+
     // The district court sends the public prosecution office files in an open
     // verdict appeal once an appeal summons has been sent to the court of
     // appeals. They belong to the appeal as a whole, so they name no party and
@@ -599,12 +605,6 @@ export class FileService {
       createFile.category !== undefined &&
       districtCourtVerdictAppealCaseFileCategories.includes(createFile.category)
     ) {
-      if (!isDistrictCourtUser(user)) {
-        throw new ForbiddenException(
-          'Only district court users can create a district court verdict appeal case file',
-        )
-      }
-
       if (
         !canSendDistrictCourtVerdictAppealCaseFiles(
           user,
@@ -625,12 +625,6 @@ export class FileService {
           `District court verdict appeal case files for case ${theCase.id} must not name a defendant, civil claimant or ruling order`,
         )
       }
-    }
-
-    if (!canUserModifyCaseFileCategory(user, createFile.category)) {
-      throw new ForbiddenException(
-        'Forbidden to create a file of this category',
-      )
     }
 
     if (

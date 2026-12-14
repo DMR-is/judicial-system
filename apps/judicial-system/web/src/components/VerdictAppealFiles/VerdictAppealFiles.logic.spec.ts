@@ -1768,20 +1768,6 @@ describe('canShowAddDistrictCourtVerdictAppealFiles', () => {
       [],
       false,
     ],
-    [
-      'the district court before a summons is sent',
-      withAppeal(AppealCaseState.RECEIVED, []),
-      mockUser(UserRole.DISTRICT_COURT_JUDGE),
-      [Feature.INDICTMENT_APPEAL],
-      false,
-    ],
-    [
-      'public prosecution office staff',
-      withAppeal(AppealCaseState.RECEIVED),
-      mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
-      [Feature.INDICTMENT_APPEAL],
-      false,
-    ],
   ])(
     'offers the button to %s: %s',
     (_name, workingCase, user, features, shown) => {

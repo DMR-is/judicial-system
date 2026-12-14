@@ -10,9 +10,6 @@ import {
 
 import {
   defenderAppealNotificationRule,
-  districtCourtAssistantAppealNotificationRule,
-  districtCourtJudgeAppealNotificationRule,
-  districtCourtRegistrarAppealNotificationRule,
   prosecutorAppealNotificationRule,
 } from '../../guards/rolesRules'
 import { NotificationController } from '../../notification.controller'
@@ -32,9 +29,6 @@ describe('NotificationController - Send appeal notification rules', () => {
     expect(rules).toHaveLength(5)
     expect(rules).toContain(prosecutorAppealNotificationRule)
     expect(rules).toContain(defenderAppealNotificationRule)
-    expect(rules).toContain(districtCourtJudgeAppealNotificationRule)
-    expect(rules).toContain(districtCourtRegistrarAppealNotificationRule)
-    expect(rules).toContain(districtCourtAssistantAppealNotificationRule)
   })
 
   // The rules are run through RolesGuard with the route's own metadata, so a

@@ -5,17 +5,19 @@ import { BadRequestException } from '@nestjs/common'
 import { Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
+  AppealCaseState,
   AppealCaseType,
+  CaseFileCategory,
+  InstitutionType,
   User,
+  UserRole,
 } from '@judicial/judicial-system/types'
 
 import { createTestingNotificationModule } from '../createTestingNotificationModule'
 
-import { AppealCase, Case } from '../../../repository'
+import { AppealCase, AppealSummons, Case, CaseFile } from '../../../repository'
 import { UserInitiatedAppealNotificationType } from '../../dto/appealNotification.dto'
 import { SendNotificationResponse } from '../../models/sendNotification.response'
-
-jest.mock('../../../../factories')
 
 interface Then {
   result: SendNotificationResponse
@@ -25,12 +27,22 @@ interface Then {
 type GivenWhenThen = (theCase: Case, appealCase: AppealCase) => Promise<Then>
 
 describe('NotificationController - Send district court verdict appeal files sent notifications', () => {
-  const user = { id: uuid() } as User
+  const user = {
+    id: uuid(),
+    role: UserRole.DISTRICT_COURT_JUDGE,
+    institution: { type: InstitutionType.DISTRICT_COURT },
+  } as User
   const caseId = uuid()
   const verdictAppealCase = {
     id: uuid(),
     appealType: AppealCaseType.VERDICT,
+    appealState: AppealCaseState.RECEIVED,
+    sentAppealSummonses: [{ id: uuid() } as AppealSummons],
   } as AppealCase
+  const districtCourtFile = {
+    id: uuid(),
+    category: CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+  } as CaseFile
   const rulingAppealCase = {
     id: uuid(),
     appealType: AppealCaseType.RULING,
@@ -72,6 +84,7 @@ describe('NotificationController - Send district court verdict appeal files sent
         id: caseId,
         appealCase: rulingAppealCase,
         verdictAppealCase,
+        caseFiles: [districtCourtFile],
       } as Case,
       verdictAppealCase,
     )
@@ -107,6 +120,39 @@ describe('NotificationController - Send district court verdict appeal files sent
     expect(then.error.message).toBe(
       `Appeal case ${rulingAppealCase.id} is not the verdict appeal of case ${caseId}`,
     )
+    expect(mockQueuedMessages).toEqual([])
+  })
+
+  it.each([
+    [
+      'a withdrawn verdict appeal',
+      {
+        verdictAppealCase: {
+          ...verdictAppealCase,
+          appealState: AppealCaseState.WITHDRAWN,
+        },
+        caseFiles: [districtCourtFile],
+      },
+    ],
+    [
+      'a case without a district court verdict appeal file',
+      {
+        verdictAppealCase,
+        caseFiles: [
+          {
+            id: uuid(),
+            category: CaseFileCategory.APPEAL_RULING,
+          },
+        ],
+      },
+    ],
+  ])('refuses the notification for %s', async (_, caseFields) => {
+    const then = await givenWhenThen(
+      { id: caseId, ...caseFields } as Case,
+      verdictAppealCase,
+    )
+
+    expect(then.error).toBeInstanceOf(BadRequestException)
     expect(mockQueuedMessages).toEqual([])
   })
 })

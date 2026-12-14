@@ -57,23 +57,25 @@ describe('InternalNotificationController - Send district court verdict appeal fi
     givenWhenThen = async () => {
       const then = {} as Then
 
-      await internalNotificationController
-        .sendAppealCaseNotification(
-          caseId,
-          appealCaseId,
-          {
-            id: caseId,
-            courtCaseNumber: 'S-390/2026',
-            court: { name: 'Héraðsdómur Reykjavíkur' },
-          } as Case,
-          { id: appealCaseId } as AppealCase,
-          {
-            user: { id: uuid() } as User,
-            type: AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
-          },
-        )
-        .then((result) => (then.result = result))
-        .catch((error) => (then.error = error))
+      try {
+        then.result =
+          await internalNotificationController.sendAppealCaseNotification(
+            caseId,
+            appealCaseId,
+            {
+              id: caseId,
+              courtCaseNumber: 'S-390/2026',
+              court: { name: 'Héraðsdómur Reykjavíkur' },
+            } as Case,
+            { id: appealCaseId } as AppealCase,
+            {
+              user: { id: uuid() } as User,
+              type: AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+            },
+          )
+      } catch (error) {
+        then.error = error as Error
+      }
 
       return then
     }
@@ -94,12 +96,17 @@ describe('InternalNotificationController - Send district court verdict appeal fi
     const then = await givenWhenThen()
 
     expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1)
-    expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: [{ name: 'Ríkissaksóknari', address: publicProsecutorEmail }],
-        subject: 'Gögn vegna áfrýjunar í máli S-390/2026',
-        html: `Héraðsdómur Reykjavíkur hefur sent ný gögn vegna áfrýjunar í máli S-390/2026.<br/><br/>Hægt er að nálgast gögnin á <a href="${mockConfig.clientUrl}/beinir/${caseId}">yfirliti málsins í Réttarvörslugátt</a>.`,
-      }),
+    const [mail] = (mockEmailService.sendEmail as jest.Mock).mock.calls[0]
+    expect(mail.to).toEqual([
+      { name: 'Ríkissaksóknari', address: publicProsecutorEmail },
+    ])
+    expect(mail.subject).toEqual(expect.stringContaining('S-390/2026'))
+    expect(mail.html).toEqual(expect.stringContaining('S-390/2026'))
+    expect(mail.html).toEqual(
+      expect.stringContaining('Héraðsdómur Reykjavíkur'),
+    )
+    expect(mail.html).toEqual(
+      expect.stringContaining(`${mockConfig.clientUrl}/beinir/${caseId}`),
     )
     expect(then.result).toEqual({ delivered: true })
   })

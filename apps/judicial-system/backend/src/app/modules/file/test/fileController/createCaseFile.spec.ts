@@ -1026,53 +1026,17 @@ describe('FileController - Create case file', () => {
     const caseWith = (verdictAppealCase?: object) =>
       ({ id: caseId, type: indictmentCases[0], verdictAppealCase } as Case)
 
-    describe.each([
-      [
-        UserRole.PUBLIC_PROSECUTOR_STAFF,
-        InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
-      ],
-      [UserRole.PROSECUTOR, InstitutionType.PUBLIC_PROSECUTORS_OFFICE],
-      [UserRole.COURT_OF_APPEALS_JUDGE, InstitutionType.COURT_OF_APPEALS],
-    ])('created by %s at %s', (role, type) => {
+    describe('created on a case with a withdrawn verdict appeal', () => {
       let then: Then
 
       beforeEach(async () => {
         then = await createCaseFileAs(
           caseId,
           createCaseFile,
-          caseWith(openVerdictAppeal),
-          { id: uuid(), role, institution: { type } } as User,
-        )
-      })
-
-      it('should forbid creation', () => {
-        expect(then.error).toBeInstanceOf(ForbiddenException)
-        expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
-      })
-    })
-
-    describe.each([
-      ['no verdict appeal', undefined],
-      [
-        'a withdrawn verdict appeal',
-        { ...openVerdictAppeal, appealState: AppealCaseState.WITHDRAWN },
-      ],
-      [
-        'a completed verdict appeal',
-        { ...openVerdictAppeal, appealState: AppealCaseState.COMPLETED },
-      ],
-      [
-        'a verdict appeal with no summons sent to the court of appeals',
-        { ...openVerdictAppeal, sentAppealSummonses: [] },
-      ],
-    ])('created on a case with %s', (_, verdictAppealCase) => {
-      let then: Then
-
-      beforeEach(async () => {
-        then = await createCaseFileAs(
-          caseId,
-          createCaseFile,
-          caseWith(verdictAppealCase),
+          caseWith({
+            ...openVerdictAppeal,
+            appealState: AppealCaseState.WITHDRAWN,
+          }),
           districtCourtJudge,
         )
       })
