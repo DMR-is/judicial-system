@@ -1,3 +1,4 @@
+import type { Lawyer } from '@judicial/judicial-system/types'
 import { AppealEventType } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
@@ -1123,7 +1124,7 @@ describe('getAppealSummonsServiceBanners', () => {
         key: 's2',
         type: 'success',
         title: 'Áfrýjunarstefna birt – Binni',
-        message: expect.stringContaining('Birt'),
+        message: expect.stringMatching(/^ - 06\.06\.2026 kl\. /),
         details: [],
       },
     ])
@@ -1156,7 +1157,6 @@ describe('getAppealSummonsServiceBanners', () => {
         type: 'success',
         title: 'Áfrýjunarstefna birt í Lögbirtingablaðinu – Jón Jónsson',
         message: expect.stringContaining('Birt í Lögbirtingablaðinu'),
-        details: [],
       },
     ])
   })
@@ -1184,9 +1184,46 @@ describe('getAppealSummonsServiceBanners', () => {
       },
     } as WorkingCase)
 
+    expect(banner.message).toMatch(/^Lögreglumaður 1 - 06\.06\.2026 kl\. /)
+    expect(banner.details).toEqual(['Afhent á vinnustað'])
+  })
+
+  it('names the appeal defender a summons was served on', () => {
+    const [banner] = getAppealSummonsServiceBanners(
+      {
+        defendants: [
+          {
+            id: 'd1',
+            name: 'Jón Jónsson',
+            defenderNationalId: 'district',
+            appealDefenderNationalId: 'appeal',
+          },
+        ],
+        verdictAppealCase: {
+          appealSummonses: [
+            {
+              id: 'summons',
+              services: [
+                {
+                  id: 's1',
+                  defendantId: 'd1',
+                  sentToServiceDate: '2026-06-05T09:20:00.000Z',
+                  serviceDate: '2026-06-06T10:00:00.000Z',
+                  serviceStatus: VerdictServiceStatus.DEFENDER,
+                },
+              ],
+            },
+          ],
+        },
+      } as WorkingCase,
+      [
+        { nationalId: 'district', name: 'Héraðs', practice: 'H' },
+        { nationalId: 'appeal', name: 'Lára Lögmaður', practice: 'Stofan' },
+      ] as Lawyer[],
+    )
+
     expect(banner.details).toEqual([
-      'Birtingaraðili: Lögreglumaður 1',
-      'Athugasemd: Afhent á vinnustað',
+      'Birt fyrir verjanda - Lára Lögmaður Stofan',
     ])
   })
 

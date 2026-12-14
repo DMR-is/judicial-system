@@ -1,3 +1,4 @@
+import type { Lawyer } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealVerdict,
@@ -277,7 +278,7 @@ describe('getAppealVerdictServiceBanners', () => {
           sentToServiceDate: '2026-06-01T10:00:00.000Z',
         }),
       ],
-      'Sent í birtingu',
+      { sentToServiceText: 'Sent í birtingu' },
     )
 
     expect(banner.message).toMatch(/^Sent í birtingu 01\.06\.2026 kl\. /)
@@ -299,7 +300,9 @@ describe('getAppealVerdictServiceBanners', () => {
       type: 'success',
       title: 'Dómur Landsréttar birtur - Jón Jónsson',
     })
-    expect(banners[0].message).toContain('Birt 02.06.2026')
+    expect(banners[0].message).toContain(
+      'Rafrænt pósthólf island.is - 02.06.2026 kl.',
+    )
   })
 
   it('shows who served the verdict and the police comment when served', () => {
@@ -314,9 +317,34 @@ describe('getAppealVerdictServiceBanners', () => {
       }),
     ])
 
+    expect(banner.message).toMatch(/^Lögreglumaður 1 - 02\.06\.2026 kl\. /)
+    expect(banner.details).toEqual(['Afhent á vinnustað'])
+  })
+
+  it('names the defender the police served the verdict on', () => {
+    const [banner] = getAppealVerdictServiceBanners(
+      [
+        {
+          ...makeDefendant({
+            serviceRequirement: ServiceRequirement.REQUIRED,
+            externalPoliceDocumentId: 'doc',
+            serviceStatus: VerdictServiceStatus.DEFENDER,
+            serviceDate: '2026-06-02T10:00:00.000Z',
+            deliveredToDefenderNationalId: 'served',
+          }),
+          appealDefenderNationalId: 'appeal',
+        },
+      ],
+      {
+        lawyers: [
+          { nationalId: 'appeal', name: 'Áfrýjun', practice: 'A' },
+          { nationalId: 'served', name: 'Lára Lögmaður', practice: 'Stofan' },
+        ] as Lawyer[],
+      },
+    )
+
     expect(banner.details).toEqual([
-      'Birtingaraðili: Lögreglumaður 1',
-      'Athugasemd: Afhent á vinnustað',
+      'Birt fyrir verjanda - Lára Lögmaður Stofan',
     ])
   })
 

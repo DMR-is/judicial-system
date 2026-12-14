@@ -44,6 +44,7 @@ import { isVerdictAppealPastReview } from '@judicial/judicial-system-web/src/com
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import {
   AppealCaseState,
@@ -85,6 +86,7 @@ import { strings } from './IndictmentOverview.strings'
 const IndictmentOverview: FC = () => {
   const { user } = useContext(UserContext)
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
+  const { lawyers } = useContext(LawyerRegistryContext)
   const { workingCase, isLoadingWorkingCase, caseNotFound } =
     useContext(FormContext)
 
@@ -196,10 +198,10 @@ const IndictmentOverview: FC = () => {
   // prosecution office's overview reports it, in this page's own words for
   // the time the verdict was sent.
   const appealVerdictServiceBanners = isReviewingAppealVerdict
-    ? getAppealVerdictServiceBanners(
-        defendantsRequiringAppealVerdictReview,
-        'Sent í birtingu',
-      )
+    ? getAppealVerdictServiceBanners(defendantsRequiringAppealVerdictReview, {
+        sentToServiceText: 'Sent í birtingu',
+        lawyers,
+      })
     : []
 
   const appealVerdictReviewDeadlineText = getAppealVerdictReviewDeadlineText(

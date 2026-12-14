@@ -58,6 +58,7 @@ query Case($input: CaseQueryInput!) {
         serviceInformationForDefendant
         servedBy
         comment
+        deliveredToDefenderNationalId
         isAcquittedByPublicProsecutionOffice
       }
       connectedCases {

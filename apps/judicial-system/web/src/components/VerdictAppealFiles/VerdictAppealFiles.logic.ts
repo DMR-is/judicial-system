@@ -4,6 +4,7 @@ import {
   getInitials,
   normalizeAndFormatNationalId,
 } from '@judicial/judicial-system/formatters'
+import type { Lawyer } from '@judicial/judicial-system/types'
 import {
   AppealSummonsAction,
   canIssueAppealSummons,
@@ -20,7 +21,10 @@ import {
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
-import { getServedDetails } from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
+import {
+  findLawyer,
+  getServedBannerText,
+} from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import {
   type AppealSummons,
   type CaseFile,
@@ -561,19 +565,23 @@ export type AppealSummonsServiceBanner = {
 
 export const getAppealSummonsServiceBanners = (
   workingCase: WorkingCase,
+  // The lawyer registry, to name the defender a summons was served on.
+  lawyers: Lawyer[] = [],
 ): AppealSummonsServiceBanner[] => {
   const summonses = workingCase.verdictAppealCase?.appealSummonses ?? []
   const banners: AppealSummonsServiceBanner[] = []
 
   for (const summons of summonses) {
     for (const service of summons.services ?? []) {
-      const name = service.defendantId
-        ? workingCase.defendants?.find(
-            (defendant) => defendant.id === service.defendantId,
-          )?.name
+      const defendant = service.defendantId
+        ? workingCase.defendants?.find(({ id }) => id === service.defendantId)
+        : undefined
+      const civilClaimant = service.defendantId
+        ? undefined
         : workingCase.civilClaimants?.find(
-            (claimant) => claimant.id === service.civilClaimantId,
-          )?.name
+            ({ id }) => id === service.civilClaimantId,
+          )
+      const name = defendant ? defendant.name : civilClaimant?.name
 
       if (service.serviceStatus === VerdictServiceStatus.FAILED) {
         banners.push({
@@ -607,14 +615,26 @@ export const getAppealSummonsServiceBanners = (
                 name ? ` – ${name}` : ''
               }`
             : `Áfrýjunarstefna birt${name ? ` – ${name}` : ''}`,
-          message: isLegalPaper
-            ? servedAt
-              ? `Birt í Lögbirtingablaðinu ${servedAt}`
-              : 'Birt í Lögbirtingablaðinu'
-            : servedAt
-            ? `Birt ${servedAt}`
-            : 'Birt',
-          details: getServedDetails(service.servedBy, service.comment),
+          ...(isLegalPaper
+            ? {
+                message: servedAt
+                  ? `Birt í Lögbirtingablaðinu ${servedAt}`
+                  : 'Birt í Lögbirtingablaðinu',
+              }
+            : getServedBannerText(
+                service,
+                // The summons is served on the lawyer representing the party
+                // before the Court of Appeals, when one was settled.
+                findLawyer(
+                  lawyers,
+                  defendant
+                    ? defendant.appealDefenderNationalId ??
+                        defendant.defenderNationalId
+                    : civilClaimant?.appealSpokespersonNationalId ??
+                        civilClaimant?.spokespersonNationalId,
+                ),
+                servedAt ? `Birt ${servedAt}` : 'Birt',
+              )),
         })
         continue
       }

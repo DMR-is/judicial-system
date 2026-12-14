@@ -1223,9 +1223,7 @@ describe('PublicProsecutor Overview', () => {
       expect(
         await screen.findByText('Áfrýjunarstefna birt – Ari Prófsson'),
       ).toBeInTheDocument()
-      expect(
-        screen.getByText('Athugasemd: Afhent á vinnustað'),
-      ).toBeInTheDocument()
+      expect(screen.getByText('Afhent á vinnustað')).toBeInTheDocument()
       expect(
         screen.getByText('Dómur birtur - Ari Prófsson'),
       ).toBeInTheDocument()

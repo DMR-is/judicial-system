@@ -39,6 +39,7 @@ import {
 } from '@judicial/judicial-system-web/src/components'
 import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import type { FormFooterAction } from '@judicial/judicial-system-web/src/components/FormFooter/FormFooter'
+import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
 import { getAppealSummonsServiceBanners } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import { mayShowVerdictStatusAlert } from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert.logic'
@@ -81,6 +82,7 @@ import { strings } from './Overview.strings'
 export const Overview = () => {
   const { user } = useContext(UserContext)
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
+  const { lawyers } = useContext(LawyerRegistryContext)
   const router = useRouter()
   const { formatMessage: fm } = useIntl()
   const { updateCase } = useCase()
@@ -446,11 +448,11 @@ export const Overview = () => {
   // The summonses to the Court of Appeals are done with once it has ruled.
   const appealSummonsServiceBanners = isCourtOfAppealsVerdictShown
     ? []
-    : getAppealSummonsServiceBanners(workingCase)
+    : getAppealSummonsServiceBanners(workingCase, lawyers)
   // Defenders are not shown the Landsréttur verdict service banners yet.
   const appealVerdictServiceBanners =
     isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user)
-      ? getAppealVerdictServiceBanners(appealVerdictDefendants)
+      ? getAppealVerdictServiceBanners(appealVerdictDefendants, { lawyers })
       : []
   const hasBanners =
     appealSummonsServiceBanners.length > 0 ||
