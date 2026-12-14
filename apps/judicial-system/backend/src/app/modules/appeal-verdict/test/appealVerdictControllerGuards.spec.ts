@@ -1,17 +1,22 @@
 import { JwtAuthUserGuard, RolesGuard } from '@judicial/judicial-system/auth'
 import { indictmentCases } from '@judicial/judicial-system/types'
 
-import { publicProsecutorStaffRule } from '../../../guards'
+import {
+  prisonSystemStaffRule,
+  publicProsecutorStaffRule,
+} from '../../../guards'
 import { verifyGuards, verifyRolesRules } from '../../../test'
 import {
   CaseCompletedGuard,
   CaseExistsForUpdateGuard,
   CaseExistsGuard,
+  CaseReadGuard,
   CaseTypeGuard,
   CaseWriteGuard,
 } from '../../case'
 import { DefendantExistsGuard } from '../../defendant'
 import { AppealVerdictController } from '../appealVerdict.controller'
+import { DefendantAppealVerdictExistsGuard } from '../guards/defendantAppealVerdictExists.guard'
 
 const indictmentCaseType = [
   { guard: CaseTypeGuard, prop: { allowedCaseTypes: indictmentCases } },
@@ -108,5 +113,30 @@ describe('AppealVerdictController - updateAcquittal guards', () => {
 describe('AppealVerdictController - updateAcquittal roles', () => {
   verifyRolesRules(AppealVerdictController, 'updateAcquittal', [
     publicProsecutorStaffRule,
+  ])
+})
+
+// Read only: the certificate is generated from the stored appeal verdict.
+describe('AppealVerdictController - getServiceCertificatePdf guards', () => {
+  verifyGuards(
+    AppealVerdictController,
+    'getServiceCertificatePdf',
+    [
+      CaseExistsGuard,
+      CaseTypeGuard,
+      CaseReadGuard,
+      DefendantExistsGuard,
+      DefendantAppealVerdictExistsGuard,
+      CaseCompletedGuard,
+    ],
+    indictmentCaseType,
+  )
+})
+
+// The same readers as the district verdict service certificate.
+describe('AppealVerdictController - getServiceCertificatePdf roles', () => {
+  verifyRolesRules(AppealVerdictController, 'getServiceCertificatePdf', [
+    publicProsecutorStaffRule,
+    prisonSystemStaffRule,
   ])
 })
