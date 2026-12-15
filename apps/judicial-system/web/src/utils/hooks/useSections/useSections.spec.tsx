@@ -12,6 +12,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
+  PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
@@ -528,22 +529,35 @@ describe('useSections getSections', () => {
     const activeNames = (sections: { name: string; isActive: boolean }[]) =>
       sections.filter((s) => s.isActive).map((s) => s.name)
 
+    // A prosecutor at the office never gets the office's overview: they follow
+    // the appeal on the prosecutor's case overview.
     it.each([
-      ['the office staff', staff],
-      ['a prosecutor at the office', prosecutor],
-    ])('shows %s six steps, the appeal ones after the result', (_, user) => {
-      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
+      [
+        'the office staff',
+        staff,
+        PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
+      ],
+      [
+        'a prosecutor at the office',
+        prosecutor,
+        PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
+      ],
+    ])(
+      'shows %s six steps, the appeal ones after the result',
+      (_, user, route) => {
+        mockPathname = route
 
-      const sections = sectionsFor(appealedCase, user)
+        const sections = sectionsFor(appealedCase, user)
 
-      expect(sections).toHaveLength(6)
-      expect(sections.slice(3).map((s) => s.name)).toEqual([
-        'Áfrýjun',
-        'Málsmeðferð Landsréttar',
-        'Niðurstaða',
-      ])
-      expect(activeNames(sections)).toEqual(['Áfrýjun'])
-    })
+        expect(sections).toHaveLength(6)
+        expect(sections.slice(3).map((s) => s.name)).toEqual([
+          'Áfrýjun',
+          'Málsmeðferð Landsréttar',
+          'Niðurstaða',
+        ])
+        expect(activeNames(sections)).toEqual(['Áfrýjun'])
+      },
+    )
 
     it.each([
       PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,

@@ -2,19 +2,14 @@ import {
   COURT_OF_APPEAL_OVERVIEW_ROUTE,
   COURT_OF_APPEAL_RESULT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE,
-  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
 } from '@judicial/judicial-system/consts'
-import { Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
   AppealCaseState,
   AppealCaseType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
-import {
-  getCourtOfAppealsRouteForRow,
-  getPublicProsecutionProsecutorVerdictAppealRoute,
-} from './useCaseList.logic'
+import { getCourtOfAppealsRouteForRow } from './useCaseList.logic'
 
 describe('getCourtOfAppealsRouteForRow', () => {
   // A case can carry every kind of appeal at once, so the case cannot say
@@ -88,68 +83,5 @@ describe('getCourtOfAppealsRouteForRow', () => {
     expect(getCourtOfAppealsRouteForRow(caseWithEveryAppeal)).toBe(
       COURT_OF_APPEAL_OVERVIEW_ROUTE,
     )
-  })
-})
-
-describe('getPublicProsecutionProsecutorVerdictAppealRoute', () => {
-  const withVerdictAppeal = (appealState: AppealCaseState) =>
-    ({
-      verdictAppealCase: {
-        id: 'verdict-appeal',
-        appealState,
-        appealType: AppealCaseType.VERDICT,
-      },
-    } as Pick<WorkingCase, 'verdictAppealCase'>)
-
-  it.each([
-    AppealCaseState.APPEALED,
-    AppealCaseState.RECEIVED,
-    AppealCaseState.READY_TO_COMPLETE,
-  ])(
-    'sends the prosecutor to the staff overview while the appeal is %s',
-    (appealState) => {
-      expect(
-        getPublicProsecutionProsecutorVerdictAppealRoute(
-          withVerdictAppeal(appealState),
-          [Feature.INDICTMENT_APPEAL],
-        ),
-      ).toBe(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE)
-    },
-  )
-
-  it('returns null when the feature is off', () => {
-    expect(
-      getPublicProsecutionProsecutorVerdictAppealRoute(
-        withVerdictAppeal(AppealCaseState.APPEALED),
-        [],
-      ),
-    ).toBeNull()
-  })
-
-  // The court of appeals verdict is read on the indictment overview - and
-  // decided on there by the prosecutor who argued the appeal - so the list
-  // opens that page for every prosecutor at the office, whoever argued it.
-  it('leaves every prosecutor on the indictment overview once the appeal is completed', () => {
-    expect(
-      getPublicProsecutionProsecutorVerdictAppealRoute(
-        withVerdictAppeal(AppealCaseState.COMPLETED),
-        [Feature.INDICTMENT_APPEAL],
-      ),
-    ).toBeNull()
-  })
-
-  it('returns null when there is no standing verdict appeal', () => {
-    expect(
-      getPublicProsecutionProsecutorVerdictAppealRoute(
-        { verdictAppealCase: null },
-        [Feature.INDICTMENT_APPEAL],
-      ),
-    ).toBeNull()
-    expect(
-      getPublicProsecutionProsecutorVerdictAppealRoute(
-        withVerdictAppeal(AppealCaseState.WITHDRAWN),
-        [Feature.INDICTMENT_APPEAL],
-      ),
-    ).toBeNull()
   })
 })
