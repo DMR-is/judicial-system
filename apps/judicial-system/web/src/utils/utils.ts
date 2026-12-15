@@ -1061,8 +1061,9 @@ export const applyMergedCaseEntries = (
  * given the specific appeal-case row in scope. Encodes:
  * - Brief categories: visible iff the appellant's role matches.
  * - Statement categories: visible iff the submitter has actually submitted on
- *   this appeal — singular date gate for request cases, per-party (defendantId
- *   / civilClaimantId match against the lists) for indictment cases.
+ *   this appeal — per-party (defendantId / civilClaimantId match against the
+ *   lists). A request-case statement file with no defendant is an old shared
+ *   one, visible once any defendant's statement is in.
  * - Free-form *_APPEAL_CASE_FILE: always visible while the appeal exists.
  * - APPEAL_RULING / APPEAL_COURT_RECORD: visible to Court of Appeals always,
  *   to all parties once the appeal is COMPLETED.
