@@ -1,11 +1,9 @@
-import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
 import { createTestingVerdictModule } from '../createTestingVerdictModule'
 
 import { EventService } from '../../../event'
 import { InternalVerdictController } from '../../internalVerdict.controller'
-import { VerdictService } from '../../verdict.service'
 
 describe('InternalVerdictController - deliverVerdictServiceCertificatesToPolice', () => {
   const districtResult = {
@@ -22,7 +20,8 @@ describe('InternalVerdictController - deliverVerdictServiceCertificatesToPolice'
   }
 
   let internalVerdictController: InternalVerdictController
-  let mockVerdictService: VerdictService
+  let mockDeliverDistrict: jest.Mock
+  let mockDeliverAppeal: jest.Mock
   let mockEventService: EventService
 
   beforeEach(async () => {
@@ -30,26 +29,20 @@ describe('InternalVerdictController - deliverVerdictServiceCertificatesToPolice'
       internalVerdictController: controller,
       verdictService,
       eventService,
-      sequelize,
     } = await createTestingVerdictModule()
 
     internalVerdictController = controller
-    mockVerdictService = verdictService
     mockEventService = eventService
 
-    const mockTransaction = (sequelize as Sequelize).transaction as jest.Mock
-    mockTransaction.mockImplementation((fn) => fn({}))
-
-    mockVerdictService.deliverVerdictServiceCertificatesToPolice = jest
-      .fn()
-      .mockResolvedValue([districtResult])
+    mockDeliverDistrict = jest.fn().mockResolvedValue([districtResult])
+    mockDeliverAppeal = jest.fn().mockResolvedValue([appealResult])
+    verdictService.deliverVerdictServiceCertificatesToPolice =
+      mockDeliverDistrict
+    verdictService.deliverAppealVerdictServiceCertificatesToPolice =
+      mockDeliverAppeal
   })
 
   it('delivers the district court and court of appeals certificates and reports both', async () => {
-    mockVerdictService.deliverAppealVerdictServiceCertificatesToPolice = jest
-      .fn()
-      .mockResolvedValue([appealResult])
-
     const result =
       await internalVerdictController.deliverVerdictServiceCertificatesToPolice()
 
@@ -59,17 +52,31 @@ describe('InternalVerdictController - deliverVerdictServiceCertificatesToPolice'
     ).toHaveBeenCalledWith([districtResult, appealResult])
   })
 
-  it('still reports the district court certificates when the court of appeals pass fails', async () => {
-    mockVerdictService.deliverAppealVerdictServiceCertificatesToPolice = jest
-      .fn()
-      .mockRejectedValue(new Error('Some error'))
+  it.each([
+    {
+      failing: 'district court',
+      fail: () => mockDeliverDistrict,
+      reported: [appealResult],
+    },
+    {
+      failing: 'court of appeals',
+      fail: () => mockDeliverAppeal,
+      reported: [districtResult],
+    },
+  ])(
+    'still runs and reports the other certificates when the $failing run fails',
+    async ({ fail, reported }) => {
+      fail().mockRejectedValue(new Error('Some error'))
 
-    await expect(
-      internalVerdictController.deliverVerdictServiceCertificatesToPolice(),
-    ).rejects.toThrow('Some error')
+      await expect(
+        internalVerdictController.deliverVerdictServiceCertificatesToPolice(),
+      ).rejects.toThrow('Some error')
 
-    expect(
-      mockEventService.postDailyVerdictServiceDeliveryEvent,
-    ).toHaveBeenCalledWith([districtResult])
-  })
+      expect(mockDeliverDistrict).toHaveBeenCalled()
+      expect(mockDeliverAppeal).toHaveBeenCalled()
+      expect(
+        mockEventService.postDailyVerdictServiceDeliveryEvent,
+      ).toHaveBeenCalledWith(reported)
+    },
+  )
 })

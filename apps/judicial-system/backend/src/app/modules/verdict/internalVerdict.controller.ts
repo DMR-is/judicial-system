@@ -319,35 +319,33 @@ export class InternalVerdictController {
       `Delivering verdict service certificates pdf to police for all verdicts where appeal decision deadline has passed`,
     )
 
-    const deliveredForVerdicts = await this.sequelize.transaction(
-      (transaction) =>
-        this.verdictService.deliverVerdictServiceCertificatesToPolice(
-          transaction,
-        ),
-    )
+    // The two runs are independent: each records its deliveries as it goes,
+    // so one failing must neither stop the other nor keep what was delivered
+    // out of the daily report. The first error is raised once both have run.
+    const runs = [
+      () => this.verdictService.deliverVerdictServiceCertificatesToPolice(),
+      () =>
+        this.verdictService.deliverAppealVerdictServiceCertificatesToPolice(),
+    ]
+    const delivered: VerdictServiceCertificateDelivery[] = []
+    const errors: unknown[] = []
 
-    // A transaction of its own, so a failure here cannot roll back the
-    // records of the district court certificates LÖKE already received, and
-    // those are still reported when it fails.
-    let deliveredForAppealVerdicts: VerdictServiceCertificateDelivery[]
-    try {
-      deliveredForAppealVerdicts = await this.sequelize.transaction(
-        (transaction) =>
-          this.verdictService.deliverAppealVerdictServiceCertificatesToPolice(
-            transaction,
-          ),
-      )
-    } catch (error) {
-      await this.eventService.postDailyVerdictServiceDeliveryEvent(
-        deliveredForVerdicts,
-      )
-
-      throw error
+    for (const run of runs) {
+      try {
+        delivered.push(...(await run()))
+      } catch (error) {
+        this.logger.error('Failed to deliver verdict service certificates', {
+          error,
+        })
+        errors.push(error)
+      }
     }
 
-    const delivered = [...deliveredForVerdicts, ...deliveredForAppealVerdicts]
-
     await this.eventService.postDailyVerdictServiceDeliveryEvent(delivered)
+
+    if (errors.length > 0) {
+      throw errors[0]
+    }
 
     return delivered
   }

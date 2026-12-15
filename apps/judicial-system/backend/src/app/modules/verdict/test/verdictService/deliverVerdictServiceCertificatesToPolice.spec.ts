@@ -1,4 +1,5 @@
 import { Transaction } from 'sequelize'
+import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
 import { DefendantEventType } from '@judicial/judicial-system/types'
@@ -30,7 +31,11 @@ describe('VerdictService - deliverVerdictServiceCertificatesToPolice', () => {
       internalCaseService,
       pdfService,
       defendantService,
+      sequelize,
     } = await createTestingVerdictModule()
+
+    const mockTransaction = (sequelize as Sequelize).transaction as jest.Mock
+    mockTransaction.mockImplementation((fn) => fn(transaction))
 
     verdictService = service
     mockInternalCaseService = internalCaseService
@@ -80,7 +85,7 @@ describe('VerdictService - deliverVerdictServiceCertificatesToPolice', () => {
       mockDefendantService.createDefendantEvent as jest.Mock
     mockCreateEvent.mockResolvedValue(undefined)
 
-    await verdictService.deliverVerdictServiceCertificatesToPolice(transaction)
+    await verdictService.deliverVerdictServiceCertificatesToPolice()
 
     expect(mockGetPdf).toHaveBeenCalledWith(theCase, defendant, newerVerdict)
     expect(mockCreateEvent).toHaveBeenCalledWith(

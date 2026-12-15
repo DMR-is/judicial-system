@@ -1,5 +1,6 @@
 import { Base64 } from 'js-base64'
 import { Transaction } from 'sequelize'
+import { Sequelize } from 'sequelize-typescript'
 
 import {
   BadRequestException,
@@ -8,6 +9,7 @@ import {
   Inject,
   NotFoundException,
 } from '@nestjs/common'
+import { InjectConnection } from '@nestjs/sequelize'
 
 import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
@@ -104,6 +106,7 @@ export class VerdictService {
     @Inject(forwardRef(() => AppealVerdictService))
     private readonly appealVerdictService: AppealVerdictService,
     private readonly eventService: EventService,
+    @InjectConnection() private readonly sequelize: Sequelize,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
@@ -642,9 +645,24 @@ export class VerdictService {
     }
   }
 
-  async deliverVerdictServiceCertificatesToPolice(
-    transaction: Transaction,
-  ): Promise<VerdictServiceCertificateDelivery[]> {
+  // Each delivery is recorded in a transaction of its own. LÖKE has already
+  // taken the certificate, and in a transaction shared with the other
+  // defendants one failed insert would abort it and discard every record of
+  // the night, so all of them would be sent again the next night.
+  private async recordServiceCertificateDelivery(event: {
+    caseId: string
+    defendantId: string
+    eventType: DefendantEventType
+    verdictId?: string
+  }): Promise<void> {
+    await this.sequelize.transaction((transaction) =>
+      this.defendantService.createDefendantEvent(event, transaction),
+    )
+  }
+
+  async deliverVerdictServiceCertificatesToPolice(): Promise<
+    VerdictServiceCertificateDelivery[]
+  > {
     const defendantsWithCases =
       await this.internalCaseService.getIndictmentCaseDefendantsWithExpiredAppealDeadline()
 
@@ -705,16 +723,13 @@ export class VerdictService {
               )
 
             if (isSuccess) {
-              await this.defendantService.createDefendantEvent(
-                {
-                  caseId: theCase.id,
-                  defendantId: defendant.id,
-                  eventType:
-                    DefendantEventType.VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
-                  verdictId: verdict.id,
-                },
-                transaction,
-              )
+              await this.recordServiceCertificateDelivery({
+                caseId: theCase.id,
+                defendantId: defendant.id,
+                eventType:
+                  DefendantEventType.VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+                verdictId: verdict.id,
+              })
             }
             delivered.push({ ...baseResult, delivered: isSuccess })
           })
@@ -734,9 +749,9 @@ export class VerdictService {
   // LÖKE is not told who sends the certificate; the user names the actor in
   // the failure log and notification: the presiding judge of the court of
   // appeals, or the district court judge when the bench is not known.
-  async deliverAppealVerdictServiceCertificatesToPolice(
-    transaction: Transaction,
-  ): Promise<VerdictServiceCertificateDelivery[]> {
+  async deliverAppealVerdictServiceCertificatesToPolice(): Promise<
+    VerdictServiceCertificateDelivery[]
+  > {
     const defendantsWithCases =
       await this.internalCaseService.getIndictmentCaseDefendantsWithExpiredAppealVerdictAppealDeadline()
 
@@ -789,15 +804,12 @@ export class VerdictService {
           )
 
         if (isSuccess) {
-          await this.defendantService.createDefendantEvent(
-            {
-              caseId: theCase.id,
-              defendantId: defendant.id,
-              eventType:
-                DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
-            },
-            transaction,
-          )
+          await this.recordServiceCertificateDelivery({
+            caseId: theCase.id,
+            defendantId: defendant.id,
+            eventType:
+              DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+          })
         }
 
         delivered.push({ ...baseResult, delivered: isSuccess })
