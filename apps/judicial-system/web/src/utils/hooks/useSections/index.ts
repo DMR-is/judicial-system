@@ -44,7 +44,6 @@ import {
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
   PROSECUTION_INDICTMENT_CASE_DEFENDANT_ROUTE,
   PROSECUTION_INDICTMENT_CASE_INDICTMENT_ROUTE,
-  PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PROSECUTION_INDICTMENT_CASE_POLICE_CASE_FILES_ROUTE,
   PROSECUTION_INDICTMENT_CASE_PROCESSING_ROUTE,
   PROSECUTION_INVESTIGATION_CASE_CASE_FILES_ROUTE,
@@ -78,7 +77,6 @@ import {
   isProsecutionUser,
   isProsecutorsOffice,
   isPublicProsecutionOfficeUser,
-  isPublicProsecutionUser,
   isRestrictionCase,
 } from '@judicial/judicial-system/types'
 import { core, sections } from '@judicial/judicial-system-web/messages'
