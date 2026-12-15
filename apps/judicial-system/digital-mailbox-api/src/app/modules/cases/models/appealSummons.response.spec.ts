@@ -140,10 +140,10 @@ describe('AppealSummonsResponse.fromInternalCaseResponse', () => {
       name: 'Reviewer Name',
     },
     {
-      when: 'neither, not the district prosecutor, when no one is set',
+      when: 'the office alone, not the district prosecutor, when no one is set',
       appealProsecutor: null,
       indictmentReviewer: null,
-      institution: 'Ekki skráð',
+      institution: 'Ríkissaksóknari',
       name: 'Ekki skráð',
     },
   ])(
