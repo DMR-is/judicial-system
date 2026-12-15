@@ -147,18 +147,18 @@ export const prosecutorRepresentativeUpdateRule: RolesRule = {
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
-// Prosecutor event log rules. Sending a statement is the only event the
-// prosecution records through this route. The other event types are written by
-// the service as a side effect of the action they describe - appealing,
+// Event log rules. Sending a statement is the only event a party records
+// through the event log routes. The other event types are written by the
+// service as a side effect of the action they describe - appealing,
 // withdrawing, receiving - and must not be posted on their own: an APPEALED
-// event would make the prosecution an appellant of an appeal it never filed.
-const prosecutionEventTypes = [AppealEventType.APPEAL_STATEMENT_SENT]
+// event would make the party an appellant of an appeal it never filed.
+const partyEventTypes = [AppealEventType.APPEAL_STATEMENT_SENT]
 
 export const prosecutorEventLogRule: RolesRule = {
   role: UserRole.PROSECUTOR,
   type: RulesType.FIELD_VALUES,
   dtoField: 'eventType',
-  dtoFieldValues: prosecutionEventTypes,
+  dtoFieldValues: partyEventTypes,
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
@@ -166,8 +166,17 @@ export const prosecutorRepresentativeEventLogRule: RolesRule = {
   role: UserRole.PROSECUTOR_REPRESENTATIVE,
   type: RulesType.FIELD_VALUES,
   dtoField: 'eventType',
-  dtoFieldValues: prosecutionEventTypes,
+  dtoFieldValues: partyEventTypes,
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
+}
+
+// Which defence user may record a statement on the appeal is the service's to
+// decide, from the parties the user represents.
+export const defenderEventLogRule: RolesRule = {
+  role: UserRole.DEFENDER,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'eventType',
+  dtoFieldValues: partyEventTypes,
 }
 
 // Determines whether the user (prosecution or defence) is an appellant of the

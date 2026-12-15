@@ -582,3 +582,84 @@ describe('LimitedAccessAppealCaseController - rules that read the locked case', 
     })
   })
 })
+
+// Sending a statement is the only event the defence records through the event
+// log route. Every other appeal event is written by the action it describes -
+// appealing, withdrawing, confirming an advocate - so the route's rule lists
+// the one event type and RolesGuard turns the others away.
+describe('LimitedAccessAppealCaseController - event types the defence records', () => {
+  const transaction = {} as Transaction
+
+  let runChain: (
+    eventType: AppealEventType,
+  ) => Promise<{ allowed: boolean; rejectedBy?: string; error?: Error }>
+
+  beforeEach(async () => {
+    const { caseRepositoryService, limitedAccessCaseService, sequelize } =
+      await createTestingCaseModule()
+
+    const mockTransaction = (sequelize as Sequelize).transaction as jest.Mock
+    mockTransaction.mockResolvedValue(transaction)
+
+    const guards = [
+      new AuthenticatedGuard(),
+      new RouteRolesGuard(new Reflector()),
+      new LimitedAccessCaseExistsForUpdateGuard(
+        limitedAccessCaseService,
+        sequelize,
+      ),
+      new AppealCaseExistsGuard(),
+      new RolesGuard(new Reflector()),
+      new CaseWriteGuard(),
+    ]
+
+    runChain = (eventType) => {
+      const caseId = uuid()
+
+      const mockFindLimitedAccessByIdForUpdate =
+        caseRepositoryService.findLimitedAccessByIdForUpdate as jest.Mock
+      mockFindLimitedAccessByIdForUpdate.mockResolvedValueOnce(
+        appealedCustodyCase(caseId),
+      )
+
+      return runInRequestContext(() =>
+        runGuardChain(
+          LimitedAccessAppealCaseController,
+          'createEventLog',
+          guards,
+          {
+            params: { caseId, appealCaseId },
+            user: { currentUser: defender() },
+            body: { eventType },
+            case: undefined,
+          },
+        ),
+      )
+    }
+  })
+
+  it('should let the defender record a sent statement', async () => {
+    const then = await runChain(AppealEventType.APPEAL_STATEMENT_SENT)
+
+    expect(then.error).toBeUndefined()
+    expect(then.allowed).toBe(true)
+  })
+
+  const otherEventTypes = Object.values(AppealEventType).filter(
+    (eventType) => eventType !== AppealEventType.APPEAL_STATEMENT_SENT,
+  )
+
+  it('should know of other event types', () => {
+    expect(otherEventTypes.length).toBeGreaterThan(0)
+  })
+
+  it.each(otherEventTypes)(
+    'should not let the defender record %s',
+    async (eventType) => {
+      const then = await runChain(eventType)
+
+      expect(then.allowed).toBe(false)
+      expect(then.rejectedBy).toBe(RolesGuard.name)
+    },
+  )
+})
