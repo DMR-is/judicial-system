@@ -13,12 +13,12 @@ import {
   findFiledAppealStatementEvent,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
+  getRequestCaseDefenderDefendants,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   hasFiledAppealStatement,
   isCourtOfAppealsUser,
   isDefenceUser,
-  isDefenderOfRequestCaseDefendant,
   isIndictmentCase,
   isProsecutionUser,
   isRequestCase,
@@ -183,13 +183,20 @@ export const findAppealCaseOfCaseFile = (
   return theCase.appealCase
 }
 
-// Defendants and civil claimants a defence user represents on an indictment —
-// district and/or appeal confirmation. Empty for request cases (collective
-// defence, no per-party rows) and when the national id matches no party.
+// Defendants and civil claimants a defence user represents. On an indictment
+// that is district and/or appeal confirmation; on a request case, which has no
+// confirmation, the defendants whose registered defender the user is. Empty
+// when the national id matches no party.
 export const resolveDefenceParties = (
   theCase: Case,
   nationalId: string,
 ): { defendantId?: string; civilClaimantId?: string }[] => {
+  if (isRequestCase(theCase.type)) {
+    return getRequestCaseDefenderDefendants(nationalId, theCase.defendants).map(
+      (defendant) => ({ defendantId: defendant.id }),
+    )
+  }
+
   if (!isIndictmentCase(theCase.type)) {
     return []
   }
@@ -1071,8 +1078,8 @@ export const hasOutOfCourtAppeal = (events: AppealEventLog[]): boolean =>
 //   - indictment defence: the user is the current confirmed defender /
 //     spokesperson of a party (defendant / civil claimant) that has an APPEALED
 //     event;
-//   - request-case defence is collective (no party on the event), so it resolves
-//     to any current defender registered on a defendant of the case.
+//   - request-case defence: the user is the current defender of a defendant
+//     with an APPEALED event (an event naming no defendant counts for all).
 // This does not cover in-court ruling-order appeals - their live per-party
 // withdrawal state is on the decision row (see userHasActiveInCourtAppeal), which
 // the event log only catches up to on session confirmation.
@@ -1099,16 +1106,22 @@ export const userIsAppellant = (
     return false
   }
 
-  const defenceAppealed = appealedEvents.some(
-    (eventLog) => !prosecutionRoles.includes(eventLog.userRole),
-  )
-
   if (isRequestCase(theCase.type)) {
-    // Collective defence: no party on the event, so authorize any current
-    // defender registered on a defendant of the case.
-    return (
-      defenceAppealed &&
-      isDefenderOfRequestCaseDefendant(user.nationalId, theCase.defendants)
+    // Request-case defence: the user must be the current defender of a
+    // defendant the appeal was filed for. An event that names no defendant -
+    // filed before appeals were recorded per defendant, or made in court -
+    // stands for every defendant, so any current defender on the case.
+    const ownDefendantIds = getRequestCaseDefenderDefendants(
+      user.nationalId,
+      theCase.defendants,
+    ).map((defendant) => defendant.id)
+
+    return appealedEvents.some(
+      (eventLog) =>
+        !prosecutionRoles.includes(eventLog.userRole) &&
+        (eventLog.defendantId
+          ? ownDefendantIds.includes(eventLog.defendantId)
+          : ownDefendantIds.length > 0),
     )
   }
 

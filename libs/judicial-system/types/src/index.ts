@@ -13,6 +13,7 @@ export {
   isSuccessfulServiceStatus,
   isSuccessfulVerdictServiceStatus,
   isFailedServiceStatus,
+  getRequestCaseDefenderDefendants,
   isDefenderOfRequestCaseDefendant,
   IndictmentCaseReviewDecision,
   AppealVerdictReviewDecision,
