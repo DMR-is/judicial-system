@@ -91,6 +91,8 @@ export type {
   AppealSummonsStatusFields,
 } from './lib/appealSummons'
 
+export { canSendVerdictAppealCaseFiles } from './lib/verdictAppealCaseFiles'
+
 export {
   AppealCaseState,
   AppealCaseRulingDecision,
@@ -135,6 +137,7 @@ export type {
 } from './lib/appealStatementDeadline'
 
 export {
+  getEnforcedVerdict,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
@@ -142,6 +145,7 @@ export {
   isStandingVerdictAppellant,
 } from './lib/verdictAppellant'
 export type {
+  EnforcedVerdict,
   VerdictAppealEvent,
   VerdictAppellantSide,
 } from './lib/verdictAppellant'
@@ -161,6 +165,8 @@ export {
   indictmentAdditionalCaseFileCategories,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
+  prosecutionVerdictAppealCaseFileCategories,
+  isProsecutionVerdictAppealCaseFileCategory,
   verdictAppealFileCategories,
   getAppealFileDeletionLockReason,
   isAppealFileDeletionLocked,

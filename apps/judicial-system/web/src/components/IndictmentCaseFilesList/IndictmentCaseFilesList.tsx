@@ -55,8 +55,10 @@ import { isAppealFileCategoryVisible } from '@judicial/judicial-system-web/src/u
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
+  getAppealVerdictSentToPrisonAdminFileName,
   getAppealVerdictServiceCertificateFileName,
   getIndictmentPdfDisplayName,
+  getSentToPrisonAdminDate,
   getVisibleSubpoenas,
   hasAppealVerdictServiceCertificate,
   shouldHideCaseFilesRecordFromDefender,
@@ -389,19 +391,23 @@ const useFilePermissions = (workingCase: CaseFilesListCase, user?: User) => {
   )
 }
 
-export const useSentToPrisonAdminDate = (workingCase: CaseFilesListCase) => {
-  return useMemo(() => {
-    // For now we return the newest date on any defendant that has been sent to prison admin
-    // but we may need to change this in the future depending on how we want to handle
-    // multiple defendants.
-    const sentToPrisonAdminDate = workingCase.defendants
-      ?.filter((defendant) => defendant.isSentToPrisonAdmin)
-      .map((defendant) => defendant.sentToPrisonAdminDate)
-      .filter((date): date is string => Boolean(date))
-      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0]
+// The court of appeals verdict's enforcement document, listed beside the
+// district court verdict's for the office and the prison administration
+export const AppealVerdictSentToPrisonAdminPdfButton: FC<{
+  caseId: string
+  sentToPrisonAdminDate: Date
+}> = ({ caseId, sentToPrisonAdminDate }) => {
+  const title = getAppealVerdictSentToPrisonAdminFileName(sentToPrisonAdminDate)
 
-    return sentToPrisonAdminDate ? new Date(sentToPrisonAdminDate) : undefined
-  }, [workingCase.defendants])
+  return (
+    <PdfButton
+      caseId={caseId}
+      title={title}
+      pdfType="appealVerdictSentToPrisonAdmin"
+      elementId={[title]}
+      renderAs="row"
+    />
+  )
 }
 
 export const getIdAndTitleForPdfButtonForRulingSentToPrisonPdf = (
@@ -457,7 +463,14 @@ const IndictmentCaseFilesList: FC<Props> = ({
     user,
   )
 
-  const sentToPrisonAdminDate = useSentToPrisonAdminDate(workingCase)
+  const sentToPrisonAdminDate = getSentToPrisonAdminDate(
+    workingCase,
+    'DISTRICT_COURT',
+  )
+  const appealVerdictSentToPrisonAdminDate = getSentToPrisonAdminDate(
+    workingCase,
+    'COURT_OF_APPEALS',
+  )
   const hideCaseFilesRecord = shouldHideCaseFilesRecordFromDefender(
     workingCase.id,
     user,
@@ -929,6 +942,13 @@ const IndictmentCaseFilesList: FC<Props> = ({
                   renderAs="row"
                 />
               )}
+              {isCompletedWithRulingOrFine &&
+                appealVerdictSentToPrisonAdminDate && (
+                  <AppealVerdictSentToPrisonAdminPdfButton
+                    caseId={workingCase.id}
+                    sentToPrisonAdminDate={appealVerdictSentToPrisonAdminDate}
+                  />
+                )}
             </FileSection>
             {shouldShowUploadedCaseFilesSection(
               filteredFiles.uploadedCaseFiles.length,

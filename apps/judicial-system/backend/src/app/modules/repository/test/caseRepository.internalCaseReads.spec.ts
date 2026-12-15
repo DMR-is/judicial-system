@@ -346,6 +346,41 @@ describe('CaseRepositoryService - internal case reads', () => {
       ])
     })
 
+    it('should read the verdict appeal state, its summons services and its appeal events without requiring an appeal', () => {
+      const verdictAppealCase = included(
+        defendantIndictmentCaseListInclude,
+        'verdictAppealCase',
+      ) as { required: boolean; attributes: string[]; include: unknown }
+      const appealSummonses = included(
+        verdictAppealCase.include,
+        'appealSummonses',
+      ) as { include: unknown }
+
+      expect(verdictAppealCase.required).toBe(false)
+      expect(verdictAppealCase.attributes).toEqual(['id', 'appealState'])
+      expect(included(appealSummonses.include, 'services')).toEqual(
+        expect.objectContaining({
+          required: false,
+          attributes: expect.arrayContaining([
+            'defendantId',
+            'externalPoliceDocumentId',
+            'sentToServiceDate',
+          ]),
+        }),
+      )
+      expect(included(verdictAppealCase.include, 'appealEventLogs')).toEqual(
+        expect.objectContaining({
+          required: false,
+          attributes: expect.arrayContaining([
+            'defendantId',
+            'eventType',
+            'userRole',
+            'created',
+          ]),
+        }),
+      )
+    })
+
     it('should not resolve police case numbers it did not read', () => {
       expect(mockResolvePoliceCaseNumbersForCases).not.toHaveBeenCalled()
     })
