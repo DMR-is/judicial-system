@@ -617,6 +617,23 @@ describe('Utils', () => {
         )
       })
 
+      test('stays generic when the defendant the appeal was filed for has no defender name', () => {
+        const workingCase = {
+          type: CaseType.CUSTODY,
+          appealDecisions: [],
+          defendants: [{ id: 'd1', defenderName: 'Jón Jónsson' }, { id: 'd2' }],
+          appealCase: {
+            appealedByRole: UserRole.DEFENDER,
+            appealedByDefendantId: 'd2',
+            appealedDate,
+          } as AppealCase,
+        } as unknown as WorkingCase
+
+        expect(getAppealActorText(workingCase)).toBe(
+          `Kært af verjanda ${dateStr}`,
+        )
+      })
+
       test('returns "Verjandi {name} kærði úrskurðinn {date}" when defendants share one defender name', () => {
         const workingCase = {
           type: CaseType.CUSTODY,

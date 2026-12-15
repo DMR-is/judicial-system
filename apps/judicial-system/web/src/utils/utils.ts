@@ -675,14 +675,17 @@ export const getAppealActorText = (
       return `Kært af sækjanda ${dateStr}`
     }
 
-    // The defendant the appeal was filed for names its current defender.
-    const party = getAppealingPartyInfo(
-      workingCase,
-      appealCase?.appealedByDefendantId,
-    )
+    // The defendant the appeal was filed for names its current defender, and
+    // the text stays generic when that defender has no name on record.
+    if (appealCase?.appealedByDefendantId) {
+      const party = getAppealingPartyInfo(
+        workingCase,
+        appealCase.appealedByDefendantId,
+      )
 
-    if (party) {
-      return `${party.role} ${party.name} kærði úrskurðinn ${dateStr}`
+      return party?.name
+        ? `${party.role} ${party.name} kærði úrskurðinn ${dateStr}`
+        : `Kært af verjanda ${dateStr}`
     }
 
     // An appeal filed before appeals were recorded per defendant names no
