@@ -225,7 +225,7 @@ export class AppealCaseService {
   // here. Unlike createEventLog it dispatches no notification - the appeal
   // notification is queued separately by the caller
   // (addMessagesFor[RulingOrder]AppealedCaseToQueue).
-  private registerAppellant(
+  private async registerAppellant(
     theCase: Case,
     appealCase: AppealCase,
     user: User,
@@ -236,17 +236,26 @@ export class AppealCaseService {
     // appealed it, in court.
     if (isRequestCase(theCase.type) && isDefenceUser(user)) {
       const appealableDefendantIds = requestCaseAppealableDefendantIds(theCase)
+      const appellants = resolveDefenceParties(theCase, user.nationalId).filter(
+        (party) =>
+          party.defendantId &&
+          appealableDefendantIds.includes(party.defendantId),
+      )
+
+      // verifyRequestCaseAppeal has already refused a defender with no such
+      // defendant; an appeal must never be created without an appellant.
+      if (appellants.length === 0) {
+        throw new ForbiddenException(
+          `None of the defendants the user defends can appeal the ruling of case ${theCase.id}`,
+        )
+      }
 
       return this.writeEventLogRows(
         theCase,
         appealCase,
         AppealEventType.APPEALED,
         user,
-        resolveDefenceParties(theCase, user.nationalId).filter(
-          (party) =>
-            party.defendantId &&
-            appealableDefendantIds.includes(party.defendantId),
-        ),
+        appellants,
         transaction,
       )
     }

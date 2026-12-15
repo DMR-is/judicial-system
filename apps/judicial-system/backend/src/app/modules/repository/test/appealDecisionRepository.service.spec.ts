@@ -5,7 +5,10 @@ import { Test } from '@nestjs/testing'
 
 import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { AppealDecisionPartyRole } from '@judicial/judicial-system/types'
+import {
+  AppealDecisionPartyRole,
+  CaseAppealDecision,
+} from '@judicial/judicial-system/types'
 
 import { AppealDecision } from '../models/appealDecision.model'
 import { AppealDecisionRepositoryService } from '../services/appealDecisionRepository.service'
@@ -13,13 +16,19 @@ import { AppealDecisionRepositoryService } from '../services/appealDecisionRepos
 describe('AppealDecisionRepositoryService', () => {
   const transaction = {} as Transaction
   let service: AppealDecisionRepositoryService
-  let model: { findAll: jest.Mock; findOne: jest.Mock; upsert: jest.Mock }
+  let model: {
+    findAll: jest.Mock
+    findOne: jest.Mock
+    upsert: jest.Mock
+    bulkCreate: jest.Mock
+  }
 
   beforeEach(async () => {
     model = {
       findAll: jest.fn().mockResolvedValue([]),
       findOne: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue([{ id: 'some-decision-id' }, true]),
+      bulkCreate: jest.fn().mockResolvedValue([]),
     }
 
     const moduleRef = await Test.createTestingModule({
@@ -260,6 +269,37 @@ describe('AppealDecisionRepositoryService', () => {
             'civil_claimant_id',
           ],
         }),
+      )
+    })
+  })
+
+  describe('createIfMissing', () => {
+    // ignoreDuplicates is what makes it ON CONFLICT DO NOTHING: an existing
+    // row must keep its values, not be overwritten by the seed.
+    it('inserts the party row and leaves an existing one alone', async () => {
+      await service.createIfMissing(
+        {
+          caseId: 'some-case-id',
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'some-defendant-id',
+        },
+        { decision: CaseAppealDecision.POSTPONE, announcement: 'Bókun' },
+        { transaction },
+      )
+
+      expect(model.bulkCreate).toHaveBeenCalledWith(
+        [
+          {
+            caseId: 'some-case-id',
+            rulingFileId: null,
+            partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId: 'some-defendant-id',
+            civilClaimantId: null,
+            decision: CaseAppealDecision.POSTPONE,
+            announcement: 'Bókun',
+          },
+        ],
+        { transaction, ignoreDuplicates: true },
       )
     })
   })

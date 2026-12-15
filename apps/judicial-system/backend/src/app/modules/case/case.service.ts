@@ -1666,6 +1666,25 @@ export class CaseService {
       )
     }
 
+    // A client that predates per-defendant decisions still writes the
+    // collective row. Once a defendant has a row of its own, that row wins over
+    // the collective one, so such a write would silently change nothing for
+    // that defendant - refuse it, so a stale page fails visibly instead.
+    if (
+      update.partyRole === AppealDecisionPartyRole.DEFENDANT &&
+      !defendantId &&
+      theCase.appealDecisions?.some(
+        (decision) =>
+          !decision.rulingFileId &&
+          decision.partyRole === AppealDecisionPartyRole.DEFENDANT &&
+          decision.defendantId,
+      )
+    ) {
+      throw new BadRequestException(
+        "The defendants' appeal decisions are recorded per defendant, so a defendant must be named",
+      )
+    }
+
     if (
       defendantId &&
       !theCase.defendants?.some((defendant) => defendant.id === defendantId)
@@ -1719,9 +1738,19 @@ export class CaseService {
       data.announcement = update.announcement ?? null
     }
 
+    const party = {
+      caseId: theCase.id,
+      rulingFileId: null,
+      partyRole: update.partyRole,
+      defendantId: defendantId ?? null,
+    }
+
     // A defendant's first own row starts from the collective decision recorded
     // before decisions were kept per defendant, which has stood for that
     // defendant until now. Otherwise an edit of one field would drop the other.
+    // The seed is only ever inserted, never written over a row that exists, so
+    // two requests racing for the same first row cannot overwrite each other's
+    // change with it.
     if (defendantId) {
       const standing = getRequestCaseDefendantAppealDecision(
         theCase.appealDecisions,
@@ -1729,25 +1758,17 @@ export class CaseService {
       )
 
       if (standing && !standing.defendantId) {
-        data.decision =
-          data.decision === undefined ? standing.decision : data.decision
-        data.announcement =
-          data.announcement === undefined
-            ? standing.announcement
-            : data.announcement
+        await this.appealDecisionRepositoryService.createIfMissing(
+          party,
+          { decision: standing.decision, announcement: standing.announcement },
+          { transaction },
+        )
       }
     }
 
-    return this.appealDecisionRepositoryService.upsert(
-      {
-        caseId: theCase.id,
-        rulingFileId: null,
-        partyRole: update.partyRole,
-        defendantId: defendantId ?? null,
-      },
-      data,
-      { transaction },
-    )
+    return this.appealDecisionRepositoryService.upsert(party, data, {
+      transaction,
+    })
   }
 
   // Converges a request-case (case-level) appeal case's APPEALED events with the

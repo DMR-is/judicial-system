@@ -268,6 +268,35 @@ export class AppealDecisionRepositoryService {
     }
   }
 
+  // Creates the party's row with the given values unless it already has one,
+  // in which case nothing is written. A single INSERT ... ON CONFLICT DO
+  // NOTHING on the party's unique index, so two requests racing to create
+  // the row cannot both seed it: whichever inserts first wins, and a follow-up
+  // upsert then applies each request's own change on top.
+  async createIfMissing(
+    party: AppealDecisionPartyKey,
+    data: UpdateAppealDecision,
+    options: { transaction: Transaction },
+  ): Promise<void> {
+    try {
+      this.logger.debug(
+        `Creating appeal decision for ${party.partyRole} in case ${party.caseId} if missing`,
+      )
+
+      await this.appealDecisionModel.bulkCreate(
+        [{ ...toPartyWhere(party), ...data }],
+        { transaction: options.transaction, ignoreDuplicates: true },
+      )
+    } catch (error) {
+      this.logger.error(
+        `Error creating appeal decision for ${party.partyRole} in case ${party.caseId}:`,
+        { error },
+      )
+
+      throw error
+    }
+  }
+
   async upsert(
     party: AppealDecisionPartyKey,
     data: UpdateAppealDecision,
