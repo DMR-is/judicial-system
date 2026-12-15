@@ -1,4 +1,10 @@
-import { AppealCaseState, CaseState } from '@judicial/judicial-system/types'
+import {
+  AppealCaseState,
+  AppealEventType,
+  CaseState,
+  UserRole,
+  VerdictAppealEvent,
+} from '@judicial/judicial-system/types'
 
 import { InternalCasesResponse } from './internal/internalCases.response'
 import { isCaseCompletedForDefendant } from './cases.logic'
@@ -18,13 +24,37 @@ const sentService = (
   ...overrides,
 })
 
+const appealEvent = (
+  eventType: AppealEventType,
+  userRole: UserRole,
+  created: string,
+): VerdictAppealEvent => ({ defendantId, eventType, userRole, created })
+
+const defenceAppealed = appealEvent(
+  AppealEventType.APPEALED,
+  UserRole.DEFENDER,
+  '2026-01-01T10:00:00Z',
+)
+const defenceWithdrew = appealEvent(
+  AppealEventType.APPEAL_WITHDRAWN,
+  UserRole.DEFENDER,
+  '2026-01-02T10:00:00Z',
+)
+const prosecutionAppealed = appealEvent(
+  AppealEventType.APPEALED,
+  UserRole.PROSECUTOR,
+  '2026-01-01T10:00:00Z',
+)
+
 const listedCase = ({
   state = CaseState.COMPLETED,
   appealState,
+  appealEventLogs = [defenceAppealed],
   services = [],
 }: {
   state?: CaseState
   appealState?: AppealCaseState
+  appealEventLogs?: VerdictAppealEvent[]
   services?: ReturnType<typeof sentService>[]
 }): InternalCasesResponse => ({
   id: 'case-id',
@@ -33,7 +63,12 @@ const listedCase = ({
   state,
   defendants: [{ id: defendantId }],
   verdictAppealCase: appealState
-    ? { id: 'appeal-id', appealState, appealSummonses: [{ id: 's', services }] }
+    ? {
+        id: 'appeal-id',
+        appealState,
+        appealEventLogs,
+        appealSummonses: [{ id: 's', services }],
+      }
     : undefined,
 })
 
@@ -52,4 +87,23 @@ describe('isCaseCompletedForDefendant', () => {
   `('$description is completed: $expected', ({ input, expected }) => {
     expect(isCaseCompletedForDefendant(input)).toBe(expected)
   })
+
+  // A summons served under an appeal that goes on still leaves the case
+  // completed once no appeal stands for the defendant - on either side.
+  it.each`
+    description                               | appealEventLogs                       | expected
+    ${'their own appeal withdrawn'}           | ${[defenceAppealed, defenceWithdrew]} | ${true}
+    ${'only the prosecution appeal standing'} | ${[prosecutionAppealed]}              | ${false}
+  `(
+    'a summons sent and $description is completed: $expected',
+    ({ appealEventLogs, expected }) => {
+      const input = listedCase({
+        appealState: AppealCaseState.RECEIVED,
+        appealEventLogs,
+        services: [sentService()],
+      })
+
+      expect(isCaseCompletedForDefendant(input)).toBe(expected)
+    },
+  )
 })

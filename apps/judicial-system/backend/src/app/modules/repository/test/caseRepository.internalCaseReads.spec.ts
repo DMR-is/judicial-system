@@ -346,7 +346,7 @@ describe('CaseRepositoryService - internal case reads', () => {
       ])
     })
 
-    it('should read the verdict appeal state and its summons services without requiring an appeal', () => {
+    it('should read the verdict appeal state, its summons services and its appeal events without requiring an appeal', () => {
       const verdictAppealCase = included(
         defendantIndictmentCaseListInclude,
         'verdictAppealCase',
@@ -365,6 +365,17 @@ describe('CaseRepositoryService - internal case reads', () => {
             'defendantId',
             'externalPoliceDocumentId',
             'sentToServiceDate',
+          ]),
+        }),
+      )
+      expect(included(verdictAppealCase.include, 'appealEventLogs')).toEqual(
+        expect.objectContaining({
+          required: false,
+          attributes: expect.arrayContaining([
+            'defendantId',
+            'eventType',
+            'userRole',
+            'created',
           ]),
         }),
       )

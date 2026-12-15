@@ -1,6 +1,7 @@
 import { col, Includeable, literal, Op, Order, WhereOptions } from 'sequelize'
 
 import {
+  AppealEventType,
   appealEventTypes,
   AppealVerdictReviewDecision,
   CaseFileCategory,
@@ -880,8 +881,9 @@ export const verdictAppealDeadlineCaseInclude: Includeable[] = [
 // The digital mailbox lists a defendant's indictment cases by their
 // arraignment, so the date log is joined required and filtered down to it.
 // A case under verdict appeal is listed as in progress once the appeal
-// summons has been sent to the defendant, and until the appeal ends, so the
-// appeal's state and its summons services come along.
+// summons has been sent to the defendant, and until the appeal ends or no
+// longer stands for them, so the appeal's state, its summons services and the
+// appeal and withdrawal events that tell who still appeals come along.
 export const defendantIndictmentCaseListInclude: Includeable[] = [
   {
     model: Defendant,
@@ -901,6 +903,19 @@ export const defendantIndictmentCaseListInclude: Includeable[] = [
     required: false,
     attributes: ['id', 'appealState'],
     include: [
+      {
+        model: AppealEventLog,
+        as: 'appealEventLogs',
+        required: false,
+        separate: true,
+        attributes: ['defendantId', 'eventType', 'userRole', 'created'],
+        where: {
+          eventType: [
+            AppealEventType.APPEALED,
+            AppealEventType.APPEAL_WITHDRAWN,
+          ],
+        },
+      },
       {
         model: AppealSummons,
         as: 'appealSummonses',
