@@ -31,6 +31,13 @@ import { PoliceDigitalCaseFileSyncResult } from '../models/policeDigitalCaseFile
 import { getFilesToCreate } from './getFilesToCreate'
 import { truncateToVarchar, VARCHAR_DEFAULT_LIMIT } from './truncateToVarchar'
 
+// A metadata pdf that is in S3 and has no case file row yet.
+interface UploadedMetadataFile {
+  id: string
+  key: string
+  size: number
+}
+
 @Injectable()
 export class PoliceDigitalCaseFileService {
   constructor(
@@ -43,30 +50,35 @@ export class PoliceDigitalCaseFileService {
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
-  private async createMetadataCaseFile(
+  // Builds the metadata pdf of a police digital case file and uploads it to
+  // S3. Runs before the sync's transaction: the upload is an outside call, and
+  // every insert in that transaction holds a key share lock on the case row,
+  // which the locking case reads of other requests wait on. Uploading first
+  // also keeps a case file row from ever existing without its object - a
+  // failed upload fails the sync before anything is written. What can be left
+  // behind is an object without a row, when the inserts fail afterwards.
+  private async uploadMetadataFile(
     caseId: string,
     caseType: CaseType,
-    caseState: CaseState,
-    withCourtSessions: boolean,
-    submittedBy: string | undefined,
     file: PoliceSystemDigitalCaseFile,
     displayName: string,
-    transaction: Transaction,
-  ): Promise<void> {
+  ): Promise<UploadedMetadataFile | undefined> {
+    // Decides whether the police file gets a metadata case file at all, so it
+    // is read ahead of the upload - outside the transaction, which does not
+    // exist yet.
     const existingFile =
       await this.caseFileRepositoryService.findByCaseAndPoliceFileId(
         caseId,
         file.id,
-        { transaction },
       )
 
     if (existingFile) {
-      return
+      return undefined
     }
 
     try {
       this.logger.debug(
-        `Creating metadata case file for digital case file ${file.id} in case ${caseId}`,
+        `Uploading metadata case file for digital case file ${file.id} in case ${caseId}`,
         {
           caseId,
           policeDigitalFileId: file.id,
@@ -84,10 +96,35 @@ export class PoliceDigitalCaseFileService {
         displayDate: file.displayDate,
       })
 
-      const fileId = uuid()
+      const id = uuid()
       // Keep the S3/DB key short and independent of the police display name so
       // an overlong title cannot overflow case_file.key (varchar 255).
-      const key = `${caseId}/${fileId}/metadata.pdf`
+      const key = `${caseId}/${id}/metadata.pdf`
+
+      await this.awsS3Service.putObject(caseType, key, pdfBuffer)
+
+      return { id, key, size: pdfBuffer.length }
+    } catch (error) {
+      this.logger.error(
+        `Failed to upload metadata case file for digital case file ${file.id} in case ${caseId}`,
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  private async createMetadataCaseFile(
+    caseId: string,
+    caseState: CaseState,
+    withCourtSessions: boolean,
+    submittedBy: string | undefined,
+    file: PoliceSystemDigitalCaseFile,
+    displayName: string,
+    uploadedFile: UploadedMetadataFile,
+    transaction: Transaction,
+  ): Promise<void> {
+    try {
       const caseFileName = `${truncateToVarchar(
         displayName,
         VARCHAR_DEFAULT_LIMIT - '.pdf'.length,
@@ -96,13 +133,13 @@ export class PoliceDigitalCaseFileService {
       const metadataCaseFile = await this.caseFileRepositoryService.create(
         caseId,
         {
-          id: fileId,
+          id: uploadedFile.id,
           name: caseFileName,
           type: 'application/pdf',
           category: CaseFileCategory.PROSECUTOR_CASE_FILE,
           state: CaseFileState.STORED_IN_RVG,
-          key,
-          size: pdfBuffer.length,
+          key: uploadedFile.key,
+          size: uploadedFile.size,
           policeCaseNumber: file.policeCaseNumber,
           policeFileId: file.id,
           displayDate: file.displayDate,
@@ -129,15 +166,13 @@ export class PoliceDigitalCaseFileService {
         )
       }
 
-      await this.awsS3Service.putObject(caseType, key, pdfBuffer)
-
       this.logger.debug(
         `Successfully created metadata case file for digital case file ${file.id} in case ${caseId}`,
         {
           caseId,
           policeDigitalFileId: file.id,
-          metadataCaseFileId: fileId,
-          s3Key: key,
+          metadataCaseFileId: uploadedFile.id,
+          s3Key: uploadedFile.key,
         },
       )
     } catch (error) {
@@ -197,32 +232,47 @@ export class PoliceDigitalCaseFileService {
       hasIndictmentCaseBeenSubmittedToCourt(caseState)
 
     if (filesToCreate.length > 0) {
+      const newFiles = filesToCreate.map((file) => ({
+        file,
+        displayName: truncateToVarchar(file.name),
+      }))
+
+      // Every upload has finished before the transaction opens, so the
+      // transaction holds its locks for the inserts alone.
+      const uploadedMetadataFiles = shouldCreateMetadataCaseFiles
+        ? await Promise.all(
+            newFiles.map(({ file, displayName }) =>
+              this.uploadMetadataFile(caseId, caseType, file, displayName),
+            ),
+          )
+        : []
+
       await this.sequelize.transaction(async (transaction) => {
         await Promise.all(
-          filesToCreate.map(async (f) => {
-            const displayName = truncateToVarchar(f.name)
-
+          newFiles.map(async ({ file, displayName }, index) => {
             await this.policeDigitalCaseFileRepositoryService.create(
               {
                 caseId,
-                policeCaseNumber: f.policeCaseNumber,
-                policeDigitalFileId: f.id,
-                policeExternalVendorId: f.policeExternalVendorId,
+                policeCaseNumber: file.policeCaseNumber,
+                policeDigitalFileId: file.id,
+                policeExternalVendorId: file.policeExternalVendorId,
                 name: displayName,
-                displayDate: f.displayDate,
+                displayDate: file.displayDate,
               },
               { transaction },
             )
 
-            if (shouldCreateMetadataCaseFiles) {
+            const uploadedFile = uploadedMetadataFiles[index]
+
+            if (uploadedFile) {
               await this.createMetadataCaseFile(
                 caseId,
-                caseType,
                 caseState,
                 withCourtSessions,
                 submittedBy,
-                f,
+                file,
                 displayName,
+                uploadedFile,
                 transaction,
               )
             }

@@ -2,11 +2,7 @@ import { Sequelize } from 'sequelize-typescript'
 
 import type { Logger } from '@judicial/logging'
 
-import {
-  CaseState,
-  CaseType,
-  type User,
-} from '@judicial/judicial-system/types'
+import { CaseState, CaseType, type User } from '@judicial/judicial-system/types'
 
 import * as formatterModule from '../../../../formatters'
 import { AwsS3Service } from '../../../aws-s3'
@@ -181,6 +177,11 @@ describe('PoliceDigitalCaseFileService - syncAndGetPoliceDigitalCaseFiles', () =
     expect(
       caseFileRepositoryService.findByCaseAndPoliceFileId,
     ).toHaveBeenCalledTimes(1)
+    // A plain read: it runs ahead of the upload, before there is a
+    // transaction to read in.
+    expect(
+      caseFileRepositoryService.findByCaseAndPoliceFileId,
+    ).toHaveBeenCalledWith(caseId, policeDigitalFileId)
     expect(caseFileRepositoryService.create).toHaveBeenCalledTimes(1)
     expect(courtDocumentRepositoryService.create).toHaveBeenCalledTimes(1)
     expect(awsS3Service.putObject).toHaveBeenCalledTimes(1)
@@ -337,5 +338,154 @@ describe('PoliceDigitalCaseFileService - syncAndGetPoliceDigitalCaseFiles', () =
       ),
       expect.any(Buffer),
     )
+  })
+
+  // The transaction's inserts hold a key share lock on the case row, which
+  // every locking case read waits on, so nothing outside the database is
+  // awaited while it is open: the metadata pdfs are uploaded first.
+  describe('metadata upload and the transaction', () => {
+    const otherPoliceDigitalFileId = 'digital-file-2'
+    const transaction = { id: 'transaction' }
+    let events: string[]
+
+    const sync = () =>
+      service.syncAndGetPoliceDigitalCaseFiles(
+        caseId,
+        CaseType.INDICTMENT,
+        CaseState.SUBMITTED,
+        'R-2026-1234',
+        true,
+        'Prosecutor Name',
+        [policeCaseNumber],
+        { nationalId: '0000000000' } as User,
+      )
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    beforeEach(() => {
+      events = []
+
+      jest
+        .spyOn(formatterModule, 'createDigitalCaseFileMetadataPdf')
+        .mockResolvedValue(Buffer.from('mock-pdf'))
+
+      policeService.getAllPoliceSystemDigitalCaseFiles.mockResolvedValueOnce([
+        makePoliceSystemDigitalCaseFile() as never,
+        {
+          ...makePoliceSystemDigitalCaseFile(),
+          id: otherPoliceDigitalFileId,
+        } as never,
+      ])
+      policeDigitalCaseFileRepositoryService.findByCaseId.mockResolvedValue([])
+      caseFileRepositoryService.findByCaseAndPoliceFileId.mockResolvedValue(
+        null,
+      )
+      caseFileRepositoryService.create.mockImplementation(
+        async (_caseId, caseFile) => caseFile as CaseFile,
+      )
+
+      // Each upload takes a few turns of the event loop, so an upload that is
+      // still in flight when the transaction opens shows up in the order.
+      awsS3Service.putObject.mockImplementation(async () => {
+        events.push('upload started')
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        events.push('upload finished')
+
+        return 'ok'
+      })
+      ;(sequelize.transaction as jest.Mock).mockImplementation(
+        async (callback: (transaction: unknown) => Promise<void>) => {
+          events.push('transaction opened')
+          await callback(transaction)
+          events.push('transaction committed')
+        },
+      )
+    })
+
+    it('finishes every upload before the transaction opens', async () => {
+      await sync()
+
+      expect(events).toEqual([
+        'upload started',
+        'upload started',
+        'upload finished',
+        'upload finished',
+        'transaction opened',
+        'transaction committed',
+      ])
+    })
+
+    it('writes the rows of the uploaded objects in the transaction', async () => {
+      await sync()
+
+      const uploadedKeys = awsS3Service.putObject.mock.calls.map(
+        ([, key]) => key,
+      )
+
+      expect(uploadedKeys).toHaveLength(2)
+      expect(
+        policeDigitalCaseFileRepositoryService.create,
+      ).toHaveBeenCalledTimes(2)
+      uploadedKeys.forEach((key) => {
+        expect(caseFileRepositoryService.create).toHaveBeenCalledWith(
+          caseId,
+          expect.objectContaining({
+            id: key.split('/')[1],
+            key,
+            size: Buffer.from('mock-pdf').length,
+          }),
+          { transaction },
+        )
+      })
+      expect(courtDocumentRepositoryService.create).toHaveBeenCalledTimes(2)
+    })
+
+    it('uploads nothing for a police file that already has a metadata case file', async () => {
+      caseFileRepositoryService.findByCaseAndPoliceFileId.mockImplementation(
+        async (_caseId, policeFileId) =>
+          policeFileId === policeDigitalFileId
+            ? ({ id: 'existing-metadata-file' } as CaseFile)
+            : null,
+      )
+
+      await sync()
+
+      expect(awsS3Service.putObject).toHaveBeenCalledTimes(1)
+      expect(
+        policeDigitalCaseFileRepositoryService.create,
+      ).toHaveBeenCalledTimes(2)
+      expect(caseFileRepositoryService.create).toHaveBeenCalledTimes(1)
+      expect(caseFileRepositoryService.create).toHaveBeenCalledWith(
+        caseId,
+        expect.objectContaining({ policeFileId: otherPoliceDigitalFileId }),
+        { transaction },
+      )
+    })
+
+    it('writes no row when an upload fails', async () => {
+      const error = new Error('Upload failed')
+      awsS3Service.putObject.mockRejectedValueOnce(error)
+
+      await expect(sync()).rejects.toThrow(error)
+
+      expect(sequelize.transaction).not.toHaveBeenCalled()
+      expect(
+        policeDigitalCaseFileRepositoryService.create,
+      ).not.toHaveBeenCalled()
+      expect(caseFileRepositoryService.create).not.toHaveBeenCalled()
+      expect(courtDocumentRepositoryService.create).not.toHaveBeenCalled()
+    })
+
+    it('surfaces an insert failure after the uploads have succeeded', async () => {
+      const error = new Error('Insert failed')
+      caseFileRepositoryService.create.mockRejectedValueOnce(error)
+
+      await expect(sync()).rejects.toThrow(error)
+
+      expect(awsS3Service.putObject).toHaveBeenCalledTimes(2)
+      expect(events).not.toContain('transaction committed')
+    })
   })
 })
