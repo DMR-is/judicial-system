@@ -312,10 +312,13 @@ export class PoliceDigitalCaseFileService {
   async deletePoliceDigitalCaseFile(
     caseId: string,
     id: string,
+    transaction: Transaction,
   ): Promise<boolean> {
     this.logger.debug(`Deleting police digital case file ${id}`)
 
-    return this.policeDigitalCaseFileRepositoryService.delete(caseId, id)
+    return this.policeDigitalCaseFileRepositoryService.delete(caseId, id, {
+      transaction,
+    })
   }
 
   async deleteAllForPoliceCaseNumber(
