@@ -9,7 +9,10 @@ import {
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
 } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
-import { Feature } from '@judicial/judicial-system/types'
+import {
+  canSendDistrictCourtVerdictAppealCaseFiles,
+  Feature,
+} from '@judicial/judicial-system/types'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 import FileNotFoundModal from '@judicial/judicial-system-web/src/components/Modals/FileNotFoundModal/FileNotFoundModal'
@@ -26,7 +29,6 @@ import {
 import AppealProcessFileRow from './AppealProcessFileRow'
 import {
   canConfirmAppealSummonsRow,
-  canShowAddDistrictCourtVerdictAppealFiles,
   canShowIssueAppealSummons,
   formatAppealSummonsConfirmedDate,
   formatAppealSummonsFileName,
@@ -93,7 +95,11 @@ const VerdictAppealFiles: FC = () => {
     user,
   )
   const showAddDistrictCourtFilesButton =
-    canShowAddDistrictCourtVerdictAppealFiles(workingCase, user, features)
+    isIndictmentAppealEnabled &&
+    canSendDistrictCourtVerdictAppealCaseFiles(
+      user,
+      workingCase.verdictAppealCase,
+    )
 
   if (
     groups.length === 0 &&

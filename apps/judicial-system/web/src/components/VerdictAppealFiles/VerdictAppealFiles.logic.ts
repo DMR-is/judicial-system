@@ -8,8 +8,6 @@ import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
-  canSendDistrictCourtVerdictAppealCaseFiles,
-  Feature,
   findFiledAppealStatementEvent,
   type InstitutionUser,
   isCourtOfAppealsUser,
@@ -468,17 +466,6 @@ export const canShowIssueAppealSummons = (
   canIssueAppealSummons(
     user,
     hasStandingVerdictAppeal(workingCase.verdictAppealCase),
-  )
-
-export const canShowAddDistrictCourtVerdictAppealFiles = (
-  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
-  user: User | undefined,
-  features: Feature[],
-): boolean =>
-  features.includes(Feature.INDICTMENT_APPEAL) &&
-  canSendDistrictCourtVerdictAppealCaseFiles(
-    user,
-    workingCase.verdictAppealCase,
   )
 
 export const formatAppealSummonsFileName = (

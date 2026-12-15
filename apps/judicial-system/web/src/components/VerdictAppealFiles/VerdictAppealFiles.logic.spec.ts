@@ -1,5 +1,5 @@
 import type { Lawyer } from '@judicial/judicial-system/types'
-import { AppealEventType, Feature } from '@judicial/judicial-system/types'
+import { AppealEventType } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
@@ -19,7 +19,6 @@ import { mockUser } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   canConfirmAppealSummonsRow,
   canDefenceUserAccessVerdictAppealFiles,
-  canShowAddDistrictCourtVerdictAppealFiles,
   canShowIssueAppealSummons,
   canViewVerdictAppealFile,
   canViewVerdictAppealStatementFile,
@@ -1738,45 +1737,6 @@ describe('getDistrictCourtVerdictAppealCaseFiles', () => {
       getDistrictCourtVerdictAppealCaseFiles(theCase, user).map((f) => f.id),
     ).toEqual(listed ? ['earlier', 'later'] : [])
   })
-})
-
-describe('canShowAddDistrictCourtVerdictAppealFiles', () => {
-  const withAppeal = (
-    appealState: AppealCaseState,
-    sentAppealSummonses = [{ id: 'sent' }],
-  ): WorkingCase =>
-    ({
-      verdictAppealCase: {
-        id: 'verdict_appeal_id',
-        appealType: AppealCaseType.VERDICT,
-        appealState,
-        sentAppealSummonses,
-      },
-    } as WorkingCase)
-
-  it.each([
-    [
-      'the district court once a summons is sent',
-      withAppeal(AppealCaseState.RECEIVED),
-      mockUser(UserRole.DISTRICT_COURT_JUDGE),
-      [Feature.INDICTMENT_APPEAL],
-      true,
-    ],
-    [
-      'the district court while the feature is hidden',
-      withAppeal(AppealCaseState.RECEIVED),
-      mockUser(UserRole.DISTRICT_COURT_JUDGE),
-      [],
-      false,
-    ],
-  ])(
-    'offers the button to %s: %s',
-    (_name, workingCase, user, features, shown) => {
-      expect(
-        canShowAddDistrictCourtVerdictAppealFiles(workingCase, user, features),
-      ).toBe(shown)
-    },
-  )
 })
 
 describe('isVerdictAppealFollower', () => {
