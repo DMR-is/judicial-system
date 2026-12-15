@@ -17,9 +17,11 @@ import {
 import { AppealDecision } from '../models/appealDecision.model'
 
 // Identifies a party's decision row for a specific appealable ruling.
-// rulingFileId null targets the case-level ruling. defendantId is required
-// iff partyRole is DEFENDANT and rulingFileId is not null,
-// civilClaimantId iff CIVIL_CLAIMANT - enforced by a DB CHECK constraint.
+// rulingFileId null targets the case-level ruling. A DEFENDANT row of a ruling
+// order must name its defendant; a case-level (request case) one names the
+// defendant too, except the collective row recorded before decisions were kept
+// per defendant. civilClaimantId is required iff CIVIL_CLAIMANT. All of it is
+// enforced by a DB CHECK constraint.
 export interface AppealDecisionPartyKey {
   caseId: string
   rulingFileId?: string | null
