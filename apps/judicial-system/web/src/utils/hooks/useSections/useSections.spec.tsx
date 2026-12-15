@@ -11,6 +11,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
+  PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
@@ -509,19 +510,37 @@ describe('useSections getSections', () => {
       return result.current.getSections(c, user)
     }
 
+    const prosecutor = {
+      ...u,
+      role: UserRole.PROSECUTOR,
+      institution: {
+        ...u.institution,
+        type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      },
+    } as User
+
+    // A prosecutor at the office never gets the office's overview: they follow
+    // the appeal on the prosecutor's case overview, where the step is theirs.
     it.each([
       [
-        'the case overview',
+        'the office staff on their case overview',
+        staff,
         PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
       ],
       [
-        'the appeal files page',
+        'a prosecutor at the office on their case overview',
+        prosecutor,
+        PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
+      ],
+      [
+        'the office staff on the appeal files page',
+        staff,
         PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
       ],
-    ])('follows the result step and is active on %s', (_name, route) => {
+    ])('follows the result step and is active for %s', (_, user, route) => {
       mockPathname = route
 
-      const sections = sectionsFor(appealedCase, staff)
+      const sections = sectionsFor(appealedCase, user)
 
       expect(sections).toHaveLength(4)
       expect(sections[3]).toStrictEqual({

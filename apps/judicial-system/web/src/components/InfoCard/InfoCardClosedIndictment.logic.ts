@@ -2,22 +2,44 @@ import type { InstitutionUser } from '@judicial/judicial-system/types'
 import {
   hasAllAppealJudges,
   isCourtOfAppealsUser,
+  isPrisonAdminUser,
   isPrisonSystemUser,
   isVerdictAppealConfirmed,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
-import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
+import type {
+  AppealCase,
+  Defendant,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { getVerdictAppealRulingDecisionLabel } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealSummary/VerdictAppealSummary.logic'
+import { getAppealVerdictReviewDecisionLabel } from '@judicial/judicial-system-web/src/routes/Prosecutor/Indictments/IndictmentOverview/AppealVerdictReview.logic'
 import { resolveTargetAppealCaseByAppealCaseId } from '@judicial/judicial-system-web/src/utils/hooks/useTargetAppealCaseByAppealCaseId'
+
+/**
+ * Whether the prison administration is shown the Court of Appeals round: the
+ * verdict appeal is completed. A rule of the case, not the defendant - a
+ * co-defendant outside the appeal sees the same. Never for prison staff, nor
+ * while verdict appeals are hidden.
+ */
+export const isPrisonAdminOnCourtOfAppealsVerdict = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: InstitutionUser | undefined,
+  isIndictmentAppealEnabled: boolean,
+): boolean =>
+  isIndictmentAppealEnabled &&
+  isPrisonAdminUser(user) &&
+  workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED
 
 /**
  * Whether the card shows how a verdict appeal ended. The Court of Appeals sees
  * it once the court has confirmed the appeal (ready to complete or completed);
  * every other user only once the appeal is completed and its outcome released.
+ * Prison system users are not shown it: the prison administration reads the
+ * outcome from the court's concluding words on its own page.
  */
 export const shouldShowVerdictAppealOutcome = (
   appealCase:
@@ -28,6 +50,7 @@ export const shouldShowVerdictAppealOutcome = (
 ): boolean =>
   Boolean(
     appealCase?.appealType === AppealCaseType.VERDICT &&
+      !isPrisonSystemUser(user) &&
       (isCourtOfAppealsUser(user)
         ? isVerdictAppealConfirmed(appealCase)
         : appealCase.appealState === AppealCaseState.COMPLETED) &&
@@ -39,14 +62,20 @@ export const shouldShowVerdictAppealOutcome = (
  * in by the page wins, null meaning there is none. Otherwise the appeal named
  * by `appealCaseId` in the query string, and with none named, the case level
  * appeal, then the verdict appeal once it is completed - so the parties see
- * how a verdict appeal ended on their own overview of the case. Prison system
- * users do not get that last fallback to the verdict appeal.
+ * how a verdict appeal ended on their own overview of the case.
+ *
+ * Prison system users do not get that last fallback. The prison administration
+ * instead gets the completed verdict appeal ahead of the case level appeal,
+ * while verdict appeals are not hidden: its page is then about the Court of
+ * Appeals' verdict from the heading down, and the section must name the same
+ * appeal.
  */
 export const resolveClosedIndictmentAppealCase = (
   workingCase: WorkingCase,
   appealCase: AppealCase | null | undefined,
   appealCaseId: string | undefined,
   user?: InstitutionUser,
+  isIndictmentAppealEnabled = false,
 ): AppealCase | null | undefined => {
   if (appealCase !== undefined) {
     return appealCase
@@ -54,6 +83,16 @@ export const resolveClosedIndictmentAppealCase = (
 
   if (appealCaseId) {
     return resolveTargetAppealCaseByAppealCaseId(workingCase, appealCaseId)
+  }
+
+  if (
+    isPrisonAdminOnCourtOfAppealsVerdict(
+      workingCase,
+      user,
+      isIndictmentAppealEnabled,
+    )
+  ) {
+    return workingCase.verdictAppealCase
   }
 
   if (workingCase.appealCase) {
@@ -101,4 +140,84 @@ export const getCourtOfAppealsMemberItems = <T>(
   }
 
   return [items.appealCaseNumber, items.appealAssistant, ...judges]
+}
+
+export interface AppealVerdictReviewDecisionLine {
+  defendantId: string
+  text: string
+}
+
+/**
+ * The decision on the Court of Appeals' verdict, one line per defendant it was
+ * taken for. A defendant sent to the prison administration before the
+ * prosecutor decided has no line, and with no line at all the card leaves the
+ * decision out rather than fall back to the district court round.
+ */
+export const getAppealVerdictReviewDecisionLines = (
+  defendants:
+    | Pick<Defendant, 'id' | 'name' | 'appealVerdictReviewDecision'>[]
+    | null
+    | undefined,
+): AppealVerdictReviewDecisionLine[] =>
+  (defendants ?? []).flatMap((defendant) =>
+    defendant.appealVerdictReviewDecision
+      ? [
+          {
+            defendantId: defendant.id,
+            text: `${defendant.name} - ${getAppealVerdictReviewDecisionLabel(
+              defendant.appealVerdictReviewDecision,
+              'short',
+            )}`,
+          },
+        ]
+      : [],
+  )
+
+/**
+ * When the Court of Appeals' verdict was signed off: the latest decision
+ * taken. Undefined while no defendant has a decision.
+ */
+export const getAppealVerdictReviewedDate = (
+  defendants:
+    | Pick<
+        Defendant,
+        'appealVerdictReviewDecision' | 'appealVerdictReviewedDate'
+      >[]
+    | null
+    | undefined,
+): string | undefined =>
+  (defendants ?? [])
+    .flatMap((defendant) =>
+      defendant.appealVerdictReviewDecision &&
+      defendant.appealVerdictReviewedDate
+        ? [defendant.appealVerdictReviewedDate]
+        : [],
+    )
+    .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0]
+
+/**
+ * The items of the review block on the Court of Appeals' verdict: who reviewed
+ * it, then the decisions and the sign-off date once there are any. Empty with
+ * no appeal prosecutor - the block is then left out.
+ */
+export const getAppealVerdictReviewSectionItems = <T>(
+  workingCase: Pick<WorkingCase, 'appealProsecutor' | 'defendants'>,
+  items: {
+    reviewer: T
+    decision: (lines: AppealVerdictReviewDecisionLine[]) => T
+    reviewedDate: (date: string) => T
+  },
+): T[] => {
+  if (!workingCase.appealProsecutor?.name) {
+    return []
+  }
+
+  const lines = getAppealVerdictReviewDecisionLines(workingCase.defendants)
+  const reviewedDate = getAppealVerdictReviewedDate(workingCase.defendants)
+
+  return [
+    items.reviewer,
+    ...(lines.length > 0 ? [items.decision(lines)] : []),
+    ...(reviewedDate ? [items.reviewedDate(reviewedDate)] : []),
+  ]
 }

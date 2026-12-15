@@ -1,6 +1,7 @@
 import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
+  AppealEventType,
   AppealRulingType,
   CaseIndictmentRulingDecision,
   caseTables,
@@ -476,10 +477,11 @@ describe('public prosecution office lists after a verdict appeal', () => {
       )
     })
 
-    // The number and the type are the court of appeals' on a row that carries
-    // a completed verdict appeal - every defendant of such a case, also a
-    // co-defendant the appeal did not concern - and the district court's on
-    // every other row.
+    // The number is the court of appeals' on a row that carries a completed
+    // verdict appeal - every defendant of such a case, also a co-defendant
+    // the appeal did not concern. The type is the court of appeals' only for
+    // a defendant who is party to the appeal. Both are the district court's
+    // on every other row.
     it('shows the case number and the type that follow the court of appeals', () => {
       expect(
         caseTables[
@@ -795,19 +797,33 @@ describe('public prosecution office lists after a verdict appeal', () => {
             appealState: AppealCaseState.COMPLETED,
             appealRulingType,
             appealRulingDate: new Date('2026-11-02T12:00:00Z'),
+            appealEventLogs: [
+              {
+                defendantId: 'defendant_1',
+                eventType: AppealEventType.APPEALED,
+                userRole: UserRole.DEFENDER,
+              },
+            ],
           }),
         )
 
         expect(rows).toHaveLength(2)
 
-        for (const row of rows) {
-          expect(appealAwareCells(row)).toEqual([
-            expectedType,
-            undefined,
-            'Appeal Prosecutor',
-            '30.11.2026',
-          ])
-        }
+        expect(appealAwareCells(rows[0])).toEqual([
+          expectedType,
+          undefined,
+          'Appeal Prosecutor',
+          '30.11.2026',
+        ])
+        // A co-defendant who is not party to the appeal keeps the type and
+        // the service state of their own district court verdict, which was
+        // ruled on long ago.
+        expect(appealAwareCells(rows[1])).toEqual([
+          'Dómur',
+          'Frestur liðinn',
+          'Appeal Prosecutor',
+          '30.11.2026',
+        ])
       },
     )
 

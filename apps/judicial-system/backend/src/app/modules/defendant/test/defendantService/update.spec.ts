@@ -1,14 +1,21 @@
 import { Transaction } from 'sequelize'
 
-import { CaseType, User } from '@judicial/judicial-system/types'
+import {
+  CaseType,
+  DefendantEventType,
+  PunishmentType,
+  User,
+} from '@judicial/judicial-system/types'
 
 import { createTestingDefendantModule } from '../createTestingDefendantModule'
 
 import {
   Case,
   Defendant,
+  DefendantEventLogRepositoryService,
   DefendantRepositoryService,
 } from '../../../repository'
+import { DefendantService } from '../../defendant.service'
 import { UpdateDefendantDto } from '../../dto/updateDefendant.dto'
 
 interface Then {
@@ -27,13 +34,17 @@ describe('DefendantService - update', () => {
   const transaction = {} as Transaction
 
   let mockDefendantRepositoryService: DefendantRepositoryService
+  let mockDefendantEventLogRepositoryService: DefendantEventLogRepositoryService
+  let defendantService: DefendantService
   let givenWhenThen: GivenWhenThen
 
   beforeEach(async () => {
-    const { defendantRepositoryService, defendantService } =
-      await createTestingDefendantModule()
+    const testingModule = await createTestingDefendantModule()
 
-    mockDefendantRepositoryService = defendantRepositoryService
+    mockDefendantRepositoryService = testingModule.defendantRepositoryService
+    mockDefendantEventLogRepositoryService =
+      testingModule.defendantEventLogRepositoryService
+    defendantService = testingModule.defendantService
 
     givenWhenThen = async (
       defendant: Defendant,
@@ -161,6 +172,147 @@ describe('DefendantService - update', () => {
         { transaction },
       )
       expect(then.result).toEqual(updatedDefendant)
+    })
+  })
+
+  // What the prison admin recorded describes the verdict the defendant was
+  // sent on. A defendant sent again - on the court of appeals verdict, after
+  // the district court verdict was withdrawn - starts there afresh.
+  describe('sending an indictment defendant to the prison admin', () => {
+    const indictmentCase = {
+      id: 'indictment-case-id',
+      type: CaseType.INDICTMENT,
+    } as Case
+    const registered = {
+      punishmentType: PunishmentType.IMPRISONMENT,
+      isRegisteredInPrisonSystem: true,
+    }
+
+    const whenUpdated = async (
+      defendant: Defendant,
+      update: UpdateDefendantDto,
+    ) => {
+      ;(
+        mockDefendantRepositoryService.update as jest.Mock
+      ).mockResolvedValueOnce({ ...defendant, ...update })
+
+      await defendantService.update(
+        indictmentCase,
+        defendant,
+        update,
+        user,
+        transaction,
+      )
+    }
+
+    it('clears what the prison admin recorded on an earlier send', async () => {
+      const defendant = {
+        id: 'defendant-id',
+        caseId: indictmentCase.id,
+        isSentToPrisonAdmin: false,
+        ...registered,
+      } as Defendant
+
+      await whenUpdated(defendant, { isSentToPrisonAdmin: true })
+
+      expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
+        indictmentCase.id,
+        defendant.id,
+        {
+          isSentToPrisonAdmin: true,
+          punishmentType: null,
+          isRegisteredInPrisonSystem: null,
+        },
+        { transaction },
+      )
+      expect(
+        mockDefendantEventLogRepositoryService.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          defendantId: defendant.id,
+          eventType: DefendantEventType.SENT_TO_PRISON_ADMIN,
+        }),
+        expect.anything(),
+      )
+    })
+
+    it('clears it whatever the update itself says of it', async () => {
+      const defendant = {
+        id: 'defendant-id',
+        caseId: indictmentCase.id,
+        isSentToPrisonAdmin: false,
+        ...registered,
+      } as Defendant
+
+      await whenUpdated(defendant, { isSentToPrisonAdmin: true, ...registered })
+
+      expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
+        indictmentCase.id,
+        defendant.id,
+        {
+          isSentToPrisonAdmin: true,
+          punishmentType: null,
+          isRegisteredInPrisonSystem: null,
+        },
+        { transaction },
+      )
+    })
+
+    // So that withdrawing by mistake loses nothing.
+    it('keeps it when the defendant is withdrawn from the prison admin', async () => {
+      const defendant = {
+        id: 'defendant-id',
+        caseId: indictmentCase.id,
+        isSentToPrisonAdmin: true,
+        ...registered,
+      } as Defendant
+
+      await whenUpdated(defendant, { isSentToPrisonAdmin: false })
+
+      expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
+        indictmentCase.id,
+        defendant.id,
+        { isSentToPrisonAdmin: false },
+        { transaction },
+      )
+    })
+
+    it('keeps it when a defendant already sent is saved as sent', async () => {
+      const defendant = {
+        id: 'defendant-id',
+        caseId: indictmentCase.id,
+        isSentToPrisonAdmin: true,
+        ...registered,
+      } as Defendant
+
+      await whenUpdated(defendant, { isSentToPrisonAdmin: true })
+
+      expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
+        indictmentCase.id,
+        defendant.id,
+        { isSentToPrisonAdmin: true },
+        { transaction },
+      )
+      expect(
+        mockDefendantEventLogRepositoryService.create,
+      ).not.toHaveBeenCalled()
+    })
+
+    it('keeps what the prison admin records on a defendant who is sent', async () => {
+      const defendant = {
+        id: 'defendant-id',
+        caseId: indictmentCase.id,
+        isSentToPrisonAdmin: true,
+      } as Defendant
+
+      await whenUpdated(defendant, registered)
+
+      expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
+        indictmentCase.id,
+        defendant.id,
+        registered,
+        { transaction },
+      )
     })
   })
 })

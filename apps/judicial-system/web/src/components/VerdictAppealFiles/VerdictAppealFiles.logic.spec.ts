@@ -37,6 +37,7 @@ import {
   getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   hasStandingVerdictAppeal,
+  isVerdictAppealFollower,
   showsAppealSummonses,
 } from './VerdictAppealFiles.logic'
 
@@ -1789,5 +1790,74 @@ describe('getAppealAppointmentLetters', () => {
         mockUser(UserRole.PROSECUTOR),
       ),
     ).toEqual([])
+  })
+})
+
+describe('isVerdictAppealFollower', () => {
+  const publicProsecutionUser = {
+    role: UserRole.PROSECUTOR,
+    institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+  } as User
+
+  it.each(
+    Object.values(AppealCaseState).filter(
+      (state) => state !== AppealCaseState.WITHDRAWN,
+    ),
+  )('is any prosecutor at the office while the appeal is %s', (appealState) => {
+    expect(
+      isVerdictAppealFollower(
+        { verdictAppealCase: { id: 'appeal', appealState } },
+        publicProsecutionUser,
+      ),
+    ).toBe(true)
+  })
+
+  it('is nobody once the appeal is withdrawn, or without one', () => {
+    expect(
+      isVerdictAppealFollower(
+        {
+          verdictAppealCase: {
+            id: 'appeal',
+            appealState: AppealCaseState.WITHDRAWN,
+          },
+        },
+        publicProsecutionUser,
+      ),
+    ).toBe(false)
+    expect(
+      isVerdictAppealFollower(
+        { verdictAppealCase: null },
+        publicProsecutionUser,
+      ),
+    ).toBe(false)
+  })
+
+  it.each([
+    [
+      'a prosecutor at another office',
+      {
+        role: UserRole.PROSECUTOR,
+        institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+      },
+    ],
+    [
+      'the office staff',
+      {
+        role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+        institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+      },
+    ],
+  ])('is not %s', (_, user) => {
+    expect(
+      isVerdictAppealFollower(
+        {
+          verdictAppealCase: {
+            id: 'appeal',
+            appealState: AppealCaseState.RECEIVED,
+          },
+        },
+        user as User,
+      ),
+    ).toBe(false)
   })
 })
