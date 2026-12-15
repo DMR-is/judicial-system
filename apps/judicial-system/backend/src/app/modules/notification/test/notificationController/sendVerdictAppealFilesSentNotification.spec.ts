@@ -5,8 +5,11 @@ import { BadRequestException } from '@nestjs/common'
 import { Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
+  AppealCaseState,
   AppealCaseType,
+  InstitutionType,
   User,
+  UserRole,
 } from '@judicial/judicial-system/types'
 
 import { createTestingNotificationModule } from '../createTestingNotificationModule'
@@ -25,7 +28,11 @@ interface Then {
 type GivenWhenThen = (theCase: Case, appealCase: AppealCase) => Promise<Then>
 
 describe('NotificationController - Send verdict appeal files sent notifications', () => {
-  const user = { id: uuid() } as User
+  const user = {
+    id: uuid(),
+    role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+    institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+  } as User
   const caseId = uuid()
   const verdictAppealCase = {
     id: uuid(),
@@ -119,4 +126,30 @@ describe('NotificationController - Send verdict appeal files sent notifications'
       expect(mockQueuedMessages).toEqual([])
     })
   })
+
+  describe.each([AppealCaseState.WITHDRAWN, AppealCaseState.COMPLETED])(
+    'sent for a verdict appeal that is %s',
+    (appealState) => {
+      const closedVerdictAppealCase = {
+        ...verdictAppealCase,
+        appealState,
+      } as AppealCase
+      let then: Then
+
+      beforeEach(async () => {
+        then = await givenWhenThen(
+          { id: caseId, verdictAppealCase: closedVerdictAppealCase } as Case,
+          closedVerdictAppealCase,
+        )
+      })
+
+      it('should refuse the notification', () => {
+        expect(then.error).toBeInstanceOf(BadRequestException)
+        expect(then.error.message).toBe(
+          `Verdict appeal ${verdictAppealCase.id} of case ${caseId} does not take files`,
+        )
+        expect(mockQueuedMessages).toEqual([])
+      })
+    },
+  )
 })

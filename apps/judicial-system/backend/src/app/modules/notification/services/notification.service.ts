@@ -5,7 +5,11 @@ import {
 } from '@nestjs/common'
 
 import { MessageType } from '@judicial/judicial-system/message'
-import { CaseState, type User } from '@judicial/judicial-system/types'
+import {
+  canSendVerdictAppealCaseFiles,
+  CaseState,
+  type User,
+} from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
 import { type Case } from '../../repository'
@@ -52,6 +56,14 @@ export class NotificationService {
         if (appealCaseId !== theCase.verdictAppealCase?.id) {
           throw new BadRequestException(
             `Appeal case ${appealCaseId} is not the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
+        // The same rule the upload follows: a withdrawn or completed appeal
+        // takes no more files, so there is nothing to announce.
+        if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
+          throw new BadRequestException(
+            `Verdict appeal ${appealCaseId} of case ${theCase.id} does not take files`,
           )
         }
 
