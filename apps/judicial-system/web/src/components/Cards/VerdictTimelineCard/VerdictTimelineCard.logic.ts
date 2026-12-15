@@ -53,6 +53,13 @@ export const canWithdrawVerdictAppeal = (
   Boolean(defendant.verdict?.appealDate) &&
   (isVerdictAppealRegistrationEnabled || !workingCase.verdictAppealCase?.id)
 
+// Whether the defendant's stance on the verdict may be set from the card. The
+// stance is registered by the public prosecution office. A public prosecution
+// prosecutor reaches this card too, once a verdict appeal stands, but the
+// backend refuses the update from them, so the choice is shown but not offered.
+export const canSetDefendantVerdictStance = (user: User | undefined): boolean =>
+  isPublicProsecutionOfficeUser(user)
+
 // The deadline runs until the end of its last day, and the appeal date is date
 // only, so an appeal on the last day itself is still timely.
 export const isAfterVerdictAppealDeadline = (

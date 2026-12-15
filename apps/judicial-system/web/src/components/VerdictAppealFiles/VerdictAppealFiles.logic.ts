@@ -4,7 +4,6 @@ import {
   getInitials,
   normalizeAndFormatNationalId,
 } from '@judicial/judicial-system/formatters'
-import type { Lawyer } from '@judicial/judicial-system/types'
 import {
   AppealSummonsAction,
   canIssueAppealSummons,
@@ -13,6 +12,7 @@ import {
   districtCourtVerdictAppealCaseFileCategories,
   Feature,
   findFiledAppealStatementEvent,
+  type InstitutionUser,
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
@@ -20,6 +20,7 @@ import {
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isSuccessfulVerdictServiceStatus,
+  type Lawyer,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
 } from '@judicial/judicial-system/types'
@@ -56,6 +57,21 @@ export {
   hasStandingVerdictAppeal,
 } from '../AppealAppointmentLetter/AppealAppointmentLetter.logic'
 export type { AppealAppointmentLetterRow } from '../AppealAppointmentLetter/AppealAppointmentLetter.logic'
+
+/**
+ * Whether this user follows the verdict appeal on the prosecutor's case
+ * overview: a prosecutor at the public prosecutor's office, for as long as a
+ * verdict appeal stands. Such prosecutors never get the office's own page;
+ * they follow the appeal there, from the moment it is made to the court of
+ * appeals verdict and beyond. The case overview and its sidebar step both ask
+ * this.
+ */
+export const isVerdictAppealFollower = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: InstitutionUser | undefined,
+): boolean =>
+  isPublicProsecutionUser(user) &&
+  hasStandingVerdictAppeal(workingCase.verdictAppealCase)
 
 // Whether this user may open a verdict appeal file of one of the given
 // categories.
