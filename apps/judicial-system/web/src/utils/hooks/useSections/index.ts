@@ -60,6 +60,7 @@ import {
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_DEMANDS_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_REPORT_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
@@ -1737,11 +1738,16 @@ const useSections = (
     const isIssuingAppealSummons = isActive(
       PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
     )
+    const isAddingVerdictAppealFiles = isActive(
+      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
+    )
     const showsVerdictAppealStep = showsPublicProsecutorVerdictAppealStep(
       workingCase,
       user,
       features,
-      isRegisteringVerdictAppeal || isIssuingAppealSummons,
+      isRegisteringVerdictAppeal ||
+        isIssuingAppealSummons ||
+        isAddingVerdictAppealFiles,
     )
     // A prosecutor at the office follows the appeal on the prosecutor's case
     // overview, never on the office's own one.
@@ -1751,7 +1757,8 @@ const useSections = (
         (isPublicProsecutionUser(user) &&
           isActive(PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE)) ||
         isRegisteringVerdictAppeal ||
-        isIssuingAppealSummons)
+        isIssuingAppealSummons ||
+        isAddingVerdictAppealFiles)
 
     return [
       isRestrictionCase(workingCase.type)
