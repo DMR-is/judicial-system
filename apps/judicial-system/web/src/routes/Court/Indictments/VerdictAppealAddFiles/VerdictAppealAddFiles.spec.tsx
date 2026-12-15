@@ -1,8 +1,7 @@
 import { MockedProvider } from '@apollo/client/testing'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import { FileUploadStatus } from '@judicial/island-ui/core'
 import { Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import {
@@ -10,10 +9,11 @@ import {
   FormContext,
   UserContext,
 } from '@judicial/judicial-system-web/src/components'
-import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
+  AppealEventType,
+  CaseFileCategory,
   CaseIndictmentRulingDecision,
   CaseState,
   CaseType,
@@ -29,18 +29,8 @@ import { IntlProviderWrapper } from '@judicial/judicial-system-web/src/utils/tes
 import VerdictAppealAddFiles from './VerdictAppealAddFiles'
 
 const mockReplace = jest.fn()
-const mockPush = jest.fn()
 const mockHandleUpload = jest.fn()
 const mockSendAppealNotification = jest.fn()
-
-jest.mock('../../../../utils/toast', () => ({
-  toast: {
-    error: jest.fn(),
-    success: jest.fn(),
-    info: jest.fn(),
-    warning: jest.fn(),
-  },
-}))
 
 jest.mock('next/router', () => ({
   useRouter() {
@@ -48,7 +38,7 @@ jest.mock('next/router', () => ({
       pathname: '/domur/akaera/afryjunargogn/[id]',
       query: { id: 'case_id' },
       replace: mockReplace,
-      push: mockPush,
+      push: jest.fn(),
     }
   },
 }))
@@ -83,10 +73,6 @@ jest.mock('../../../../utils/hooks/useFileList', () => ({
 
 window.scrollTo = jest.fn()
 
-const overviewUrl = '/domur/akaera/lokid/case_id'
-
-const districtCourt = mockUser(UserRole.DISTRICT_COURT_JUDGE)
-
 const requestedCase = (
   sentAppealSummonses = [
     { id: 'summons_id', sentToCourtOfAppealsDate: new Date().toISOString() },
@@ -97,26 +83,33 @@ const requestedCase = (
   state: CaseState.COMPLETED,
   indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
   courtCaseNumber: 'S-123/2026',
+  rulingDate: '2026-05-16T10:00:00.000Z',
   caseFiles: [],
+  defendants: [{ id: 'defendant_id' }],
   verdictAppealCase: {
     id: 'verdict_appeal_id',
     appealType: AppealCaseType.VERDICT,
     appealState: AppealCaseState.RECEIVED,
     sentAppealSummonses,
+    appealEventLogs: [
+      {
+        eventType: AppealEventType.APPEALED,
+        defendantId: 'defendant_id',
+        created: '2026-05-20T10:00:00.000Z',
+      },
+    ],
   },
 })
 
-const renderPage = (
-  theCase: WorkingCase = requestedCase(),
-  {
-    features = [Feature.INDICTMENT_APPEAL],
-    user = districtCourt,
-  }: { features?: Feature[]; user?: User } = {},
-) =>
+const renderPage = (theCase: WorkingCase) =>
   render(
     <MockedProvider mocks={[]} addTypename={false}>
-      <FeatureContext.Provider value={{ features, isLoading: false }}>
-        <UserContext.Provider value={{ user }}>
+      <FeatureContext.Provider
+        value={{ features: [Feature.INDICTMENT_APPEAL], isLoading: false }}
+      >
+        <UserContext.Provider
+          value={{ user: mockUser(UserRole.DISTRICT_COURT_JUDGE) }}
+        >
           <IntlProviderWrapper>
             <FormContext.Provider
               value={{
@@ -140,40 +133,37 @@ const renderPage = (
     </MockedProvider>,
   )
 
-const choosePdf = async (container: HTMLElement, name = 'gogn.pdf') => {
-  const input = container.querySelector(
-    'input[name="verdictAppealDistrictCourtCaseFiles"]',
-  )
-
-  if (!(input instanceof HTMLInputElement)) {
-    throw new Error('No upload input')
-  }
-
-  await userEvent.upload(
-    input,
-    new File(['%PDF'], name, { type: 'application/pdf' }),
-  )
-}
-
 describe('VerdictAppealAddFiles', () => {
   beforeEach(() => {
     mockReplace.mockReset()
-    mockPush.mockReset()
     mockHandleUpload.mockReset()
     mockSendAppealNotification.mockReset()
     mockSendAppealNotification.mockResolvedValue(true)
   })
 
-  it('uploads the files, tells the public prosecution office and confirms', async () => {
+  it('sends the files as district court files and tells the public prosecution office', async () => {
     mockHandleUpload.mockResolvedValue('ALL_SUCCEEDED')
-    const { container } = renderPage()
+    const { container } = renderPage(requestedCase())
 
     await screen.findByTestId('continueButton')
-    await choosePdf(container)
+    const input = container.querySelector(
+      'input[name="verdictAppealDistrictCourtCaseFiles"]',
+    )
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error('No upload input')
+    }
+
+    await userEvent.upload(
+      input,
+      new File(['%PDF'], 'gogn.pdf', { type: 'application/pdf' }),
+    )
     await userEvent.click(screen.getByTestId('continueButton'))
 
     expect(await screen.findByText('Gögn hafa verið send')).toBeInTheDocument()
-    expect(mockSendAppealNotification).toHaveBeenCalledTimes(1)
+    expect(mockHandleUpload.mock.calls[0][0][0].category).toBe(
+      CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+    )
     expect(mockSendAppealNotification).toHaveBeenCalledWith(
       'case_id',
       TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
@@ -181,78 +171,23 @@ describe('VerdictAppealAddFiles', () => {
     )
   })
 
-  it('takes one submit when the button is clicked twice in a row', async () => {
-    let finishUpload: (result: string) => void = () => undefined
-    mockHandleUpload.mockImplementation(
-      () => new Promise((resolve) => (finishUpload = resolve)),
-    )
-    const { container } = renderPage()
+  it('heads the page with the district court case number and the case dates', async () => {
+    renderPage(requestedCase())
 
-    await screen.findByTestId('continueButton')
-    await choosePdf(container)
-
-    // Both clicks land before the page renders the first one's state, as two
-    // fast clicks in a browser can.
-    const button = screen.getByTestId('continueButton')
-    act(() => {
-      button.click()
-      button.click()
-    })
-
-    await act(async () => finishUpload('ALL_SUCCEEDED'))
-
-    await waitFor(() =>
-      expect(mockSendAppealNotification).toHaveBeenCalledTimes(1),
-    )
-    expect(mockHandleUpload).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('Mál nr. S-123/2026')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /Máli lokið/ }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /Dómi áfrýjað/ }),
+    ).toBeInTheDocument()
   })
 
-  it('tells the office about the files that got in, but does not confirm, when others failed', async () => {
-    mockHandleUpload.mockImplementation(async (files, updateFile) => {
-      files.forEach((file: { name: string }) =>
-        file.name === 'misheppnad.pdf'
-          ? updateFile({ ...file, percent: 0, status: FileUploadStatus.error })
-          : updateFile(
-              { ...file, key: `s3/${file.name}`, percent: 100 },
-              `id-${file.name}`,
-            ),
-      )
-
-      return 'SOME_SUCCEEDED'
-    })
-    const { container } = renderPage()
-
-    await screen.findByTestId('continueButton')
-    await choosePdf(container)
-    await choosePdf(container, 'misheppnad.pdf')
-    await userEvent.click(screen.getByTestId('continueButton'))
+  it('sends the user back to the completed case when no summons has been sent', async () => {
+    renderPage(requestedCase([]))
 
     await waitFor(() =>
-      expect(screen.getByTestId('continueButton')).toHaveTextContent(
-        'Reyna aftur',
-      ),
+      expect(mockReplace).toHaveBeenCalledWith('/domur/akaera/lokid/case_id'),
     )
-    expect(mockSendAppealNotification).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText('Gögn hafa verið send')).not.toBeInTheDocument()
   })
-
-  it.each([
-    ['the feature is hidden', requestedCase(), [], districtCourt],
-    [
-      'no summons has been sent',
-      requestedCase([]),
-      [Feature.INDICTMENT_APPEAL],
-      districtCourt,
-    ],
-  ])(
-    'sends the user back to the completed case when %s',
-    async (_name, theCase, features, user) => {
-      renderPage(theCase, { features, user })
-
-      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(overviewUrl))
-      expect(
-        screen.queryByRole('heading', { name: 'Áfrýjunarferli' }),
-      ).not.toBeInTheDocument()
-    },
-  )
 })

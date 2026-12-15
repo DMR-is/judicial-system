@@ -299,6 +299,19 @@ export const getVerdictAppealFileGroups = (
   return groups
 }
 
+// The case's files of a category the predicate accepts that belong to the
+// appeal as a whole rather than to the appeal of a ruling order, oldest first.
+const getAppealWideCaseFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles'>,
+  isCategory: (category?: CaseFileCategory | null) => boolean,
+): CaseFile[] =>
+  (workingCase.caseFiles ?? [])
+    .filter(
+      (file) =>
+        isCategory(file.category) && (file.rulingFileId ?? null) === null,
+    )
+    .sort(byCreatedAsc)
+
 /**
  * The files the public prosecution office sends for the appeal as a whole,
  * oldest first. They name no party, so they are listed apart from the party
@@ -321,15 +334,11 @@ export const getProsecutionVerdictAppealCaseFiles = (
     return []
   }
 
-  return (workingCase.caseFiles ?? [])
-    .filter(
-      (file) =>
-        Boolean(
-          file.category &&
-            prosecutionVerdictAppealCaseFileCategories.includes(file.category),
-        ) && (file.rulingFileId ?? null) === null,
-    )
-    .sort(byCreatedAsc)
+  return getAppealWideCaseFiles(workingCase, (category) =>
+    Boolean(
+      category && prosecutionVerdictAppealCaseFileCategories.includes(category),
+    ),
+  )
 }
 
 /**
@@ -346,13 +355,10 @@ export const getDistrictCourtVerdictAppealCaseFiles = (
     return []
   }
 
-  return (workingCase.caseFiles ?? [])
-    .filter(
-      (file) =>
-        isDistrictCourtVerdictAppealCaseFileCategory(file.category) &&
-        (file.rulingFileId ?? null) === null,
-    )
-    .sort(byCreatedAsc)
+  return getAppealWideCaseFiles(
+    workingCase,
+    isDistrictCourtVerdictAppealCaseFileCategory,
+  )
 }
 
 export const getVerdictAppealFileGroupKey = (

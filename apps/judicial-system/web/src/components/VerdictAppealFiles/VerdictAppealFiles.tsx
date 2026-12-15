@@ -463,72 +463,52 @@ const VerdictAppealFiles: FC = () => {
             ))}
           </Box>
         ))}
-        {prosecutionCaseFiles.length > 0 && (
-          <Box dataTestId="verdictAppealProsecutionCaseFiles">
-            {prosecutionCaseFiles.map((file) => (
-              <AppealProcessFileRow
-                key={file.id}
-                title={file.name ?? ''}
-                disabled={!file.isKeyAccessible}
-                onOpen={() => onOpen(file.id)}
-                menuAriaLabel={`Valmynd fyrir ${file.name}`}
-                menuItems={[
-                  {
-                    title: 'Opna',
-                    onClick: () => onOpen(file.id),
-                    icon: 'open',
-                  },
-                ]}
-                meta={
-                  <>
-                    {/* With the time of day, unlike the rows above: these files
-                  are only ever uploaded in the portal, so their upload time
-                  is the time they were sent in. */}
-                    <Text whiteSpace="nowrap">
-                      {formatAppealProcessDateTime(file.created)}
-                    </Text>
-                    <Text whiteSpace="nowrap" variant="small">
-                      Ákæruvald sendi inn
-                    </Text>
-                  </>
-                }
-              />
-            ))}
-          </Box>
-        )}
-        {districtCourtCaseFiles.length > 0 && (
-          <Box dataTestId="verdictAppealDistrictCourtCaseFiles">
-            {districtCourtCaseFiles.map((file) => (
-              <AppealProcessFileRow
-                key={file.id}
-                title={file.name ?? ''}
-                disabled={!file.isKeyAccessible}
-                onOpen={() => onOpen(file.id)}
-                menuAriaLabel={`Valmynd fyrir ${file.name}`}
-                menuItems={[
-                  {
-                    title: 'Opna',
-                    onClick: () => onOpen(file.id),
-                    icon: 'open',
-                  },
-                ]}
-                meta={
-                  <>
-                    {/* With the time of day, unlike the party rows: these files
-                  are only ever uploaded in the portal, so their upload time
-                  is the time they were sent in. */}
-                    <Text whiteSpace="nowrap">
-                      {formatAppealProcessDateTime(file.created)}
-                    </Text>
-                    <Text whiteSpace="nowrap" variant="small">
-                      Héraðsdómur sendi inn
-                    </Text>
-                  </>
-                }
-              />
-            ))}
-          </Box>
-        )}
+        {[
+          {
+            files: prosecutionCaseFiles,
+            testId: 'verdictAppealProsecutionCaseFiles',
+            sentInBy: 'Ákæruvald sendi inn',
+          },
+          {
+            files: districtCourtCaseFiles,
+            testId: 'verdictAppealDistrictCourtCaseFiles',
+            sentInBy: 'Héraðsdómur sendi inn',
+          },
+        ]
+          .filter(({ files }) => files.length > 0)
+          .map(({ files, testId, sentInBy }) => (
+            <Box key={testId} dataTestId={testId}>
+              {files.map((file) => (
+                <AppealProcessFileRow
+                  key={file.id}
+                  title={file.name ?? ''}
+                  disabled={!file.isKeyAccessible}
+                  onOpen={() => onOpen(file.id)}
+                  menuAriaLabel={`Valmynd fyrir ${file.name}`}
+                  menuItems={[
+                    {
+                      title: 'Opna',
+                      onClick: () => onOpen(file.id),
+                      icon: 'open',
+                    },
+                  ]}
+                  meta={
+                    <>
+                      {/* With the time of day, unlike the party rows: these
+                    files are only ever uploaded in the portal, so their upload
+                    time is the time they were sent in. */}
+                      <Text whiteSpace="nowrap">
+                        {formatAppealProcessDateTime(file.created)}
+                      </Text>
+                      <Text whiteSpace="nowrap" variant="small">
+                        {sentInBy}
+                      </Text>
+                    </>
+                  }
+                />
+              ))}
+            </Box>
+          ))}
         {/* Last, because the court writes the letter once the appeal has
         reached it and it has settled who represents each party. Generated on
         demand rather than stored, so there is nothing to date it by here - the
@@ -547,36 +527,28 @@ const VerdictAppealFiles: FC = () => {
             ))}
           </div>
         )}
-        {showAddFilesButton && (
-          <Box display="flex" justifyContent="flexEnd">
-            <Button
-              size="small"
-              icon="add"
-              onClick={() =>
-                router.push(
-                  `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE}/${workingCase.id}`,
-                )
-              }
-            >
-              Bæta við gögnum
-            </Button>
-          </Box>
-        )}
-        {showAddDistrictCourtFilesButton && (
-          <Box display="flex" justifyContent="flexEnd">
-            <Button
-              size="small"
-              icon="add"
-              onClick={() =>
-                router.push(
-                  `${DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE}/${workingCase.id}`,
-                )
-              }
-            >
-              Bæta við gögnum
-            </Button>
-          </Box>
-        )}
+        {[
+          {
+            show: showAddFilesButton,
+            route: PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
+          },
+          {
+            show: showAddDistrictCourtFilesButton,
+            route: DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE,
+          },
+        ]
+          .filter(({ show }) => show)
+          .map(({ route }) => (
+            <Box key={route} display="flex" justifyContent="flexEnd">
+              <Button
+                size="small"
+                icon="add"
+                onClick={() => router.push(`${route}/${workingCase.id}`)}
+              >
+                Bæta við gögnum
+              </Button>
+            </Box>
+          ))}
       </div>
       <AnimatePresence>
         {fileNotFound && <FileNotFoundModal dismiss={dismissFileNotFound} />}
