@@ -550,11 +550,15 @@ export const formatGender = (gender?: Gender): string => {
   }
 }
 
+// The plural is read off the stakeholder ("Varnaraðilar") unless isPlural says
+// otherwise - a stakeholder that carries a name ("Varnaraðili Gunnar") can end
+// in "ar" without being plural.
 export const formatAppeal = (
   appealDecision: CaseAppealDecision | undefined | null,
   stakeholder: string,
+  isPlural?: boolean,
 ): string => {
-  const isMultipleDefendants = stakeholder.slice(-2) === 'ar'
+  const isMultipleDefendants = isPlural ?? stakeholder.slice(-2) === 'ar'
 
   switch (appealDecision) {
     case CaseAppealDecision.APPEAL:

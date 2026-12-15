@@ -41,6 +41,7 @@ import {
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
+  isRequestCase,
   isSameAppealBench,
   isSameAppealStatementParty,
   isStoredVerdictAppealRulingPdf,
@@ -89,6 +90,7 @@ import {
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
+  requestCaseAppealableDefendantIds,
   resolveDefenceParties,
   standingVerdictAppellants,
   userRulingOrderAppealDecisions,
@@ -229,6 +231,26 @@ export class AppealCaseService {
     user: User,
     transaction: Transaction,
   ): Promise<void> {
+    // A defender of a request case appeals for the defendants they defend that
+    // still have a right to appeal - not for one that accepted the ruling, or
+    // appealed it, in court.
+    if (isRequestCase(theCase.type) && isDefenceUser(user)) {
+      const appealableDefendantIds = requestCaseAppealableDefendantIds(theCase)
+
+      return this.writeEventLogRows(
+        theCase,
+        appealCase,
+        AppealEventType.APPEALED,
+        user,
+        resolveDefenceParties(theCase, user.nationalId).filter(
+          (party) =>
+            party.defendantId &&
+            appealableDefendantIds.includes(party.defendantId),
+        ),
+        transaction,
+      )
+    }
+
     return this.writeEventLog(
       theCase,
       appealCase,
@@ -790,7 +812,7 @@ export class AppealCaseService {
     }
 
     const { canProsecutorAppeal, canDefenderAppeal } =
-      getRequestCaseLevelAppealInfo(theCase)
+      getRequestCaseLevelAppealInfo(theCase, user)
 
     if (!(isProsecutionAppeal ? canProsecutorAppeal : canDefenderAppeal)) {
       throw new ForbiddenException(

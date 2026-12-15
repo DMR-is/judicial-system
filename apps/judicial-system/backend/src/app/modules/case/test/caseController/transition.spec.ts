@@ -191,6 +191,7 @@ describe('CaseController - Transition', () => {
           ]
           const courtEndTime = randomDate()
           // Completing a request case requires a complete court record
+          const defendantId = uuid()
           const appealDecisions = [
             {
               partyRole: AppealDecisionPartyRole.PROSECUTOR,
@@ -209,6 +210,7 @@ describe('CaseController - Transition', () => {
             state: oldState,
             caseFiles,
             courtEndTime,
+            defendants: [{ id: defendantId }],
             appealDecisions,
           } as Case
           const updatedCase = {
@@ -219,6 +221,7 @@ describe('CaseController - Transition', () => {
             state: newState,
             caseFiles,
             courtEndTime,
+            defendants: [{ id: defendantId }],
             appealDecisions,
           } as Case
           let then: Then

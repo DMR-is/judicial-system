@@ -6,6 +6,7 @@ import {
   CaseIndictmentRulingDecision,
   CaseState,
   CaseTransition,
+  getRequestCaseDefendantAppealDecision,
   IndictmentCaseState,
   IndictmentCaseTransition,
   IndictmentDecision,
@@ -340,22 +341,31 @@ const assertRequestCaseCourtRecordComplete = (
   }
 
   // The in-court decisions live in the case-level appeal_decision rows (no
-  // ruling file). A row may exist with only an announcement, so the decision
-  // itself is what has to be there.
-  const hasCaseLevelAppealDecision = (partyRole: AppealDecisionPartyRole) =>
-    theCase.appealDecisions?.some(
+  // ruling file): one for the prosecutor and one for each defendant, where a
+  // legacy collective defence row stands for every defendant without its own.
+  // A row may exist with only an announcement, so the decision itself is what
+  // has to be there.
+  const hasProsecutorDecision = Boolean(
+    theCase.appealDecisions?.find(
       (decision) =>
         !decision.rulingFileId &&
-        decision.partyRole === partyRole &&
-        Boolean(decision.decision),
-    ) ?? false
+        decision.partyRole === AppealDecisionPartyRole.PROSECUTOR,
+    )?.decision,
+  )
+  const hasEveryDefendantDecision =
+    (theCase.defendants?.length ?? 0) > 0 &&
+    (theCase.defendants ?? []).every((defendant) =>
+      Boolean(
+        getRequestCaseDefendantAppealDecision(
+          theCase.appealDecisions,
+          defendant.id,
+        )?.decision,
+      ),
+    )
 
-  if (
-    !hasCaseLevelAppealDecision(AppealDecisionPartyRole.PROSECUTOR) ||
-    !hasCaseLevelAppealDecision(AppealDecisionPartyRole.DEFENDANT)
-  ) {
+  if (!hasProsecutorDecision || !hasEveryDefendantDecision) {
     throw new ForbiddenException(
-      'Cannot complete a request case without in-court appeal decisions for both the prosecutor and the defendant',
+      'Cannot complete a request case without in-court appeal decisions for the prosecutor and every defendant',
     )
   }
 }

@@ -99,6 +99,7 @@ export {
   AppealRulingType,
   appealCorrectionLock,
   AppealDecisionPartyRole,
+  getRequestCaseDefendantAppealDecision,
   getStatementDeadline,
   CaseAppealDecision,
   VerdictAppealStatus,

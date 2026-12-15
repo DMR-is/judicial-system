@@ -83,6 +83,39 @@ export enum CaseAppealDecision {
   NOT_APPLICABLE = 'NOT_APPLICABLE',
 }
 
+interface CaseLevelAppealDecisionRow {
+  rulingFileId?: string | null
+  partyRole?: AppealDecisionPartyRole | null
+  defendantId?: string | null
+}
+
+// The in-court appeal decision (Ákvörðun um kæru) of one defendant in a
+// request case: the case-level appeal_decision row (no ruling file) recorded
+// for that defendant. A decision recorded before decisions were kept per
+// defendant is one collective DEFENDANT row with no defendant, and it stands
+// for every defendant that has no row of its own.
+//
+// Shared so the backend's rules (completion, who may appeal, the in-court
+// appellants) and the web's court record read a decision the same way.
+export const getRequestCaseDefendantAppealDecision = <
+  T extends CaseLevelAppealDecisionRow,
+>(
+  appealDecisions: T[] | null | undefined,
+  defendantId: string,
+): T | undefined => {
+  const caseLevelDefendantRows = (appealDecisions ?? []).filter(
+    (decision) =>
+      !decision.rulingFileId &&
+      decision.partyRole === AppealDecisionPartyRole.DEFENDANT,
+  )
+
+  return (
+    caseLevelDefendantRows.find(
+      (decision) => decision.defendantId === defendantId,
+    ) ?? caseLevelDefendantRows.find((decision) => !decision.defendantId)
+  )
+}
+
 export enum AppealCaseRulingDecision {
   ACCEPTING = 'ACCEPTING',
   REPEAL = 'REPEAL',

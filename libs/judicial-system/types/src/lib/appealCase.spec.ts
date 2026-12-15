@@ -1,10 +1,13 @@
 import {
   AppealCaseState,
   AppealCaseType,
+  AppealDecisionPartyRole,
+  CaseAppealDecision,
   getAppealJudges,
   getAppealJudgeUserIds,
   getOrderedAppealJudges,
   getPresidingAppealJudge,
+  getRequestCaseDefendantAppealDecision,
   hasAllAppealJudges,
   isSameAppealBench,
   isVerdictAppealConfirmed,
@@ -176,5 +179,54 @@ describe('isVerdictAppealConfirmed', () => {
   it('is false without an appeal', () => {
     expect(isVerdictAppealConfirmed(undefined)).toBe(false)
     expect(isVerdictAppealConfirmed(null)).toBe(false)
+  })
+})
+
+describe('getRequestCaseDefendantAppealDecision', () => {
+  const collective = {
+    rulingFileId: null,
+    partyRole: AppealDecisionPartyRole.DEFENDANT,
+    defendantId: null,
+    decision: CaseAppealDecision.ACCEPT,
+  }
+  const own = {
+    rulingFileId: null,
+    partyRole: AppealDecisionPartyRole.DEFENDANT,
+    defendantId: 'd1',
+    decision: CaseAppealDecision.APPEAL,
+  }
+  const rulingOrder = {
+    rulingFileId: 'r1',
+    partyRole: AppealDecisionPartyRole.DEFENDANT,
+    defendantId: 'd2',
+    decision: CaseAppealDecision.APPEAL,
+  }
+  const prosecutor = {
+    rulingFileId: null,
+    partyRole: AppealDecisionPartyRole.PROSECUTOR,
+    defendantId: null,
+    decision: CaseAppealDecision.POSTPONE,
+  }
+
+  it("prefers the defendant's own row over the collective one", () => {
+    expect(getRequestCaseDefendantAppealDecision([collective, own], 'd1')).toBe(
+      own,
+    )
+  })
+
+  it('falls back to the collective row for a defendant without its own', () => {
+    expect(getRequestCaseDefendantAppealDecision([own, collective], 'd2')).toBe(
+      collective,
+    )
+  })
+
+  it('ignores ruling-order and prosecutor rows', () => {
+    expect(
+      getRequestCaseDefendantAppealDecision([rulingOrder, prosecutor], 'd2'),
+    ).toBeUndefined()
+  })
+
+  it("does not read another defendant's row", () => {
+    expect(getRequestCaseDefendantAppealDecision([own], 'd2')).toBeUndefined()
   })
 })
