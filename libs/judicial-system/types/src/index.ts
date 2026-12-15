@@ -91,6 +91,7 @@ export type {
 } from './lib/appealSummons'
 
 export { canSendDistrictCourtVerdictAppealCaseFiles } from './lib/districtCourtVerdictAppealCaseFiles'
+export { canSendVerdictAppealCaseFiles } from './lib/verdictAppealCaseFiles'
 
 export {
   AppealCaseState,
@@ -162,6 +163,8 @@ export {
   indictmentAdditionalCaseFileCategories,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
+  prosecutionVerdictAppealCaseFileCategories,
+  isProsecutionVerdictAppealCaseFileCategory,
   verdictAppealFileCategories,
   isDistrictCourtVerdictAppealCaseFileCategory,
   getAppealFileDeletionLockReason,

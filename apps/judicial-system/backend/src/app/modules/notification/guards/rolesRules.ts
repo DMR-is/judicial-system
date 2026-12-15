@@ -41,6 +41,15 @@ export const defenderAppealNotificationRule: RolesRule = {
   dtoFieldValues: [AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
 }
 
+// Allows public prosecution office staff to tell the court of appeals and the
+// defence that they have sent new files in a verdict appeal
+export const publicProsecutorStaffAppealNotificationRule: RolesRule = {
+  role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+  type: RulesType.FIELD_VALUES,
+  dtoField: 'type',
+  dtoFieldValues: [AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT],
+}
+
 // Allows district court judges to send notifications
 export const districtCourtJudgeNotificationRule: RolesRule = {
   role: UserRole.DISTRICT_COURT_JUDGE,

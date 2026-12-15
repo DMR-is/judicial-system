@@ -32,6 +32,12 @@ import {
   TrackedNotificationType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
+  getPendingUploadFiles,
+  getSubmitButtonState,
+  isSubmitComplete,
+  shouldSendNotification,
+} from '@judicial/judicial-system-web/src/routes/Shared/VerdictAppealAddFiles/VerdictAppealAddFilesSubmit.logic'
+import {
   useCase,
   useFileList,
   useS3Upload,
@@ -40,13 +46,7 @@ import {
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
-import {
-  getPendingUploadFiles,
-  getSubmitButtonState,
-  getVerdictAppealDate,
-  isSubmitComplete,
-  shouldSendNotification,
-} from './VerdictAppealAddFiles.logic'
+import { getVerdictAppealDate } from './VerdictAppealAddFiles.logic'
 
 /**
  * Where the district court sends the files of a verdict appeal that the public

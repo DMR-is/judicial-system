@@ -25,6 +25,7 @@ import {
   AppealCaseTransition,
   AppealCaseType,
   canSendDistrictCourtVerdictAppealCaseFiles,
+  canSendVerdictAppealCaseFiles,
   CaseFileCategory,
   CaseFileState,
   CaseOrigin,
@@ -38,9 +39,11 @@ import {
   isDistrictCourtUser,
   isDistrictCourtVerdictAppealCaseFileCategory,
   isIndictmentCase,
+  isPublicProsecutionOfficeUser,
   isRequestCase,
   isRulingOrderWithoutDocument,
   isVerdictAppealConfirmed,
+  prosecutionVerdictAppealCaseFileCategories,
   type User,
 } from '@judicial/judicial-system/types'
 
@@ -643,6 +646,37 @@ export class FileService {
       )
     }
 
+    const isProsecutionVerdictAppealCaseFileCategory =
+      createFile.category !== undefined &&
+      prosecutionVerdictAppealCaseFileCategories.includes(createFile.category)
+
+    // The public prosecution office sends files in an open verdict appeal.
+    // They belong to the appeal as a whole, so they name no party and no
+    // ruling order.
+    if (isProsecutionVerdictAppealCaseFileCategory) {
+      if (!isPublicProsecutionOfficeUser(user)) {
+        throw new ForbiddenException(
+          'Only public prosecution office users can create a prosecution verdict appeal case file',
+        )
+      }
+
+      if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
+        throw new BadRequestException(
+          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn`,
+        )
+      }
+
+      if (
+        createFile.defendantId ||
+        createFile.civilClaimantId ||
+        rulingFileId
+      ) {
+        throw new BadRequestException(
+          `Prosecution verdict appeal case files for case ${theCase.id} must not name a defendant, civil claimant or ruling order`,
+        )
+      }
+    }
+
     await this.verifyKeyForNewCaseFile(theCase, key, transaction)
 
     const isVerdictAppealStatementCategory =
@@ -790,6 +824,22 @@ export class FileService {
           `Could not find appeal case for appeal case file ${file.id} of case ${theCase.id}`,
         )
       }
+    }
+
+    // A prosecution case file sent after the court of appeals has registered
+    // its case number goes to the court of appeals at once. One sent before
+    // that goes with the rest of the appeal's files when the number is
+    // registered.
+    if (
+      isProsecutionVerdictAppealCaseFileCategory &&
+      theCase.verdictAppealCase?.appealCaseNumber
+    ) {
+      queueMessagesAfterCommit({
+        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+        user,
+        caseId: theCase.id,
+        elementId: [theCase.verdictAppealCase.id, file.id],
+      })
     }
 
     this.addMessagesForIndictmentCaseFileDeliveryToQueue(theCase, file, user)

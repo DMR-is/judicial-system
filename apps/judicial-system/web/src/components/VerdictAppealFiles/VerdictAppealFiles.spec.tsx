@@ -1,9 +1,12 @@
 import { MockedProvider } from '@apollo/client/testing'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import { Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
+import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -11,7 +14,10 @@ import {
   CaseType,
   UserRole,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import { mockCase } from '@judicial/judicial-system-web/src/utils/mocks'
+import {
+  mockCase,
+  mockUser,
+} from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   FormContextWrapper,
   IntlProviderWrapper,
@@ -20,10 +26,12 @@ import {
 
 import VerdictAppealFiles from './VerdictAppealFiles'
 
+const mockPush = jest.fn()
+
 jest.mock('next/router', () => ({
   useRouter() {
     return {
-      push: jest.fn(),
+      push: mockPush,
       pathname: '',
       query: {},
     }
@@ -249,8 +257,90 @@ describe('VerdictAppealFiles', () => {
     })
   })
 
+  // Who sees the prosecution's appeal case files and the button is covered in
+  // the logic spec; what is left here is that the row and the button reach the
+  // page.
+  describe('the prosecution case files', () => {
+    const prosecutionCaseFile = {
+      id: 'prosecution_case_file_id',
+      name: 'gogn.pdf',
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+      created: '2026-06-05T13:34:00.000Z',
+      isKeyAccessible: true,
+    }
+
+    const appealed = (
+      caseFiles: WorkingCase['caseFiles'],
+      appealState: AppealCaseState = AppealCaseState.RECEIVED,
+    ): WorkingCase => ({
+      ...theCase(caseFiles),
+      id: 'case_id',
+      verdictAppealCase: {
+        id: 'verdict_appeal_id',
+        appealType: AppealCaseType.VERDICT,
+        appealState,
+      },
+    })
+
+    const renderAs = (workingCase: WorkingCase, user: User) =>
+      render(
+        <MockedProvider mocks={[]} addTypename={false}>
+          <IntlProviderWrapper>
+            <FeatureContext.Provider
+              value={{
+                features: [Feature.INDICTMENT_APPEAL],
+                isLoading: false,
+              }}
+            >
+              <UserContext.Provider value={{ user }}>
+                <FormContextWrapper theCase={workingCase}>
+                  <VerdictAppealFiles />
+                </FormContextWrapper>
+              </UserContext.Provider>
+            </FeatureContext.Provider>
+          </IntlProviderWrapper>
+        </MockedProvider>,
+      )
+
+    beforeEach(() => {
+      mockPush.mockClear()
+    })
+
+    it('should list a prosecution case file with its time and that the prosecution sent it in', async () => {
+      renderAs(
+        appealed([declaration, prosecutionCaseFile]),
+        mockUser(UserRole.COURT_OF_APPEALS_JUDGE),
+      )
+
+      const block = await screen.findByTestId(
+        'verdictAppealProsecutionCaseFiles',
+      )
+
+      expect(within(block).getByText('gogn.pdf')).toBeInTheDocument()
+      expect(
+        within(block).getByText(/^05\.06\.2026 kl\. \d{2}:\d{2}$/),
+      ).toBeInTheDocument()
+      expect(within(block).getByText('Ákæruvald sendi inn')).toBeInTheDocument()
+      // The declaration row above it still shows the date alone.
+      expect(screen.getByText('04.06.2026')).toBeInTheDocument()
+      expect(screen.getAllByText(/kl\./)).toHaveLength(1)
+    })
+
+    it('should offer staff the button and lead to the upload screen', async () => {
+      renderAs(appealed([]), mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF))
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Bæta við gögnum' }),
+      )
+
+      expect(mockPush).toHaveBeenCalledWith(
+        '/rikissaksoknari/akaera/afryjunargogn/case_id',
+      )
+    })
+  })
+
   // Who sees the district court's files and the button is covered in the logic
-  // spec; what is left here is that they reach the page.
+  // spec; what is left here is that the rows and the button reach the page.
   describe("the district court's files", () => {
     const districtCourtFile = {
       id: 'district_court_file_id',
@@ -262,6 +352,7 @@ describe('VerdictAppealFiles', () => {
 
     const requested: WorkingCase = {
       ...theCase([districtCourtFile]),
+      id: 'case_id',
       verdictAppealCase: {
         id: 'verdict_appeal_id',
         appealType: AppealCaseType.VERDICT,
@@ -276,12 +367,13 @@ describe('VerdictAppealFiles', () => {
       },
     }
 
-    it.each([
-      [UserRole.DISTRICT_COURT_JUDGE, true],
-      [UserRole.PUBLIC_PROSECUTOR_STAFF, false],
-    ])(
-      'for %s lists the files and offers the button: %s',
-      async (userRole, offersButton) => {
+    beforeEach(() => {
+      mockPush.mockClear()
+    })
+
+    it.each([UserRole.DISTRICT_COURT_JUDGE, UserRole.PUBLIC_PROSECUTOR_STAFF])(
+      'should list the files for %s with their time and that the district court sent them in',
+      async (userRole) => {
         renderSection(requested, userRole)
 
         const block = await screen.findByTestId(
@@ -291,12 +383,20 @@ describe('VerdictAppealFiles', () => {
         expect(block).toHaveTextContent('thingbok.pdf')
         expect(block).toHaveTextContent(/05\.06\.2026 kl\. \d{2}:\d{2}/)
         expect(block).toHaveTextContent('Héraðsdómur sendi inn')
-
-        expect(
-          Boolean(screen.queryByRole('button', { name: 'Bæta við gögnum' })),
-        ).toBe(offersButton)
       },
     )
+
+    it('should offer the district court its own button and lead to its upload screen', async () => {
+      renderSection(requested, UserRole.DISTRICT_COURT_JUDGE)
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Bæta við gögnum' }),
+      )
+
+      expect(mockPush).toHaveBeenCalledWith(
+        '/domur/akaera/afryjunargogn/case_id',
+      )
+    })
   })
 
   // Which parties get a letter is covered in the logic spec; what is left here

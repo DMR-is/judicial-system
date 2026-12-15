@@ -11,6 +11,7 @@ import {
 import {
   defenderAppealNotificationRule,
   prosecutorAppealNotificationRule,
+  publicProsecutorStaffAppealNotificationRule,
 } from '../../guards/rolesRules'
 import { NotificationController } from '../../notification.controller'
 
@@ -26,18 +27,34 @@ describe('NotificationController - Send appeal notification rules', () => {
   })
 
   it('should give permission to roles', () => {
-    expect(rules).toHaveLength(5)
+    expect(rules).toHaveLength(6)
     expect(rules).toContain(prosecutorAppealNotificationRule)
     expect(rules).toContain(defenderAppealNotificationRule)
+    expect(rules).toContain(publicProsecutorStaffAppealNotificationRule)
   })
 
   // The rules are run through RolesGuard with the route's own metadata, so a
-  // district court role is held to the one notification type its rule names.
+  // role is held to the notification types its rule names.
   describe.each([
-    UserRole.DISTRICT_COURT_JUDGE,
-    UserRole.DISTRICT_COURT_REGISTRAR,
-    UserRole.DISTRICT_COURT_ASSISTANT,
-  ])('%s', (role) => {
+    [UserRole.PROSECUTOR, AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
+    [UserRole.DEFENDER, AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
+    [
+      UserRole.PUBLIC_PROSECUTOR_STAFF,
+      AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+    ],
+    [
+      UserRole.DISTRICT_COURT_JUDGE,
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+    ],
+    [
+      UserRole.DISTRICT_COURT_REGISTRAR,
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+    ],
+    [
+      UserRole.DISTRICT_COURT_ASSISTANT,
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+    ],
+  ])('%s', (role, allowedType) => {
     const canSend = (type: AppealCaseNotificationType) =>
       new RolesGuard(new Reflector()).canActivate({
         getHandler: () =>
@@ -50,10 +67,18 @@ describe('NotificationController - Send appeal notification rules', () => {
         }),
       } as unknown as ExecutionContext)
 
-    it('may send DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT and nothing else', () => {
-      expect(Object.values(AppealCaseNotificationType).filter(canSend)).toEqual(
-        [AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT],
-      )
+    it(`may send ${allowedType}`, () => {
+      expect(canSend(allowedType)).toBe(true)
+    })
+
+    it.each(
+      [
+        AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
+        AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+        AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      ].filter((type) => type !== allowedType),
+    )('may not send %s', (type) => {
+      expect(canSend(type)).toBe(false)
     })
   })
 })

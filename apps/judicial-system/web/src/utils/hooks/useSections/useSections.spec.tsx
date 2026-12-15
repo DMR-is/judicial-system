@@ -12,6 +12,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
@@ -522,31 +523,33 @@ describe('useSections getSections', () => {
     // the appeal on the prosecutor's case overview, where the step is theirs.
     it.each([
       [
-        'the office staff',
+        'the office staff on their case overview',
         staff,
         PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
       ],
       [
-        'a prosecutor at the office',
+        'a prosecutor at the office on their case overview',
         prosecutor,
         PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
       ],
-    ])(
-      'follows the result step and is active for %s on their case overview',
-      (_, user, route) => {
-        mockPathname = route
+      [
+        'the office staff on the appeal files page',
+        staff,
+        PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
+      ],
+    ])('follows the result step and is active for %s', (_, user, route) => {
+      mockPathname = route
 
-        const sections = sectionsFor(appealedCase, user)
+      const sections = sectionsFor(appealedCase, user)
 
-        expect(sections).toHaveLength(4)
-        expect(sections[3]).toStrictEqual({
-          name: 'Áfrýjun',
-          isActive: true,
-          children: [],
-        })
-        expect(sections.filter((s) => s.isActive)).toHaveLength(1)
-      },
-    )
+      expect(sections).toHaveLength(4)
+      expect(sections[3]).toStrictEqual({
+        name: 'Áfrýjun',
+        isActive: true,
+        children: [],
+      })
+      expect(sections.filter((s) => s.isActive)).toHaveLength(1)
+    })
 
     it('is active while an appeal is being registered, even before one exists', () => {
       mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE

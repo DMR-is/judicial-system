@@ -54,6 +54,7 @@ export enum TrackedNotificationType {
   SPOKESPERSON_ASSIGNED = 'SPOKESPERSON_ASSIGNED',
   SPOKESPERSON_COURT_DATE_FOLLOW_UP = 'SPOKESPERSON_COURT_DATE_FOLLOW_UP',
   VERDICT_APPEAL_FILES_REQUESTED = 'VERDICT_APPEAL_FILES_REQUESTED',
+  VERDICT_APPEAL_FILES_SENT = 'VERDICT_APPEAL_FILES_SENT',
 }
 
 export enum RequestCaseNotificationType {
@@ -111,6 +112,7 @@ export enum AppealCaseNotificationType {
   // is told each time the district court sends them.
   VERDICT_APPEAL_FILES_REQUESTED = TrackedNotificationType.VERDICT_APPEAL_FILES_REQUESTED,
   DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT = TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+  VERDICT_APPEAL_FILES_SENT = TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
 }
 
 export enum DefendantNotificationType {

@@ -6,6 +6,7 @@ import { useRouter } from 'next/router'
 import { Box, Button, Checkbox, Text } from '@judicial/island-ui/core'
 import {
   DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
 } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
@@ -29,8 +30,9 @@ import {
 import AppealProcessFileRow from './AppealProcessFileRow'
 import {
   canConfirmAppealSummonsRow,
+  canShowAddVerdictAppealFiles,
   canShowIssueAppealSummons,
-  formatAppealSummonsConfirmedDate,
+  formatAppealProcessDateTime,
   formatAppealSummonsFileName,
   formatAppealSummonsSentToCourtOfAppealsTooltip,
   getAppealAppointmentLetters,
@@ -38,6 +40,7 @@ import {
   getAppealSummonsRows,
   getAppealSummonsServiceRecipientOptions,
   getDistrictCourtVerdictAppealCaseFiles,
+  getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
   getVerdictAppealFileGroupTitle,
@@ -48,9 +51,11 @@ import {
 /**
  * The appeal-process section of a completed indictment: the áfrýjunarstefna
  * the public prosecution office issues, each defendant's áfrýjunaryfirlýsing,
- * greinargerðir once filed, and the files the district court sends when asked
- * for them. Renders nothing until there is something to show. Which files that
- * is, and for whom, is decided by getVerdictAppealFileGroups and
+ * greinargerðir once filed, the files the office sends in the appeal, and the
+ * files the district court sends the office when asked for them. Renders
+ * nothing until there is something to show. Which files that is, and for whom,
+ * is decided by getVerdictAppealFileGroups,
+ * getProsecutionVerdictAppealCaseFiles and
  * getDistrictCourtVerdictAppealCaseFiles.
  *
  * The rows offer no deletion: a declaration is the appeal itself, and the way to
@@ -90,10 +95,21 @@ const VerdictAppealFiles: FC = () => {
     isIndictmentAppealEnabled && canShowIssueAppealSummons(workingCase, user)
   const summonses = getAppealSummonsRows(workingCase, user)
   const appointmentLetters = getAppealAppointmentLetters(workingCase, user)
+  const prosecutionCaseFiles = getProsecutionVerdictAppealCaseFiles(
+    workingCase,
+    user,
+  )
+  const showAddFilesButton = canShowAddVerdictAppealFiles(
+    workingCase,
+    user,
+    features,
+  )
   const districtCourtCaseFiles = getDistrictCourtVerdictAppealCaseFiles(
     workingCase,
     user,
   )
+  // A user is never both public prosecution office staff and district court,
+  // so at most one of the two add buttons shows.
   const showAddDistrictCourtFilesButton =
     isIndictmentAppealEnabled &&
     canSendDistrictCourtVerdictAppealCaseFiles(
@@ -103,9 +119,11 @@ const VerdictAppealFiles: FC = () => {
 
   if (
     groups.length === 0 &&
+    prosecutionCaseFiles.length === 0 &&
     districtCourtCaseFiles.length === 0 &&
     !showSummonses &&
     appointmentLetters.length === 0 &&
+    !showAddFilesButton &&
     !showAddDistrictCourtFilesButton
   ) {
     return null
@@ -325,7 +343,7 @@ const VerdictAppealFiles: FC = () => {
             </Box>
             {summonses.map((summons) => {
               const fileName = formatAppealSummonsFileName(summons)
-              const confirmedLabel = formatAppealSummonsConfirmedDate(
+              const confirmedLabel = formatAppealProcessDateTime(
                 summons.confirmedDate,
               )
               const sentTooltip =
@@ -445,6 +463,39 @@ const VerdictAppealFiles: FC = () => {
             ))}
           </Box>
         ))}
+        {prosecutionCaseFiles.length > 0 && (
+          <Box dataTestId="verdictAppealProsecutionCaseFiles">
+            {prosecutionCaseFiles.map((file) => (
+              <AppealProcessFileRow
+                key={file.id}
+                title={file.name ?? ''}
+                disabled={!file.isKeyAccessible}
+                onOpen={() => onOpen(file.id)}
+                menuAriaLabel={`Valmynd fyrir ${file.name}`}
+                menuItems={[
+                  {
+                    title: 'Opna',
+                    onClick: () => onOpen(file.id),
+                    icon: 'open',
+                  },
+                ]}
+                meta={
+                  <>
+                    {/* With the time of day, unlike the rows above: these files
+                  are only ever uploaded in the portal, so their upload time
+                  is the time they were sent in. */}
+                    <Text whiteSpace="nowrap">
+                      {formatAppealProcessDateTime(file.created)}
+                    </Text>
+                    <Text whiteSpace="nowrap" variant="small">
+                      Ákæruvald sendi inn
+                    </Text>
+                  </>
+                }
+              />
+            ))}
+          </Box>
+        )}
         {districtCourtCaseFiles.length > 0 && (
           <Box dataTestId="verdictAppealDistrictCourtCaseFiles">
             {districtCourtCaseFiles.map((file) => (
@@ -467,7 +518,7 @@ const VerdictAppealFiles: FC = () => {
                   are only ever uploaded in the portal, so their upload time
                   is the time they were sent in. */}
                     <Text whiteSpace="nowrap">
-                      {formatAppealSummonsConfirmedDate(file.created)}
+                      {formatAppealProcessDateTime(file.created)}
                     </Text>
                     <Text whiteSpace="nowrap" variant="small">
                       Héraðsdómur sendi inn
@@ -495,6 +546,21 @@ const VerdictAppealFiles: FC = () => {
               />
             ))}
           </div>
+        )}
+        {showAddFilesButton && (
+          <Box display="flex" justifyContent="flexEnd">
+            <Button
+              size="small"
+              icon="add"
+              onClick={() =>
+                router.push(
+                  `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE}/${workingCase.id}`,
+                )
+              }
+            >
+              Bæta við gögnum
+            </Button>
+          </Box>
         )}
         {showAddDistrictCourtFilesButton && (
           <Box display="flex" justifyContent="flexEnd">

@@ -7,6 +7,7 @@ import {
 import { MessageType } from '@judicial/judicial-system/message'
 import {
   canSendDistrictCourtVerdictAppealCaseFiles,
+  canSendVerdictAppealCaseFiles,
   CaseState,
   isDistrictCourtVerdictAppealCaseFileCategory,
   type User,
@@ -43,6 +44,31 @@ export class NotificationService {
   ): Promise<SendNotificationResponse> {
     switch (type) {
       case UserInitiatedAppealNotificationType.APPEAL_CASE_FILES_UPDATED:
+        queueMessagesAfterCommit({
+          type: MessageType.APPEAL_CASE_NOTIFICATION,
+          user,
+          caseId: theCase.id,
+          elementId: appealCaseId,
+          body: { type },
+        })
+        break
+      case UserInitiatedAppealNotificationType.VERDICT_APPEAL_FILES_SENT:
+        // The route resolves any appeal of the case, and only a verdict appeal
+        // has files the public prosecution office sends.
+        if (appealCaseId !== theCase.verdictAppealCase?.id) {
+          throw new BadRequestException(
+            `Appeal case ${appealCaseId} is not the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
+        // The same rule the upload follows: a withdrawn or completed appeal
+        // takes no more files, so there is nothing to announce.
+        if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
+          throw new BadRequestException(
+            `Verdict appeal ${appealCaseId} of case ${theCase.id} does not take files`,
+          )
+        }
+
         queueMessagesAfterCommit({
           type: MessageType.APPEAL_CASE_NOTIFICATION,
           user,
