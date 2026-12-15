@@ -62,7 +62,6 @@ export {
 export {
   AppealAppointmentKind,
   createAppealAppointmentLetter,
-  getAppealAppointmentDefendantNames,
   getCourtNameInGenitive,
   NOT_RECORDED,
 } from './generatedPdfs/appealAppointmentLetterPdf'

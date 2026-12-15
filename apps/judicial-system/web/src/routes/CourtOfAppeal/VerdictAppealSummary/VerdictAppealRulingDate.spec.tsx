@@ -220,7 +220,7 @@ describe('VerdictAppealRulingDate', () => {
     mockUpdateAppealCase.mockResolvedValue({
       id: 'verdict-appeal',
       appealRulingDate: today,
-      appealState: AppealCaseState.APPEALED,
+      appealState: AppealCaseState.RECEIVED,
     })
     renderSection()
 
@@ -228,7 +228,7 @@ describe('VerdictAppealRulingDate', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('verdictAppealState')).toHaveTextContent(
-        AppealCaseState.APPEALED,
+        AppealCaseState.RECEIVED,
       ),
     )
     expect(screen.getByTestId('shownDate')).toHaveTextContent(today)
@@ -307,13 +307,13 @@ describe('VerdictAppealRulingDate', () => {
         first.resolve({
           id: 'verdict-appeal',
           appealRulingDate: verdictDay,
-          appealState: AppealCaseState.APPEALED,
+          appealState: AppealCaseState.RECEIVED,
         }),
       )
 
       expect(screen.getByTestId('shownDate')).toHaveTextContent(today)
       expect(screen.getByTestId('verdictAppealState')).toHaveTextContent(
-        AppealCaseState.APPEALED,
+        AppealCaseState.RECEIVED,
       )
     })
 
@@ -337,13 +337,13 @@ describe('VerdictAppealRulingDate', () => {
         first.resolve({
           id: 'verdict-appeal',
           appealRulingDate: today,
-          appealState: AppealCaseState.APPEALED,
+          appealState: AppealCaseState.RECEIVED,
         }),
       )
       await act(async () => second.resolve(undefined))
 
       expect(screen.getByTestId('verdictAppealState')).toHaveTextContent(
-        AppealCaseState.APPEALED,
+        AppealCaseState.RECEIVED,
       )
       expect(screen.getByTestId('shownDate')).toHaveTextContent(storedDate)
       expect(mockPickerMounts).toBe(mountsBefore + 1)
