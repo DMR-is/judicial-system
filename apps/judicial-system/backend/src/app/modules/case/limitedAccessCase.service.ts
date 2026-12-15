@@ -569,6 +569,10 @@ export class LimitedAccessCaseService {
           CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
             user.nationalId,
             [civilClaimant],
+          ) ||
+          Defendant.isConfirmedDefenderOnCase(
+            user.nationalId,
+            theCase.defendants,
           )
         ) {
           promises.push(

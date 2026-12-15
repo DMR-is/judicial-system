@@ -1,5 +1,9 @@
-import type { RolesRule } from '@judicial/judicial-system/auth'
-import { UserRole } from '@judicial/judicial-system/types'
+import { type RolesRule, RulesType } from '@judicial/judicial-system/auth'
+import {
+  isPublicProsecutionUser,
+  type User,
+  UserRole,
+} from '@judicial/judicial-system/types'
 
 // Allows prosecutors to perform any action
 export const prosecutorRule: RolesRule = UserRole.PROSECUTOR
@@ -46,3 +50,14 @@ export const defenderRule: RolesRule = UserRole.DEFENDER
 // Allows public prosecutor staff to perform any action
 export const publicProsecutorStaffRule: RolesRule =
   UserRole.PUBLIC_PROSECUTOR_STAFF
+
+// Allows prosecutors at the public prosecutors office - not at a police
+// prosecutors office - to perform any action. Decides on the user alone, so it
+// can run before the case is read; which cases they may reach is the case
+// guards' business.
+export const publicProsecutionProsecutorRule: RolesRule = {
+  role: UserRole.PROSECUTOR,
+  type: RulesType.BASIC,
+  canActivate: (request: { user?: { currentUser?: User } }) =>
+    isPublicProsecutionUser(request.user?.currentUser),
+}
