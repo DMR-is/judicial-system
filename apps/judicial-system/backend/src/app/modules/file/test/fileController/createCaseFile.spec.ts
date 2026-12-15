@@ -1003,4 +1003,187 @@ describe('FileController - Create case file', () => {
       )
     })
   })
+
+  describe('prosecution verdict appeal case file', () => {
+    const caseId = uuid()
+    const verdictAppealCaseId = uuid()
+    const openVerdictAppeal = {
+      id: verdictAppealCaseId,
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.RECEIVED,
+    }
+    const createCaseFile: CreateFileDto = {
+      type: 'application/pdf',
+      key: `${caseId}/${uuid()}/gogn.pdf`,
+      size: 99,
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+    }
+    const publicProsecutorStaff = {
+      id: uuid(),
+      role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+      institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+    } as User
+    const caseFile = {
+      ...createCaseFile,
+      id: uuid(),
+      name: 'gogn.pdf',
+      state: CaseFileState.STORED_IN_RVG,
+    }
+
+    const mockCreateOnce = () =>
+      (mockCaseFileRepositoryService.create as jest.Mock).mockResolvedValueOnce(
+        caseFile,
+      )
+
+    describe.each([
+      [UserRole.PROSECUTOR, InstitutionType.POLICE_PROSECUTORS_OFFICE],
+      [UserRole.PROSECUTOR, InstitutionType.PUBLIC_PROSECUTORS_OFFICE],
+      [UserRole.COURT_OF_APPEALS_JUDGE, InstitutionType.COURT_OF_APPEALS],
+    ])('created by %s at %s', (role, type) => {
+      let then: Then
+
+      beforeEach(async () => {
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          {
+            id: caseId,
+            type: indictmentCases[0],
+            verdictAppealCase: openVerdictAppeal,
+          } as Case,
+          { id: uuid(), role, institution: { type } } as User,
+        )
+      })
+
+      it('should forbid creation', () => {
+        expect(then.error).toBeInstanceOf(ForbiddenException)
+        expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+        expect(mockQueuedMessages).toEqual([])
+      })
+    })
+
+    describe.each([
+      ['no verdict appeal', undefined],
+      [
+        'a withdrawn verdict appeal',
+        { ...openVerdictAppeal, appealState: AppealCaseState.WITHDRAWN },
+      ],
+      [
+        'a completed verdict appeal',
+        { ...openVerdictAppeal, appealState: AppealCaseState.COMPLETED },
+      ],
+    ])('created on a case with %s', (_, verdictAppealCase) => {
+      let then: Then
+
+      beforeEach(async () => {
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          { id: caseId, type: indictmentCases[0], verdictAppealCase } as Case,
+          publicProsecutorStaff,
+        )
+      })
+
+      it('should refuse creation', () => {
+        expect(then.error).toBeInstanceOf(BadRequestException)
+        expect(then.error.message).toBe(
+          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${caseId} is missing, completed, or withdrawn`,
+        )
+        expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+      })
+    })
+
+    describe.each([
+      ['a ruling order', { rulingFileId: uuid() }],
+      // The generic route's body names no party, but the object it is given
+      // reaches the service as it is.
+      ['a defendant', { defendantId: uuid() }],
+      ['a civil claimant', { civilClaimantId: uuid() }],
+    ])('created naming %s', (_, party) => {
+      let then: Then
+
+      beforeEach(async () => {
+        then = await createCaseFileAs(
+          caseId,
+          { ...createCaseFile, ...party },
+          {
+            id: caseId,
+            type: indictmentCases[0],
+            verdictAppealCase: openVerdictAppeal,
+          } as Case,
+          publicProsecutorStaff,
+        )
+      })
+
+      it('should refuse creation', () => {
+        expect(then.error).toBeInstanceOf(BadRequestException)
+        expect(then.error.message).toBe(
+          `Prosecution verdict appeal case files for case ${caseId} must not name a defendant, civil claimant or ruling order`,
+        )
+        expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('created by public prosecutor staff before the court of appeals has a case number', () => {
+      let then: Then
+
+      beforeEach(async () => {
+        mockCreateOnce()
+
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          {
+            id: caseId,
+            type: indictmentCases[0],
+            verdictAppealCase: openVerdictAppeal,
+          } as Case,
+          publicProsecutorStaff,
+        )
+      })
+
+      it('should not queue any messages', () => {
+        expect(then.error).toBeUndefined()
+        expect(mockQueuedMessages).toEqual([])
+      })
+    })
+
+    describe('created by public prosecutor staff once the court of appeals has a case number', () => {
+      let then: Then
+
+      beforeEach(async () => {
+        mockCreateOnce()
+
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          {
+            id: caseId,
+            type: indictmentCases[0],
+            // A ruling appeal of the same case must not be the one delivered
+            // to.
+            appealCase: { id: uuid(), appealCaseNumber: '100/2026' },
+            verdictAppealCase: {
+              ...openVerdictAppeal,
+              appealCaseNumber: '555/2026',
+            },
+          } as Case,
+          publicProsecutorStaff,
+        )
+      })
+
+      it('should create the file and deliver it to the court of appeals', () => {
+        expect(then.error).toBeUndefined()
+        expect(then.result).toBe(caseFile)
+        expect(mockQueuedMessages).toEqual([
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
+            user: publicProsecutorStaff,
+            caseId,
+            elementId: [verdictAppealCaseId, caseFile.id],
+          },
+        ])
+      })
+    })
+  })
 })
