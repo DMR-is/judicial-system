@@ -493,6 +493,14 @@ export const transformDefendants = ({
             defendant.eventLogs,
           )
         : undefined,
+      // When the court of appeals verdict was signed off. Each change of
+      // decision logs a new event; the latest one counts.
+      appealVerdictReviewedDate: defendant.appealVerdictReviewDecision
+        ? DefendantEventLog.getEventLogDateByEventType(
+            DefendantEventType.APPEAL_VERDICT_REVIEWED,
+            defendant.eventLogs,
+          )
+        : undefined,
       closedWithoutEnforcementDate: defendant.isClosedWithoutEnforcement
         ? DefendantEventLog.getEventLogDateByEventType(
             DefendantEventType.CLOSED_WITHOUT_ENFORCEMENT,

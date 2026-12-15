@@ -11,6 +11,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATEMENT_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
+  PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_SEND_TO_PRISON_ADMIN_ROUTE,
@@ -508,19 +509,44 @@ describe('useSections getSections', () => {
       return result.current.getSections(c, user)
     }
 
-    it('follows the result step and is active on the case overview', () => {
-      mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
+    const prosecutor = {
+      ...u,
+      role: UserRole.PROSECUTOR,
+      institution: {
+        ...u.institution,
+        type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      },
+    } as User
 
-      const sections = sectionsFor(appealedCase, staff)
+    // A prosecutor at the office never gets the office's overview: they follow
+    // the appeal on the prosecutor's case overview, where the step is theirs.
+    it.each([
+      [
+        'the office staff',
+        staff,
+        PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
+      ],
+      [
+        'a prosecutor at the office',
+        prosecutor,
+        PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
+      ],
+    ])(
+      'follows the result step and is active for %s on their case overview',
+      (_, user, route) => {
+        mockPathname = route
 
-      expect(sections).toHaveLength(4)
-      expect(sections[3]).toStrictEqual({
-        name: 'Áfrýjun',
-        isActive: true,
-        children: [],
-      })
-      expect(sections.filter((s) => s.isActive)).toHaveLength(1)
-    })
+        const sections = sectionsFor(appealedCase, user)
+
+        expect(sections).toHaveLength(4)
+        expect(sections[3]).toStrictEqual({
+          name: 'Áfrýjun',
+          isActive: true,
+          children: [],
+        })
+        expect(sections.filter((s) => s.isActive)).toHaveLength(1)
+      },
+    )
 
     it('is active while an appeal is being registered, even before one exists', () => {
       mockPathname = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE

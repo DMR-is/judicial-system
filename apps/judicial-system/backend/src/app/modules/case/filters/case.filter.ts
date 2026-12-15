@@ -399,14 +399,25 @@ const canPrisonAdminUserAccessCase = (
       return false
     }
 
-    // Check indictment case review decision access or if a defendant
-    // has been sent to the prison admin
+    // A defendant has been sent to the prison admin, on either verdict. The
+    // district court verdict is sent once the reviewer has accepted it. A
+    // court of appeals verdict is sent with no such decision on record - the
+    // district court review of a case that went to the court of appeals may
+    // have been to appeal, or never made - so the completed verdict appeal
+    // stands in for it.
+    //
+    // buildIsSentToPrisonAdminExistsCondition in the case table conditions is
+    // the same rule for the lists; keep the two in step.
+    const hasCompletedVerdictAppeal =
+      theCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED
+
     if (
       !theCase.defendants?.some(
         (defendant) =>
           defendant.isSentToPrisonAdmin &&
-          defendant.indictmentReviewDecision ===
-            IndictmentCaseReviewDecision.ACCEPT,
+          (defendant.indictmentReviewDecision ===
+            IndictmentCaseReviewDecision.ACCEPT ||
+            hasCompletedVerdictAppeal),
       )
     ) {
       return false
