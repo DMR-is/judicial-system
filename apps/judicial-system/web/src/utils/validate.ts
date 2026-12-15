@@ -35,7 +35,7 @@ import { isNonEmptyArray } from './arrayHelpers'
 import { isCivilClaimantDefendantSelectionValid } from './civilClaimantUtils'
 import {
   areAllDefendantsServedByAlternativeMeans,
-  caseLevelAppealDecision,
+  hasAllCaseLevelAppealDecisions,
   isBusiness,
   isMatchingAppealCourtFile,
 } from './utils'
@@ -575,14 +575,7 @@ export const isRulingValidIC = (workingCase: WorkingCase): boolean => {
 
 export const isCourtRecordStepValidRC = (workingCase: WorkingCase): boolean => {
   return Boolean(
-    caseLevelAppealDecision(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-    ) &&
-      caseLevelAppealDecision(
-        workingCase.appealDecisions,
-        AppealDecisionPartyRole.PROSECUTOR,
-      ) &&
+    hasAllCaseLevelAppealDecisions(workingCase) &&
       validate([
         [workingCase.courtStartDate, ['empty', 'date-format']],
         [workingCase.courtLocation, ['empty']],
@@ -616,14 +609,7 @@ export const isCourtRecordStepValidIC = (workingCase: WorkingCase): boolean => {
   }
 
   return Boolean(
-    caseLevelAppealDecision(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-    ) &&
-      caseLevelAppealDecision(
-        workingCase.appealDecisions,
-        AppealDecisionPartyRole.PROSECUTOR,
-      ) &&
+    hasAllCaseLevelAppealDecisions(workingCase) &&
       validate(validations).isValid,
   )
 }

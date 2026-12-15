@@ -39,6 +39,9 @@ jest.mock('./useDebouncedAppealAnnouncement', () => ({
   }),
 }))
 
+const accusedAnnouncement = 'accused-defendant_idAppealAnnouncement'
+const prosecutorAnnouncement = 'prosecutorAppealAnnouncement'
+
 describe('AppealSections', () => {
   const baseCase = {
     ...mockCase(CaseType.CUSTODY),
@@ -67,8 +70,8 @@ describe('AppealSections', () => {
     })
 
     const announcements = [
-      screen.getByTestId('accusedAppealAnnouncement'),
-      screen.getByTestId('prosecutorAppealAnnouncement'),
+      screen.getByTestId(accusedAnnouncement),
+      screen.getByTestId(prosecutorAnnouncement),
     ]
     announcements.forEach((input) => {
       if (disabled) {
@@ -176,22 +179,34 @@ describe('AppealSections', () => {
       mockAnnouncementValue = ''
     })
 
-    it.each([['accusedAppealAnnouncement'], ['prosecutorAppealAnnouncement']])(
-      'passes typed %s to the parent on every keystroke',
-      (field) => {
-        const { onChange } = renderWithHandlers()
+    it.each([
+      [
+        accusedAnnouncement,
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'defendant_id',
+        },
+      ],
+      [
+        prosecutorAnnouncement,
+        { partyRole: AppealDecisionPartyRole.PROSECUTOR },
+      ],
+    ])('passes typed %s to the parent on every keystroke', (field, party) => {
+      const { onChange } = renderWithHandlers()
 
-        fireEvent.change(screen.getByTestId(field), {
-          target: { value: 'Yfirlýsing' },
-        })
+      fireEvent.change(screen.getByTestId(field), {
+        target: { value: 'Yfirlýsing' },
+      })
 
-        expect(mockAnnouncementOnChange).toHaveBeenCalledWith('Yfirlýsing')
-        expect(onChange).toHaveBeenCalledTimes(1)
-        expect(onChange).toHaveBeenCalledWith({ [field]: 'Yfirlýsing' })
-      },
-    )
+      expect(mockAnnouncementOnChange).toHaveBeenCalledWith('Yfirlýsing')
+      expect(onChange).toHaveBeenCalledTimes(1)
+      expect(onChange).toHaveBeenCalledWith({
+        ...party,
+        announcement: 'Yfirlýsing',
+      })
+    })
 
-    it.each([['accusedAppealAnnouncement'], ['prosecutorAppealAnnouncement']])(
+    it.each([[accusedAnnouncement], [prosecutorAnnouncement]])(
       'flushes both saves when %s loses focus',
       (field) => {
         const { onAnnouncementBlur } = renderWithHandlers()
@@ -203,16 +218,28 @@ describe('AppealSections', () => {
       },
     )
 
-    it.each([['accusedAppealAnnouncement'], ['prosecutorAppealAnnouncement']])(
+    it.each([
+      [
+        accusedAnnouncement,
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'defendant_id',
+        },
+      ],
+      [
+        prosecutorAnnouncement,
+        { partyRole: AppealDecisionPartyRole.PROSECUTOR },
+      ],
+    ])(
       'tells the parent %s is empty before flushing when it is whitespace only',
-      (field) => {
+      (field, party) => {
         mockAnnouncementValue = '   '
         const { onChange, onAnnouncementBlur } = renderWithHandlers()
 
         fireEvent.blur(screen.getByTestId(field))
 
         expect(onChange).toHaveBeenCalledTimes(1)
-        expect(onChange).toHaveBeenCalledWith({ [field]: '' })
+        expect(onChange).toHaveBeenCalledWith({ ...party, announcement: '' })
         expect(onChange.mock.invocationCallOrder[0]).toBeLessThan(
           onAnnouncementBlur.mock.invocationCallOrder[0],
         )
@@ -223,7 +250,7 @@ describe('AppealSections', () => {
       mockAnnouncementValue = 'Yfirlýsing'
       const { onChange, onAnnouncementBlur } = renderWithHandlers()
 
-      fireEvent.blur(screen.getByTestId('prosecutorAppealAnnouncement'))
+      fireEvent.blur(screen.getByTestId(prosecutorAnnouncement))
 
       expect(onChange).not.toHaveBeenCalled()
       expect(onAnnouncementBlur).toHaveBeenCalledTimes(1)
@@ -306,7 +333,8 @@ describe('AppealSections', () => {
       await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
       expect(onChange).toHaveBeenCalledWith(
         expect.objectContaining({
-          prosecutorAppealDecision: CaseAppealDecision.APPEAL,
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.APPEAL,
         }),
       )
       expect(mockUpdateCaseAppealDecision).toHaveBeenCalledTimes(1)
@@ -369,7 +397,8 @@ describe('AppealSections', () => {
       expect(mockUpdateCaseAppealDecision).toHaveBeenCalledTimes(2)
       expect(onChange).toHaveBeenCalledWith(
         expect.objectContaining({
-          prosecutorAppealDecision: CaseAppealDecision.ACCEPT,
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.ACCEPT,
         }),
       )
       expect(
@@ -514,6 +543,82 @@ describe('AppealSections', () => {
           AppealDecisionPartyRole.DEFENDANT,
         ),
       ).toBe(CaseAppealDecision.POSTPONE)
+    })
+  })
+  // Each defendant decides for itself, as in an indictment's ruling orders.
+  describe('with several defendants', () => {
+    const twoDefendantCase = {
+      ...baseCase,
+      defendants: [
+        { id: 'defendant_1', name: 'Jón Jónsson' },
+        { id: 'defendant_2', name: 'Gunnar Gunnarsson' },
+      ],
+    } as WorkingCase
+
+    beforeEach(() => {
+      mockUpdateCaseAppealDecision.mockReset()
+    })
+
+    it('shows a named card for each defendant', () => {
+      renderComponent(twoDefendantCase)
+
+      expect(screen.getAllByRole('radio')).toHaveLength(12)
+      expect(
+        screen.getByText(
+          'Jón Jónsson - Afstaða varnaraðila til málsins í lok þinghalds',
+        ),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Gunnar Gunnarsson - Afstaða varnaraðila til málsins í lok þinghalds',
+        ),
+      ).toBeInTheDocument()
+    })
+
+    it("saves one defendant's decision under that defendant", async () => {
+      mockUpdateCaseAppealDecision.mockResolvedValue({
+        decision: CaseAppealDecision.ACCEPT,
+      })
+      renderComponent(twoDefendantCase)
+
+      fireEvent.click(
+        document.getElementById('accused-defendant_2-accept') as HTMLElement,
+      )
+
+      await waitFor(() =>
+        expect(mockUpdateCaseAppealDecision).toHaveBeenCalledWith({
+          caseId: twoDefendantCase.id,
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'defendant_2',
+          decision: CaseAppealDecision.ACCEPT,
+          announcement: '',
+        }),
+      )
+      expect(
+        document.getElementById('accused-defendant_1-accept'),
+      ).not.toBeChecked()
+    })
+
+    // Until the legacy rows are backfilled, a decision recorded for the whole
+    // defence stands for every defendant.
+    it('shows a legacy collective decision on every defendant', () => {
+      renderComponent({
+        ...twoDefendantCase,
+        appealDecisions: [
+          {
+            partyRole: AppealDecisionPartyRole.DEFENDANT,
+            rulingFileId: null,
+            decision: CaseAppealDecision.POSTPONE,
+          },
+        ],
+      } as WorkingCase)
+
+      expect(
+        document.getElementById('accused-defendant_1-postpone'),
+      ).toBeChecked()
+      expect(
+        document.getElementById('accused-defendant_2-postpone'),
+      ).toBeChecked()
     })
   })
 })

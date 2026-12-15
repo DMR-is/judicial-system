@@ -2411,6 +2411,7 @@ Array [
   "updateCaseAppealDecision.announcement",
   "updateCaseAppealDecision.caseId",
   "updateCaseAppealDecision.decision",
+  "updateCaseAppealDecision.defendantId",
   "updateCaseAppealDecision.id",
   "updateCaseAppealDecision.partyRole",
   "updateCaseAppealDecision.rulingFileId",
