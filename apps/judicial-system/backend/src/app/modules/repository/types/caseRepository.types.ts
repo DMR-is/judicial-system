@@ -879,6 +879,9 @@ export const verdictAppealDeadlineCaseInclude: Includeable[] = [
 
 // The digital mailbox lists a defendant's indictment cases by their
 // arraignment, so the date log is joined required and filtered down to it.
+// A case under verdict appeal is listed as in progress once the appeal
+// summons has been sent to the defendant, and until the appeal ends, so the
+// appeal's state and its summons services come along.
 export const defendantIndictmentCaseListInclude: Includeable[] = [
   {
     model: Defendant,
@@ -891,6 +894,36 @@ export const defendantIndictmentCaseListInclude: Includeable[] = [
       dateType: DateType.ARRAIGNMENT_DATE,
     },
     required: true,
+  },
+  {
+    model: AppealCase,
+    as: 'verdictAppealCase',
+    required: false,
+    attributes: ['id', 'appealState'],
+    include: [
+      {
+        model: AppealSummons,
+        as: 'appealSummonses',
+        required: false,
+        separate: true,
+        attributes: ['id', 'appealCaseId'],
+        include: [
+          {
+            model: AppealSummonsServiceRecipient,
+            as: 'services',
+            required: false,
+            separate: true,
+            attributes: [
+              'id',
+              'appealSummonsId',
+              'defendantId',
+              'externalPoliceDocumentId',
+              'sentToServiceDate',
+            ],
+          },
+        ],
+      },
+    ],
   },
 ]
 
