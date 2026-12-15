@@ -152,8 +152,9 @@ export class EventLogService {
         caseId: caseId,
         // There is a user property defined in the Message type definition, but
         // in the event log service we won't always have a registered user with
-        // required props (e.g. user id) Thus we refrain from passing down the
-        // user instance in the event service
+        // required props (e.g. user id)
+        // Thus we refrain from passing down the user instance in the event
+        // service
         body: { type: notificationType, userDescriptor },
       })
     }

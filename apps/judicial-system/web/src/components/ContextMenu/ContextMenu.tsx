@@ -65,8 +65,8 @@ interface ContextMenuProps {
   // alignment.
   gutter?: number
 
-  // Skidding along the anchor (e.g. for left placement: negative = up, positive
-  // = down)
+  // Skidding along the anchor (e.g. for left placement: negative = up,
+  // positive = down)
   shift?: number
 }
 
