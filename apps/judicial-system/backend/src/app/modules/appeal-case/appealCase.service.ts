@@ -45,6 +45,7 @@ import {
   isSameAppealStatementParty,
   isStoredVerdictAppealRulingPdf,
   isVerdictAppealConfirmed,
+  PROSECUTION_APPEAL_STATEMENT_PARTY,
   verdictAppealDeclarationFileCategories,
   VerdictAppealStatus,
 } from '@judicial/judicial-system/types'
@@ -1631,7 +1632,7 @@ export class AppealCaseService {
       }
 
       const partyRow = isProsecutionStatement
-        ? {}
+        ? PROSECUTION_APPEAL_STATEMENT_PARTY
         : this.resolveScopedDefenceParty(theCase, user, party ?? {})
 
       const statementDeadline = findAppealStatementDeadline(

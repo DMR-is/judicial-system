@@ -25,6 +25,7 @@ import {
   isProsecutionUserAtOffice,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
+  PROSECUTION_APPEAL_STATEMENT_PARTY,
 } from '@judicial/judicial-system/types'
 import { core, titles } from '@judicial/judicial-system-web/messages'
 import {
@@ -88,7 +89,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
   const isProsecutionVerdictAppeal =
     isVerdictAppeal && isPublicProsecutionUser(user)
   const { defendantId, civilClaimantId } = isProsecutionVerdictAppeal
-    ? {}
+    ? PROSECUTION_APPEAL_STATEMENT_PARTY
     : isVerdictAppeal
     ? resolveVerdictAppealParty(workingCase, user, router.query)
     : getDefenceUserPartyIds(workingCase, user)

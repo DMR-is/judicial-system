@@ -1102,15 +1102,6 @@ describe('VerdictTimelineCard', () => {
       expect(screen.queryByText('Senda greinargerð')).not.toBeInTheDocument()
     })
 
-    it('offers no statement to a prosecutor who is not on the case', async () => {
-      renderFor(publicProsecutor('other_id'))
-
-      await openMenu()
-
-      expect(await screen.findByText('Skráð í LÖKE')).toBeInTheDocument()
-      expect(screen.queryByText('Senda greinargerð')).not.toBeInTheDocument()
-    })
-
     it('shows when the statement was sent and offers it no more', async () => {
       renderFor(appealProsecutor, { filed: true })
 

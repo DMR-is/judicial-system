@@ -321,195 +321,130 @@ describe('AppealCaseController - Create event log', () => {
     })
   })
 
-  describe('public prosecution prosecutor names a party on the verdict-appeal statement', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      then = await givenWhenThen(
-        indictmentCase([prosecutionStatementFile]),
-        publicProsecutor,
-        { eventType: AppealEventType.APPEAL_STATEMENT_SENT, defendantId },
-        verdictAppealCase,
-      )
-    })
-
-    it('should reject the request', () => {
-      expect(then.error.message).toBe(
-        'Prosecution verdict appeal statement events must not name a defendant or civil claimant',
-      )
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('district prosecutor sends a verdict-appeal statement', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      then = await givenWhenThen(
-        indictmentCase([prosecutionStatementFile]),
-        prosecutor,
-        undefined,
-        verdictAppealCase,
-      )
-    })
-
-    it('should forbid the request', () => {
-      expect(then.error).toBeInstanceOf(ForbiddenException)
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('public prosecution prosecutor who is not on the case sends the verdict-appeal statement', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      then = await givenWhenThen(
-        indictmentCase([prosecutionStatementFile]),
-        { ...publicProsecutor, id: uuid() } as User,
-        undefined,
-        verdictAppealCase,
-      )
-    })
-
-    it('should forbid the request', () => {
-      expect(then.error).toBeInstanceOf(ForbiddenException)
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('case reviewer who is not the appeal prosecutor sends the verdict-appeal statement', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      then = await givenWhenThen(
-        {
-          ...indictmentCase([prosecutionStatementFile]),
-          indictmentReviewerId: publicProsecutor.id,
-          appealProsecutorId: uuid(),
-        } as Case,
-        publicProsecutor,
-        undefined,
-        verdictAppealCase,
-      )
-    })
-
-    it('should forbid the request', () => {
-      expect(then.error).toBeInstanceOf(ForbiddenException)
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('public prosecution prosecutor sends the verdict-appeal statement without a prosecution deadline', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      then = await givenWhenThen(
-        indictmentCase([prosecutionStatementFile]),
-        publicProsecutor,
-        undefined,
-        {
-          ...verdictAppealCase,
-          statementDeadlines: [
-            { id: uuid(), defendantId, deadline: openStatementDeadline },
-          ],
-        } as unknown as AppealCase,
-      )
-    })
-
-    it('should reject the request', () => {
-      expect(then.error.message).toBe(
-        `No statement deadline for the party on appeal case ${appealCaseId} of case ${caseId}`,
-      )
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('public prosecution prosecutor sends the verdict-appeal statement a second time', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      then = await givenWhenThen(
-        indictmentCase([prosecutionStatementFile]),
-        publicProsecutor,
-        undefined,
-        {
-          ...verdictAppealCase,
-          appealEventLogs: [
-            {
-              id: uuid(),
-              eventType: AppealEventType.APPEAL_STATEMENT_SENT,
-              userRole: UserRole.PROSECUTOR,
-              created: new Date(),
-            },
-          ],
-        } as unknown as AppealCase,
-      )
-    })
-
-    it('should reject the request', () => {
-      expect(then.error.message).toBe(
-        `The party has already filed its statement in appeal case ${appealCaseId} of case ${caseId}`,
-      )
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('public prosecution prosecutor sends the verdict-appeal statement on a completed appeal', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      then = await givenWhenThen(
-        indictmentCase([prosecutionStatementFile]),
-        publicProsecutor,
-        undefined,
-        {
-          ...verdictAppealCase,
-          appealState: AppealCaseState.COMPLETED,
-        } as unknown as AppealCase,
-      )
-    })
-
-    it('should reject the request', () => {
-      expect(then.error.message).toBe(
-        `Cannot record a statement for completed or withdrawn appeal case ${appealCaseId} of case ${caseId}`,
-      )
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-    })
-  })
-
   describe.each([
-    ['without any statement file', []],
+    // Not at the public prosecution office, though it holds the appeal
+    // prosecutor's id, so only the institution check refuses it.
     [
-      'with only a defence statement file',
-      [
+      'a district prosecutor',
+      indictmentCase([prosecutionStatementFile]),
+      { ...prosecutor, id: publicProsecutor.id } as User,
+    ],
+    [
+      'a public prosecution prosecutor who is not on the case',
+      indictmentCase([prosecutionStatementFile]),
+      { ...publicProsecutor, id: uuid() } as User,
+    ],
+    // The reviewer has write access to the case but does not argue the
+    // appeal, so does not file its statement.
+    [
+      'the case reviewer who is not the appeal prosecutor',
+      {
+        ...indictmentCase([prosecutionStatementFile]),
+        indictmentReviewerId: publicProsecutor.id,
+        appealProsecutorId: uuid(),
+      } as Case,
+      publicProsecutor,
+    ],
+  ])('%s sends the verdict-appeal statement', (_, theCase, user) => {
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(theCase, user, undefined, verdictAppealCase)
+    })
+
+    it('should forbid the request', () => {
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(then.error.message).toBe(
+        `Only the appeal prosecutor can record the prosecution statement on appeal case ${appealCaseId} of case ${caseId}`,
+      )
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+    })
+  })
+
+  const noStatementFileMessage = `No verdict appeal statement file for the party on appeal case ${appealCaseId} of case ${caseId}`
+
+  describe.each<{
+    name: string
+    caseFiles?: unknown[]
+    dto?: CreateAppealEventLogDto
+    appealCaseOverrides?: Record<string, unknown>
+    message: string
+  }>([
+    {
+      name: 'naming a party',
+      dto: { eventType: AppealEventType.APPEAL_STATEMENT_SENT, defendantId },
+      message:
+        'Prosecution verdict appeal statement events must not name a defendant or civil claimant',
+    },
+    {
+      name: 'without a prosecution deadline',
+      appealCaseOverrides: {
+        statementDeadlines: [
+          { id: uuid(), defendantId, deadline: openStatementDeadline },
+        ],
+      },
+      message: `No statement deadline for the party on appeal case ${appealCaseId} of case ${caseId}`,
+    },
+    {
+      name: 'a second time',
+      appealCaseOverrides: {
+        appealEventLogs: [
+          {
+            id: uuid(),
+            eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+            userRole: UserRole.PROSECUTOR,
+            created: new Date(),
+          },
+        ],
+      },
+      message: `The party has already filed its statement in appeal case ${appealCaseId} of case ${caseId}`,
+    },
+    {
+      name: 'on a completed appeal',
+      appealCaseOverrides: { appealState: AppealCaseState.COMPLETED },
+      message: `Cannot record a statement for completed or withdrawn appeal case ${appealCaseId} of case ${caseId}`,
+    },
+    {
+      name: 'without any statement file',
+      caseFiles: [],
+      message: noStatementFileMessage,
+    },
+    {
+      name: 'with only a defence statement file',
+      caseFiles: [
         {
           ...prosecutionStatementFile,
           category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
         },
       ],
-    ],
-    [
-      'with a prosecution statement file tied to a defendant',
-      [{ ...prosecutionStatementFile, defendantId }],
-    ],
+      message: noStatementFileMessage,
+    },
+    {
+      name: 'with a prosecution statement file tied to a defendant',
+      caseFiles: [{ ...prosecutionStatementFile, defendantId }],
+      message: noStatementFileMessage,
+    },
   ])(
-    'public prosecution prosecutor sends the verdict-appeal statement %s',
-    (_, caseFiles) => {
+    'public prosecution prosecutor sends the verdict-appeal statement $name',
+    ({
+      caseFiles = [prosecutionStatementFile],
+      dto,
+      appealCaseOverrides,
+      message,
+    }) => {
       let then: Then
 
       beforeEach(async () => {
         then = await givenWhenThen(
           indictmentCase(caseFiles),
           publicProsecutor,
-          undefined,
-          verdictAppealCase,
+          dto,
+          { ...verdictAppealCase, ...appealCaseOverrides } as AppealCase,
         )
       })
 
       it('should reject the request', () => {
-        expect(then.error.message).toBe(
-          `No verdict appeal statement file for the party on appeal case ${appealCaseId} of case ${caseId}`,
-        )
+        expect(then.error.message).toBe(message)
         expect(
           mockAppealEventLogRepositoryService.create,
         ).not.toHaveBeenCalled()

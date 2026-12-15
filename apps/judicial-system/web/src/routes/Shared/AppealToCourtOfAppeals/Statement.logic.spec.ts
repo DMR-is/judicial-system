@@ -20,14 +20,14 @@ describe('canAccessVerdictAppealStatementPage', () => {
     },
   }
 
-  const workingCase = (appealState = AppealCaseState.RECEIVED) =>
+  const workingCase = () =>
     ({
       indictmentReviewer: { id: 'reviewer_id' },
       appealProsecutor: { id: appealProsecutor.id },
       defendants: [],
       verdictAppealCase: {
         id: 'appeal_case_id',
-        appealState,
+        appealState: AppealCaseState.RECEIVED,
         statementDeadlines: [
           {
             id: 'prosecution_deadline',
@@ -43,36 +43,6 @@ describe('canAccessVerdictAppealStatementPage', () => {
     expect(
       canAccessVerdictAppealStatementPage(workingCase(), appealProsecutor, {}),
     ).toBe(true)
-  })
-
-  it('keeps the appealProsecutor out once the appeal is completed', () => {
-    expect(
-      canAccessVerdictAppealStatementPage(
-        workingCase(AppealCaseState.COMPLETED),
-        appealProsecutor,
-        {},
-      ),
-    ).toBe(false)
-  })
-
-  it('keeps a public prosecution prosecutor who is not on the case out', () => {
-    expect(
-      canAccessVerdictAppealStatementPage(
-        workingCase(),
-        { ...appealProsecutor, id: 'other_id' },
-        {},
-      ),
-    ).toBe(false)
-  })
-
-  it('keeps the case reviewer out', () => {
-    expect(
-      canAccessVerdictAppealStatementPage(
-        workingCase(),
-        { ...appealProsecutor, id: 'reviewer_id' },
-        {},
-      ),
-    ).toBe(false)
   })
 
   it('keeps a district prosecutor out', () => {

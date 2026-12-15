@@ -127,6 +127,7 @@ export {
   findFiledAppealStatementEvent,
   hasFiledAppealStatement,
   isSameAppealStatementParty,
+  PROSECUTION_APPEAL_STATEMENT_PARTY,
 } from './lib/appealStatementDeadline'
 export type {
   AppealStatementEvent,

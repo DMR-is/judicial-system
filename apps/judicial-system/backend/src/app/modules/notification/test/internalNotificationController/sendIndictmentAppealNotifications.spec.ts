@@ -740,15 +740,14 @@ describe('InternalNotificationController - Send indictment appeal statement noti
           ],
         }),
       )
-      for (const notified of [
-        { name: prosecutor.name, address: prosecutor.email },
-        { name: 'Appeal Defender', address: 'appeal@omnitrix.is' },
-        { name: 'Defender Two', address: 'defender2@omnitrix.is' },
-      ]) {
-        expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
-          expect.objectContaining({ to: [notified] }),
-        )
-      }
+      const notifiedAddresses = (
+        mockEmailService.sendEmail as jest.Mock
+      ).mock.calls.flatMap(([email]) =>
+        email.to.map(({ address }: { address: string }) => address),
+      )
+      expect(notifiedAddresses).not.toContain(prosecutor.email)
+      expect(notifiedAddresses).not.toContain('appeal@omnitrix.is')
+      expect(notifiedAddresses).not.toContain('defender2@omnitrix.is')
       // 6 emails: assistant + judge1 + judge2 + judge3 + appeal prosecutor +
       // appeal spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)

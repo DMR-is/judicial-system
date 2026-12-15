@@ -4,6 +4,7 @@ import {
   findFiledAppealStatementEvent,
   hasFiledAppealStatement,
   isPublicProsecutionUser,
+  PROSECUTION_APPEAL_STATEMENT_PARTY,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
@@ -14,10 +15,6 @@ import { isVerdictAppealOpen } from '@judicial/judicial-system-web/src/routes/De
 
 import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
-
-// The prosecution files one statement for the whole verdict appeal, so its
-// deadline and filing carry no defendant or civil claimant.
-const prosecutionParty = {}
 
 /**
  * The prosecution's statement line while the verdict appeal is open: the sent
@@ -36,7 +33,7 @@ export const getProsecutionStatementStatusItem = (
 
   const statementEvent = findFiledAppealStatementEvent(
     verdictAppealCase?.appealEventLogs,
-    prosecutionParty,
+    PROSECUTION_APPEAL_STATEMENT_PARTY,
   )
 
   if (statementEvent) {
@@ -49,7 +46,10 @@ export const getProsecutionStatementStatusItem = (
     }
   }
 
-  return getOpenAppealStatementDeadlineItem(verdictAppealCase, prosecutionParty)
+  return getOpenAppealStatementDeadlineItem(
+    verdictAppealCase,
+    PROSECUTION_APPEAL_STATEMENT_PARTY,
+  )
 }
 
 /**
@@ -75,11 +75,16 @@ export const canProsecutorFileVerdictStatement = (
   }
 
   if (
-    !findAppealStatementDeadline(appeal?.statementDeadlines, prosecutionParty)
-      ?.deadline
+    !findAppealStatementDeadline(
+      appeal?.statementDeadlines,
+      PROSECUTION_APPEAL_STATEMENT_PARTY,
+    )?.deadline
   ) {
     return false
   }
 
-  return !hasFiledAppealStatement(appeal?.appealEventLogs, prosecutionParty)
+  return !hasFiledAppealStatement(
+    appeal?.appealEventLogs,
+    PROSECUTION_APPEAL_STATEMENT_PARTY,
+  )
 }

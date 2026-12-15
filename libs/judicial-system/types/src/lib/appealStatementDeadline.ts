@@ -9,6 +9,13 @@ export interface AppealStatementParty {
   civilClaimantId?: string | null
 }
 
+// The prosecution files one statement for the whole appeal, so its deadline
+// and filing name no defendant or civil claimant.
+export const PROSECUTION_APPEAL_STATEMENT_PARTY: Readonly<{
+  defendantId?: never
+  civilClaimantId?: never
+}> = {}
+
 export const isSameAppealStatementParty = (
   a: AppealStatementParty,
   b: AppealStatementParty,

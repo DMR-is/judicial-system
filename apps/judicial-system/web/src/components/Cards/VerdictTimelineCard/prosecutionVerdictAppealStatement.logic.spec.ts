@@ -61,60 +61,49 @@ describe('getProsecutionStatementStatusItem', () => {
     appealEventLogs: [],
   }
 
-  it('shows the prosecution deadline while nothing has been filed', () => {
-    expect(getProsecutionStatementStatusItem(openAppeal)).toEqual({
-      text: 'Frestur til að skila greinargerð er til 14.09.2026',
-    })
-  })
-
-  it('says the deadline has run out when it has expired', () => {
-    expect(
-      getProsecutionStatementStatusItem({
+  it.each([
+    {
+      name: 'shows the prosecution deadline while nothing has been filed',
+      appeal: openAppeal,
+      expected: { text: 'Frestur til að skila greinargerð er til 14.09.2026' },
+    },
+    {
+      name: 'says the deadline has run out when it has expired',
+      appeal: {
         ...openAppeal,
         statementDeadlines: [{ ...prosecutionDeadline, isExpired: true }],
-      }),
-    ).toEqual({ text: 'Frestur til að skila greinargerð rann út 14.09.2026' })
-  })
-
-  it('shows when the statement was sent once the prosecution has filed', () => {
-    expect(
-      getProsecutionStatementStatusItem({
-        ...openAppeal,
-        appealEventLogs: [prosecutionStatementSent],
-      }),
-    ).toEqual({ text: 'Greinargerð send 12.09.2026' })
-  })
-
-  it('does not count a defender filing as the prosecution statement', () => {
-    expect(
-      getProsecutionStatementStatusItem({
-        ...openAppeal,
-        appealEventLogs: [defenderStatementSent],
-      }),
-    ).toEqual({ text: 'Frestur til að skila greinargerð er til 14.09.2026' })
-  })
-
-  it('is absent without a prosecution deadline or filing', () => {
-    expect(
-      getProsecutionStatementStatusItem({
-        ...openAppeal,
-        statementDeadlines: [defendantDeadline],
-      }),
-    ).toBeUndefined()
-  })
-
-  it.each([AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN])(
-    'is absent once the appeal is %s',
-    (appealState) => {
-      expect(
-        getProsecutionStatementStatusItem({
+      },
+      expected: { text: 'Frestur til að skila greinargerð rann út 14.09.2026' },
+    },
+    {
+      name: 'shows when the statement was sent once the prosecution has filed',
+      appeal: { ...openAppeal, appealEventLogs: [prosecutionStatementSent] },
+      expected: { text: 'Greinargerð send 12.09.2026' },
+    },
+    {
+      name: 'does not count a defender filing as the prosecution statement',
+      appeal: { ...openAppeal, appealEventLogs: [defenderStatementSent] },
+      expected: { text: 'Frestur til að skila greinargerð er til 14.09.2026' },
+    },
+    {
+      name: 'is absent without a prosecution deadline or filing',
+      appeal: { ...openAppeal, statementDeadlines: [defendantDeadline] },
+      expected: undefined,
+    },
+    ...[AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN].map(
+      (appealState) => ({
+        name: `is absent once the appeal is ${appealState}`,
+        appeal: {
           ...openAppeal,
           appealState,
           appealEventLogs: [prosecutionStatementSent],
-        }),
-      ).toBeUndefined()
-    },
-  )
+        },
+        expected: undefined,
+      }),
+    ),
+  ])('$name', ({ appeal, expected }) => {
+    expect(getProsecutionStatementStatusItem(appeal)).toEqual(expected)
+  })
 })
 
 describe('canProsecutorFileVerdictStatement', () => {
@@ -138,83 +127,68 @@ describe('canProsecutorFileVerdictStatement', () => {
       },
     } as unknown as WorkingCase)
 
-  it('allows the appeal prosecutor', () => {
-    expect(
-      canProsecutorFileVerdictStatement(workingCase(), appealProsecutor),
-    ).toBe(true)
-  })
-
-  it('refuses the case reviewer', () => {
-    expect(canProsecutorFileVerdictStatement(workingCase(), reviewer)).toBe(
-      false,
-    )
-  })
-
-  it('allows filing after the deadline has expired', () => {
-    expect(
-      canProsecutorFileVerdictStatement(
-        workingCase({
-          statementDeadlines: [{ ...prosecutionDeadline, isExpired: true }],
-        }),
-        appealProsecutor,
-      ),
-    ).toBe(true)
-  })
-
-  it('refuses another public prosecution prosecutor', () => {
-    expect(
-      canProsecutorFileVerdictStatement(
-        workingCase(),
-        publicProsecutor('other_id'),
-      ),
-    ).toBe(false)
-  })
-
-  it('refuses public prosecution office staff and district prosecutors', () => {
-    expect(
-      canProsecutorFileVerdictStatement(workingCase(), {
+  it.each<{
+    name: string
+    appeal?: Partial<NonNullable<WorkingCase['verdictAppealCase']>>
+    user: User | undefined
+    expected: boolean
+  }>([
+    {
+      name: 'allows the appeal prosecutor',
+      user: appealProsecutor,
+      expected: true,
+    },
+    {
+      name: 'allows filing after the deadline has expired',
+      appeal: {
+        statementDeadlines: [{ ...prosecutionDeadline, isExpired: true }],
+      },
+      user: appealProsecutor,
+      expected: true,
+    },
+    { name: 'refuses the case reviewer', user: reviewer, expected: false },
+    {
+      name: 'refuses another public prosecution prosecutor',
+      user: publicProsecutor('other_id'),
+      expected: false,
+    },
+    {
+      name: 'refuses public prosecution office staff',
+      user: {
         ...mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
         id: appealProsecutor.id,
+      },
+      expected: false,
+    },
+    {
+      name: 'refuses a district prosecutor',
+      user: { ...mockUser(UserRole.PROSECUTOR), id: appealProsecutor.id },
+      expected: false,
+    },
+    { name: 'refuses without a user', user: undefined, expected: false },
+    {
+      name: 'refuses without a prosecution deadline',
+      appeal: { statementDeadlines: [defendantDeadline] },
+      user: appealProsecutor,
+      expected: false,
+    },
+    {
+      name: 'refuses once the prosecution has filed',
+      appeal: { appealEventLogs: [prosecutionStatementSent] },
+      user: appealProsecutor,
+      expected: false,
+    },
+    ...[AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN].map(
+      (appealState) => ({
+        name: `refuses once the appeal is ${appealState}`,
+        appeal: { appealState },
+        user: appealProsecutor,
+        expected: false,
       }),
-    ).toBe(false)
-    expect(
-      canProsecutorFileVerdictStatement(workingCase(), {
-        ...mockUser(UserRole.PROSECUTOR),
-        id: appealProsecutor.id,
-      }),
-    ).toBe(false)
-    expect(canProsecutorFileVerdictStatement(workingCase(), undefined)).toBe(
-      false,
+    ),
+  ])('$name', ({ appeal, user, expected }) => {
+    expect(canProsecutorFileVerdictStatement(workingCase(appeal), user)).toBe(
+      expected,
     )
   })
-
-  it('refuses without a prosecution deadline', () => {
-    expect(
-      canProsecutorFileVerdictStatement(
-        workingCase({ statementDeadlines: [defendantDeadline] }),
-        appealProsecutor,
-      ),
-    ).toBe(false)
-  })
-
-  it('refuses once the prosecution has filed', () => {
-    expect(
-      canProsecutorFileVerdictStatement(
-        workingCase({ appealEventLogs: [prosecutionStatementSent] }),
-        appealProsecutor,
-      ),
-    ).toBe(false)
-  })
-
-  it.each([AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN])(
-    'refuses once the appeal is %s',
-    (appealState) => {
-      expect(
-        canProsecutorFileVerdictStatement(
-          workingCase({ appealState }),
-          appealProsecutor,
-        ),
-      ).toBe(false)
-    },
-  )
 })

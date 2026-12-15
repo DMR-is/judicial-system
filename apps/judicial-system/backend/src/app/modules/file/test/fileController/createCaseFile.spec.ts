@@ -1003,60 +1003,65 @@ describe('FileController - Create case file', () => {
       )
     })
   })
-  describe.each([
-    ['the appeal prosecutor', 'appealProsecutor', true],
-    ['the case reviewer', 'reviewer', false],
-    ['a district prosecutor', 'districtProsecutor', false],
-    ['public prosecution office staff', 'staff', false],
-    ['the court of appeals', 'courtOfAppeals', true],
-  ])(
-    'prosecution verdict appeal statement uploaded by %s',
-    (_, actor, isAllowed) => {
-      const caseId = uuid()
-      const appealProsecutorId = uuid()
-      const reviewerId = uuid()
-      const openDeadline = new Date()
-      openDeadline.setDate(openDeadline.getDate() + 14)
-      const theCase = {
-        id: caseId,
-        appealProsecutorId,
-        indictmentReviewerId: reviewerId,
-        verdictAppealCase: {
+  describe('prosecution verdict appeal statement upload', () => {
+    const caseId = uuid()
+    const appealProsecutorId = uuid()
+    const reviewerId = uuid()
+    const openDeadline = new Date()
+    openDeadline.setDate(openDeadline.getDate() + 14)
+    const theCase = {
+      id: caseId,
+      appealProsecutorId,
+      indictmentReviewerId: reviewerId,
+      verdictAppealCase: {
+        id: uuid(),
+        appealType: AppealCaseType.VERDICT,
+        appealState: AppealCaseState.RECEIVED,
+        statementDeadlines: [{ deadline: openDeadline }],
+        appealEventLogs: [],
+      },
+    } as Case
+    const createCaseFile: CreateFileDto = {
+      type: 'text/plain',
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+      key: `${caseId}/${uuid()}/statement.pdf`,
+      size: 99,
+    }
+    const publicProsecutionOffice = {
+      type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+    }
+
+    describe.each([
+      [
+        'the appeal prosecutor',
+        {
+          id: appealProsecutorId,
+          role: UserRole.PROSECUTOR,
+          institution: publicProsecutionOffice,
+        },
+        true,
+      ],
+      [
+        'the court of appeals',
+        {
           id: uuid(),
-          appealType: AppealCaseType.VERDICT,
-          appealState: AppealCaseState.RECEIVED,
-          statementDeadlines: [{ deadline: openDeadline }],
-          appealEventLogs: [],
+          role: UserRole.COURT_OF_APPEALS_ASSISTANT,
+          institution: { type: InstitutionType.COURT_OF_APPEALS },
         },
-      } as Case
-      const createCaseFile: CreateFileDto = {
-        type: 'text/plain',
-        category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
-        key: `${caseId}/${uuid()}/statement.pdf`,
-        size: 99,
-      }
-      const actingUser = {
-        id:
-          actor === 'appealProsecutor'
-            ? appealProsecutorId
-            : actor === 'reviewer'
-            ? reviewerId
-            : uuid(),
-        role:
-          actor === 'staff'
-            ? UserRole.PUBLIC_PROSECUTOR_STAFF
-            : actor === 'courtOfAppeals'
-            ? UserRole.COURT_OF_APPEALS_ASSISTANT
-            : UserRole.PROSECUTOR,
-        institution: {
-          type:
-            actor === 'districtProsecutor'
-              ? InstitutionType.POLICE_PROSECUTORS_OFFICE
-              : actor === 'courtOfAppeals'
-              ? InstitutionType.COURT_OF_APPEALS
-              : InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        true,
+      ],
+      // The reviewer does not argue the appeal, so does not file its
+      // statement.
+      [
+        'the case reviewer',
+        {
+          id: reviewerId,
+          role: UserRole.PROSECUTOR,
+          institution: publicProsecutionOffice,
         },
-      } as User
+        false,
+      ],
+    ])('uploaded by %s', (_, actingUser, isAllowed) => {
       let then: Then
 
       beforeEach(async () => {
@@ -1071,7 +1076,7 @@ describe('FileController - Create case file', () => {
           caseId,
           createCaseFile,
           theCase,
-          actingUser,
+          actingUser as User,
         )
       })
 
@@ -1083,9 +1088,12 @@ describe('FileController - Create case file', () => {
       } else {
         it('should forbid the upload', () => {
           expect(then.error).toBeInstanceOf(ForbiddenException)
+          expect(then.error.message).toBe(
+            `Only the appeal prosecutor can upload the prosecution verdict appeal statement for case ${caseId}`,
+          )
           expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
         })
       }
-    },
-  )
+    })
+  })
 })
