@@ -5,11 +5,11 @@ import {
   UserRole,
 } from '@judicial/judicial-system/types'
 
+import { publicProsecutionProsecutorRule } from '../../../../guards'
 import { DefendantController } from '../../defendant.controller'
-import { publicProsecutionProsecutorUpdateDefendantsRule } from '../../guards/rolesRules'
 
 const userOnlyRules: RolesRule[] = [
-  publicProsecutionProsecutorUpdateDefendantsRule,
+  publicProsecutionProsecutorRule,
 ]
 
 // The controller puts RolesGuard ahead of CaseExistsForUpdateGuard at class
@@ -56,17 +56,17 @@ describe.each(['create', 'update', 'updateMany', 'delete'])(
   },
 )
 
-describe('publicProsecutionProsecutorUpdateDefendantsRule', () => {
+describe('publicProsecutionProsecutorRule', () => {
   const canActivate = (institutionType: InstitutionType) => {
     if (
-      typeof publicProsecutionProsecutorUpdateDefendantsRule === 'string' ||
-      !publicProsecutionProsecutorUpdateDefendantsRule.canActivate
+      typeof publicProsecutionProsecutorRule === 'string' ||
+      !publicProsecutionProsecutorRule.canActivate
     ) {
       throw new Error('The rule must decide with a canActivate')
     }
 
     // No case on the request: the rule runs before the case is read.
-    return publicProsecutionProsecutorUpdateDefendantsRule.canActivate({
+    return publicProsecutionProsecutorRule.canActivate({
       user: {
         currentUser: {
           role: UserRole.PROSECUTOR,

@@ -151,6 +151,38 @@ describe('DefenceAdvocateOfPartyGuard', () => {
     ).toThrow(ForbiddenException)
   })
 
+  // A defender sees the spokesperson's letter of a claim against their own
+  // client, and not of one against someone else's.
+  describe('a civil claim against a defendant', () => {
+    const claimant = {
+      id: 'claimant-id',
+      hasSpokesperson: true,
+      isSpokespersonConfirmed: true,
+      spokespersonNationalId: '0909713459',
+      defendantIds: ['own-defendant-id'],
+    }
+
+    it("lets the client's defender at the claimant's letter", () => {
+      expect(
+        activate({
+          user: { currentUser: defender },
+          case: { defendants: [ownDefendant] },
+          civilClaimant: claimant,
+        }),
+      ).toBe(true)
+    })
+
+    it('keeps away the defender of a defendant the claim is not against', () => {
+      expect(() =>
+        activate({
+          user: { currentUser: defender },
+          case: { defendants: [ownDefendant] },
+          civilClaimant: { ...claimant, defendantIds: ['other-defendant-id'] },
+        }),
+      ).toThrow(ForbiddenException)
+    })
+  })
+
   // The party guard before this one puts the party on the request; a request
   // without one is a misordered chain, which is not something to refuse the
   // user over.

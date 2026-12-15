@@ -19,6 +19,7 @@ import { FileService } from '../../../file'
 import {
   Case,
   CaseFile,
+  CivilClaimant,
   Defendant,
   DefendantEventLog,
   Subpoena,
@@ -769,6 +770,35 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
       expect(
         mockAppealAppointmentLetterService.getPdf,
       ).not.toHaveBeenCalledWith(theCase, { defendant: otherDefendant })
+    })
+
+    // The defence answers a civil claim against its client, so the
+    // spokesperson's letter of that claim goes in the defender's zip - and
+    // not the letter of a claim against another accused.
+    it("should request the spokesperson's letter of a claim against the defender's client", async () => {
+      const representedDefendant = makeDefendant({ id: 'defendant-1' })
+      const claimOnClient = {
+        id: 'claimant-1',
+        defendantIds: ['defendant-1'],
+      } as CivilClaimant
+      const claimOnOther = {
+        id: 'claimant-2',
+        defendantIds: ['defendant-2'],
+      } as CivilClaimant
+      const theCase = makeIndictmentCase({
+        defendants: [representedDefendant],
+        civilClaimants: [claimOnClient, claimOnOther],
+      })
+
+      await limitedAccessCaseService.getAllFilesZip(theCase, user, transaction)
+
+      expect(mockAppealAppointmentLetterService.getPdf).toHaveBeenCalledWith(
+        theCase,
+        { civilClaimant: claimOnClient },
+      )
+      expect(
+        mockAppealAppointmentLetterService.getPdf,
+      ).not.toHaveBeenCalledWith(theCase, { civilClaimant: claimOnOther })
     })
   })
 })

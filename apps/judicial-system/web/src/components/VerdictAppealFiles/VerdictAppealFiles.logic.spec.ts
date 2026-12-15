@@ -1480,8 +1480,21 @@ describe('getAppealAppointmentLetters', () => {
     ).toEqual([])
   })
 
-  // The office prosecutes the appeal and is copied on every letter.
-  it('offers every letter to the public prosecution office', () => {
+  // The office prosecutes the appeal and is copied on every letter: its staff
+  // and its prosecutors alike.
+  it.each([
+    ['staff', mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF)],
+    [
+      'prosecutors',
+      {
+        ...mockUser(UserRole.PROSECUTOR),
+        institution: {
+          ...mockUser(UserRole.PROSECUTOR).institution,
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      } as User,
+    ],
+  ])("offers every letter to the public prosecution office's %s", (_n, user) => {
     expect(
       getAppealAppointmentLetters(
         appealedCase({
@@ -1493,7 +1506,7 @@ describe('getAppealAppointmentLetters', () => {
             },
           ],
         } as Partial<WorkingCase>),
-        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        user,
       ).map((row) => row.key),
     ).toEqual(['defendant-defendant_id', 'civilClaimant-claimant_id'])
   })
@@ -1547,6 +1560,37 @@ describe('getAppealAppointmentLetters', () => {
       expect(
         getAppealAppointmentLetters(twoParties, defender).map((row) => row.key),
       ).toEqual(['defendant-own_client_id', 'civilClaimant-own_claimant_id'])
+    })
+
+    // The defence answers a civil claim against its client, so it sees the
+    // spokesperson's letter of that claim - and not of a claim against
+    // another accused.
+    it("offers the spokesperson's letter of a claim against their client", () => {
+      expect(
+        getAppealAppointmentLetters(
+          {
+            ...twoParties,
+            civilClaimants: [
+              {
+                id: 'claim_on_own_client_id',
+                isAppealSpokespersonConfirmed: true,
+                appealSpokespersonName: 'Gervi Réttargæslumaður',
+                defendantIds: ['own_client_id'],
+              },
+              {
+                id: 'claim_on_other_client_id',
+                isAppealSpokespersonConfirmed: true,
+                appealSpokespersonName: 'Annar Réttargæslumaður',
+                defendantIds: ['other_client_id'],
+              },
+            ],
+          } as WorkingCase,
+          defender,
+        ).map((row) => row.key),
+      ).toEqual([
+        'defendant-own_client_id',
+        'civilClaimant-claim_on_own_client_id',
+      ])
     })
 
     it('offers nothing to a defender neither court has confirmed for the party', () => {

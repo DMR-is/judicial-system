@@ -89,6 +89,30 @@ export class Defendant extends Model {
     )
   }
 
+  // Whether the defence user acts - at either court - for one of the
+  // defendants a civil claim is against. The defence answers that claim, so
+  // its defender may read what the court sent the claimant's spokesperson.
+  static isConfirmedDefenderOfClaimDefendant(
+    defenderNationalId: string,
+    claimDefendantIds: string[] | undefined,
+    defendants?: Defendant[],
+  ) {
+    const claimDefendants = (defendants ?? []).filter((defendant) =>
+      claimDefendantIds?.includes(defendant.id),
+    )
+
+    return Boolean(
+      Defendant.isConfirmedDefenderOfDefendant(
+        defenderNationalId,
+        claimDefendants,
+      ) ||
+        Defendant.isConfirmedAppealDefenderOfDefendant(
+          defenderNationalId,
+          claimDefendants,
+        ),
+    )
+  }
+
   @Column({
     type: DataType.UUID,
     primaryKey: true,

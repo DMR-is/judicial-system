@@ -3,6 +3,7 @@ import {
   isCourtOfAppealsUser,
   isDefenceUser,
   isPublicProsecutionOfficeUser,
+  isPublicProsecutionUser,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 import type {
@@ -51,24 +52,48 @@ const letterRow = (
   }
 }
 
+// Whether the defence user with these national ids acts for the defendant:
+// as the defender the district court confirmed, or as the appeal defender
+// the court of appeals confirmed and nobody waived.
+const actsForDefendant = (ownIds: string[], defendant: Defendant): boolean =>
+  Boolean(
+    (defendant.isDefenderChoiceConfirmed &&
+      defendant.defenderNationalId &&
+      ownIds.includes(defendant.defenderNationalId)) ||
+      (defendant.isAppealDefenderConfirmed &&
+        !defendant.isAppealDefenderWaived &&
+        defendant.appealDefenderNationalId &&
+        ownIds.includes(defendant.appealDefenderNationalId)),
+  )
+
 /**
  * Whether this user is shown a party's letter at all.
  *
- * The court of appeals writes it and the public prosecution office is copied
- * on it, so both see every letter on the case. A defence user sees the letter
- * of the party they act for - confirmed by the district court or as the
- * appeal advocate the court of appeals confirmed - and no other: a defender
- * of one of the accused is not party to what the court sent the other's.
- * Nobody else is offered it.
+ * The court of appeals writes it, and the public prosecution office - its
+ * staff and its prosecutors, who put the letters in the appeal's summary - is
+ * copied on it, so they see every letter on the case.
  *
- * The limited access route refuses on the same grounds, so a row offered
- * here is one that opens.
+ * A defence user sees the letter of the party they act for - confirmed by the
+ * district court or as the appeal advocate the court of appeals confirmed. A
+ * defender also sees the spokesperson's letter of a civil claimant whose claim
+ * is against their own client, since the defence answers that claim. A
+ * defender of one of the accused is not party to what the court sent another
+ * accused's defender, and a spokesperson sees only their own letter. Nobody
+ * else is offered it.
+ *
+ * The routes refuse on the same grounds, so a row offered here is one that
+ * opens.
  */
 export const canViewAppealAppointmentLetter = (
   user: User | undefined,
+  defendants: Defendant[] | null | undefined,
   party: { defendant?: Defendant; civilClaimant?: CivilClaimant },
 ): boolean => {
-  if (isCourtOfAppealsUser(user) || isPublicProsecutionOfficeUser(user)) {
+  if (
+    isCourtOfAppealsUser(user) ||
+    isPublicProsecutionOfficeUser(user) ||
+    isPublicProsecutionUser(user)
+  ) {
     return true
   }
 
@@ -80,18 +105,12 @@ export const canViewAppealAppointmentLetter = (
   const { defendant, civilClaimant } = party
 
   if (defendant) {
-    return Boolean(
-      (defendant.isDefenderChoiceConfirmed &&
-        defendant.defenderNationalId &&
-        ownIds.includes(defendant.defenderNationalId)) ||
-        (defendant.isAppealDefenderConfirmed &&
-          !defendant.isAppealDefenderWaived &&
-          defendant.appealDefenderNationalId &&
-          ownIds.includes(defendant.appealDefenderNationalId)),
-    )
+    return actsForDefendant(ownIds, defendant)
   }
 
   if (civilClaimant) {
+    const linkedDefendantIds = civilClaimant.defendantIds ?? []
+
     return Boolean(
       (civilClaimant.hasSpokesperson &&
         civilClaimant.isSpokespersonConfirmed &&
@@ -100,7 +119,12 @@ export const canViewAppealAppointmentLetter = (
         (civilClaimant.hasAppealSpokesperson !== false &&
           civilClaimant.isAppealSpokespersonConfirmed &&
           civilClaimant.appealSpokespersonNationalId &&
-          ownIds.includes(civilClaimant.appealSpokespersonNationalId)),
+          ownIds.includes(civilClaimant.appealSpokespersonNationalId)) ||
+        (defendants ?? []).some(
+          (linked) =>
+            linkedDefendantIds.includes(linked.id) &&
+            actsForDefendant(ownIds, linked),
+        ),
     )
   }
 
@@ -128,12 +152,12 @@ export const canViewAppealAppointmentLetter = (
  * refuse on the same grounds.
  */
 export const getAppealAppointmentLetter = (
-  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  workingCase: Pick<WorkingCase, 'verdictAppealCase' | 'defendants'>,
   user: User | undefined,
   party: { defendant?: Defendant; civilClaimant?: CivilClaimant },
 ): AppealAppointmentLetterRow | undefined => {
   if (
-    !canViewAppealAppointmentLetter(user, party) ||
+    !canViewAppealAppointmentLetter(user, workingCase.defendants, party) ||
     !hasStandingVerdictAppeal(workingCase.verdictAppealCase)
   ) {
     return undefined
