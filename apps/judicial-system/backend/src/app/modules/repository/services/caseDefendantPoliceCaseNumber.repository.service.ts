@@ -68,7 +68,8 @@ export class CaseDefendantPoliceCaseNumberRepositoryService {
   }
 
   /**
-   * Police case numbers that are not assigned to any defendant on the case need to move to the new case.
+   * Police case numbers that are not assigned to any defendant on the case need
+   * to move to the new case.
    */
   async findUnassignedPoliceCaseNumbersForSplit(
     caseId: string,
@@ -327,7 +328,8 @@ export class CaseDefendantPoliceCaseNumberRepositoryService {
   }
 
   /**
-   * When a defendant is split to a new case, move attributed links to the new case_id.
+   * When a defendant is split to a new case, move attributed links to the new
+   * case_id.
    */
   async moveAssignedRowsToCaseForDefendant(
     fromCaseId: string,

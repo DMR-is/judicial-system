@@ -71,8 +71,8 @@ export const DefendantServiceRequirement = ({
     return null
   }
 
-  // If the case has been sent to the public prosecutor after completion/correction
-  // then lock the service requirement choices
+  // If the case has been sent to the public prosecutor after
+  // completion/correction then lock the service requirement choices
   const sentToPublicProsecutor = isSentToPublicProsecutor(workingCase)
 
   return (

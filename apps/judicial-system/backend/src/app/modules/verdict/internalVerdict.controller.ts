@@ -107,7 +107,8 @@ export class InternalVerdictController {
       `Delivering verdict ${verdict.id} pdf to the police centralized file service for defendant ${defendantId} of case ${caseId}`,
     )
 
-    // TODO: We should probably filter out defendants without national id when posting events to queue
+    // TODO: We should probably filter out defendants without national id when
+    //       posting events to queue
     //       This is not an error
     if (defendant.noNationalId) {
       throw new BadRequestException(
@@ -118,7 +119,8 @@ export class InternalVerdictController {
     const transaction = await this.sequelize.transaction()
 
     try {
-      // callback function to fetch the updated verdict fields after delivering verdict to police
+      // callback function to fetch the updated verdict fields after delivering
+      // verdict to police
       const getDeliveredVerdictNationalCommissionersOfficeLogDetails = async (
         results: DeliverResponse,
       ) => {
@@ -169,11 +171,11 @@ export class InternalVerdictController {
   // The police name the verdict, not the case: ExternalPoliceVerdictExistsGuard
   // resolves it by its police document id and puts the case id on the request
   // params, which is where CaseExistsForUpdateGuard reads it from - so it has
-  // to run first. The case is then read under FOR UPDATE, and VerdictOnCaseGuard
-  // swaps the verdict for the copy the locked case carries: the first read
-  // happened before the lock, so its fields may be stale, and the service
-  // status change below is decided from them. Two deliveries of the same
-  // status at once both read the verdict unserved before either locks; the
+  // to run first. The case is then read under FOR UPDATE, and
+  // VerdictOnCaseGuard swaps the verdict for the copy the locked case carries:
+  // the first read happened before the lock, so its fields may be stale, and
+  // the service status change below is decided from them. Two deliveries of the
+  // same status at once both read the verdict unserved before either locks; the
   // second serializes behind the first's commit and then sees the status
   // already there, so it announces nothing twice.
   @UseGuards(
@@ -300,7 +302,8 @@ export class InternalVerdictController {
       `Get verdict supplements for police document id ${policeDocumentId}`,
     )
 
-    // Todo: Use CurrentVerdict decorator to avoid querying for the verdict again
+    // Todo: Use CurrentVerdict decorator to avoid querying for the verdict
+    // again
     const verdict = await this.verdictService.findByExternalPoliceDocumentId(
       policeDocumentId,
     )

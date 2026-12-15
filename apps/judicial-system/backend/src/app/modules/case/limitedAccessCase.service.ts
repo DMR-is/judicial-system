@@ -215,14 +215,16 @@ export class LimitedAccessCaseService {
   ): Promise<Case> {
     await this.caseRepositoryService.update(theCase.id, update, { transaction })
 
-    // Return limited access case (read within transaction so we see the updated row)
+    // Return limited access case (read within transaction so we see the updated
+    // row)
     return this.findById(theCase.id, { transaction, user })
   }
 
   private withUniqueZipEntryNames(
     files: { data: Buffer; name: string }[],
   ): { data: Buffer; name: string }[] {
-    // Case-insensitive keys: Windows/macOS treat Gagn.pdf and gagn.pdf as one file.
+    // Case-insensitive keys: Windows/macOS treat Gagn.pdf and gagn.pdf as one
+    // file.
     const used = new Set<string>()
     const uniquenessKey = (n: string) => n.normalize('NFC').toLowerCase()
 

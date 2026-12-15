@@ -7,8 +7,8 @@ import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import { RobotLog } from '../models/robotLog.model'
 
-// The robot log type is a plain string in the database. The enum of valid types is a
-// court domain concept and deliberately stays out of the repository.
+// The robot log type is a plain string in the database. The enum of valid types
+// is a court domain concept and deliberately stays out of the repository.
 export type CreateRobotLog = {
   type: string
   caseId: string

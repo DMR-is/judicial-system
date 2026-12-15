@@ -169,7 +169,10 @@ const isDefendantInvalid = (defendant: Defendant): boolean => {
   )
 }
 
-/** Restriction cases only show the first defendant in the UI (police may sync more). */
+/**
+ * Restriction cases only show the first defendant in the UI (police may sync
+ * more).
+ */
 const firstDefendantIsInvalid = (workingCase: WorkingCase): boolean => {
   const first = workingCase.defendants?.[0]
   return Boolean(first && isDefendantInvalid(first))
@@ -226,7 +229,8 @@ export const isRegistrationStepValid = (
 
 /**
  * Restriction / travel-ban prosecutor defendant step. The form only edits
- * `defendants[0]`; Police system may sync additional defendants, so only the first is validated here.
+ * `defendants[0]`; Police system may sync additional defendants, so only the
+ * first is validated here.
  */
 export const isDefendantStepValidRC = (
   workingCase: WorkingCase,

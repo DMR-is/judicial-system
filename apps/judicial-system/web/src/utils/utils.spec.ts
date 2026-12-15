@@ -1143,9 +1143,9 @@ describe('Utils', () => {
 
     it('is true when one of several represented clients still has a standing appeal', () => {
       const otherDefendantId = 'defendant-2'
-      // The defender represents two defendants: the first accepted in court, the
-      // second appealed and has not withdrawn. Resolving across all represented
-      // parties, the defender may still withdraw.
+      // The defender represents two defendants: the first accepted in court,
+      // the second appealed and has not withdrawn. Resolving across all
+      // represented parties, the defender may still withdraw.
       const workingCase = {
         defendants: [
           {

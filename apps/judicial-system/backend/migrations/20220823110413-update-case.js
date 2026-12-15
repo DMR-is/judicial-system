@@ -28,7 +28,8 @@ module.exports = {
         })
         .then(() =>
           queryInterface.sequelize.query(
-            // Change police_case_number column to a string and fill with first value in array for every row
+            // Change police_case_number column to a string and fill with first
+            // value in array for every row
             `alter table "case" alter column police_case_number type varchar(255) using coalesce(police_case_number[1], '')`,
             { transaction },
           ),

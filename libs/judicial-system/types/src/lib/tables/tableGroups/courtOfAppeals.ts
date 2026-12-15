@@ -21,8 +21,8 @@ const courtOfAppealsCasesTableGroup = {
 
 // Appealed indictment verdicts. Their own group rather than more tables in the
 // one above: a verdict appeal is a different proceeding from a ruling appeal,
-// and the two lists carry different columns. Routes are matched across every group, so
-// these cannot reuse the routes above.
+// and the two lists carry different columns. Routes are matched across every
+// group, so these cannot reuse the routes above.
 const courtOfAppealsVerdictAppealsTableGroup = {
   title: 'Áfrýjuð sakamál',
   tables: [

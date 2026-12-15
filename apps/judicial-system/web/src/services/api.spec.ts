@@ -40,7 +40,8 @@ describe('Judicial system web api endpoints', () => {
     })
 
     it('should report a hidden feature', async () => {
-      // fetch-mock does not take a bare `false` as a body, so send the JSON text.
+      // fetch-mock does not take a bare `false` as a body, so send the JSON
+      // text.
       fetchMock.mock('/api/feature/SOME_FEATURE', {
         body: 'false',
         headers: { 'content-type': 'application/json' },

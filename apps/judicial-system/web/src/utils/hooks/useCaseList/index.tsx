@@ -113,13 +113,14 @@ const useCaseList = () => {
               routeTo = DISTRICT_COURT_INDICTMENT_CASE_COMPLETED_ROUTE
             }
           } else {
-            // Route to Indictment Overview section since it always a valid step and
-            // would be skipped if we route to the last valid step
+            // Route to Indictment Overview section since it always a valid step
+            // and would be skipped if we route to the last valid step
             routeTo = DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE
           }
         }
       } else {
-        // The user is a prosecution or prison system user. They can only see completed cases
+        // The user is a prosecution or prison system user. They can only see
+        // completed cases
         if (isRestrictionCase(caseToOpen.type)) {
           if (isCompletedCase(caseToOpen.state)) {
             routeTo = isPrisonSystemUser(user)

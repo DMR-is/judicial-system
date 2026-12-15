@@ -391,9 +391,9 @@ const useFilePermissions = (workingCase: CaseFilesListCase, user?: User) => {
 
 export const useSentToPrisonAdminDate = (workingCase: CaseFilesListCase) => {
   return useMemo(() => {
-    // For now we return the newest date on any defendant that has been sent to prison admin
-    // but we may need to change this in the future depending on how we want to handle
-    // multiple defendants.
+    // For now we return the newest date on any defendant that has been sent to
+    // prison admin but we may need to change this in the future depending on
+    // how we want to handle multiple defendants.
     const sentToPrisonAdminDate = workingCase.defendants
       ?.filter((defendant) => defendant.isSentToPrisonAdmin)
       .map((defendant) => defendant.sentToPrisonAdminDate)

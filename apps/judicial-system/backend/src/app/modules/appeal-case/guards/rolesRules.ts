@@ -171,8 +171,8 @@ export const prosecutorRepresentativeEventLogRule: RolesRule = {
 }
 
 // Determines whether the user (prosecution or defence) is an appellant of the
-// appeal case being transitioned, and so may withdraw it. Handles case-level and
-// ruling-order, in-court and out-of-court appeals.
+// appeal case being transitioned, and so may withdraw it. Handles case-level
+// and ruling-order, in-court and out-of-court appeals.
 const userAppealedAppealCase = (request: {
   user?: { currentUser?: User }
   case?: Case
@@ -187,9 +187,9 @@ const userAppealedAppealCase = (request: {
     return false
   }
 
-  // The prosecution's verdict appeal is the reviewer's review decision, so it is
-  // withdrawn by changing that decision, which withdraws the appeal in the same
-  // transaction (see handleVerdictAppealUpdates in the defendant service).
+  // The prosecution's verdict appeal is the reviewer's review decision, so it
+  // is withdrawn by changing that decision, which withdraws the appeal in the
+  // same transaction (see handleVerdictAppealUpdates in the defendant service).
   // Withdrawing it here would leave the decision standing at appeal with no
   // appeal behind it. The defence rules for verdict appeals go through the
   // per-party branch of userIsAppellant below.
@@ -208,9 +208,9 @@ const userAppealedAppealCase = (request: {
   }
 
   // In-court ruling-order appeals are per party and withdrawn on the decision
-  // row, which is the live state; the event log only catches up on confirmation.
-  // So authorize from the decision: the user's party appealed in court and has
-  // not already withdrawn.
+  // row, which is the live state; the event log only catches up on
+  // confirmation. So authorize from the decision: the user's party appealed in
+  // court and has not already withdrawn.
   if (
     appealCase.rulingFileId &&
     isInCourtRulingOrderAppeal(theCase, appealCase.rulingFileId)
@@ -218,11 +218,11 @@ const userAppealedAppealCase = (request: {
     return userHasActiveInCourtAppeal(theCase, appealCase.rulingFileId, user)
   }
 
-  // Out-of-court and case-level appeals: the appellant is read from the APPEALED
-  // event log, resolved to the current representative (survives a defender swap).
-  // For request cases the defence cannot withdraw a shared appeal the prosecution
-  // also made (prosecution precedence), so authorize through canWithdraw... rather
-  // than plain userIsAppellant.
+  // Out-of-court and case-level appeals: the appellant is read from the
+  // APPEALED event log, resolved to the current representative (survives a
+  // defender swap). For request cases the defence cannot withdraw a shared
+  // appeal the prosecution also made (prosecution precedence), so authorize
+  // through canWithdraw... rather than plain userIsAppellant.
   return canWithdrawCaseLevelAppeal(theCase, appealCase, user)
 }
 

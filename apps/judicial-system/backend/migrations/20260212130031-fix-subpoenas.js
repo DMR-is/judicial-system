@@ -1,7 +1,8 @@
 'use strict'
 
 /**
- * Format: [[subpoenaId, policeSubpoenaId, serviceDate, serviceStatus, comment], ...]
+ * Format:
+ * [[subpoenaId, policeSubpoenaId, serviceDate, serviceStatus, comment], ...]
  */
 const SUBPOENA_UPDATES = [
   [

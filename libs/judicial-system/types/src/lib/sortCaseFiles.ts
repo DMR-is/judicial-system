@@ -5,7 +5,8 @@ export type CaseFileOrderFields = {
 
 /**
  * Sort uncategorized case files for display and court delivery.
- * - Legacy cases (no file has orderWithinChapter): preserve input order unchanged.
+ * - Legacy cases (no file has orderWithinChapter): preserve input order
+ *   unchanged.
  * - Ordered cases: sort by orderWithinChapter; nulls last, then created ASC.
  */
 export const sortCaseFiles = <T extends CaseFileOrderFields>(

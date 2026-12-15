@@ -112,7 +112,8 @@ const AddFiles: FC = () => {
 
   const previousRoute = `${previousRouteType}/${workingCase.id}`
 
-  // states used when a user submits files on behalf of a case file representative
+  // states used when a user submits files on behalf of a case file
+  // representative
   const [submissionInfo, setSubmissionInfo] = useState<{
     submitterName?: string
     caseFileCategory?: CaseFileCategory

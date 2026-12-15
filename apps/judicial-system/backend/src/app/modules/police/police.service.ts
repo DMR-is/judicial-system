@@ -372,7 +372,9 @@ export class PoliceService {
     })
   }
 
-  /** Winston error log plus Slack error webhook (same payload shape as before). */
+  /**
+   * Winston error log plus Slack error webhook (same payload shape as before).
+   */
   private logPoliceFailureAndNotify(
     slackTitle: string,
     logMessage: string,
@@ -388,8 +390,9 @@ export class PoliceService {
   }
 
   // The police system rejects files that exceed its size limit and no amount of
-  // retrying will change that, so the prosecutor is asked to upload the file by hand.
-  // Returns true only when the email was sent - callers treat 413 as terminal only then.
+  // retrying will change that, so the prosecutor is asked to upload the file by
+  // hand. Returns true only when the email was sent - callers treat 413 as
+  // terminal only then.
   private async notifyProsecutorOfFileTooLarge(
     caseId: string,
   ): Promise<boolean> {
@@ -414,7 +417,8 @@ export class PoliceService {
       return false
     }
 
-    // Index 0 is the main police case number (first registered / locked in the UI).
+    // Index 0 is the main police case number (first registered / locked in the
+    // UI).
     const policeCaseNumber = theCase?.policeCaseNumbers?.[0] ?? ''
     const subject = `Ekki tókst að hlaða upp skjali í LÖKE í máli ${policeCaseNumber}`
     const body =
@@ -1532,8 +1536,9 @@ export class PoliceService {
         throw error
       }
 
-      // Winston only - VerdictService.deliverVerdictToNationalCommissionersOffice
-      // posts the Slack error for a failed delivery, so notifying here too would
+      // Winston only -
+      // VerdictService.deliverVerdictToNationalCommissionersOffice posts the
+      // Slack error for a failed delivery, so notifying here too would
       // double-post.
       this.logPoliceFailure(
         `${createDocumentPath} - create external police document for file type code ${fileTypeCode} for case ${caseId}`,
@@ -1718,8 +1723,9 @@ export class PoliceService {
         throw error
       }
 
-      // Winston only - SubpoenaService.deliverSubpoenaToNationalCommissionersOffice
-      // posts the Slack error for a failed delivery, so notifying here too would
+      // Winston only -
+      // SubpoenaService.deliverSubpoenaToNationalCommissionersOffice posts the
+      // Slack error for a failed delivery, so notifying here too would
       // double-post.
       this.logPoliceFailure(
         `Failed create subpoena for case ${theCase.id}`,

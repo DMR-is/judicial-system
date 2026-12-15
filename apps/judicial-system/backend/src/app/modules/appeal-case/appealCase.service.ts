@@ -205,8 +205,8 @@ export class AppealCaseService {
   }
 
   // True iff the user's party recorded an in-court ACCEPT ("unir úrskurðinum")
-  // for this ruling order. Such a party has waived its right to appeal it, so an
-  // out-of-court appeal from it must be rejected.
+  // for this ruling order. Such a party has waived its right to appeal it, so
+  // an out-of-court appeal from it must be rejected.
   private hasAcceptedRulingOrderInCourt(
     theCase: Case,
     rulingFileId: string,
@@ -1023,8 +1023,8 @@ export class AppealCaseService {
     // under READ COMMITTED neither sees the other's uncommitted row. The second
     // transaction blocks here instead, and then reads the row the first
     // committed. The unique index on (case_id, ruling_file_id) - NULLS NOT
-    // DISTINCT, so it holds for the null ruling file of a case-level appeal - is
-    // the backstop, not the mechanism: it would turn the race into a failed
+    // DISTINCT, so it holds for the null ruling file of a case-level appeal -
+    // is the backstop, not the mechanism: it would turn the race into a failed
     // appeal rather than a joined one.
     await this.lockCaseForVerdictAppeal(theCase, user, actor, transaction)
 
@@ -1037,9 +1037,9 @@ export class AppealCaseService {
     // The appealDate check above reads the case as it was loaded before the
     // transaction, so it cannot see an appeal filed in the meantime - two
     // requests for the same defendant, a double-clicked filing being the easy
-    // way there, would both pass it. This is the same question asked again under
-    // the lock, against what the appeal case actually records - and for the
-    // prosecution, which has no mirror, it is the only check.
+    // way there, would both pass it. This is the same question asked again
+    // under the lock, against what the appeal case actually records - and for
+    // the prosecution, which has no mirror, it is the only check.
     if (existingAppealCase) {
       // Once the court of appeals has received the case the prosecution's
       // decision is made; a late change is not a matter for this system.
@@ -1078,10 +1078,10 @@ export class AppealCaseService {
         { transaction },
       ))
 
-    // A defendant may appeal again within the deadline after every appellant had
-    // withdrawn, which left this shared appeal case WITHDRAWN. It is the same
-    // Landsréttur case coming back to life rather than a new one, so it is no
-    // longer withdrawn - otherwise it would stand withdrawn while carrying a
+    // A defendant may appeal again within the deadline after every appellant
+    // had withdrawn, which left this shared appeal case WITHDRAWN. It is the
+    // same Landsréttur case coming back to life rather than a new one, so it is
+    // no longer withdrawn - otherwise it would stand withdrawn while carrying a
     // standing appellant. It returns to RECEIVED when the court of appeals has
     // registered its case number, as the court already has it, keeping the date
     // it was received; one given its number while withdrawn was never received,
@@ -1183,9 +1183,10 @@ export class AppealCaseService {
       )
     }
 
-    // The public prosecution is told when a defender files an appeal through the
-    // portal, and only then: an appeal the office registered itself is one it
-    // already knows about, and the prosecution's own appeal needs no telling.
+    // The public prosecution is told when a defender files an appeal through
+    // the portal, and only then: an appeal the office registered itself is one
+    // it already knows about, and the prosecution's own appeal needs no
+    // telling.
     if (actor === 'DEFENDER') {
       queueMessagesAfterCommit({
         type: MessageType.NOTIFICATION,
@@ -1619,7 +1620,8 @@ export class AppealCaseService {
       }
 
       // An expired deadline still allows filing — the court may accept a late
-      // statement; the deadline is informational for the portal, not a hard gate.
+      // statement; the deadline is informational for the portal, not a hard
+      // gate.
 
       if (hasFiledAppealStatement(appealCase.appealEventLogs, partyRow)) {
         throw new BadRequestException(
@@ -1783,7 +1785,8 @@ export class AppealCaseService {
       )
     }
 
-    // Withdrawing a verdict appeal is per defendant, the same way filing one is.
+    // Withdrawing a verdict appeal is per defendant, the same way filing one
+    // is.
     if (
       transition === AppealCaseTransition.WITHDRAW_APPEAL &&
       appealCase.appealType === AppealCaseType.VERDICT
@@ -1837,15 +1840,15 @@ export class AppealCaseService {
     )
   }
 
-  // A defence user withdraws its in-court ruling-order appeal. Just as an appeal
-  // is made for every party the lawyer represents, withdrawal covers all of them
-  // at once: every represented party with a standing (APPEAL, not yet withdrawn)
-  // decision for this ruling is withdrawn together. Each such decision row is
-  // stamped with the server's withdrawal time (never the client's) and an
-  // APPEAL_WITHDRAWN event records who did it, per withdrawn party. The appeal
-  // stands - and no party is notified - until every appealing party has
-  // withdrawn, at which point the appeal case itself is withdrawn (the existing
-  // WITHDRAW_APPEAL transition).
+  // A defence user withdraws its in-court ruling-order appeal. Just as an
+  // appeal is made for every party the lawyer represents, withdrawal covers all
+  // of them at once: every represented party with a standing (APPEAL, not yet
+  // withdrawn) decision for this ruling is withdrawn together. Each such
+  // decision row is stamped with the server's withdrawal time (never the
+  // client's) and an APPEAL_WITHDRAWN event records who did it, per withdrawn
+  // party. The appeal stands - and no party is notified - until every appealing
+  // party has withdrawn, at which point the appeal case itself is withdrawn
+  // (the existing WITHDRAW_APPEAL transition).
   private async withdrawInCourtRulingOrderAppeal(
     theCase: Case,
     appealCase: AppealCase,
@@ -1896,9 +1899,9 @@ export class AppealCaseService {
       ),
     )
 
-    // One APPEAL_WITHDRAWN event per party actually withdrawn - not per party the
-    // user represents, since a represented party that accepted in court has no
-    // appeal to withdraw.
+    // One APPEAL_WITHDRAWN event per party actually withdrawn - not per party
+    // the user represents, since a represented party that accepted in court has
+    // no appeal to withdraw.
     await this.writeEventLogRows(
       theCase,
       appealCase,
@@ -1936,12 +1939,12 @@ export class AppealCaseService {
     return { caseUpdate: {}, appealCaseUpdate: {}, appealCase }
   }
 
-  // A defence user withdraws the verdict appeal it filed for one of its defendants.
-  // Only that defendant stops appealing: the appeal case stands until every
-  // appellant has withdrawn, at which point it is withdrawn itself and the
-  // notification goes out - the same shape as withdrawInCourtRulingOrderAppeal,
-  // but keyed on the appeal event log rather than on appeal_decision rows, since
-  // an out-of-court appellant has none.
+  // A defence user withdraws the verdict appeal it filed for one of its
+  // defendants. Only that defendant stops appealing: the appeal case stands
+  // until every appellant has withdrawn, at which point it is withdrawn itself
+  // and the notification goes out - the same shape as
+  // withdrawInCourtRulingOrderAppeal, but keyed on the appeal event log rather
+  // than on appeal_decision rows, since an out-of-court appellant has none.
   private async withdrawVerdictAppeal(
     theCase: Case,
     appealCase: AppealCase,
@@ -1950,8 +1953,8 @@ export class AppealCaseService {
     transaction: Transaction,
   ): Promise<AppealTransitionResult & { appealCase: AppealCase }> {
     // The same three actors as filing, each withdrawing their own side's appeal
-    // for the defendant: the office on the defendant's behalf, so it is not held
-    // to being their defender; the reviewer the prosecution's.
+    // for the defendant: the office on the defendant's behalf, so it is not
+    // held to being their defender; the reviewer the prosecution's.
     const { actor, side } = this.verdictAppealActor(user)
 
     if (actor === 'REVIEWER' && theCase.indictmentReviewerId !== user.id) {
@@ -1988,10 +1991,10 @@ export class AppealCaseService {
 
     // Serialize concurrent withdrawals on this case, for the same reason the
     // in-court withdrawal serializes them: two defenders withdrawing at once
-    // would each write only their own event and then read a set that still shows
-    // the other as standing, so neither would withdraw the appeal case and it
-    // would stand with no appellants left. The second transaction blocks here
-    // and re-reads the freshly committed events.
+    // would each write only their own event and then read a set that still
+    // shows the other as standing, so neither would withdraw the appeal case
+    // and it would stand with no appellants left. The second transaction blocks
+    // here and re-reads the freshly committed events.
     await this.lockCaseForVerdictAppeal(theCase, user, actor, transaction)
 
     // The guard loaded the appeal case before the transaction, so the state is
@@ -2065,8 +2068,8 @@ export class AppealCaseService {
       await this.clearAppealDefender(theCase, defendantId, transaction)
     }
 
-    // The defendant's own appeal carries a mirror on the verdict and declaration
-    // files; the prosecution's carries neither.
+    // The defendant's own appeal carries a mirror on the verdict and
+    // declaration files; the prosecution's carries neither.
     if (side === 'DEFENCE') {
       // Clear the mirror on the verdict, so the public prosecution office's
       // screen stops showing this defendant as having appealed.
@@ -2082,9 +2085,9 @@ export class AppealCaseService {
         )
       }
 
-      // Soft-delete this defendant's áfrýjunaryfirlýsing and accompanying files.
-      // They are otherwise locked while a verdict appeal case exists, so leaving
-      // them behind blocks a fresh appeal upload after withdrawal.
+      // Soft-delete this defendant's áfrýjunaryfirlýsing and accompanying
+      // files. They are otherwise locked while a verdict appeal case exists, so
+      // leaving them behind blocks a fresh appeal upload after withdrawal.
       const appealDeclarationFiles = (theCase.caseFiles ?? []).filter(
         (file) =>
           file.defendantId === defendantId &&
@@ -2142,10 +2145,11 @@ export class AppealCaseService {
   // Everything about how a verdict appeal ended has to be on record both when
   // the court confirms it and when its outcome is released: the appeal has
   // been sent to the court, the court has registered its case number and given
-  // it a status of completed, the outcome, whether it is a judgment or a ruling, the concluding words, the
-  // date it ended and the document itself, stored as a PDF. The court can
-  // still edit the record after confirming, so the release checks it again
-  // rather than publish an empty or contradictory outcome.
+  // it a status of completed, the outcome, whether it is a judgment or a
+  // ruling, the concluding words, the date it ended and the document itself,
+  // stored as a PDF. The court can still edit the record after confirming, so
+  // the release checks it again rather than publish an empty or contradictory
+  // outcome.
   private assertVerdictAppealRecordComplete(
     theCase: Case,
     appealCase: AppealCase,
@@ -2447,7 +2451,8 @@ export class AppealCaseService {
     const oldAppealState = appealCase.appealState
 
     if (newAppealState === AppealCaseState.RECEIVED) {
-      // Only send received messages when transitioning from APPEALED (not when reopening)
+      // Only send received messages when transitioning from APPEALED (not when
+      // reopening)
       if (oldAppealState === AppealCaseState.APPEALED) {
         this.addMessagesForReceivedAppealCaseToQueue(theCase, appealCase, user)
       }

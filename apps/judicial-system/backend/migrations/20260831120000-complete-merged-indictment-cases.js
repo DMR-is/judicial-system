@@ -1,22 +1,24 @@
 'use strict'
 
-// Two indictment cases were joined to a parent case that lives outside RVG and a
-// judgement was pronounced on the joined case in GoPro, but the two cases were
-// never completed in RVG. They cannot be completed through the UI any more: the
-// only route runs through the arraignment step, which would summon the defendants
-// to a court session that has long since been held. So they sit in the district
-// court's "Í vinnslu" list months after the case was actually concluded.
+// Two indictment cases were joined to a parent case that lives outside RVG and
+// a judgement was pronounced on the joined case in GoPro, but the two cases
+// were never completed in RVG. They cannot be completed through the UI any
+// more: the only route runs through the arraignment step, which would summon
+// the defendants to a court session that has long since been held. So they sit
+// in the district court's "Í vinnslu" list months after the case was actually
+// concluded.
 //
 // This migration records the conclusion the way the UI would have
 // (Conclusion -> Summary -> CaseTransition.COMPLETE):
 //   indictment_decision        = COMPLETING
 //   indictment_ruling_decision = MERGE
 //   merge_case_number          = the parent case number
-//                                (merge_case_id stays null - the parent is not in RVG)
+//                                (merge_case_id stays null - the parent
+//                                 is not in RVG)
 //   court_end_time / ruling_date = when the cases were joined and concluded
 //   state                      = COMPLETED
-// plus the INDICTMENT_COMPLETED event log entry the transition writes, which the
-// statistics module and indictmentCompletedDate read.
+// plus the INDICTMENT_COMPLETED event log entry the transition writes, which
+// the statistics module and indictmentCompletedDate read.
 //
 // Deliberately NOT done, at the district court's request: none of the queue
 // messages that normally follow the state change (case.service.ts
@@ -27,9 +29,9 @@
 //
 // The cases end up in the district court's "Lokið" list tagged "Sameinað", with
 // the info card reading "<parent case number> utan Réttarvörslugáttar". Nothing
-// on the parent case is touched, no verdicts are created (only a RULING decision
-// creates those), and the cases stay reopenable in RVG since merge_case_id is
-// left null.
+// on the parent case is touched, no verdicts are created (only a RULING
+// decision creates those), and the cases stay reopenable in RVG since
+// merge_case_id is left null.
 //
 // Every statement is guarded so it no-ops rather than fails: in environments
 // without these cases nothing matches, and in production a case that has since
@@ -108,9 +110,9 @@ module.exports = {
 
         // Record the completion in the event log, as the transition does. The
         // actor is the judge assigned to the case - the historical actor is not
-        // otherwise recoverable - and created is the conclusion date rather than
-        // the migration instant, so the audit trail and the statistics report
-        // when the case was actually concluded.
+        // otherwise recoverable - and created is the conclusion date rather
+        // than the migration instant, so the audit trail and the statistics
+        // report when the case was actually concluded.
         //
         // Guarded on the completed shape, so this only inserts once the update
         // above has landed, and only once per case.

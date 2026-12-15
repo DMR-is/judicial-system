@@ -217,7 +217,8 @@ describe('Prosecutor IndictmentOverview', () => {
             <IntlProviderWrapper>
               <StatefulFormContext initialCase={reviewCase()}>
                 <IndictmentOverview />
-                {/* Modals portal into this container, normally supplied by PageLayout */}
+                {/* Modals portal into this container, normally supplied by
+                    PageLayout */}
                 <div id="modal" />
               </StatefulFormContext>
             </IntlProviderWrapper>
@@ -282,7 +283,8 @@ describe('Prosecutor IndictmentOverview', () => {
           ),
         ).toBeInTheDocument(),
       )
-      // Change both: the reviewed one flips to APPEAL, the undecided one is set.
+      // Change both: the reviewed one flips to APPEAL, the undecided one is
+      // set.
       await userEvent.click(
         screen.getByLabelText('Áfrýja héraðsdómi til Landsréttar', {
           selector: '#review-option-appeal-reviewed_defendant_id',

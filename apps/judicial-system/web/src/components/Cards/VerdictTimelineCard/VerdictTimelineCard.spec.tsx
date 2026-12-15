@@ -169,7 +169,8 @@ describe('VerdictTimelineCard', () => {
                   canDefendantAppealVerdict={canDefendantAppealVerdict}
                   variant={variant}
                 />
-                {/* Modals portal into this container, normally supplied by PageLayout */}
+                {/* Modals portal into this container, normally supplied by
+                    PageLayout */}
                 <div id="modal" />
               </FormContextWrapper>
             </UserContext.Provider>

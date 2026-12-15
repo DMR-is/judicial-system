@@ -270,7 +270,8 @@ describe('LimitedAccess Delete Case File Guard', () => {
     )
 
     // After filing, this guard still activates so DeleteAppealCaseFileGuard can
-    // reject with the specific "already filed" message instead of a generic 403.
+    // reject with the specific "already filed" message instead of a generic
+    // 403.
     it('activates for a verdict appeal statement after the party has filed', () => {
       const nationalId = uuid()
       const defendantId = uuid()

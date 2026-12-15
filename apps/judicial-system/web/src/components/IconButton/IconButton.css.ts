@@ -14,7 +14,8 @@ export const iconButtonContainer = style({
   transition: 'filter .2s, background-color .2s',
 
   selectors: {
-    // The open state of a menu the button controls should look the same as hover
+    // The open state of a menu the button controls should look the same as
+    // hover
     '&:hover, &[aria-expanded="true"]': {
       filter: 'brightness(0.9)',
     },

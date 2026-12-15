@@ -12,7 +12,8 @@ type AssignModeDefendant = {
   indictmentCancelledOrDismissedState?: unknown
   isClosedWithoutEnforcement?: boolean | null
   indictmentReviewDecision?: IndictmentCaseReviewDecision | null
-  // Web Case exposes a single latest `verdict`; backend includes use `verdicts[0]`.
+  // Web Case exposes a single latest `verdict`; backend includes use
+  // `verdicts[0]`.
   verdict?: { appealDate?: string | null } | null
   verdicts?: Array<{ appealDate?: string | null }> | null
 }

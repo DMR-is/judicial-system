@@ -654,7 +654,8 @@ describe('CaseTableService', () => {
       const rulingOrderCell = result.rows[1].cells[caseNumberCellIndex]
         .value as { strList: string[] }
 
-      // The appealCaseNumber is the first entry of strList in the caseNumber cell
+      // The appealCaseNumber is the first entry of strList in the caseNumber
+      // cell
       expect(caseLevelCell.strList[0]).toBe('1/2026')
       expect(rulingOrderCell.strList[0]).toBe('2/2026')
     })

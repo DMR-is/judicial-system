@@ -185,7 +185,8 @@ describe('FileController - Get case file signed url', () => {
       // Same confirmed-path setup the rest of this block relies on; include a
       // renamed display name here so that coverage lives on the path that is
       // already stable under the full CI suite (a separate it() for the rename
-      // alone kept failing with { url: undefined } despite green isolation runs).
+      // alone kept failing with { url: undefined } despite green isolation
+      // runs).
       const renamedRulingFile = {
         ...caseFile,
         name: 'kkslsls.pdf',

@@ -18,9 +18,9 @@ export class CaseNotificationDto {
   @ApiProperty({ enum: UmbrellaNotificationType })
   readonly type!: UmbrellaNotificationType
 
-  // notifications triggered from the event service don't always have the user object defined,
-  // thus we include an optional sibling subtype of User to handle a minimal user info that
-  // is requires in few notification methods
+  // notifications triggered from the event service don't always have the user
+  // object defined, thus we include an optional sibling subtype of User to
+  // handle a minimal user info that is requires in few notification methods
   @IsOptional()
   @IsObject()
   @ApiPropertyOptional({ type: Object })

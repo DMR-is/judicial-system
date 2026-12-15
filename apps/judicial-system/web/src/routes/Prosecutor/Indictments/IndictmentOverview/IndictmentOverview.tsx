@@ -266,7 +266,8 @@ const IndictmentOverview: FC = () => {
   const [originalReviewDecisions, setOriginalReviewDecisions] =
     useState<ReviewDecisions>({})
 
-  // Store original review decisions when workingCase loads to see if they change
+  // Store original review decisions when workingCase loads to see if they
+  // change
   useEffect(() => {
     if (
       defendantsRequiringReview?.length &&

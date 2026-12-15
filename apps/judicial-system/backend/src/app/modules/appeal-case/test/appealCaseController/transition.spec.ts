@@ -1075,8 +1075,8 @@ describe('AppealCaseController - Transition', () => {
         nationalId: '1111111111',
       } as User
 
-      // The defender is the confirmed representative of two defendants that both
-      // appealed this ruling in court.
+      // The defender is the confirmed representative of two defendants that
+      // both appealed this ruling in court.
       const caseWithTwoDefendants = {
         id: caseId,
         type: CaseType.INDICTMENT,

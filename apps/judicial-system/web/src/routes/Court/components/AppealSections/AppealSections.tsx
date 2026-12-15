@@ -112,10 +112,11 @@ const AppealSections: FC<Props> = ({
   }
 
   // The in-court decisions describe what happened at the ruling, so they may
-  // only be edited while the court record still governs the appeal they produced
-  // (see appealCorrectionLock). case.service.upsertCaseAppealDecision rejects the
-  // same cases server-side - this only keeps the UI from offering them. The lock
-  // reason is kept so the section can say which of the two applies.
+  // only be edited while the court record still governs the appeal they
+  // produced (see appealCorrectionLock). case.service.upsertCaseAppealDecision
+  // rejects the same cases server-side - this only keeps the UI from offering
+  // them. The lock reason is kept so the section can say which of the two
+  // applies.
   const lock = appealCorrectionLock(workingCase.appealCase)
   const disabled = Boolean(lock)
 

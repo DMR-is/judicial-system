@@ -75,8 +75,8 @@ describe('court of appeals verdict appeals ready to complete', () => {
   const SENT_APPEAL_SUMMONS =
     /FROM "appeal_summons" s[\s\S]*?ac\."case_id" = "Case"\."id"[\s\S]*?ac\."appeal_type" = 'VERDICT'[\s\S]*?s\."sent_to_court_of_appeals_date" IS NOT NULL/
 
-  // An inner join on the verdict appeal, scoped to the verdict type, so a ruling
-  // appeal on the same case cannot stand in for it.
+  // An inner join on the verdict appeal, scoped to the verdict type, so a
+  // ruling appeal on the same case cannot stand in for it.
   it('joins only confirmed verdict appeals', async () => {
     const sql = await sqlForTableRows()
 

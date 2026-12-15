@@ -17,8 +17,8 @@ import { CaseIndictmentRulingDecision } from '@judicial/judicial-system-web/src/
 // same conditions that used to show the office's appeal date picker: a verdict
 // the defendant can appeal, not yet appealed, and a defendant still in the
 // office's hands. The deadline is deliberately not among them; registering a
-// late appeal is allowed and confirmed on the page instead. The backend enforces
-// what it can again.
+// late appeal is allowed and confirmed on the page instead. The backend
+// enforces what it can again.
 export const canRegisterVerdictAppeal = (
   workingCase: WorkingCase,
   defendant: Defendant,

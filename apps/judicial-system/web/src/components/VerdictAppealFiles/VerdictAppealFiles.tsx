@@ -45,8 +45,8 @@ import {
  * show. Which files that is, and for whom, is decided by
  * getVerdictAppealFileGroups.
  *
- * The rows offer no deletion: a declaration is the appeal itself, and the way to
- * take it back is to withdraw the appeal from the verdict timeline card.
+ * The rows offer no deletion: a declaration is the appeal itself, and the way
+ * to take it back is to withdraw the appeal from the verdict timeline card.
  */
 const VerdictAppealFiles: FC = () => {
   const { workingCase, setWorkingCase } = useContext(FormContext)

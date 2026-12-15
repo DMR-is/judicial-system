@@ -147,12 +147,13 @@ export class DefendantService {
     // Handling of updates sent to the court system
     // A defendant is updated after the case has been received by the court.
     if (updatedDefendant.noNationalId !== oldDefendant.noNationalId) {
-      // A defendant nationalId is added or removed. Attempt to add the defendant to the court case.
-      // In case there is no national id, the court will be notified.
+      // A defendant nationalId is added or removed. Attempt to add the
+      // defendant to the court case. In case there is no national id, the court
+      // will be notified.
       this.addMessagesForDeliverDefendantToCourtToQueue(updatedDefendant, user)
     } else if (updatedDefendant.nationalId !== oldDefendant.nationalId) {
-      // A defendant is replaced. Attempt to add the defendant to the court case,
-      // but also ask the court to verify defendants.
+      // A defendant is replaced. Attempt to add the defendant to the court
+      // case, but also ask the court to verify defendants.
       this.addMessagesForSendDefendantsNotUpdatedAtCourtNotificationToQueue(
         theCase,
         user,
@@ -809,10 +810,11 @@ export class DefendantService {
     update: InternalUpdateDefendantDto,
     transaction: Transaction,
   ): Promise<Defendant> {
-    // The reason we have a separate dto for this is because requests that end here
-    // are initiated by outside API's which should not be able to edit other fields directly
-    // Defendant updates originating from the judicial system should use the UpdateDefendantDto
-    // and go through the update method above using the defendantId.
+    // The reason we have a separate dto for this is because requests that end
+    // here are initiated by outside API's which should not be able to edit
+    // other fields directly Defendant updates originating from the judicial
+    // system should use the UpdateDefendantDto and go through the update method
+    // above using the defendantId.
     if (
       update.defenderNationalId === null &&
       !(
@@ -825,8 +827,8 @@ export class DefendantService {
       update = rest
     }
 
-    // If there is a change in the defender choice after the judge has confirmed the choice,
-    // we need to set the isDefenderChoiceConfirmed to false
+    // If there is a change in the defender choice after the judge has confirmed
+    // the choice, we need to set the isDefenderChoiceConfirmed to false
     const resetDefenderChoiceConfirmed =
       defendant?.isDefenderChoiceConfirmed &&
       ((update.defenderChoice &&

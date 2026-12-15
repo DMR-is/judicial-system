@@ -761,7 +761,8 @@ describe('showsAppealSummonses', () => {
     expect(showsAppealSummonses(appealed, publicProsecutorUser())).toBe(true)
   })
 
-  // Defenders never see a summons. District prosecutors keep their own overview.
+  // Defenders never see a summons. District prosecutors keep their own
+  // overview.
   it.each([UserRole.DEFENDER, UserRole.PROSECUTOR])(
     'shows nothing to %s outside the public prosecutor office',
     (role) => {

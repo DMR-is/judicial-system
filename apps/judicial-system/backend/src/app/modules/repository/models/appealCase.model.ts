@@ -87,9 +87,9 @@ export class AppealCase extends Model {
 
   /**********
    * Which decision this appeal challenges: a ruling appeal or a verdict appeal.
-   * Set once, when the appeal is created. The Case model's `appealCase` association
-   * scope filters on it, so a verdict appeal never reaches the lists and views built
-   * for ruling appeals.
+   * Set once, when the appeal is created. The Case model's `appealCase`
+   * association scope filters on it, so a verdict appeal never reaches the
+   * lists and views built for ruling appeals.
    **********/
   @Column({
     type: DataType.ENUM,
@@ -223,8 +223,8 @@ export class AppealCase extends Model {
   appealRulingModifiedHistory?: string
 
   /**********
-   * Indicates whether someone requested that the appeals court's ruling should not
-   * be published immediately.
+   * Indicates whether someone requested that the appeals court's ruling should
+   * not be published immediately.
    **********/
   @Column({
     type: DataType.ARRAY(DataType.ENUM),
@@ -235,9 +235,10 @@ export class AppealCase extends Model {
   requestAppealRulingNotToBePublished?: UserRole[]
 
   /**********
-   * The appeal ruling expiration date and time - example: the end of custody in custody cases -
-   * autofilled from validToDate - possibly modified by the court of appeals - only used for
-   * custody, admission to facility and travel ban cases
+   * The appeal ruling expiration date and time - example: the end of custody in
+   * custody cases - autofilled from validToDate - possibly modified by the
+   * court of appeals - only used for custody, admission to facility and travel
+   * ban cases
    **********/
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
@@ -252,8 +253,9 @@ export class AppealCase extends Model {
   isAppealCustodyIsolation?: boolean
 
   /**********
-   * Expiration date and time for isolation - prefilled from isolationToDate - only used
-   * for custody and admission to facility cases and only relevant if the judge imposes isolation
+   * Expiration date and time for isolation - prefilled from isolationToDate -
+   * only used for custody and admission to facility cases and only relevant if
+   * the judge imposes isolation
    **********/
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
@@ -295,7 +297,8 @@ export class AppealCase extends Model {
   sentAppealSummonses?: AppealSummons[]
 
   /**********
-   * Court sessions (þinghöld) the court of appeals has called in this verdict appeal
+   * Court sessions (þinghöld) the court of appeals has called in this verdict
+   * appeal
    **********/
   @HasMany(() => AppealCourtSession, 'appealCaseId')
   @ApiPropertyOptional({ type: () => AppealCourtSession, isArray: true })

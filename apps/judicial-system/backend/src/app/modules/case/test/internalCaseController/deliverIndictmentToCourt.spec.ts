@@ -179,7 +179,8 @@ describe('InternalCaseController - Deliver indictment to court', () => {
 
       const then = await givenWhenThen(caseId, caseWithNoDefendants)
 
-      // deliverIndictmentToCourt catches errors and returns { delivered: false }
+      // deliverIndictmentToCourt catches errors and returns
+      // { delivered: false }
       expect(then.result).toEqual({ delivered: false })
       expect(createIndictment).not.toHaveBeenCalled()
     })

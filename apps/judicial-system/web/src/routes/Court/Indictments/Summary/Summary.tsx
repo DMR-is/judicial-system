@@ -262,8 +262,9 @@ const Summary: FC = () => {
                 {strings.caseFilesSubtitleRuling}
               </Text>
               {
-                // We show a court record pdf button if the case should have court sessions
-                // but we disable the button if the court record pdf does not exist (should not happen)
+                // We show a court record pdf button if the case should have
+                // court sessions but we disable the button if the court record
+                // pdf does not exist (should not happen)
                 workingCase.withCourtSessions && (
                   <PdfButton
                     caseId={workingCase.id}

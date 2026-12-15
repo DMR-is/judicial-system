@@ -16,10 +16,11 @@ import { CourtSessionString } from '../models/courtSessionString.model'
 // mergedCaseId and stringType are optional because CourtSessionStringDto, the
 // only source a caller gets them from, declares them so. Both are forwarded
 // verbatim: Sequelize rejects an undefined value in a where clause outright
-// ('WHERE parameter "<column>" has invalid "undefined" value'), so a partial key
-// fails at the read rather than writing a partial row. The only caller of the
-// endpoint always sends all four, so this is a latent gap in the DTO contract,
-// not a live one - tightening it is an API change, not a repository one.
+// ('WHERE parameter "<column>" has invalid "undefined" value'), so a partial
+// key fails at the read rather than writing a partial row. The only caller of
+// the endpoint always sends all four, so this is a latent gap in the DTO
+// contract, not a live one - tightening it is an API change, not a repository
+// one.
 export type CourtSessionStringKey = {
   caseId: string
   courtSessionId: string
