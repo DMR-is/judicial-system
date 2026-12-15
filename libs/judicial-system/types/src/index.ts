@@ -49,6 +49,7 @@ export {
   InstitutionType,
   prosecutorsOfficeTypes,
   isProsecutorsOffice,
+  PUBLIC_PROSECUTORS_OFFICE_NAME,
 } from './lib/institution'
 export type { Institution } from './lib/institution'
 

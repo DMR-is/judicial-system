@@ -997,6 +997,18 @@ const digitalMailboxIndictmentCaseSharedInclude: Includeable[] = [
     as: 'prosecutor',
     include: [{ model: Institution, as: 'institution' }],
   },
+  // The prosecution side of a verdict appeal: the prosecutor assigned to the
+  // appeal and, until one is, the reviewer who handled the indictment.
+  {
+    model: User,
+    as: 'appealProsecutor',
+    include: [{ model: Institution, as: 'institution' }],
+  },
+  {
+    model: User,
+    as: 'indictmentReviewer',
+    include: [{ model: Institution, as: 'institution' }],
+  },
   { model: DateLog, as: 'dateLogs' },
   {
     model: EventLog,

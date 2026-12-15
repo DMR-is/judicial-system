@@ -26,6 +26,8 @@ export class InternalCaseResponse {
   judge?: User | null
   prosecutorsOffice!: Institution
   prosecutor!: User & { institution?: Institution }
+  appealProsecutor?: (User & { institution?: Institution }) | null
+  indictmentReviewer?: (User & { institution?: Institution }) | null
   dateLogs?: DateLog[]
   rulingDate?: Date
   ruling?: string
