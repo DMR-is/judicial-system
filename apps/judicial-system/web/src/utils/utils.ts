@@ -7,6 +7,7 @@ import {
 } from '@judicial/judicial-system/formatters'
 import {
   findAppealStatementDeadline,
+  getRequestCaseDefenderDefendants,
   hasAllAppealJudges,
   hasFiledAppealStatement,
   isCourtOfAppealsUser,
@@ -265,13 +266,26 @@ export type DefenceUserPartyIds = {
 /**
  * Every defendant / civil claimant the defence user is confirmed for
  * (district or appeal). Used when a lawyer may represent more than one
- * party and a single `.find()` would pick the wrong one.
+ * party and a single `.find()` would pick the wrong one. A request case has
+ * no defender confirmation, so there it is every defendant whose registered
+ * defender the user is.
  */
 export const getDefenceUserMatchingPartyIds = (
   workingCase: Pick<WorkingCase, 'type' | 'defendants' | 'civilClaimants'>,
   user: User | undefined,
 ): DefenceUserPartyIds[] => {
-  if (!user || !isIndictmentCase(workingCase.type)) {
+  if (!user) {
+    return []
+  }
+
+  if (isRequestCase(workingCase.type)) {
+    return getRequestCaseDefenderDefendants(
+      user.nationalId,
+      workingCase.defendants,
+    ).map((defendant) => ({ defendantId: defendant.id }))
+  }
+
+  if (!isIndictmentCase(workingCase.type)) {
     return []
   }
 
@@ -661,9 +675,20 @@ export const getAppealActorText = (
       return `Kært af sækjanda ${dateStr}`
     }
 
-    // Request-case defence is collective. Name the defender only when every
-    // registered defender on the case shares that name; otherwise stay generic
-    // so we do not attribute the appeal to the wrong person.
+    // The defendant the appeal was filed for names its current defender.
+    const party = getAppealingPartyInfo(
+      workingCase,
+      appealCase?.appealedByDefendantId,
+    )
+
+    if (party) {
+      return `${party.role} ${party.name} kærði úrskurðinn ${dateStr}`
+    }
+
+    // An appeal filed before appeals were recorded per defendant names no
+    // defendant. Name the defender only when every registered defender on the
+    // case shares that name; otherwise stay generic so we do not attribute the
+    // appeal to the wrong person.
     const defenderNames = getRequestCaseDefenderNames(workingCase.defendants)
 
     return defenderNames.length === 1
@@ -1093,8 +1118,11 @@ export const isAppealFileCategoryVisible = (
 
     case CaseFileCategory.DEFENDANT_APPEAL_STATEMENT:
     case CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE:
-      if (isRequestCase(workingCase.type)) {
-        return Boolean(appealCase.defendantStatementDate)
+      // A request-case statement file that names no defendant was filed for
+      // the whole defence, before files were filed per defendant: it is shown
+      // once any defence statement has been sent.
+      if (isRequestCase(workingCase.type) && !file.defendantId) {
+        return Boolean(appealCase.defendantStatementDates?.length)
       }
       if (file.defendantId) {
         return Boolean(
@@ -1183,7 +1211,17 @@ export const isMatchingAppealCaseFile = (
   }
 
   if (isRequestCase(workingCase.type)) {
-    return true
+    // A request-case defender's own files are those filed for the defendants
+    // they defend. A file that names no defendant was filed for the whole
+    // defence, before files were filed per defendant, and is every defender's.
+    const ownDefendants = getRequestCaseDefenderDefendants(
+      user?.nationalId,
+      workingCase.defendants,
+    )
+
+    return file.defendantId
+      ? ownDefendants.some((defendant) => defendant.id === file.defendantId)
+      : ownDefendants.length > 0
   }
 
   if (!isIndictmentCase(workingCase.type)) {
@@ -1228,10 +1266,9 @@ export const isMatchingAppealCaseFile = (
   return false
 }
 
-// For indictment cases each defender / civil claimant spokesperson sends
-// their own statement, so resolve the per-party date from the per-appeal
-// lists by id. Request cases have a single defender, so the aggregated
-// appealCase.defendantStatementDate is the right answer.
+// Each defender / civil claimant spokesperson sends their own statement, so
+// resolve the per-party date from the per-appeal lists by id - in request
+// cases as in indictment cases.
 export const getCurrentUserStatementDate = (
   workingCase: WorkingCase,
   appealCase: AppealCase | null | undefined,
@@ -1248,13 +1285,7 @@ export const getCurrentUserStatementDate = (
     return undefined
   }
 
-  if (isRequestCase(workingCase.type)) {
-    return isProsecution
-      ? appealCase.prosecutorStatementDate ?? undefined
-      : appealCase.defendantStatementDate ?? undefined
-  }
-
-  if (!isIndictmentCase(workingCase.type)) {
+  if (!isRequestCase(workingCase.type) && !isIndictmentCase(workingCase.type)) {
     return undefined
   }
 
