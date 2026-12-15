@@ -1,17 +1,12 @@
 import { useContext } from 'react'
 
 import { Text } from '@judicial/island-ui/core'
-import { DISTRICT_COURT_INDICTMENT_CASE_COMPLETED_ROUTE } from '@judicial/judicial-system/consts'
 import { canSendDistrictCourtVerdictAppealCaseFiles } from '@judicial/judicial-system/types'
 import {
   FormContext,
   UserContext,
 } from '@judicial/judicial-system-web/src/components'
 import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
-import {
-  CaseFileCategory,
-  TrackedNotificationType,
-} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   getEarliestStandingAppealDate,
   getStandingAppealSummonsDefendants,
@@ -36,18 +31,11 @@ const VerdictAppealAddFiles = () => {
 
   return (
     <SharedVerdictAppealAddFiles
-      overviewRoute={DISTRICT_COURT_INDICTMENT_CASE_COMPLETED_ROUTE}
+      sender="districtCourt"
       maySend={canSendDistrictCourtVerdictAppealCaseFiles(
         user,
         workingCase.verdictAppealCase,
       )}
-      caseFileCategory={
-        CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE
-      }
-      notificationType={
-        TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT
-      }
-      uploadInputName="verdictAppealDistrictCourtCaseFiles"
       header={
         <>
           {workingCase.courtCaseNumber && (
@@ -68,7 +56,6 @@ const VerdictAppealAddFiles = () => {
           )}
         </>
       }
-      modalText="Ríkissaksóknari fær tilkynningu um ný gögn í málinu."
     />
   )
 }

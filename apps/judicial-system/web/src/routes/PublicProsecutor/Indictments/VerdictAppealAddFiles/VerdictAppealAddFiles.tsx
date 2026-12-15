@@ -1,17 +1,12 @@
 import { useContext } from 'react'
 
 import { Text } from '@judicial/island-ui/core'
-import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
 import { canSendVerdictAppealCaseFiles } from '@judicial/judicial-system/types'
 import {
   FormContext,
   UserContext,
 } from '@judicial/judicial-system-web/src/components'
 import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
-import {
-  CaseFileCategory,
-  TrackedNotificationType,
-} from '@judicial/judicial-system-web/src/graphql/schema'
 import SharedVerdictAppealAddFiles from '@judicial/judicial-system-web/src/routes/Shared/VerdictAppealAddFiles/VerdictAppealAddFiles'
 
 import { getVerdictAppealAddFilesCaseNumber } from './VerdictAppealAddFiles.logic'
@@ -30,14 +25,11 @@ const VerdictAppealAddFiles = () => {
 
   return (
     <SharedVerdictAppealAddFiles
-      overviewRoute={PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE}
+      sender="publicProsecutionOffice"
       maySend={canSendVerdictAppealCaseFiles(
         user,
         workingCase.verdictAppealCase,
       )}
-      caseFileCategory={CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE}
-      notificationType={TrackedNotificationType.VERDICT_APPEAL_FILES_SENT}
-      uploadInputName="verdictAppealProsecutionCaseFiles"
       header={
         <>
           {caseNumber && (
@@ -55,7 +47,6 @@ const VerdictAppealAddFiles = () => {
           )}
         </>
       }
-      modalText="Landsréttur og málflytjendur fá tilkynningu um ný gögn í málinu."
     />
   )
 }

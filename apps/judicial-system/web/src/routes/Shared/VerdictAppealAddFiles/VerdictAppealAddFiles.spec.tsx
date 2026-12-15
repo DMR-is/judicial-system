@@ -85,7 +85,7 @@ jest.mock('../../../utils/hooks/useFileList', () => ({
 
 window.scrollTo = jest.fn()
 
-const overviewUrl = '/yfirlit/case_id'
+const overviewUrl = '/rikissaksoknari/akaera/yfirlit/case_id'
 
 const appealedCase: WorkingCase = {
   ...mockCase(CaseType.INDICTMENT),
@@ -134,17 +134,9 @@ const renderPage = ({
               }}
             >
               <VerdictAppealAddFiles
-                overviewRoute="/yfirlit"
+                sender="publicProsecutionOffice"
                 maySend={maySend}
-                caseFileCategory={
-                  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE
-                }
-                notificationType={
-                  TrackedNotificationType.VERDICT_APPEAL_FILES_SENT
-                }
-                uploadInputName="appealFiles"
                 header={<p>Haus málsins</p>}
-                modalText="Viðtakandi fær tilkynningu."
               />
               {/* Modals portal into this container, normally supplied by PageLayout */}
               <div id="modal" />
@@ -156,7 +148,9 @@ const renderPage = ({
   )
 
 const fileInput = (container: HTMLElement): HTMLInputElement => {
-  const input = container.querySelector('input[name="appealFiles"]')
+  const input = container.querySelector(
+    'input[name="verdictAppealProsecutionCaseFiles"]',
+  )
 
   if (!(input instanceof HTMLInputElement)) {
     throw new Error('No upload input')
@@ -251,7 +245,11 @@ describe('VerdictAppealAddFiles', () => {
     })
 
     expect(await screen.findByText('Gögn hafa verið send')).toBeInTheDocument()
-    expect(screen.getByText('Viðtakandi fær tilkynningu.')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Landsréttur og málflytjendur fá tilkynningu um ný gögn í málinu.',
+      ),
+    ).toBeInTheDocument()
     expect(mockSendAppealNotification).toHaveBeenCalledTimes(1)
     expect(mockSendAppealNotification).toHaveBeenCalledWith(
       'case_id',

@@ -21,10 +21,6 @@ import {
   PageTitle,
   SectionHeading,
 } from '@judicial/judicial-system-web/src/components'
-import type {
-  CaseFileCategory,
-  TrackedNotificationType,
-} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   useCase,
   useFileList,
@@ -40,19 +36,17 @@ import {
   isSubmitComplete,
   shouldSendNotification,
 } from './VerdictAppealAddFilesSubmit.logic'
+import type { VerdictAppealFileSender } from './verdictAppealFileSenders'
+import { verdictAppealFileSendings } from './verdictAppealFileSenders'
 
 interface Props {
-  // The route the page leads back to, without the case id.
-  overviewRoute: string
-  // Whether the user may send the files, by the sending role's own rule.
+  // Who sends the files, which settles their category, the notification
+  // that follows and the page the user returns to.
+  sender: VerdictAppealFileSender
+  // Whether the user may send the files, by the sender's own rule.
   maySend: boolean
-  caseFileCategory: CaseFileCategory
-  notificationType: TrackedNotificationType
-  uploadInputName: string
   // What the page shows under its title about the case and the appeal.
   header: ReactNode
-  // The confirmation's text, naming who is told about the files.
-  modalText: string
 }
 
 /**
@@ -65,15 +59,14 @@ interface Props {
  * the user back to the overview route. The backend enforces the same rules
  * again.
  */
-const VerdictAppealAddFiles = ({
-  overviewRoute,
-  maySend,
-  caseFileCategory,
-  notificationType,
-  uploadInputName,
-  header,
-  modalText,
-}: Props) => {
+const VerdictAppealAddFiles = ({ sender, maySend, header }: Props) => {
+  const {
+    overviewRoute,
+    caseFileCategory,
+    notificationType,
+    uploadInputName,
+    modalText,
+  } = verdictAppealFileSendings[sender]
   const { workingCase, isLoadingWorkingCase, caseNotFound, refreshCase } =
     useContext(FormContext)
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
