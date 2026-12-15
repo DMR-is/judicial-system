@@ -163,7 +163,7 @@ export {
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
   verdictAppealFileCategories,
-  districtCourtVerdictAppealCaseFileCategories,
+  isDistrictCourtVerdictAppealCaseFileCategory,
   getAppealFileDeletionLockReason,
   isAppealFileDeletionLocked,
   isRulingOrderWithoutDocument,

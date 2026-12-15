@@ -5,12 +5,12 @@ import {
   CaseState,
   CaseType,
   DefendantEventType,
-  districtCourtVerdictAppealCaseFileCategories,
   findFiledAppealStatementEvent,
   isCompletedCase,
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
+  isDistrictCourtVerdictAppealCaseFileCategory,
   isIndictmentCase,
   isPrisonAdminUser,
   isPrisonStaffUser,
@@ -27,14 +27,6 @@ import {
   DefendantEventLog,
 } from '../../repository'
 import { canDefenceUserViewCivilClaimCaseFile } from './civilClaimFileVisibility'
-
-const isDistrictCourtVerdictAppealCaseFileCategory = (
-  category?: CaseFileCategory | null,
-): boolean =>
-  Boolean(category) &&
-  districtCourtVerdictAppealCaseFileCategories.includes(
-    category as CaseFileCategory,
-  )
 
 // The court of appeals' judgment or ruling on a verdict appeal is that
 // court's own document: nobody else can upload it or remove it. The same holds

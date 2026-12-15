@@ -30,13 +30,13 @@ import {
   CaseOrigin,
   CaseState,
   CourtDocumentType,
-  districtCourtVerdictAppealCaseFileCategories,
   EventType,
   findAppealStatementDeadline,
   hasFiledAppealStatement,
   indictmentAdditionalCaseFileCategories,
   isCompletedCase,
   isDistrictCourtUser,
+  isDistrictCourtVerdictAppealCaseFileCategory,
   isIndictmentCase,
   isRequestCase,
   isRulingOrderWithoutDocument,
@@ -601,10 +601,7 @@ export class FileService {
     // appeals. They belong to the appeal as a whole, so they name no party and
     // no ruling order, and they go to the office alone, so nothing delivers
     // them anywhere.
-    if (
-      createFile.category !== undefined &&
-      districtCourtVerdictAppealCaseFileCategories.includes(createFile.category)
-    ) {
+    if (isDistrictCourtVerdictAppealCaseFileCategory(createFile.category)) {
       if (
         !canSendDistrictCourtVerdictAppealCaseFiles(
           user,

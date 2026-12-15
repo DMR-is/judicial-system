@@ -125,6 +125,14 @@ export const districtCourtVerdictAppealCaseFileCategories = [
   CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
 ]
 
+export const isDistrictCourtVerdictAppealCaseFileCategory = (
+  category?: string | null,
+): boolean =>
+  Boolean(category) &&
+  districtCourtVerdictAppealCaseFileCategories.includes(
+    category as CaseFileCategory,
+  )
+
 // Everything a party files in a verdict appeal.
 export const verdictAppealFileCategories = [
   ...verdictAppealDeclarationFileCategories,

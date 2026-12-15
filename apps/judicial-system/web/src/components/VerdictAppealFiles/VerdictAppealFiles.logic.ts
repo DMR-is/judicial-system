@@ -9,13 +9,13 @@ import {
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
   canSendDistrictCourtVerdictAppealCaseFiles,
-  districtCourtVerdictAppealCaseFileCategories,
   Feature,
   findFiledAppealStatementEvent,
   type InstitutionUser,
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
+  isDistrictCourtVerdictAppealCaseFileCategory,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
@@ -315,12 +315,8 @@ export const getDistrictCourtVerdictAppealCaseFiles = (
   return (workingCase.caseFiles ?? [])
     .filter(
       (file) =>
-        Boolean(
-          file.category &&
-            districtCourtVerdictAppealCaseFileCategories.includes(
-              file.category,
-            ),
-        ) && (file.rulingFileId ?? null) === null,
+        isDistrictCourtVerdictAppealCaseFileCategory(file.category) &&
+        (file.rulingFileId ?? null) === null,
     )
     .sort(byCreatedAsc)
 }

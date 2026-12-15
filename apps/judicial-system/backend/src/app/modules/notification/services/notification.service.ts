@@ -8,7 +8,7 @@ import { MessageType } from '@judicial/judicial-system/message'
 import {
   canSendDistrictCourtVerdictAppealCaseFiles,
   CaseState,
-  districtCourtVerdictAppealCaseFileCategories,
+  isDistrictCourtVerdictAppealCaseFileCategory,
   type User,
 } from '@judicial/judicial-system/types'
 
@@ -65,12 +65,8 @@ export class NotificationService {
             user,
             theCase.verdictAppealCase,
           ) ||
-          !theCase.caseFiles?.some(
-            (file) =>
-              file.category &&
-              districtCourtVerdictAppealCaseFileCategories.includes(
-                file.category,
-              ),
+          !theCase.caseFiles?.some((file) =>
+            isDistrictCourtVerdictAppealCaseFileCategory(file.category),
           )
         ) {
           throw new BadRequestException(
