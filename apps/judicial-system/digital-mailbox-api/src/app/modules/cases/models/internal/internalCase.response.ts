@@ -1,4 +1,5 @@
 import {
+  AppealCaseState,
   CaseIndictmentRulingDecision,
   CaseState,
   DateType,
@@ -132,8 +133,9 @@ interface AppealVerdict {
   appealDate?: Date
 }
 
-interface VerdictAppealCase {
+export interface VerdictAppealCase {
   id?: string
+  appealState?: AppealCaseState
   appealCaseNumber?: string
   appealRulingDate?: Date
   appealConclusion?: string
