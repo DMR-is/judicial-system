@@ -24,8 +24,9 @@ import { isProsecutionAppealFileOfAnotherOffice } from './prosecutionAppealFile'
 // longer be deleted. So are the files the public prosecution office sends in a
 // verdict appeal, locked on the verdict appeal's number. A verdict-appeal
 // greinargerð also locks once that party has recorded APPEAL_STATEMENT_SENT.
-// The court of appeals' own documents are not affected, and its judgment or ruling on a verdict appeal is its own to
-// delete until the appeal is completed.
+// The court of appeals' own documents are not affected, and its judgment or
+// ruling on a verdict appeal is its own to delete until the appeal is
+// completed.
 @Injectable()
 export class DeleteAppealCaseFileGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
