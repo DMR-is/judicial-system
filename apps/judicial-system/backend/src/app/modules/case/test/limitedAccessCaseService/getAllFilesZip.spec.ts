@@ -773,8 +773,8 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
     })
 
     // The defence answers every civil claim on the case, so every
-    // spokesperson's letter goes in a defender's zip - and none goes in the
-    // zip of someone who defends nobody on the case.
+    // spokesperson's letter goes in a defender's zip - but only a defender
+    // the court has confirmed.
     it("should request every spokesperson's letter for a defender on the case", async () => {
       const claimOnClient = {
         id: 'claimant-1',
@@ -801,9 +801,9 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
       )
     })
 
-    it("should not request a spokesperson's letter for someone who defends nobody on the case", async () => {
+    it("should not request a spokesperson's letter for a defender the court has not confirmed", async () => {
       const theCase = makeIndictmentCase({
-        defendants: [makeDefendant({ defenderNationalId: '0202020202' })],
+        defendants: [makeDefendant({ isDefenderChoiceConfirmed: false })],
         civilClaimants: [{ id: 'claimant-1' } as CivilClaimant],
       })
 

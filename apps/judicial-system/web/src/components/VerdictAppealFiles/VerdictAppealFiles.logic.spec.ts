@@ -3,6 +3,7 @@ import { AppealEventType } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
+  Defendant,
   User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -1567,6 +1568,37 @@ describe('getAppealAppointmentLetters', () => {
         'civilClaimant-other_claimant_id',
       ])
     })
+
+    it.each([
+      ['an unconfirmed defender', { isDefenderChoiceConfirmed: false }],
+      [
+        'a waived appeal defender',
+        {
+          isDefenderChoiceConfirmed: false,
+          isAppealDefenderConfirmed: true,
+          isAppealDefenderWaived: true,
+          appealDefenderNationalId: '0101302989',
+        },
+      ],
+    ])(
+      "offers a spokesperson who is %s on the case only their own claimant's letter",
+      (_name, fields) => {
+        expect(
+          getAppealAppointmentLetters(
+            {
+              ...twoParties,
+              defendants: [
+                {
+                  ...twoParties.defendants?.[0],
+                  ...fields,
+                } as Defendant,
+              ],
+            },
+            defender,
+          ).map((row) => row.key),
+        ).toEqual(['civilClaimant-own_claimant_id'])
+      },
+    )
 
     it('offers nothing to a defender neither court has confirmed for the party', () => {
       expect(

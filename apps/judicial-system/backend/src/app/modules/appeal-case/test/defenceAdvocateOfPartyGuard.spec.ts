@@ -167,6 +167,33 @@ describe('DefenceAdvocateOfPartyGuard', () => {
     ).toBe(true)
   })
 
+  it.each([
+    ['an unconfirmed defender', { isDefenderChoiceConfirmed: false }],
+    [
+      'a waived appeal defender',
+      {
+        isDefenderChoiceConfirmed: false,
+        isAppealDefenderConfirmed: true,
+        isAppealDefenderWaived: true,
+        appealDefenderNationalId: '0101302989',
+      },
+    ],
+  ])(
+    "keeps %s on the case away from a spokesperson's letter",
+    (_name, fields) => {
+      expect(() =>
+        activate({
+          user: { currentUser: defender },
+          case: { defendants: [{ ...ownDefendant, ...fields }] },
+          civilClaimant: {
+            ...ownClaimant,
+            spokespersonNationalId: '0909713459',
+          },
+        }),
+      ).toThrow(ForbiddenException)
+    },
+  )
+
   // The party guard before this one puts the party on the request; a request
   // without one is a misordered chain, which is not something to refuse the
   // user over.
