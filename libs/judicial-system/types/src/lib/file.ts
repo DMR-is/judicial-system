@@ -123,7 +123,7 @@ export const prosecutionVerdictAppealCaseFileCategories = [
   CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
 ]
 
-const isProsecutionVerdictAppealCaseFileCategory = (
+export const isProsecutionVerdictAppealCaseFileCategory = (
   category?: string | null,
 ): boolean =>
   Boolean(category) &&

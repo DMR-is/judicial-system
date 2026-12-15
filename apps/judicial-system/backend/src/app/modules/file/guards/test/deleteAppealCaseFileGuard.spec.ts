@@ -14,6 +14,7 @@ import {
   InstitutionType,
   partyAppealFileCategories,
   prosecutionAppealFileCategories,
+  prosecutionVerdictAppealCaseFileCategories,
   UserRole,
 } from '@judicial/judicial-system/types'
 
@@ -93,6 +94,7 @@ describe('Delete Appeal Case File Guard', () => {
     Object.values(CaseFileCategory).filter(
       (category) =>
         !partyAppealFileCategories.includes(category) &&
+        !prosecutionVerdictAppealCaseFileCategories.includes(category) &&
         category !== CaseFileCategory.VERDICT_APPEAL_RULING,
     ),
   )('other case file category %s', (category) => {
@@ -321,54 +323,71 @@ describe('Delete Appeal Case File Guard', () => {
     })
   })
 
-  // The prosecution's appeal case files are locked on the verdict appeal's
-  // number, not on that of a ruling appeal of the same case.
+  // The files the public prosecution office sends in a verdict appeal are its
+  // own to remove, and are locked on the verdict appeal's number, not on that
+  // of a ruling appeal of the same case.
   describe('prosecution verdict appeal case file', () => {
     const caseFile = {
       category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
     }
+    const officeStaff = {
+      role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+      institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+    }
+    const unregistered = {
+      appealCase: { id: uuid(), appealCaseNumber: '1/2025' },
+      verdictAppealCase: { id: uuid() },
+    }
 
-    describe('the court of appeals has not registered the verdict appeal', () => {
-      let then: Then
+    it('should activate for the office staff before the court of appeals registers the verdict appeal', () => {
+      mockRequest.mockImplementationOnce(() => ({
+        user: { currentUser: officeStaff },
+        case: unregistered,
+        caseFile,
+      }))
 
-      beforeEach(() => {
-        mockRequest.mockImplementationOnce(() => ({
-          case: {
-            appealCase: { id: uuid(), appealCaseNumber: '1/2025' },
-            verdictAppealCase: { id: uuid() },
-          },
-          caseFile,
-        }))
-
-        then = givenWhenThen()
-      })
-
-      it('should activate', () => {
-        expect(then.result).toBe(true)
-      })
+      expect(givenWhenThen().result).toBe(true)
     })
 
-    describe('the court of appeals has registered the verdict appeal', () => {
-      let then: Then
-
-      beforeEach(() => {
+    it.each([
+      [UserRole.PROSECUTOR, InstitutionType.POLICE_PROSECUTORS_OFFICE],
+      [UserRole.PROSECUTOR, InstitutionType.PUBLIC_PROSECUTORS_OFFICE],
+      [UserRole.DISTRICT_COURT_JUDGE, InstitutionType.DISTRICT_COURT],
+      [UserRole.COURT_OF_APPEALS_JUDGE, InstitutionType.COURT_OF_APPEALS],
+    ])(
+      'should throw ForbiddenException for %s at %s before the court of appeals registers the verdict appeal',
+      (role, type) => {
         mockRequest.mockImplementationOnce(() => ({
-          case: {
-            appealCase: { id: uuid() },
-            verdictAppealCase: { id: uuid(), appealCaseNumber: '555/2026' },
-          },
+          user: { currentUser: { role, institution: { type } } },
+          case: unregistered,
           caseFile,
         }))
 
-        then = givenWhenThen()
-      })
+        const then = givenWhenThen()
 
-      it('should throw ForbiddenException', () => {
         expect(then.error).toBeInstanceOf(ForbiddenException)
         expect(then.error.message).toBe(
-          'Forbidden when the court of appeals has registered its case number',
+          'Only the public prosecution office can delete the files it sent in a verdict appeal',
         )
-      })
+      },
+    )
+
+    it('should throw ForbiddenException for the office staff once the court of appeals has registered the verdict appeal', () => {
+      mockRequest.mockImplementationOnce(() => ({
+        user: { currentUser: officeStaff },
+        case: {
+          appealCase: { id: uuid() },
+          verdictAppealCase: { id: uuid(), appealCaseNumber: '555/2026' },
+        },
+        caseFile,
+      }))
+
+      const then = givenWhenThen()
+
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(then.error.message).toBe(
+        'Forbidden when the court of appeals has registered its case number',
+      )
     })
   })
 

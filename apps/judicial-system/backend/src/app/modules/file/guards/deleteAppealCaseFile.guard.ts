@@ -10,6 +10,8 @@ import {
   AppealCaseState,
   CaseFileCategory,
   getAppealFileDeletionLockReason,
+  isProsecutionVerdictAppealCaseFileCategory,
+  isPublicProsecutionOfficeUser,
 } from '@judicial/judicial-system/types'
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
@@ -61,6 +63,18 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     ) {
       throw new ForbiddenException(
         'Only the prosecuting office can delete the prosecution appeal files',
+      )
+    }
+
+    // The files the public prosecution office sends in a verdict appeal are
+    // its own: the parties have been told about them, so nobody else on the
+    // case removes them.
+    if (
+      isProsecutionVerdictAppealCaseFileCategory(caseFile.category) &&
+      !isPublicProsecutionOfficeUser(request.user?.currentUser)
+    ) {
+      throw new ForbiddenException(
+        'Only the public prosecution office can delete the files it sent in a verdict appeal',
       )
     }
 
