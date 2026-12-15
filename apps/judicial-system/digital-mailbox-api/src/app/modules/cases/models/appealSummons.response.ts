@@ -281,6 +281,11 @@ export class AppealSummonsResponse {
     const courtNameAndAddress = internalCase.court?.address
       ? `${courtName}, ${internalCase.court.address}`
       : courtName
+    // The appeal is argued by the public prosecutor's office, not by the
+    // district prosecutor: the prosecutor assigned to the appeal and, until
+    // one is, the reviewer who handled the indictment.
+    const appealProsecutor =
+      internalCase.appealProsecutor ?? internalCase.indictmentReviewer
 
     return {
       caseId: internalCase.id,
@@ -307,13 +312,8 @@ export class AppealSummonsResponse {
             label: `${t.caseNumber} ${caseNumber}`,
             items: [
               [t.date, formatDate(service.sentToServiceDate, 'PP')],
-              [
-                t.institution,
-                internalCase.prosecutor?.institution?.name ??
-                  internalCase.prosecutorsOffice?.name ??
-                  t.notAvailable,
-              ],
-              [t.prosecutor, internalCase.prosecutor?.name],
+              [t.institution, appealProsecutor?.institution?.name],
+              [t.prosecutor, appealProsecutor?.name],
               [recipientLabel, recipientName],
             ].map((item) => ({
               label: item[0] ?? '',

@@ -423,6 +423,16 @@ describe('CaseRepositoryService - internal case reads', () => {
       )
     })
 
+    it('should read the prosecution side of a verdict appeal with its office', () => {
+      for (const as of ['appealProsecutor', 'indictmentReviewer']) {
+        expect(included(defendantIndictmentCaseInclude, as)).toEqual(
+          expect.objectContaining({
+            include: [expect.objectContaining({ as: 'institution' })],
+          }),
+        )
+      }
+    })
+
     it('should not load civil claimants on the defendant mailbox include', () => {
       expect(
         included(defendantIndictmentCaseInclude, 'civilClaimants'),
