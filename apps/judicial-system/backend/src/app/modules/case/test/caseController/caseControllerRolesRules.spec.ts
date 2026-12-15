@@ -166,6 +166,12 @@ describe('CaseController - Get ruling sent to prison admin pdf rules', () => {
   ])
 })
 
+describe('CaseController - Get court of appeals verdict sent to prison admin pdf rules', () => {
+  verifyRolesRules(CaseController, 'getAppealVerdictSentToPrisonAdminPdf', [
+    publicProsecutorStaffRule,
+  ])
+})
+
 describe('CaseController - Request court record signature rules', () => {
   verifyRolesRules(CaseController, 'requestCourtRecordSignature', [
     districtCourtJudgeRule,

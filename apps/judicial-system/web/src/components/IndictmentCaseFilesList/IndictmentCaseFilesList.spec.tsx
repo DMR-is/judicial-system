@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react'
 
 import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import {
+  AppealCaseState,
+  AppealEventType,
   CaseFileCategory,
+  CaseIndictmentRulingDecision,
   CaseState,
   CaseType,
   InstitutionType,
@@ -38,7 +41,7 @@ describe('IndictmentCaseFilesList', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any
 
-  const renderForRole = (role: UserRole) =>
+  const renderForRole = (role: UserRole, workingCase = caseWithServedVerdict) =>
     render(
       <IntlProviderWrapper>
         <ApolloProviderWrapper>
@@ -50,11 +53,11 @@ describe('IndictmentCaseFilesList', () => {
               } as any
             }
           >
-            {/* The ruling-and-court-record section sits inside the block
-                that only renders when the case has files of its own, and a
-                certificate is not one of them. */}
+            {/* The sections under test sit inside the block that only
+                renders when the case has files of its own, and neither a
+                certificate nor an enforcement document is one of them. */}
             <IndictmentCaseFilesList
-              workingCase={caseWithServedVerdict}
+              workingCase={workingCase}
               forceDisplayAdditionalFiles
             />
           </UserContext.Provider>
@@ -146,6 +149,84 @@ describe('IndictmentCaseFilesList', () => {
         await screen.findByText('District Verdict.pdf'),
       ).toBeInTheDocument()
       expect(screen.queryByText('Appeal Verdict.pdf')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('enforcement documents', () => {
+    // The co-defendant did not appeal and was sent on the district court
+    // verdict on 10.06; the appellant was sent on the court of appeals verdict
+    // on 30.11.
+    const caseSentOn = (sent: { appellant: boolean; coDefendant: boolean }) =>
+      ({
+        ...mockCase(CaseType.INDICTMENT),
+        state: CaseState.COMPLETED,
+        indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+        verdictAppealCase: {
+          id: 'verdict-appeal',
+          appealState: AppealCaseState.COMPLETED,
+          appealEventLogs: [
+            {
+              id: 'appealed',
+              defendantId: 'appellant',
+              eventType: AppealEventType.APPEALED,
+              created: '2026-05-10T12:00:00.000Z',
+            },
+          ],
+        },
+        defendants: [
+          {
+            id: 'appellant',
+            isSentToPrisonAdmin: sent.appellant,
+            sentToPrisonAdminDate: sent.appellant
+              ? '2026-11-30T12:00:00.000Z'
+              : null,
+          },
+          {
+            id: 'co-defendant',
+            isSentToPrisonAdmin: sent.coDefendant,
+            sentToPrisonAdminDate: sent.coDefendant
+              ? '2026-06-10T12:00:00.000Z'
+              : null,
+          },
+        ],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any)
+
+    const renderForOffice = (workingCase: unknown) =>
+      renderForRole(UserRole.PUBLIC_PROSECUTOR_STAFF, workingCase)
+
+    it('lists a document for each verdict defendants were sent on, each with its own date', async () => {
+      renderForOffice(caseSentOn({ appellant: true, coDefendant: true }))
+
+      expect(
+        await screen.findByText('Dómur til fullnustu 10.06.2026.pdf'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('Dómur Landsréttar til fullnustu 30.11.2026.pdf'),
+      ).toBeInTheDocument()
+    })
+
+    it('lists only the district court document before the appellant is sent', async () => {
+      renderForOffice(caseSentOn({ appellant: false, coDefendant: true }))
+
+      expect(
+        await screen.findByText('Dómur til fullnustu 10.06.2026.pdf'),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByText(/Dómur Landsréttar til fullnustu/),
+      ).not.toBeInTheDocument()
+    })
+
+    // When every defendant appealed, this is the only document there is
+    it('lists only the court of appeals document when no one was sent on the district court verdict', async () => {
+      renderForOffice(caseSentOn({ appellant: true, coDefendant: false }))
+
+      expect(
+        await screen.findByText(
+          'Dómur Landsréttar til fullnustu 30.11.2026.pdf',
+        ),
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/^Dómur til fullnustu/)).not.toBeInTheDocument()
     })
   })
 
