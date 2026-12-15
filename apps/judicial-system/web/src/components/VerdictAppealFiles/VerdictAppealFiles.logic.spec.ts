@@ -1556,40 +1556,15 @@ describe('getAppealAppointmentLetters', () => {
       ],
     } as Partial<WorkingCase>)
 
-    it('offers the letters of the parties they act for, and no other', () => {
+    // The defence answers every civil claim on the case, so a defender sees
+    // every spokesperson's letter - but not another accused's defender's.
+    it("offers their client's letter and every spokesperson's, and no other", () => {
       expect(
         getAppealAppointmentLetters(twoParties, defender).map((row) => row.key),
-      ).toEqual(['defendant-own_client_id', 'civilClaimant-own_claimant_id'])
-    })
-
-    // The defence answers a civil claim against its client, so it sees the
-    // spokesperson's letter of that claim - and not of a claim against
-    // another accused.
-    it("offers the spokesperson's letter of a claim against their client", () => {
-      expect(
-        getAppealAppointmentLetters(
-          {
-            ...twoParties,
-            civilClaimants: [
-              {
-                id: 'claim_on_own_client_id',
-                isAppealSpokespersonConfirmed: true,
-                appealSpokespersonName: 'Gervi Réttargæslumaður',
-                defendantIds: ['own_client_id'],
-              },
-              {
-                id: 'claim_on_other_client_id',
-                isAppealSpokespersonConfirmed: true,
-                appealSpokespersonName: 'Annar Réttargæslumaður',
-                defendantIds: ['other_client_id'],
-              },
-            ],
-          } as WorkingCase,
-          defender,
-        ).map((row) => row.key),
       ).toEqual([
         'defendant-own_client_id',
-        'civilClaimant-claim_on_own_client_id',
+        'civilClaimant-own_claimant_id',
+        'civilClaimant-other_claimant_id',
       ])
     })
 

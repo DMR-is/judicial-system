@@ -570,9 +570,8 @@ export class LimitedAccessCaseService {
             user.nationalId,
             [civilClaimant],
           ) ||
-          Defendant.isConfirmedDefenderOfClaimDefendant(
+          Defendant.isConfirmedDefenderOnCase(
             user.nationalId,
-            civilClaimant.defendantIds,
             theCase.defendants,
           )
         ) {

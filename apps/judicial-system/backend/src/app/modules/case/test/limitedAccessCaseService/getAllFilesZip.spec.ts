@@ -772,11 +772,10 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
       ).not.toHaveBeenCalledWith(theCase, { defendant: otherDefendant })
     })
 
-    // The defence answers a civil claim against its client, so the
-    // spokesperson's letter of that claim goes in the defender's zip - and
-    // not the letter of a claim against another accused.
-    it("should request the spokesperson's letter of a claim against the defender's client", async () => {
-      const representedDefendant = makeDefendant({ id: 'defendant-1' })
+    // The defence answers every civil claim on the case, so every
+    // spokesperson's letter goes in a defender's zip - and none goes in the
+    // zip of someone who defends nobody on the case.
+    it("should request every spokesperson's letter for a defender on the case", async () => {
       const claimOnClient = {
         id: 'claimant-1',
         defendantIds: ['defendant-1'],
@@ -786,7 +785,7 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
         defendantIds: ['defendant-2'],
       } as CivilClaimant
       const theCase = makeIndictmentCase({
-        defendants: [representedDefendant],
+        defendants: [makeDefendant({ id: 'defendant-1' })],
         civilClaimants: [claimOnClient, claimOnOther],
       })
 
@@ -796,9 +795,21 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
         theCase,
         { civilClaimant: claimOnClient },
       )
-      expect(
-        mockAppealAppointmentLetterService.getPdf,
-      ).not.toHaveBeenCalledWith(theCase, { civilClaimant: claimOnOther })
+      expect(mockAppealAppointmentLetterService.getPdf).toHaveBeenCalledWith(
+        theCase,
+        { civilClaimant: claimOnOther },
+      )
+    })
+
+    it("should not request a spokesperson's letter for someone who defends nobody on the case", async () => {
+      const theCase = makeIndictmentCase({
+        defendants: [makeDefendant({ defenderNationalId: '0202020202' })],
+        civilClaimants: [{ id: 'claimant-1' } as CivilClaimant],
+      })
+
+      await limitedAccessCaseService.getAllFilesZip(theCase, user, transaction)
+
+      expect(mockAppealAppointmentLetterService.getPdf).not.toHaveBeenCalled()
     })
   })
 })

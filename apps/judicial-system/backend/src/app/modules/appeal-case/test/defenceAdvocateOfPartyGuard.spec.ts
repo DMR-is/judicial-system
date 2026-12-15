@@ -151,36 +151,20 @@ describe('DefenceAdvocateOfPartyGuard', () => {
     ).toThrow(ForbiddenException)
   })
 
-  // A defender sees the spokesperson's letter of a claim against their own
-  // client, and not of one against someone else's.
-  describe('a civil claim against a defendant', () => {
-    const claimant = {
-      id: 'claimant-id',
-      hasSpokesperson: true,
-      isSpokespersonConfirmed: true,
-      spokespersonNationalId: '0909713459',
-      defendantIds: ['own-defendant-id'],
-    }
-
-    it("lets the client's defender at the claimant's letter", () => {
-      expect(
-        activate({
-          user: { currentUser: defender },
-          case: { defendants: [ownDefendant] },
-          civilClaimant: claimant,
-        }),
-      ).toBe(true)
-    })
-
-    it('keeps away the defender of a defendant the claim is not against', () => {
-      expect(() =>
-        activate({
-          user: { currentUser: defender },
-          case: { defendants: [ownDefendant] },
-          civilClaimant: { ...claimant, defendantIds: ['other-defendant-id'] },
-        }),
-      ).toThrow(ForbiddenException)
-    })
+  // The defence answers every civil claim on the case, so any defender on
+  // the case sees every spokesperson's letter, whoever the claim is against.
+  it("lets any defender on the case at a spokesperson's letter", () => {
+    expect(
+      activate({
+        user: { currentUser: defender },
+        case: { defendants: [ownDefendant] },
+        civilClaimant: {
+          ...ownClaimant,
+          spokespersonNationalId: '0909713459',
+          defendantIds: ['other-defendant-id'],
+        },
+      }),
+    ).toBe(true)
   })
 
   // The party guard before this one puts the party on the request; a request

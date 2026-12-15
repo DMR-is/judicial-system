@@ -74,12 +74,11 @@ const actsForDefendant = (ownIds: string[], defendant: Defendant): boolean =>
  * copied on it, so they see every letter on the case.
  *
  * A defence user sees the letter of the party they act for - confirmed by the
- * district court or as the appeal advocate the court of appeals confirmed. A
- * defender also sees the spokesperson's letter of a civil claimant whose claim
- * is against their own client, since the defence answers that claim. A
- * defender of one of the accused is not party to what the court sent another
- * accused's defender, and a spokesperson sees only their own letter. Nobody
- * else is offered it.
+ * district court or as the appeal advocate the court of appeals confirmed.
+ * Every defender on the case also sees every spokesperson's letter, since the
+ * defence answers the civil claims. A defender of one of the accused is not
+ * party to what the court sent another accused's defender, and a spokesperson
+ * sees only their own letter. Nobody else is offered it.
  *
  * The routes refuse on the same grounds, so a row offered here is one that
  * opens.
@@ -109,8 +108,6 @@ export const canViewAppealAppointmentLetter = (
   }
 
   if (civilClaimant) {
-    const linkedDefendantIds = civilClaimant.defendantIds ?? []
-
     return Boolean(
       (civilClaimant.hasSpokesperson &&
         civilClaimant.isSpokespersonConfirmed &&
@@ -120,11 +117,7 @@ export const canViewAppealAppointmentLetter = (
           civilClaimant.isAppealSpokespersonConfirmed &&
           civilClaimant.appealSpokespersonNationalId &&
           ownIds.includes(civilClaimant.appealSpokespersonNationalId)) ||
-        (defendants ?? []).some(
-          (linked) =>
-            linkedDefendantIds.includes(linked.id) &&
-            actsForDefendant(ownIds, linked),
-        ),
+        (defendants ?? []).some((onCase) => actsForDefendant(ownIds, onCase)),
     )
   }
 
