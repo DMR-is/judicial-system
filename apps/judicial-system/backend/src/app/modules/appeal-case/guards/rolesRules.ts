@@ -170,8 +170,8 @@ export const prosecutorRepresentativeEventLogRule: RolesRule = {
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
-// Which defence user may record a statement on the appeal is the service's to
-// decide, from the parties the user represents.
+// Which defence user may record a statement on the appeal is decided by
+// CaseWriteGuard and the service, from the parties the user represents.
 export const defenderEventLogRule: RolesRule = {
   role: UserRole.DEFENDER,
   type: RulesType.FIELD_VALUES,

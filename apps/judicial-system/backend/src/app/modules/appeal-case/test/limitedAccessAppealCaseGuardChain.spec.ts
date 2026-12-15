@@ -658,6 +658,7 @@ describe('LimitedAccessAppealCaseController - event types the defence records', 
     async (eventType) => {
       const then = await runChain(eventType)
 
+      expect(then.error).toBeUndefined()
       expect(then.allowed).toBe(false)
       expect(then.rejectedBy).toBe(RolesGuard.name)
     },
