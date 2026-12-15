@@ -12,9 +12,11 @@ import {
   CaseFileCategory,
   TrackedNotificationType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
+import {
+  getEarliestStandingAppealDate,
+  getStandingAppealSummonsDefendants,
+} from '@judicial/judicial-system-web/src/routes/PublicProsecutor/Indictments/AppealSummons/AppealSummons.logic'
 import SharedVerdictAppealAddFiles from '@judicial/judicial-system-web/src/routes/Shared/VerdictAppealAddFiles/VerdictAppealAddFiles'
-
-import { getVerdictAppealDate } from './VerdictAppealAddFiles.logic'
 
 /**
  * Where the district court sends the files of a verdict appeal that the public
@@ -26,7 +28,11 @@ const VerdictAppealAddFiles = () => {
   const { workingCase } = useContext(FormContext)
   const { user } = useContext(UserContext)
 
-  const appealDate = getVerdictAppealDate(workingCase)
+  // When the verdict was first appealed, the same date the appeal summons
+  // screen shows: the earliest standing appeal of any defendant.
+  const appealDate = getEarliestStandingAppealDate(
+    getStandingAppealSummonsDefendants(workingCase),
+  )
 
   return (
     <SharedVerdictAppealAddFiles
