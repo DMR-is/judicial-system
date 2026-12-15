@@ -248,6 +248,15 @@ describe('getAppealVerdictReviewDecisionLabel', () => {
       'Áfrýjunarleyfi til Hæstaréttar',
     )
   })
+
+  it('leaves the court out of the short form', () => {
+    expect(getAppealVerdictReviewDecisionLabel(ACCEPT, 'short')).toBe(
+      'Una dómi',
+    )
+    expect(
+      getAppealVerdictReviewDecisionLabel(REQUEST_LEAVE_TO_APPEAL, 'short'),
+    ).toBe('Áfrýjunarleyfi til Hæstaréttar')
+  })
 })
 
 describe('getAppealVerdictReviewCards', () => {

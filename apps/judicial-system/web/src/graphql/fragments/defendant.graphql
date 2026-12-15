@@ -38,6 +38,7 @@ fragment DefendantFields on Defendant {
   alternativeServiceDescription
   indictmentReviewDecision
   appealVerdictReviewDecision
+  appealVerdictReviewedDate
   policeCaseNumbers
   indictmentCancelledOrDismissedState {
     type

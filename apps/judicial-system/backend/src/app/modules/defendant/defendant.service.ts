@@ -537,14 +537,31 @@ export class DefendantService {
         ? { ...update, isAppealDefenderConfirmed: false }
         : update
 
+    // A defendant sent to the prison admin starts there afresh. What the
+    // prison admin recorded on an earlier send - the punishment and that the
+    // verdict is registered - describes the verdict sent then, and a defendant
+    // sent again may be sent on another: the court of appeals verdict in place
+    // of the district court verdict. Cleared on the send and not on the
+    // withdrawal, so that withdrawing by mistake loses nothing.
+    const isBeingSentToPrisonAdmin =
+      update.isSentToPrisonAdmin === true && !defendant.isSentToPrisonAdmin
+
     const updatedDefendant = await this.updateDatabaseDefendant(
       theCase.id,
       defendant.id,
-      effectiveUpdate,
+      isBeingSentToPrisonAdmin
+        ? {
+            ...effectiveUpdate,
+            punishmentType: null,
+            isRegisteredInPrisonSystem: null,
+          }
+        : effectiveUpdate,
       transaction,
     )
 
-    if (update.isSentToPrisonAdmin) {
+    // Logged on the send itself, not on every update that says sent: the lists
+    // read a send that follows the prison admin's opening as a new send.
+    if (isBeingSentToPrisonAdmin) {
       await this.createDefendantEvent(
         {
           caseId: theCase.id,

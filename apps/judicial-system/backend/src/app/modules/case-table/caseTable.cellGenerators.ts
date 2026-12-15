@@ -588,7 +588,16 @@ const caseNumberAfterVerdictAppeal: CaseTableCellGenerator<StringGroupValue> = {
   includes: {
     court: { attributes: ['name'] },
     defendants: { attributes: ['publicProsecutorIsRegisteredInPoliceSystem'] },
-    verdictAppealCase: { attributes: ['appealCaseNumber', 'appealState'] },
+    verdictAppealCase: {
+      attributes: ['appealCaseNumber', 'appealState'],
+      // Whom the appeal concerns, for a list with a row per defendant - see
+      // expandCasesWithDefendantsOnVerdictInEffect.
+      includes: {
+        appealEventLogs: {
+          attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+        },
+      },
+    },
   },
   generate: (
     c: CaseTableRowCase,
@@ -1556,8 +1565,7 @@ const prisonAdminReceivalDate: CaseTableCellGenerator<StringValue> = {
       return generateCell()
     }
 
-    const dateOpened = DefendantEventLog.getEventLogDateByEventType(
-      DefendantEventType.OPENED_BY_PRISON_ADMIN,
+    const dateOpened = DefendantEventLog.getDateOpenedByPrisonAdmin(
       c.defendants[0].eventLogs,
     )
 
@@ -1577,8 +1585,7 @@ const prisonAdminState: CaseTableCellGenerator<TagValue> = {
       return generateCell({ color: 'red', text: 'Óþekkt' }, 'C') // This should never happen
     }
 
-    const dateOpened = DefendantEventLog.getEventLogDateByEventType(
-      DefendantEventType.OPENED_BY_PRISON_ADMIN,
+    const dateOpened = DefendantEventLog.getDateOpenedByPrisonAdmin(
       c.defendants[0].eventLogs,
     )
 
