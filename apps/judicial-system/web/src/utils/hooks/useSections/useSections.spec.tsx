@@ -12,6 +12,7 @@ import {
   COURT_OF_APPEAL_VERDICT_APPEAL_STATUS_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_SUMMARY_ROUTE,
   PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
@@ -533,17 +534,22 @@ describe('useSections getSections', () => {
     // the appeal on the prosecutor's case overview.
     it.each([
       [
-        'the office staff',
+        'the office staff on their case overview',
         staff,
         PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
       ],
       [
-        'a prosecutor at the office',
+        'a prosecutor at the office on their case overview',
         prosecutor,
         PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE,
       ],
+      [
+        'the office staff on the appeal files page',
+        staff,
+        PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
+      ],
     ])(
-      'shows %s six steps, the appeal ones after the result',
+      'shows six steps, the appeal ones after the result, to %s',
       (_, user, route) => {
         mockPathname = route
 
@@ -562,6 +568,7 @@ describe('useSections getSections', () => {
     it.each([
       PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
       PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
+      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
     ])('marks the appeal on %s, before one exists', (route) => {
       mockPathname = route
 

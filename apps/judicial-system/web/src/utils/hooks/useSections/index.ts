@@ -59,6 +59,7 @@ import {
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_DEMANDS_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_REPORT_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
 } from '@judicial/judicial-system/consts'
@@ -1735,7 +1736,8 @@ const useSections = (
     // on these pages show the steps before an appeal exists.
     const isRegisteringVerdictAppeal =
       isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE) ||
-      isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE)
+      isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE) ||
+      isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE)
     // Once shown, one of the appeal steps is always the active one, so the
     // result step before them renders as complete.
     const showsVerdictAppealSteps = showsPublicProsecutorVerdictAppealStep(

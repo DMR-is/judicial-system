@@ -10,6 +10,8 @@ import {
   AppealCaseState,
   CaseFileCategory,
   getAppealFileDeletionLockReason,
+  isProsecutionVerdictAppealCaseFileCategory,
+  isPublicProsecutionOfficeUser,
 } from '@judicial/judicial-system/types'
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
@@ -19,10 +21,12 @@ import { isProsecutionAppealFileOfAnotherOffice } from './prosecutionAppealFile'
 
 // Appeal files submitted by the parties are delivered to the court of appeals
 // as soon as it registers its case number, so from that point on they can no
-// longer be deleted. A verdict-appeal greinargerð also locks once that party
-// has recorded APPEAL_STATEMENT_SENT. The court of appeals' own documents are
-// not affected, and its judgment or ruling on a verdict appeal is its own to
-// delete until the appeal is completed.
+// longer be deleted. So are the files the public prosecution office sends in a
+// verdict appeal, locked on the verdict appeal's number. A verdict-appeal
+// greinargerð also locks once that party has recorded APPEAL_STATEMENT_SENT.
+// The court of appeals' own documents are not affected, and its judgment or
+// ruling on a verdict appeal is its own to delete until the appeal is
+// completed.
 @Injectable()
 export class DeleteAppealCaseFileGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
@@ -60,6 +64,18 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     ) {
       throw new ForbiddenException(
         'Only the prosecuting office can delete the prosecution appeal files',
+      )
+    }
+
+    // The files the public prosecution office sends in a verdict appeal are
+    // its own: the parties have been told about them, so nobody else on the
+    // case removes them.
+    if (
+      isProsecutionVerdictAppealCaseFileCategory(caseFile.category) &&
+      !isPublicProsecutionOfficeUser(request.user?.currentUser)
+    ) {
+      throw new ForbiddenException(
+        'Only the public prosecution office can delete the files it sent in a verdict appeal',
       )
     }
 

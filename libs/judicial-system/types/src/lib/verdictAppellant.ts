@@ -124,3 +124,50 @@ export const isAcquittedOnVerdictInEffect = ({
   isAppealVerdictInEffect(verdictAppealCase, defendantId)
     ? Boolean(isAppealVerdictAcquitted)
     : Boolean(isDistrictVerdictAcquitted)
+
+// The verdict a defendant was sent to the prison administration on. Each
+// defendant is enforced on the verdict that counts for them, so co-defendants
+// on one case can be sent on different verdicts: one who did not appeal on the
+// district court verdict, one party to the appeal later on the court of
+// appeals verdict. Undefined for a defendant not sent.
+//
+// The verdict is the one that counted when the defendant was sent, not the one
+// that counts now: a defendant sent on the district court verdict before the
+// court of appeals ruled stays on the district court verdict, even if they are
+// party to the appeal. Where either date is missing the send cannot be placed
+// before the ruling, and the verdict that counts now decides.
+export type EnforcedVerdict = 'DISTRICT_COURT' | 'COURT_OF_APPEALS'
+
+export const getEnforcedVerdict = (
+  verdictAppealCase:
+    | (NonNullable<Parameters<typeof isAppealVerdictInEffect>[0]> & {
+        appealRulingDate?: Date | string | null
+      })
+    | null
+    | undefined,
+  defendant: {
+    id: string
+    isSentToPrisonAdmin?: boolean | null
+    sentToPrisonAdminDate?: Date | string | null
+  },
+): EnforcedVerdict | undefined => {
+  if (!defendant.isSentToPrisonAdmin) {
+    return undefined
+  }
+
+  if (!isAppealVerdictInEffect(verdictAppealCase, defendant.id)) {
+    return 'DISTRICT_COURT'
+  }
+
+  const { sentToPrisonAdminDate } = defendant
+  const appealRulingDate = verdictAppealCase?.appealRulingDate
+
+  if (!sentToPrisonAdminDate || !appealRulingDate) {
+    return 'COURT_OF_APPEALS'
+  }
+
+  return new Date(sentToPrisonAdminDate).getTime() <
+    new Date(appealRulingDate).getTime()
+    ? 'DISTRICT_COURT'
+    : 'COURT_OF_APPEALS'
+}
