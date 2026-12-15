@@ -19,6 +19,7 @@ import {
   CaseIndictmentRulingDecision,
   CourtSessionRulingType,
   DefendantEventType,
+  getPresidingAppealJudge,
   IndictmentCaseNotificationType,
   isVerdictInfoChanged,
   PoliceFileTypeCode,
@@ -28,6 +29,7 @@ import {
 import { ServiceRequirement } from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../middleware'
+import { AppealVerdictService } from '../appeal-verdict/appealVerdict.service'
 import { InternalCaseService, PdfService } from '../case'
 import { DefendantService } from '../defendant'
 import { EventService } from '../event'
@@ -41,6 +43,7 @@ import {
   Case,
   CaseRepositoryService,
   Defendant,
+  User,
   Verdict,
   VerdictRepositoryService,
 } from '../repository'
@@ -80,6 +83,9 @@ export type VerdictServiceCertificateDelivery = {
   delivered: boolean
   caseId: string
   defendantId: string
+  // The certificate is of the court of appeals verdict, not the district
+  // court verdict
+  isAppealVerdict: boolean
 }
 
 export class VerdictService {
@@ -95,6 +101,8 @@ export class VerdictService {
     private readonly defendantService: DefendantService,
     @Inject(forwardRef(() => InternalCaseService))
     private readonly internalCaseService: InternalCaseService,
+    @Inject(forwardRef(() => AppealVerdictService))
+    private readonly appealVerdictService: AppealVerdictService,
     private readonly eventService: EventService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
@@ -645,7 +653,11 @@ export class VerdictService {
     for (const defendantWithCase of defendantsWithCases) {
       const { defendant, theCase } = defendantWithCase
 
-      const baseResult = { caseId: theCase.id, defendantId: defendant.id }
+      const baseResult = {
+        caseId: theCase.id,
+        defendantId: defendant.id,
+        isAppealVerdict: false,
+      }
       const user = theCase.judge
       if (!user) {
         this.logger.warn(
@@ -709,6 +721,89 @@ export class VerdictService {
       } catch (reason) {
         this.logger.warn(
           `Failed to upload verdict service certificate pdf to police of defendant ${defendant.id} and case ${theCase.id}`,
+          { reason },
+        )
+        delivered.push({ ...baseResult, delivered: false })
+      }
+    }
+
+    return delivered
+  }
+
+  // The court of appeals counterpart of deliverVerdictServiceCertificatesToPolice.
+  // LÖKE is not told who sends the certificate; the user names the actor in
+  // the failure log and notification: the presiding judge of the court of
+  // appeals, or the district court judge when the bench is not known.
+  async deliverAppealVerdictServiceCertificatesToPolice(
+    transaction: Transaction,
+  ): Promise<VerdictServiceCertificateDelivery[]> {
+    const defendantsWithCases =
+      await this.internalCaseService.getIndictmentCaseDefendantsWithExpiredAppealVerdictAppealDeadline()
+
+    const delivered: VerdictServiceCertificateDelivery[] = []
+
+    for (const { theCase, defendant, appealVerdict } of defendantsWithCases) {
+      const baseResult = {
+        caseId: theCase.id,
+        defendantId: defendant.id,
+        isAppealVerdict: true,
+      }
+      const user =
+        getPresidingAppealJudge<User>(theCase.verdictAppealCase) ??
+        theCase.judge
+
+      if (!user) {
+        this.logger.warn(
+          `Failed to upload court of appeals verdict service certificate pdf to police of defendant ${defendant.id} and case ${theCase.id}`,
+          { reason: 'court case user not found' },
+        )
+        delivered.push({ ...baseResult, delivered: false })
+        continue
+      }
+
+      try {
+        const pdf = await this.pdfService.getAppealVerdictServiceCertificatePdf(
+          theCase,
+          defendant,
+          appealVerdict,
+          await this.appealVerdictService.getDeliveredToDefenderName(
+            defendant,
+            appealVerdict,
+          ),
+        )
+
+        const isSuccess =
+          await this.internalCaseService.deliverCaseToPoliceWithFiles(
+            theCase,
+            {
+              ...user,
+              created: user.created.toISOString(),
+              modified: user.modified.toISOString(),
+            } as TUser,
+            [
+              {
+                type: PoliceDocumentType.BRTNG_RVBD_LANDRETTAR,
+                courtDocument: Base64.btoa(pdf.toString('binary')),
+              },
+            ],
+          )
+
+        if (isSuccess) {
+          await this.defendantService.createDefendantEvent(
+            {
+              caseId: theCase.id,
+              defendantId: defendant.id,
+              eventType:
+                DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+            },
+            transaction,
+          )
+        }
+
+        delivered.push({ ...baseResult, delivered: isSuccess })
+      } catch (reason) {
+        this.logger.warn(
+          `Failed to upload court of appeals verdict service certificate pdf to police of defendant ${defendant.id} and case ${theCase.id}`,
           { reason },
         )
         delivered.push({ ...baseResult, delivered: false })

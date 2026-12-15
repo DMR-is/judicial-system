@@ -30,7 +30,6 @@ import {
   courtSubtypes,
   EventType,
   getAppealJudges,
-  getIndictmentAppealDeadline,
   getIndictmentCasePoliceState,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
@@ -39,11 +38,9 @@ import {
   isRequestCase,
   isRestrictionCase,
   restrictionCases,
-  ServiceRequirement,
   type User as TUser,
   UserRole,
   VERDICT_APPEAL_WINDOW_DAYS,
-  VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
@@ -57,6 +54,7 @@ import {
 } from '../../formatters'
 import { courtUpload, formatIcuMessage, notifications } from '../../messages'
 import { getVerdictAppealSummonsIssuedDate } from '../appeal-case'
+import { getLatestAppealVerdict } from '../appeal-verdict/getLatestAppealVerdict'
 import { AwsS3Service } from '../aws-s3'
 import {
   CourtDocumentFolder,
@@ -77,6 +75,7 @@ import {
 import {
   AppealCase,
   AppealDecisionRepositoryService,
+  AppealVerdict,
   Case,
   CaseArchiveRepositoryService,
   CaseRepositoryService,
@@ -108,7 +107,11 @@ import {
   withArchivedRowId,
 } from './caseArchive'
 import { PdfService } from './pdf.service'
-import { wasVerdictServiceCertificateDeliveredToPolice } from './verdictServiceCertificateDelivery'
+import {
+  isServiceCertificateDue,
+  wasAppealVerdictServiceCertificateDeliveredToPolice,
+  wasVerdictServiceCertificateDeliveredToPolice,
+} from './verdictServiceCertificateDelivery'
 
 @Injectable()
 export class InternalCaseService {
@@ -674,33 +677,49 @@ export class InternalCaseService {
           const latestVerdict = getLatestVerdict(defendant.verdicts)
 
           if (
-            !latestVerdict?.serviceDate ||
-            latestVerdict.serviceRequirement !== ServiceRequirement.REQUIRED ||
-            latestVerdict.serviceStatus === VerdictServiceStatus.NOT_APPLICABLE
+            !latestVerdict ||
+            wasVerdictServiceCertificateDeliveredToPolice(
+              defendant.eventLogs,
+              latestVerdict,
+            ) ||
+            !isServiceCertificateDue(latestVerdict)
           ) {
             return option.none
           }
 
-          const alreadyDeliveredForLatestVerdict =
-            wasVerdictServiceCertificateDeliveredToPolice(
-              defendant.eventLogs,
-              latestVerdict,
-            )
+          return option.some({ theCase, defendant })
+        }),
+      ),
+    )
+  }
 
-          if (alreadyDeliveredForLatestVerdict) {
+  // The defendants whose court of appeals verdict was served and can no
+  // longer be appealed to the Supreme Court, and whose service certificate
+  // has not yet been sent to LÖKE. Whether the defendant appealed does not
+  // matter, as for the district court verdict.
+  async getIndictmentCaseDefendantsWithExpiredAppealVerdictAppealDeadline(): Promise<
+    { theCase: Case; defendant: Defendant; appealVerdict: AppealVerdict }[]
+  > {
+    const cases =
+      await this.caseRepositoryService.findIndictmentCasesForAppealVerdictServiceCertificateCheck()
+
+    return cases.flatMap((theCase) =>
+      pipe(
+        theCase.defendants ?? [],
+        filterMap((defendant) => {
+          const appealVerdict = getLatestAppealVerdict(defendant.appealVerdicts)
+
+          if (
+            !appealVerdict ||
+            wasAppealVerdictServiceCertificateDeliveredToPolice(
+              defendant.eventLogs,
+            ) ||
+            !isServiceCertificateDue(appealVerdict)
+          ) {
             return option.none
           }
 
-          const { isDeadlineExpired } = getIndictmentAppealDeadline({
-            baseDate: latestVerdict.serviceDate,
-            isFine: false,
-          })
-
-          if (isDeadlineExpired) {
-            return option.some({ theCase, defendant })
-          }
-
-          return option.none
+          return option.some({ theCase, defendant, appealVerdict })
         }),
       ),
     )

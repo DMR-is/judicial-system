@@ -26,10 +26,7 @@ import {
   formatDate,
   getVerdictServiceStatusText,
 } from '@judicial/judicial-system/formatters'
-import {
-  messageEndpoint,
-  MessageType,
-} from '@judicial/judicial-system/message'
+import { messageEndpoint, MessageType } from '@judicial/judicial-system/message'
 import {
   IndictmentCaseNotificationType,
   indictmentCases,
@@ -312,7 +309,7 @@ export class InternalVerdictController {
 
   @ApiOkResponse({
     description:
-      'Delivers a service certificate to the police for all defendants where appeal deadline is expired',
+      'Delivers a service certificate to the police for all defendants where the appeal deadline of the district court or court of appeals verdict is expired',
   })
   @Post('verdict/deliverVerdictServiceCertificates')
   async deliverVerdictServiceCertificatesToPolice(): Promise<
@@ -322,11 +319,33 @@ export class InternalVerdictController {
       `Delivering verdict service certificates pdf to police for all verdicts where appeal decision deadline has passed`,
     )
 
-    const delivered = await this.sequelize.transaction((transaction) =>
-      this.verdictService.deliverVerdictServiceCertificatesToPolice(
-        transaction,
-      ),
+    const deliveredForVerdicts = await this.sequelize.transaction(
+      (transaction) =>
+        this.verdictService.deliverVerdictServiceCertificatesToPolice(
+          transaction,
+        ),
     )
+
+    // A transaction of its own, so a failure here cannot roll back the
+    // records of the district court certificates LÖKE already received, and
+    // those are still reported when it fails.
+    let deliveredForAppealVerdicts: VerdictServiceCertificateDelivery[]
+    try {
+      deliveredForAppealVerdicts = await this.sequelize.transaction(
+        (transaction) =>
+          this.verdictService.deliverAppealVerdictServiceCertificatesToPolice(
+            transaction,
+          ),
+      )
+    } catch (error) {
+      await this.eventService.postDailyVerdictServiceDeliveryEvent(
+        deliveredForVerdicts,
+      )
+
+      throw error
+    }
+
+    const delivered = [...deliveredForVerdicts, ...deliveredForAppealVerdicts]
 
     await this.eventService.postDailyVerdictServiceDeliveryEvent(delivered)
 

@@ -636,6 +636,7 @@ const getDefenceUserRepresentedDefendantIds = (
 // the same status the stripped dates hide.
 const DEFENDANT_VERDICT_DETAIL_EVENT_TYPES = new Set<DefendantEventType>([
   DefendantEventType.VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+  DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
   DefendantEventType.VERDICT_DELIVERED_TO_NATIONAL_COMMISSIONERS_OFFICE,
   DefendantEventType.SENT_TO_PRISON_ADMIN,
   DefendantEventType.OPENED_BY_PRISON_ADMIN,

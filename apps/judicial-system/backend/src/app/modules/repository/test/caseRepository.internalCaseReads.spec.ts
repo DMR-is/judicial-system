@@ -8,6 +8,7 @@ import {
   CaseType,
   completedIndictmentCaseStates,
   DateType,
+  ServiceRequirement,
 } from '@judicial/judicial-system/types'
 
 import { createTestingRepositoryModule } from './createTestingRepositoryModule'
@@ -17,6 +18,7 @@ import { User } from '../models/user.model'
 import { CaseDefendantPoliceCaseNumberRepositoryService } from '../services/caseDefendantPoliceCaseNumber.repository.service'
 import { CaseRepositoryService } from '../services/caseRepository.service'
 import {
+  appealVerdictServiceCertificateCaseInclude,
   archivableCaseInclude,
   archivableCaseOrder,
   archivableCaseWhere,
@@ -250,6 +252,51 @@ describe('CaseRepositoryService - internal case reads', () => {
       expect(mockResolvePoliceCaseNumbersForCases).toHaveBeenCalledWith(cases, {
         transaction: undefined,
       })
+    })
+  })
+
+  describe('findIndictmentCasesForAppealVerdictServiceCertificateCheck', () => {
+    let result: Case[]
+
+    beforeEach(async () => {
+      result =
+        await caseRepositoryService.findIndictmentCasesForAppealVerdictServiceCertificateCheck()
+    })
+
+    it('should only read ruled indictment cases from LOKE with a court of appeals verdict', () => {
+      expect(findAllOptions().where).toEqual({
+        state: completedIndictmentCaseStates,
+        type: CaseType.INDICTMENT,
+        indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+        origin: CaseOrigin.LOKE,
+      })
+      expect(findAllOptions().include).toBe(
+        appealVerdictServiceCertificateCaseInclude,
+      )
+      expect(
+        included(
+          appealVerdictServiceCertificateCaseInclude,
+          'verdictAppealCase',
+        ),
+      ).toEqual(expect.objectContaining({ required: true }))
+      const defendants = included(
+        appealVerdictServiceCertificateCaseInclude,
+        'defendants',
+      ) as { required: boolean; include: unknown }
+      expect(defendants.required).toBe(true)
+      expect(included(defendants.include, 'appealVerdicts')).toEqual(
+        expect.objectContaining({
+          required: true,
+          where: {
+            serviceRequirement: ServiceRequirement.REQUIRED,
+            serviceDate: { [Op.ne]: null },
+          },
+        }),
+      )
+      expect(mockResolvePoliceCaseNumbersForCases).toHaveBeenCalledWith(cases, {
+        transaction: undefined,
+      })
+      expect(result).toBe(cases)
     })
   })
 
