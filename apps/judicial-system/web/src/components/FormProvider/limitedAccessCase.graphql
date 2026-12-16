@@ -30,8 +30,6 @@ query LimitedAccessCase($input: CaseQueryInput!) {
       }
       verdict {
         id
-        caseId
-        defendantId
         created
         serviceStatus
         servedBy
