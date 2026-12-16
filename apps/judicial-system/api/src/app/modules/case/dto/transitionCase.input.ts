@@ -10,7 +10,8 @@ import {
 
 registerEnumType(CaseTransition, { name: 'CaseTransition' })
 
-// IndictmentDecision and CaseIndictmentRulingDecision are registered in case.model.ts
+// IndictmentDecision and CaseIndictmentRulingDecision are registered in
+// case.model.ts
 
 @InputType()
 export class TransitionCaseInput {

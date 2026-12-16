@@ -214,7 +214,8 @@ describe('InternalNotificationController - Send indictment appeal to court of ap
           html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
         }),
       )
-      // 6 emails total: judge + registrar + court + defender1 + defender2 + spokesperson
+      // 6 emails total: judge + registrar + court + defender1 + defender2 +
+      // spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
     })
 
@@ -289,7 +290,8 @@ describe('InternalNotificationController - Send indictment appeal to court of ap
           html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
         }),
       )
-      // 6 emails: judge + registrar + court + prosecutor + defender2 + spokesperson
+      // 6 emails: judge + registrar + court + prosecutor + defender2 +
+      // spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
     })
 
@@ -446,7 +448,8 @@ describe('InternalNotificationController - Send indictment appeal received by co
           html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
         }),
       )
-      // 7 emails: coa + assistant1 + assistant2 + prosecutor + defender1 + defender2 + spokesperson
+      // 7 emails: coa + assistant1 + assistant2 + prosecutor + defender1 +
+      // defender2 + spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(7)
     })
 
@@ -607,7 +610,8 @@ describe('InternalNotificationController - Send indictment appeal statement noti
           html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
         }),
       )
-      // 7 emails: assistant + judge1 + judge2 + judge3 + prosecutor + defender2 + spokesperson
+      // 7 emails: assistant + judge1 + judge2 + judge3 + prosecutor + defender2
+      // + spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(7)
       expect(then.result).toEqual({ delivered: true })
     })
@@ -668,7 +672,8 @@ describe('InternalNotificationController - Send indictment appeal statement noti
           html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
         }),
       )
-      // 7 emails: assistant + judge1 + judge2 + judge3 + defender1 + defender2 + spokesperson
+      // 7 emails: assistant + judge1 + judge2 + judge3 + defender1 + defender2
+      // + spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(7)
       expect(then.result).toEqual({ delivered: true })
     })
@@ -819,7 +824,8 @@ describe('InternalNotificationController - Send indictment appeal completed noti
           html: expect.stringContaining(`/verjandi/akaera/${caseId}`),
         }),
       )
-      // 5 emails: judge + prosecutor + defender1 + defender2 + spokesperson (NO prison)
+      // 5 emails: judge + prosecutor + defender1 + defender2 + spokesperson (NO
+      // prison)
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(5)
       expect(then.result).toEqual({ delivered: true })
     })
@@ -972,7 +978,8 @@ describe('InternalNotificationController - Send indictment appeal withdrawn noti
           subject: expect.stringContaining(courtCaseNumber),
         }),
       )
-      // 6 emails: judge + court + registrar + defender1 + defender2 + spokesperson
+      // 6 emails: judge + court + registrar + defender1 + defender2 +
+      // spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
       expect(then.result).toEqual({ delivered: true })
     })
@@ -1033,7 +1040,8 @@ describe('InternalNotificationController - Send indictment appeal withdrawn noti
           subject: expect.stringContaining(courtCaseNumber),
         }),
       )
-      // 6 emails: judge + court + registrar + prosecutor + defender2 + spokesperson
+      // 6 emails: judge + court + registrar + prosecutor + defender2 +
+      // spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
       expect(then.result).toEqual({ delivered: true })
     })
@@ -1106,7 +1114,8 @@ describe('InternalNotificationController - Send indictment appeal withdrawn noti
           to: [{ name: 'Defender Two', address: 'defender2@omnitrix.is' }],
         }),
       )
-      // 6 emails: judge + court + registrar + prosecutor + defender1 + spokesperson
+      // 6 emails: judge + court + registrar + prosecutor + defender1 +
+      // spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(6)
       expect(then.result).toEqual({ delivered: true })
     })
@@ -1117,8 +1126,8 @@ describe('InternalNotificationController - Send indictment appeal withdrawn noti
 
     beforeEach(async () => {
       // Both parties appealed and both have withdrawn, and a court record
-      // correction removed the last standing appeal decision, so the appeal case
-      // is withdrawn without any party acting.
+      // correction removed the last standing appeal decision, so the appeal
+      // case is withdrawn without any party acting.
       then = await givenWhenThen(districtCourtUser, [
         defender1AppealedEvent,
         defender2AppealedEvent,
@@ -1180,7 +1189,8 @@ describe('InternalNotificationController - Send indictment appeal withdrawn noti
           subject: expect.stringContaining(courtCaseNumber),
         }),
       )
-      // 7 emails: judge + court + registrar + prosecutor + defender1 + defender2 + spokesperson
+      // 7 emails: judge + court + registrar + prosecutor + defender1 +
+      // defender2 + spokesperson
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(7)
       expect(then.result).toEqual({ delivered: true })
     })
@@ -1311,7 +1321,8 @@ describe('InternalNotificationController - Send indictment appeal discontinued n
 
 describe('InternalNotificationController - Ruling-order appeal uses the ruling order file name instead of the court case number', () => {
   const { judge } = createTestUsers(['judge'])
-  // A court is an Institution, not a user, so createTestUsers is unsuitable here.
+  // A court is an Institution, not a user, so createTestUsers is unsuitable
+  // here.
   const court = {
     id: uuid(),
     name: 'Héraðsdómur Reykjavíkur',

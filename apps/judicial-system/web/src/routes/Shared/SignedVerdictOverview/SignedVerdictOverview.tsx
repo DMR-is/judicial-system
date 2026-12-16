@@ -156,10 +156,10 @@ export const getExtensionInfoText = (
   } else if (workingCase.childCase) {
     rejectReason = 'hasChildCase'
   } else if (workingCase.isValidToDateInThePast) {
-    // This must be after the rejected and alternatice decision cases as the custody
-    // end date only applies to cases that were accepted by the judge. This must also
-    // be after the already extended case as the custody end date may expire after
-    // the case has been extended.
+    // This must be after the rejected and alternatice decision cases as the
+    // custody end date only applies to cases that were accepted by the judge.
+    // This must also be after the already extended case as the custody end date
+    // may expire after the case has been extended.
     rejectReason = 'isValidToDateInThePast'
   }
 

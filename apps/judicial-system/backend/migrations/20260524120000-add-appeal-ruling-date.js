@@ -1,10 +1,11 @@
 'use strict'
 
-// Adds appeal_ruling_date to appeal_case. Going forward it is set when the court
-// of appeals completes an appeal (COMPLETE_APPEAL transition), so the completion
-// date is available immediately instead of depending on the asynchronously created
-// APPEAL_COMPLETED notification. Existing completed appeals are backfilled from the
-// first APPEAL_COMPLETED notification on the case.
+// Adds appeal_ruling_date to appeal_case. Going forward it is set when the
+// court of appeals completes an appeal (COMPLETE_APPEAL transition), so the
+// completion date is available immediately instead of depending on the
+// asynchronously created APPEAL_COMPLETED notification. Existing completed
+// appeals are backfilled from the first APPEAL_COMPLETED notification on the
+// case.
 module.exports = {
   up: (queryInterface, Sequelize) => {
     return queryInterface.sequelize.transaction((transaction) =>

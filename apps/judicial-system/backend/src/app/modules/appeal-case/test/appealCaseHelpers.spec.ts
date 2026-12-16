@@ -402,7 +402,8 @@ describe('appellantRepresentativeNationalIds', () => {
   it('resolves to the current defender of the appellant defendant (survives a swap)', () => {
     const theCase = {
       type: CaseType.INDICTMENT,
-      // defendant appealed via an earlier defender, now represented by a new one
+      // defendant appealed via an earlier defender, now represented by a new
+      // one
       defendants: [{ id: 'defendant-id', defenderNationalId: 'new-defender' }],
     } as Case
     const appealCase = appealCaseWith([

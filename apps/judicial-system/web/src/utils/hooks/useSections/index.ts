@@ -527,7 +527,8 @@ const useSections = (
         isIndictmentCase(type) &&
         state !== CaseState.RECEIVED &&
         !isCompletedCase(state),
-      // Prosecutor can only view the overview when case has been received by court
+      // Prosecutor can only view the overview when case has been received by
+      // court
       children: substepsShouldBeHidden
         ? []
         : [
@@ -1150,9 +1151,9 @@ const useSections = (
               onClick:
                 !isActive(DISTRICT_COURT_INDICTMENT_CASE_SUMMARY_ROUTE) &&
                 /**
-                 * This is a special case where we need to check the intent of the judge
-                 * because this last step should only be clicable if the judge intends to
-                 * close the case.
+                 * This is a special case where we need to check the intent of
+                 * the judge because this last step should only be clicable if
+                 * the judge intends to close the case.
                  */
                 indictmentDecision === IndictmentDecision.COMPLETING &&
                 validateFormStepper(

@@ -28,11 +28,11 @@ interface Then {
   error: Error
 }
 
-// A ruling order is usually pronounced orally in the session and only written up
-// if a party appeals it. Pronouncing one creates the ruling's case file with no
-// document behind it and links the session to it, going through the same update
-// path as any other ruling order so that swapping to and from it follows the
-// existing rules.
+// A ruling order is usually pronounced orally in the session and only written
+// up if a party appeals it. Pronouncing one creates the ruling's case file with
+// no document behind it and links the session to it, going through the same
+// update path as any other ruling order so that swapping to and from it follows
+// the existing rules.
 describe('CourtSessionController - Pronounce ruling orally', () => {
   const caseId = uuid()
   const courtSessionId = uuid()
@@ -73,13 +73,13 @@ describe('CourtSessionController - Pronounce ruling orally', () => {
     mockCourtSessionRepositoryService = courtSessionRepositoryService
     mockAppealCaseRepositoryService = appealCaseRepositoryService
     mockFileService = fileService
-    // The cleanup reads the ruling from the transaction, so the stub resolves it
-    // the way the database would.
+    // The cleanup reads the ruling from the transaction, so the stub resolves
+    // it the way the database would.
     ;(mockFileService.findByIdOrNull as jest.Mock).mockImplementation(
       async (fileId: string) => rulingOrdersById.get(fileId) ?? null,
     )
-    // Which sessions pronounce a ruling is read from the transaction too, so the
-    // stub answers from the sessions the test set up on the case.
+    // Which sessions pronounce a ruling is read from the transaction too, so
+    // the stub answers from the sessions the test set up on the case.
     ;(
       mockCourtSessionRepositoryService.findAllByRulingFileId as jest.Mock
     ).mockImplementation(async (_caseId: string, rulingFileId: string) =>
@@ -230,9 +230,9 @@ describe('CourtSessionController - Pronounce ruling orally', () => {
     })
   })
 
-  // Two requests pronouncing in the same session would otherwise each act on the
-  // copy they were handed. The locked re-read is what the pronouncement is built
-  // on, so the second sees what the first committed.
+  // Two requests pronouncing in the same session would otherwise each act on
+  // the copy they were handed. The locked re-read is what the pronouncement is
+  // built on, so the second sees what the first committed.
   describe('the locked session differs from the one handed in', () => {
     let then: Then
 

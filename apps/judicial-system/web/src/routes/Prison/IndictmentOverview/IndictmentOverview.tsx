@@ -130,7 +130,8 @@ const IndictmentOverview = () => {
   // We show a court record pdf button if the case does not have a ruling
   // and it should have court sessions (not an uploaded court record)
   const showGeneratedCourtRecord = !hasRuling && workingCase.withCourtSessions
-  // We disable the court record pdf button if the court record pdf does not exist (should not happen)
+  // We disable the court record pdf button if the court record pdf does not
+  // exist (should not happen)
   const hasGeneratedCourtRecord = hasGeneratedCourtRecordPdf(
     workingCase.state,
     workingCase.indictmentRulingDecision,

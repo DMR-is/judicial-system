@@ -143,7 +143,8 @@ export class CourtDocumentRepositoryService {
     courtDocumentId: string
     transaction: Transaction
   }): Promise<void> {
-    // Get and lock the filed documents for the court session ordered by document order
+    // Get and lock the filed documents for the court session ordered by
+    // document order
     const filedDocuments = await this.courtDocumentModel.findAll({
       where: { caseId, courtSessionId },
       order: [['documentOrder', 'ASC']],
@@ -183,7 +184,8 @@ export class CourtDocumentRepositoryService {
     // Only adjust other documents if the document order is actually changing
     if (currentOrder !== newOrder) {
       if (newOrder > currentOrder) {
-        // Moving down: decrease order of documents between current and new position
+        // Moving down: decrease order of documents between current and new
+        // position
         await this.courtDocumentModel.update(
           { documentOrder: literal('document_order - 1') },
           {
@@ -196,7 +198,8 @@ export class CourtDocumentRepositoryService {
           },
         )
       } else {
-        // Moving up: increase order of documents between new and current position
+        // Moving up: increase order of documents between new and current
+        // position
         await this.courtDocumentModel.update(
           { documentOrder: literal('document_order + 1') },
           {
@@ -350,7 +353,8 @@ export class CourtDocumentRepositoryService {
         return false
       }
 
-      // Check if the case has court sessions, to determine which court documents to include
+      // Check if the case has court sessions, to determine which court
+      // documents to include
       const numCourtSessions = await this.courtSessionModel.count({
         where: { caseId: mergedCaseId },
         transaction,
@@ -813,7 +817,8 @@ export class CourtDocumentRepositoryService {
         transaction,
       )
 
-      // If needed, adjust order of remaining documents that had higher order values
+      // If needed, adjust order of remaining documents that had higher order
+      // values
       if (deletedOrder > 0) {
         await this.updateCourtDocumentOrderAfterRemove(
           caseId,
@@ -855,8 +860,8 @@ export class CourtDocumentRepositoryService {
     transaction: Transaction,
   ) {
     try {
-      // Note that this method should only be called for the latest court session
-      // so no adjustment is need to document orders
+      // Note that this method should only be called for the latest court
+      // session so no adjustment is need to document orders
 
       this.logger.debug(
         `Removing all court documents from court session ${courtSessionId} of case ${caseId}`,

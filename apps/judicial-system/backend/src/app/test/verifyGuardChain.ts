@@ -21,7 +21,8 @@ const readDeclaredGuards = (target: unknown): DeclaredGuard[] =>
 
 // `@UseGuards()` takes either a class, which Nest instantiates through the
 // injector, or a ready-made instance - this codebase declares both, e.g.
-// `@UseGuards(RolesGuard, CaseExistsGuard, new CaseTypeGuard(indictmentCases))`.
+// `@UseGuards(RolesGuard, CaseExistsGuard, new
+// CaseTypeGuard(indictmentCases))`.
 const isGuardClass = (declared: DeclaredGuard): declared is Type<CanActivate> =>
   typeof declared === 'function'
 

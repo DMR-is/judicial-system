@@ -185,7 +185,8 @@ export class InternalAppealVerdictController {
       appealVerdict,
     })
 
-    // The transaction CaseExistsForUpdateGuard opened - see updateAppealVerdict.
+    // The transaction CaseExistsForUpdateGuard opened - see
+    // updateAppealVerdict.
     const transaction = await getOrCreateTransaction(this.sequelize)
 
     return this.appealVerdictService.updateAppealDecision(

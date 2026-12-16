@@ -236,7 +236,8 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
     })
 
     // No appeal remains for this defendant, so the appeal appointment goes with
-    // the withdrawal even though another defendant's appeal keeps the case open.
+    // the withdrawal even though another defendant's appeal keeps the case
+    // open.
     it('should clear the appeal defender recorded on the defendant', () => {
       expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
         caseId,
@@ -266,8 +267,8 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
       )
     })
 
-    // The verdict appeal stands as long as anyone is still appealing it, so neither the
-    // appeal case nor the notification moves.
+    // The verdict appeal stands as long as anyone is still appealing it, so
+    // neither the appeal case nor the notification moves.
     it('should leave the appeal case standing', () => {
       expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
       expect(queueMessagesAfterCommit).not.toHaveBeenCalled()

@@ -176,7 +176,8 @@ export class VerdictService {
           (defendant) => verdict.defendantId === defendant.id,
         )
 
-        // This prevents the creation of verdicts for defendants that do not belong to the case
+        // This prevents the creation of verdicts for defendants that do not
+        // belong to the case
         if (!currentDefendant) {
           throw new BadRequestException(
             `Defendant ${verdict.defendantId} of case ${caseId} does not exist`,
@@ -226,8 +227,9 @@ export class VerdictService {
       return update
     }
 
-    // rulingDate should be set, but the case completed guard can not guarantee its presence
-    // ensure that ruling date is present to prevent side effects in handle service requirement update
+    // rulingDate should be set, but the case completed guard can not guarantee
+    // its presence ensure that ruling date is present to prevent side effects
+    // in handle service requirement update
     if (!rulingDate) {
       throw new BadRequestException(
         'Missing rulingDate for service requirement update',
@@ -236,7 +238,8 @@ export class VerdictService {
 
     const currentVerdict = await this.findById(verdictId, transaction)
 
-    // prevent updating service requirement AGAIN after a verdict has been served by police and potentially override the service date
+    // prevent updating service requirement AGAIN after a verdict has been
+    // served by police and potentially override the service date
     if (
       currentVerdict.serviceRequirement === ServiceRequirement.REQUIRED &&
       currentVerdict.serviceDate
@@ -245,7 +248,8 @@ export class VerdictService {
         `Cannot update service requirement to ${update.serviceRequirement} - verdict ${verdictId} has already been served`,
       )
     }
-    // in case of repeated update, we ensure that service date is not set for specific service requirements
+    // in case of repeated update, we ensure that service date is not set for
+    // specific service requirements
     return {
       ...update,
       ...(update.serviceRequirement === ServiceRequirement.NOT_APPLICABLE
@@ -555,7 +559,8 @@ export class VerdictService {
       const documentName = `Dómur í máli ${theCase.courtCaseNumber}`
 
       const orderByDate = new Date(verdictFile.created)
-      // add two months because we don't want the order by date to be in the past when delivered to the police
+      // add two months because we don't want the order by date to be in the
+      // past when delivered to the police
       orderByDate.setMonth(orderByDate.getMonth() + 2)
 
       const originalAncestorCaseId =
@@ -590,7 +595,8 @@ export class VerdictService {
         ),
       })
 
-      // update existing verdict with the external document id returned from the police
+      // update existing verdict with the external document id returned from the
+      // police
       await this.updateVerdict(
         verdict,
         {
@@ -745,10 +751,11 @@ export class VerdictService {
     return delivered
   }
 
-  // The court of appeals counterpart of deliverVerdictServiceCertificatesToPolice.
-  // LÖKE is not told who sends the certificate; the user names the actor in
-  // the failure log and notification: the presiding judge of the court of
-  // appeals, or the district court judge when the bench is not known.
+  // The court of appeals counterpart of
+  // deliverVerdictServiceCertificatesToPolice. LÖKE is not told who sends the
+  // certificate; the user names the actor in the failure log and notification:
+  // the presiding judge of the court of appeals, or the district court judge
+  // when the bench is not known.
   async deliverAppealVerdictServiceCertificatesToPolice(): Promise<
     VerdictServiceCertificateDelivery[]
   > {
@@ -830,7 +837,8 @@ export class VerdictService {
     transaction: Transaction,
     user?: TUser,
   ) {
-    // check specifically a verdict that is delivered and service status hasn't been updated
+    // check specifically a verdict that is delivered and service status hasn't
+    // been updated
     if (verdict.externalPoliceDocumentId && !verdict.serviceStatus) {
       const verdictInfo = await this.policeService.getVerdictDocumentStatus(
         verdict.externalPoliceDocumentId,
@@ -884,7 +892,8 @@ export class VerdictService {
           const verdict = getLatestVerdict(defendant.verdicts)
 
           if (verdict?.externalPoliceDocumentId) {
-            // Replace the verdict if an older one has already been sent to police
+            // Replace the verdict if an older one has already been sent to
+            // police
             await this.verdictRepositoryService.create(
               {
                 defendantId: defendant.id,

@@ -118,7 +118,8 @@ const generateDate = (date: Date | undefined): CaseTableCell<StringValue> => {
 const generateDefaultJudgementTag = (
   c: CaseTableRowCase,
 ): TagValue | undefined => {
-  // TODO: this will be fixed when we have considered ruling decision per defendant
+  // TODO: this will be fixed when we have considered ruling decision per
+  // defendant
   if (
     c.defendants &&
     c.defendants.length > 0 &&
@@ -410,8 +411,8 @@ const getAppealCaseNumberSortValue = (appealCaseNumber: string): string => {
   const [num, year] = appealCaseNumber.split('/') // Assume the number is of the form xxxxx/yyyy
 
   if (!num || !year) {
-    // Either the case does not yet have an appeal case number or it is malformed
-    // In both cases we return a default value
+    // Either the case does not yet have an appeal case number or it is
+    // malformed In both cases we return a default value
     return '000000000'
   }
 

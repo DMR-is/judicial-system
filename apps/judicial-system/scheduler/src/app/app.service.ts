@@ -27,7 +27,8 @@ type JobConfig = {
   execute: () => Promise<void | Logger>
 }
 
-// pass down today as a date prop to limit calls to now() to simplify mocked calls in tests
+// pass down today as a date prop to limit calls to now() to simplify mocked
+// calls in tests
 const getTodayAtTime = (today: Date, hour: number) => {
   const todayAtHour = new Date(today)
   return new Date(todayAtHour.setHours(hour, 0, 0, 0))

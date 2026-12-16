@@ -178,8 +178,8 @@ describe('useDebouncedField', () => {
 
     // Regression: the debounced save used to set the error message as a side
     // effect of deciding not to persist, so clearing a required field to retype
-    // it flagged an error mid-edit, while the field still had focus. Every other
-    // input in the app only reports errors on blur.
+    // it flagged an error mid-edit, while the field still had focus. Every
+    // other input in the app only reports errors on blur.
     it('should not show an error for a cleared required field until it is blurred', () => {
       const { result } = renderHook(() =>
         useDebouncedField({

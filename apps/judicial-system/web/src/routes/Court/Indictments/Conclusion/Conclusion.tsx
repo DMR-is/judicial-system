@@ -424,7 +424,8 @@ const Conclusion: FC = () => {
       )
 
   const stepIsValid = () => {
-    // Do not leave any uploads unfinished (staged DEFENDANT_RULING files are uploaded on confirm)
+    // Do not leave any uploads unfinished (staged DEFENDANT_RULING files are
+    // uploaded on confirm)
     const hasUnfinishedUploads = uploadFiles.some(
       (file) =>
         file.status !== FileUploadStatus.done &&

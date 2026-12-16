@@ -15,9 +15,9 @@ import { AppealCase } from './appealCase.model'
 import { User } from './user.model'
 
 // A judge sitting on an appeal case, one row per judge. The bench is ordered:
-// the judge at display order 0 is the presiding judge (dómsformaður). Every kind
-// of appeal case (ruling, ruling order and verdict appeals) shares this table,
-// as they share appeal_case.
+// the judge at display order 0 is the presiding judge (dómsformaður). Every
+// kind of appeal case (ruling, ruling order and verdict appeals) shares this
+// table, as they share appeal_case.
 @Table({
   tableName: 'appeal_case_judge',
   timestamps: true,

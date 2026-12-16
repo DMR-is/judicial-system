@@ -425,9 +425,10 @@ const HearingArrangements = () => {
               onClick: async () => {
                 setModalButtonLoading(ModalButtonLoading.SECONDARY)
 
-                // The arraignment date is not confirmed, so we only let registered
-                // advocates know that they are on the case. This is their only
-                // notification, so we do not navigate away until it has been sent.
+                // The arraignment date is not confirmed, so we only let
+                // registered advocates know that they are on the case. This is
+                // their only notification, so we do not navigate away until it
+                // has been sent.
                 const notificationSent = await sendNotification(
                   workingCase.id,
                   TrackedNotificationType.ADVOCATE_ASSIGNED,
@@ -448,7 +449,8 @@ const HearingArrangements = () => {
               onClick: async () => {
                 setModalButtonLoading(ModalButtonLoading.PRIMARY)
 
-                // Saving the arraignment date triggers the court date notifications
+                // Saving the arraignment date triggers the court date
+                // notifications
                 const courtDateSaved = await sendCourtDateToServer()
 
                 if (!courtDateSaved) {

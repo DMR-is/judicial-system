@@ -84,7 +84,8 @@ export class CaseRepositoryService {
   ) {}
 
   /**
-   * When the Sequelize query includes `policeCaseNumbers`, resolve that field from the junction table.
+   * When the Sequelize query includes `policeCaseNumbers`, resolve that field
+   * from the junction table.
    */
   private shouldResolvePoliceCaseNumbers(
     attributes?: FindAttributeOptions,
@@ -361,7 +362,8 @@ export class CaseRepositoryService {
 
   // Walks the parentCaseId duplicate chain to the newest non-deleted leaf.
   // Split cases are out of scope for case police state.
-  // Only id and state are loaded for children; callers must not rely on other fields.
+  // Only id and state are loaded for children; callers must not rely on other
+  // fields.
   async findLiveDescendantCase(
     theCase: Pick<Case, 'id' | 'state'>,
   ): Promise<Pick<Case, 'id' | 'state'>> {

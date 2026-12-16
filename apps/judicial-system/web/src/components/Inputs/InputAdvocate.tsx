@@ -47,8 +47,8 @@ interface Props {
 }
 
 /**
- * A reusable input component for advocates. It handles lawyer lookup, input validation
- * and setting/removing validation error message.
+ * A reusable input component for advocates. It handles lawyer lookup, input
+ * validation and setting/removing validation error message.
  */
 const InputAdvocate: FC<Props> = ({
   // The type of advocate being set.

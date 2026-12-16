@@ -1794,7 +1794,8 @@ export class InternalCaseService {
     const defendant = theCase.defendants?.[0]
 
     if (!defendant) {
-      // This should not happen as we always search for cases with a defendant national id
+      // This should not happen as we always search for cases with a defendant
+      // national id
       return theCase
     }
 

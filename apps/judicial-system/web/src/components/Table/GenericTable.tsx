@@ -82,7 +82,8 @@ const GenericTable = <Cell,>({
           aCells.length <= sortConfig.column ||
           bCells.length <= sortConfig.column
         ) {
-          // Should not happen, but if it does, don't sort and keep the original order
+          // Should not happen, but if it does, don't sort and keep the original
+          // order
           return 0
         }
 

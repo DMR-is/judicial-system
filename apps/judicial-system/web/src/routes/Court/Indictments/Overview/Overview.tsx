@@ -29,14 +29,16 @@ import {
   FormFooter,
   IndictmentCaseFilesList,
   IndictmentCaseScheduledCard,
-  // IndictmentsLawsBrokenAccordionItem, NOTE: Temporarily hidden while list of laws broken is not complete
+  // IndictmentsLawsBrokenAccordionItem, NOTE: Temporarily hidden while list of
+  // laws broken is not complete
   InfoCardActiveIndictment,
   PageHeader,
   PageLayout,
   PageTitle,
   ServiceAnnouncements,
   UserContext,
-  // useIndictmentsLawsBroken, NOTE: Temporarily hidden while list of laws broken is not complete
+  // useIndictmentsLawsBroken, NOTE: Temporarily hidden while list of laws
+  // broken is not complete
 } from '@judicial/judicial-system-web/src/components'
 import {
   CaseState,
@@ -60,7 +62,8 @@ const OverviewBody = ({
   const router = useRouter()
 
   const { workingCase, isLoadingWorkingCase } = useContext(FormContext)
-  // const lawsBroken = useIndictmentsLawsBroken(workingCase) NOTE: Temporarily hidden while list of laws broken is not complete
+  // const lawsBroken = useIndictmentsLawsBroken(workingCase)
+  // NOTE: Temporarily hidden while list of laws broken is not complete
 
   const latestDate = workingCase.courtDate ?? workingCase.arraignmentDate
 
@@ -113,8 +116,8 @@ const OverviewBody = ({
             <InfoCardActiveIndictment displayOpenCaseReference={true} />
           </Box>
           {/*
-            NOTE: Temporarily hidden while list of laws broken is not complete in
-            indictment cases
+            NOTE: Temporarily hidden while list of laws broken is not complete
+            in indictment cases
 
             {lawsBroken.size > 0 && (
               <Box marginBottom={5}>
@@ -204,9 +207,10 @@ const IndictmentOverview = () => {
     useContext(FormContext)
   const { updateDefendants } = useDefendants()
 
-  // Once the user finishes or dismisses the modal we must not re-open it for the
-  // same loaded case — workingCase.state stays WAITING_FOR_CANCELLATION until the
-  // case is re-fetched, so the effect below would otherwise fire again.
+  // Once the user finishes or dismisses the modal we must not re-open it for
+  // the same loaded case — workingCase.state stays WAITING_FOR_CANCELLATION
+  // until the case is re-fetched, so the effect below would otherwise fire
+  // again.
   const dismissedRef = useRef(false)
 
   const dismissAndGoToDashboard = () => {

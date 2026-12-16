@@ -19,7 +19,8 @@ const bootstrap = async () => {
   app.use(express.json({ type: ['application/json'] }))
 
   // Give the app a chance to start up before starting to handle messages.
-  // This is also useful in local development where the app might be restarted before shutting down.
+  // This is also useful in local development where the app might be restarted
+  // before shutting down.
   await new Promise((resolve) =>
     setTimeout(resolve, appModuleConfig().waitTimeSeconds * 1000),
   )

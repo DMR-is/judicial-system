@@ -75,7 +75,8 @@ module.exports = {
           },
           { transaction: t },
         ),
-        // Don't need to rollback modification to accused_name as the default value was NULL
+        // Don't need to rollback modification to accused_name as the default
+        // value was NULL
       ]),
     )
   },

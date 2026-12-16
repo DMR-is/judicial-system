@@ -6,7 +6,8 @@ import type { Feature } from '@judicial/judicial-system/types'
 
 import { featureModuleConfig } from './feature.config'
 
-// This controller is not guearded as it should also be available to users not logged in
+// This controller is not guearded as it should also be available to users not
+// logged in
 @Controller('api/feature')
 export class FeatureController {
   constructor(

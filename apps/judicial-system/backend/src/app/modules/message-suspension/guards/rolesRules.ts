@@ -3,7 +3,8 @@ import { User, UserRole } from '@judicial/judicial-system/types'
 
 // Allows local admins who have been granted the capability to manage message
 // suspensions. Super admins are always allowed via the adminRule, so this rule
-// only needs to gate the local admin role on the canManageMessageSuspension flag.
+// only needs to gate the local admin role on the canManageMessageSuspension
+// flag.
 export const messageSuspensionManagerRule: RolesRule = {
   role: UserRole.LOCAL_ADMIN,
   type: RulesType.BASIC,
