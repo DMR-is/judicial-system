@@ -503,6 +503,8 @@ query Case($input: CaseQueryInput!) {
         }
         verdict {
           id
+          caseId
+          defendantId
           appealDate
           appealDecision
           serviceRequirement
