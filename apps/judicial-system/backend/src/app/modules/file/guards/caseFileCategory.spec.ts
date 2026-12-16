@@ -1218,3 +1218,120 @@ describe('canLimitedAccessUserViewCaseFile - incomplete verdict statements', () 
     expect(canView).toBe(false)
   })
 })
+
+describe('canLimitedAccessUserViewCaseFile - prosecution verdict appeal case file', () => {
+  const nationalId = '1234567890'
+  const category = CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE
+  const defender = {
+    nationalId,
+    name: 'Defender',
+    role: UserRole.DEFENDER,
+  } as User
+  const dismissed = new Date('2024-01-10')
+  const uploaded = new Date('2024-02-01')
+
+  const canDefenderView = (
+    defendants?: Defendant[],
+    civilClaimants?: CivilClaimant[],
+  ) =>
+    canLimitedAccessUserViewCaseFile({
+      user: defender,
+      caseType: CaseType.INDICTMENT,
+      caseState: CaseState.COMPLETED,
+      caseFileCategory: category,
+      fileCreated: uploaded,
+      defendants,
+      civilClaimants,
+      appealEventLogs: [],
+    })
+
+  it.each([
+    [
+      'a confirmed appeal defender',
+      [
+        makeDefendant({
+          appealDefenderNationalId: nationalId,
+          isAppealDefenderConfirmed: true,
+        }),
+      ],
+      undefined,
+    ],
+    [
+      'a confirmed appeal spokesperson',
+      undefined,
+      [
+        makeCivilClaimant({
+          hasSpokesperson: false,
+          isSpokespersonConfirmed: false,
+          caseFilesSharedWithSpokesperson: false,
+          spokespersonNationalId: '0000000000',
+          appealSpokespersonNationalId: nationalId,
+          isAppealSpokespersonConfirmed: true,
+        }),
+      ],
+    ],
+    [
+      'a district defender with access to the case files',
+      [
+        makeDefendant({
+          defenderNationalId: nationalId,
+          isDefenderChoiceConfirmed: true,
+          caseFilesSharedWithDefender: true,
+        }),
+      ],
+      undefined,
+    ],
+  ])('can be viewed by %s', (_, defendants, civilClaimants) => {
+    expect(canDefenderView(defendants, civilClaimants)).toBe(true)
+  })
+
+  it('cannot be viewed by a district defender without access to the case files', () => {
+    expect(
+      canDefenderView([
+        makeDefendant({
+          defenderNationalId: nationalId,
+          isDefenderChoiceConfirmed: true,
+          caseFilesSharedWithDefender: false,
+        }),
+      ]),
+    ).toBe(false)
+  })
+
+  it('cannot be viewed by a district-only defender of a client dismissed before it was filed', () => {
+    expect(
+      canDefenderView([
+        makeDefendant({
+          defenderNationalId: nationalId,
+          isDefenderChoiceConfirmed: true,
+          caseFilesSharedWithDefender: true,
+          eventLogs: [
+            {
+              eventType: DefendantEventType.INDICTMENT_DISMISSED,
+              created: dismissed,
+            },
+          ],
+        }),
+      ]),
+    ).toBe(false)
+  })
+
+  it('can be viewed by a confirmed appeal advocate whose client was dismissed before it was filed', () => {
+    expect(
+      canDefenderView([
+        makeDefendant({
+          defenderNationalId: nationalId,
+          isDefenderChoiceConfirmed: true,
+          caseFilesSharedWithDefender: true,
+          appealDefenderNationalId: nationalId,
+          isAppealDefenderConfirmed: true,
+          eventLogs: [
+            {
+              eventType: DefendantEventType.INDICTMENT_DISMISSED,
+              created: dismissed,
+            },
+          ],
+        }),
+      ]),
+    ).toBe(true)
+  })
+})

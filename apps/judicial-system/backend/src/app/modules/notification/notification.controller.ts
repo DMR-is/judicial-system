@@ -32,6 +32,7 @@ import {
   districtCourtRegistrarNotificationRule,
   prosecutorAppealNotificationRule,
   prosecutorNotificationRule,
+  publicProsecutorStaffAppealNotificationRule,
 } from './guards/rolesRules'
 import { SendNotificationResponse } from './models/sendNotification.response'
 import { NotificationService } from './services/notification.service'
@@ -76,7 +77,11 @@ export class NotificationController {
   }
 
   @UseGuards(CaseWriteGuard, AppealCaseExistsGuard)
-  @RolesRules(prosecutorAppealNotificationRule, defenderAppealNotificationRule)
+  @RolesRules(
+    prosecutorAppealNotificationRule,
+    defenderAppealNotificationRule,
+    publicProsecutorStaffAppealNotificationRule,
+  )
   @Post('appeal/:appealCaseId/notification')
   @ApiCreatedResponse({
     type: SendNotificationResponse,

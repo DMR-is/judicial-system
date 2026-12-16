@@ -95,6 +95,7 @@ describe('findAppealCaseOfCaseFile', () => {
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
   ])('finds the verdict appeal for %s', (category) => {
     expect(findAppealCaseOfCaseFile(theCase, { category } as CaseFile)).toBe(
       verdictAppeal,
@@ -1156,11 +1157,35 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     ).toEqual([])
   })
 
-  // The district court verdict goes whoever appealed.
+  // The district court verdict is sent no matter who appealed.
   it('sends the verdict', () => {
     const verdict = file(CaseFileCategory.RULING)
 
     expect(filesSent([verdict], [])).toEqual([verdict.id])
+  })
+
+  // The prosecution's appeal case files belong to the appeal as a whole, so
+  // they are sent no matter who appealed.
+  it('sends the prosecution case files', () => {
+    const prosecutionCaseFile = file(
+      CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+    )
+
+    expect(filesSent([prosecutionCaseFile], [])).toEqual([
+      prosecutionCaseFile.id,
+    ])
+  })
+
+  it.each([
+    ['deleted', { state: CaseFileState.DELETED }],
+    ['missing from storage', { isKeyAccessible: false }],
+  ])('does not send a prosecution case file that is %s', (_, fields) => {
+    expect(
+      filesSent(
+        [file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE, fields)],
+        [],
+      ),
+    ).toEqual([])
   })
 
   describe('statements', () => {
