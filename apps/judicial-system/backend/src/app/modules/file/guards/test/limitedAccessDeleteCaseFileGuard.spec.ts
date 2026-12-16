@@ -53,8 +53,9 @@ describe('LimitedAccess Delete Case File Guard', () => {
         CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE,
       ]
       const defender = { role: UserRole.DEFENDER, nationalId: '1111111111' }
-      // The defender is one of two on the case: the defence appeal files of
-      // a request case are shared among its defenders.
+      // The defender is one of two on the case. A file that names no
+      // defendant was filed for the whole defence, so any defender on the
+      // case may delete it.
       const defendants = [
         { id: 'a', defenderNationalId: '2222222222' },
         { id: 'b', defenderNationalId: defender.nationalId },
@@ -120,6 +121,31 @@ describe('LimitedAccess Delete Case File Guard', () => {
               expect(givenWhenThen().result).toBe(false)
             },
           )
+        },
+      )
+
+      describe.each(allowedCaseFileCategories)(
+        'a defender and a file filed for a defendant: %s',
+        (category) => {
+          it('should activate for the defender of that defendant', () => {
+            mockRequest.mockImplementationOnce(() => ({
+              user: { currentUser: defender },
+              case: completedCase,
+              caseFile: { category, defendantId: 'b' },
+            }))
+
+            expect(givenWhenThen().result).toBe(true)
+          })
+
+          it("should not activate for another defendant's defender", () => {
+            mockRequest.mockImplementationOnce(() => ({
+              user: { currentUser: defender },
+              case: completedCase,
+              caseFile: { category, defendantId: 'a' },
+            }))
+
+            expect(givenWhenThen().result).toBe(false)
+          })
         },
       )
 

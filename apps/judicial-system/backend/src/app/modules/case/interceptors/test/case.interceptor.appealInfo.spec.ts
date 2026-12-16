@@ -476,7 +476,12 @@ describe('getAppealCaseStatementDates', () => {
   const later = new Date('2026-04-03T12:00:00.000Z')
 
   describe('request cases', () => {
-    it('returns the latest prosecutor and defender statement dates', () => {
+    const theCase = {
+      type: CaseType.CUSTODY,
+      defendants: [{ id: 'defendant-1' }, { id: 'defendant-2' }],
+    } as Case
+
+    it('returns the latest prosecutor statement date and the latest statement date of each defendant', () => {
       const appealCase = {
         appealEventLogs: [
           {
@@ -492,40 +497,85 @@ describe('getAppealCaseStatementDates', () => {
           {
             eventType: AppealEventType.APPEAL_STATEMENT_SENT,
             userRole: UserRole.DEFENDER,
+            defendantId: 'defendant-1',
             created: earlier,
           },
           {
             eventType: AppealEventType.APPEAL_STATEMENT_SENT,
             userRole: UserRole.DEFENDER,
+            defendantId: 'defendant-1',
             created: later,
           },
         ] as AppealEventLog[],
       } as AppealCase
-      const theCase = { type: CaseType.CUSTODY } as Case
 
       expect(getAppealCaseStatementDates(appealCase, theCase)).toEqual({
         prosecutorStatementDate: later,
-        defendantStatementDate: later,
+        defendantStatementDates: [
+          { defendantId: 'defendant-1', statementDate: later },
+        ],
       })
     })
 
-    it('omits the indictment-only list fields', () => {
+    it("does not credit one defender's statement to the other defendant", () => {
+      const appealCase = {
+        appealEventLogs: [
+          {
+            eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+            userRole: UserRole.DEFENDER,
+            defendantId: 'defendant-2',
+            created: earlier,
+          },
+        ] as AppealEventLog[],
+      } as AppealCase
+
+      expect(
+        getAppealCaseStatementDates(appealCase, theCase)
+          .defendantStatementDates,
+      ).toEqual([{ defendantId: 'defendant-2', statementDate: earlier }])
+    })
+
+    it('lets a statement filed for the whole defence stand for every defendant without one of its own', () => {
+      const appealCase = {
+        appealEventLogs: [
+          {
+            eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+            userRole: UserRole.DEFENDER,
+            created: earlier,
+          },
+          {
+            eventType: AppealEventType.APPEAL_STATEMENT_SENT,
+            userRole: UserRole.DEFENDER,
+            defendantId: 'defendant-2',
+            created: later,
+          },
+        ] as AppealEventLog[],
+      } as AppealCase
+
+      expect(
+        getAppealCaseStatementDates(appealCase, theCase)
+          .defendantStatementDates,
+      ).toEqual([
+        { defendantId: 'defendant-1', statementDate: earlier },
+        { defendantId: 'defendant-2', statementDate: later },
+      ])
+    })
+
+    it('omits the civil claimant list and the singular defendant date', () => {
       const appealCase = { appealEventLogs: [] } as unknown as AppealCase
-      const theCase = { type: CaseType.CUSTODY } as Case
 
       const dates = getAppealCaseStatementDates(appealCase, theCase)
 
-      expect(dates).not.toHaveProperty('defendantStatementDates')
+      expect(dates).not.toHaveProperty('defendantStatementDate')
       expect(dates).not.toHaveProperty('civilClaimantStatementDates')
     })
 
-    it('returns undefined dates when there are no events', () => {
+    it('returns no dates when there are no events', () => {
       const appealCase = { appealEventLogs: [] } as unknown as AppealCase
-      const theCase = { type: CaseType.CUSTODY } as Case
 
       expect(getAppealCaseStatementDates(appealCase, theCase)).toEqual({
         prosecutorStatementDate: undefined,
-        defendantStatementDate: undefined,
+        defendantStatementDates: [],
       })
     })
   })

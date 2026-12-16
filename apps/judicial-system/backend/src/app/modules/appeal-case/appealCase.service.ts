@@ -145,8 +145,7 @@ export class AppealCaseService {
     const parties = isDefenceUser(user)
       ? resolveDefenceParties(theCase, user.nationalId)
       : []
-    // Prosecution and request-case collective defence carry no party, but still
-    // get a single event row.
+    // The prosecution carries no party, but still gets a single event row.
     const partyRows = parties.length > 0 ? parties : [{}]
 
     await this.writeEventLogRows(
@@ -759,9 +758,9 @@ export class AppealCaseService {
   // The conditions for appealing the ruling of a request case outside the
   // court record. They are the ones the case payload reports as
   // canProsecutorAppeal / canDefenderAppeal, which the web offers the appeal
-  // action on, plus who the appellant is. The defence of a request case appeals
-  // collectively, so any defender of a defendant on the case may file. The
-  // appeal deadline is deliberately not among them: a late appeal is accepted
+  // action on, plus who the appellant is. Any defender of a defendant on the
+  // case may file, and the appeal is recorded for the defendants they defend.
+  // The appeal deadline is deliberately not among them: a late appeal is accepted
   // and its admissibility is for the court of appeals to decide.
   private verifyRequestCaseAppeal(theCase: Case, user: User): void {
     const isProsecutionAppeal = isProsecutionUser(user)

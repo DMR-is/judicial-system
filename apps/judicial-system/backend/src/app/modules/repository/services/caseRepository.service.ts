@@ -33,6 +33,7 @@ import { Defendant } from '../models/defendant.model'
 import { Institution } from '../models/institution.model'
 import { User } from '../models/user.model'
 import {
+  appealVerdictServiceCertificateCaseInclude,
   archivableCaseInclude,
   archivableCaseOrder,
   archivableCaseWhere,
@@ -517,6 +518,46 @@ export class CaseRepositoryService {
     } catch (error) {
       this.logger.error(
         'Error finding indictment cases for the verdict appeal deadline check:',
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  // The ruled indictment cases from LÖKE with a court of appeals verdict,
+  // for delivering its service certificates once the deadline to appeal it to
+  // the Supreme Court has passed.
+  async findIndictmentCasesForAppealVerdictServiceCertificateCheck(): Promise<
+    Case[]
+  > {
+    try {
+      this.logger.debug(
+        'Finding indictment cases for the court of appeals verdict service certificate check',
+      )
+
+      const results = await this.caseModel.findAll({
+        where: {
+          state: completedIndictmentCaseStates,
+          type: CaseType.INDICTMENT,
+          indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+          origin: CaseOrigin.LOKE,
+        },
+        include: appealVerdictServiceCertificateCaseInclude,
+      })
+
+      this.logger.debug(
+        `Found ${results.length} indictment cases for the court of appeals verdict service certificate check`,
+      )
+
+      if (results.length > 0) {
+        await this.resolvePoliceCaseNumbersForCaseGraph(results)
+      }
+
+      return results
+    } catch (error) {
+      this.logger.error(
+        'Error finding indictment cases for the court of appeals verdict service certificate check:',
         { error },
       )
 

@@ -82,6 +82,7 @@ export enum PoliceDocumentType {
   RVFK = 'RVFK', // Fyrirkall í S-málum
   RVBD = 'RVBD', // Birtingarvottorð fyrirkalls í S-málum
   BRTNG_RVBD = 'BRTNG_RVBD', // Birtingarvottorð dóms í S-málum
+  BRTNG_RVBD_LANDRETTAR = 'BRTNG_RVBD_LANDRETTAR', // Birtingarvottorð Landsréttardóms í S-málum
 }
 
 export interface PoliceDocument {

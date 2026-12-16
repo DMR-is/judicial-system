@@ -111,9 +111,9 @@ const getAvailableActionsIncludes = (user: User): CaseIncludes => {
           },
         },
       },
-      // Needed to resolve defence appellants: request-case collective defenders
-      // and per-party (dismissed indictment) confirmed defenders /
-      // spokespersons.
+      // Needed to resolve defence appellants: request-case defenders of the
+      // defendants an appeal names and per-party (dismissed indictment)
+      // confirmed defenders / spokespersons.
       defendants: {
         attributes: ['id', 'isDefenderChoiceConfirmed', 'defenderNationalId'],
       },
