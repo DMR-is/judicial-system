@@ -31,6 +31,11 @@ export const adminInstitutionScope: {
   ],
 }
 
+// The public prosecutor's office argues every criminal case before the Court
+// of Appeals, so the prosecution side of a verdict appeal is always this
+// office.
+export const PUBLIC_PROSECUTORS_OFFICE_NAME = 'Ríkissaksóknari'
+
 export const prosecutorsOfficeTypes = [
   InstitutionType.POLICE_PROSECUTORS_OFFICE,
   InstitutionType.DISTRICT_PROSECUTORS_OFFICE,

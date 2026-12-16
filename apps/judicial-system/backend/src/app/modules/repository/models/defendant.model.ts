@@ -90,6 +90,22 @@ export class Defendant extends Model {
     )
   }
 
+  // Whether the defence user acts - at either court - for any defendant on
+  // the case. Every defender on the case may read what the court sent the
+  // civil claimants' spokespersons, since the defence answers the claims.
+  static isConfirmedDefenderOnCase(
+    defenderNationalId: string,
+    defendants?: Defendant[],
+  ) {
+    return Boolean(
+      Defendant.isConfirmedDefenderOfDefendant(defenderNationalId, defendants) ||
+        Defendant.isConfirmedAppealDefenderOfDefendant(
+          defenderNationalId,
+          defendants,
+        ),
+    )
+  }
+
   @Column({
     type: DataType.UUID,
     primaryKey: true,

@@ -30,6 +30,7 @@ import {
   districtCourtRegistrarRule,
   prosecutorRepresentativeRule,
   prosecutorRule,
+  publicProsecutionProsecutorRule,
   publicProsecutorStaffRule,
 } from '../../guards'
 import { getOrCreateTransaction } from '../../middleware'
@@ -49,7 +50,6 @@ import {
   courtOfAppealsAssistantUpdateDefendantRule,
   courtOfAppealsJudgeUpdateDefendantRule,
   courtOfAppealsRegistrarUpdateDefendantRule,
-  publicProsecutionProsecutorUpdateDefendantsRule,
 } from './guards/rolesRules'
 import { DeleteDefendantResponse } from './models/delete.response'
 import { DefendantService } from './defendant.service'
@@ -126,7 +126,7 @@ export class DefendantController {
     districtCourtRegistrarRule,
     districtCourtAssistantRule,
     publicProsecutorStaffRule,
-    publicProsecutionProsecutorUpdateDefendantsRule,
+    publicProsecutionProsecutorRule,
   )
   @Patch()
   @ApiOkResponse({

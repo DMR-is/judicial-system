@@ -41,6 +41,7 @@ import {
 } from '@judicial/judicial-system/types'
 
 import { nowFactory } from '../../factories'
+import { getDefendantsSentOnVerdict } from '../../formatters'
 import { defenderRule, prisonSystemStaffRule } from '../../guards'
 import { getOrCreateTransaction } from '../../middleware'
 import { EventService } from '../event'
@@ -456,23 +457,58 @@ export class LimitedAccessCaseController {
       `Getting the ruling sent to prison admin pdf for indictment case ${caseId} as a pdf document`,
     )
 
-    // TODO: Clarity on if/when we should prevent this PDF from being created
-    // Like if certain defendants aren't in the right state in terms of
-    // being sent to prison admin. To start with lets assume we surely
-    // don't want to make this PDF if none of the defendants have been
-    // sent to the prison admin.
-    const isSentToPrisonAdmin = theCase.defendants?.some(
-      (defendant) => defendant.isSentToPrisonAdmin,
-    )
+    // The document covers the defendants sent on the district court verdict
+    // (or on the fine). A co-defendant sent on the court of appeals verdict
+    // has a document of its own.
+    const isSentOnDistrictCourtVerdict =
+      getDefendantsSentOnVerdict(theCase, 'DISTRICT_COURT').length > 0
 
-    if (!isSentToPrisonAdmin) {
+    if (!isSentOnDistrictCourtVerdict) {
       throw new BadRequestException(
-        `Cannot generate a ruling sent to prison admin pdf for case ${caseId} as none of the defendants have been sent to prison admin
-        `,
+        `Cannot generate a ruling sent to prison admin pdf for case ${caseId} as none of the defendants have been sent to prison admin on the district court verdict`,
       )
     }
 
     const pdf = await this.pdfService.getRulingSentToPrisonAdminPdf(theCase)
+
+    res.end(pdf)
+  }
+
+  @UseGuards(
+    JwtAuthUserGuard,
+    RolesGuard,
+    CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    CaseReadGuard,
+  )
+  @RolesRules(prisonSystemStaffRule)
+  @Get('case/:caseId/limitedAccess/appealVerdictSentToPrisonAdmin')
+  @Header('Content-Type', 'application/pdf')
+  @ApiOkResponse({
+    content: { 'application/pdf': {} },
+    description:
+      'Gets the court of appeals verdict sent to prison admin file for an existing case as a pdf document',
+  })
+  async getAppealVerdictSentToPrisonAdminPdf(
+    @Param('caseId') caseId: string,
+    @CurrentCase() theCase: Case,
+    @Res() res: Response,
+  ): Promise<void> {
+    this.logger.debug(
+      `Getting the court of appeals verdict sent to prison admin pdf for indictment case ${caseId} as a pdf document`,
+    )
+
+    const isSentOnCourtOfAppealsVerdict =
+      getDefendantsSentOnVerdict(theCase, 'COURT_OF_APPEALS').length > 0
+
+    if (!isSentOnCourtOfAppealsVerdict) {
+      throw new BadRequestException(
+        `Cannot generate a court of appeals verdict sent to prison admin pdf for case ${caseId} as none of the defendants have been sent to prison admin on the court of appeals verdict`,
+      )
+    }
+
+    const pdf =
+      await this.pdfService.getAppealVerdictSentToPrisonAdminPdf(theCase)
 
     res.end(pdf)
   }

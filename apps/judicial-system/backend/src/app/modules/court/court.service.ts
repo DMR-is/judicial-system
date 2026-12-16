@@ -31,6 +31,7 @@ import {
   courtSubtypes,
   IndictmentSubtypeMap,
   isIndictmentCase,
+  PUBLIC_PROSECUTORS_OFFICE_NAME,
   UserRole,
 } from '@judicial/judicial-system/types'
 
@@ -111,7 +112,6 @@ export interface VerdictAppealStatementDeadline {
 const VERDICT_APPEAL_PROSECUTION_TYPE = 'Ákæruvaldið'
 // eslint-disable-next-line local-rules/disallow-kennitalas
 const VERDICT_APPEAL_PROSECUTION_NATIONAL_ID = '5301750229'
-const VERDICT_APPEAL_PROSECUTION_NAME = 'Ríkissaksóknari'
 
 // The defence party of an appealed criminal case is a defendant, and the
 // defender who represents them before the court of appeals is a lawyer.
@@ -1347,7 +1347,7 @@ export class CourtService {
       const content = JSON.stringify({
         type: VERDICT_APPEAL_PROSECUTION_TYPE,
         nationalId: VERDICT_APPEAL_PROSECUTION_NATIONAL_ID,
-        name: VERDICT_APPEAL_PROSECUTION_NAME,
+        name: PUBLIC_PROSECUTORS_OFFICE_NAME,
         prosecutorNationalId: prosecutor?.nationalId,
         prosecutorName: prosecutor?.name,
         prosecutorTitle: prosecutor?.title,

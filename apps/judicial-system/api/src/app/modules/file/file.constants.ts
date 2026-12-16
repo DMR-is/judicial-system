@@ -32,6 +32,10 @@ export const RULING_SENT_TO_PRISON_ADMIN_ENDPOINTS = [
   'rulingSentToPrisonAdmin',
   'rulingSentToPrisonAdmin/:fileName',
 ]
+export const APPEAL_VERDICT_SENT_TO_PRISON_ADMIN_ENDPOINTS = [
+  'appealVerdictSentToPrisonAdmin',
+  'appealVerdictSentToPrisonAdmin/:fileName',
+]
 export const VERDICT_SERVICE_CERTIFICATE_ENDPOINTS = [
   'verdictServiceCertificate/:defendantId',
   'verdictServiceCertificate/:defendantId/:fileName',

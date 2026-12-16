@@ -21,7 +21,9 @@ import { CivilClaimant, Defendant } from '../../repository'
  * what the court sends the other's defender.
  *
  * Who acts for a party is the advocate the district court confirmed, or the
- * appeal advocate the court of appeals confirmed on that same party.
+ * appeal advocate the court of appeals confirmed on that same party. Any
+ * defender on the case is also let at a civil claimant's document, since the
+ * defence answers the claims; a spokesperson is never let at a defendant's.
  *
  * Anyone who is not a defence user passes - which of them the route admits is
  * the role rules' business.
@@ -72,10 +74,15 @@ export class DefenceAdvocateOfPartyGuard implements CanActivate {
       !CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
         user.nationalId,
         [civilClaimant],
+      ) &&
+      // Without the case's defendants nobody is let through on this ground.
+      !Defendant.isConfirmedDefenderOnCase(
+        user.nationalId,
+        request.case?.defendants,
       )
     ) {
       throw new ForbiddenException(
-        `Spokesperson is not confirmed for civil claimant ${civilClaimant.id}`,
+        `Advocate is not confirmed for civil claimant ${civilClaimant.id}`,
       )
     }
 

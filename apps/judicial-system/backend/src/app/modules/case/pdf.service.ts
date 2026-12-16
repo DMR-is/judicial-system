@@ -28,6 +28,7 @@ import type { AppealSummonsPdfDefendant } from '../../formatters'
 import {
   Confirmation,
   createAppealSummons,
+  createAppealVerdictSentToPrisonAdminPdf,
   createAppealVerdictServiceCertificate,
   createCaseFilesRecord,
   createFineSentToPrisonAdminPdf,
@@ -563,9 +564,13 @@ export class PdfService {
       theCase.indictmentRulingDecision === CaseIndictmentRulingDecision.FINE
     ) {
       return await createFineSentToPrisonAdminPdf(theCase)
-    } else {
-      return await createRulingSentToPrisonAdminPdf(theCase)
     }
+
+    return await createRulingSentToPrisonAdminPdf(theCase)
+  }
+
+  async getAppealVerdictSentToPrisonAdminPdf(theCase: Case): Promise<Buffer> {
+    return await createAppealVerdictSentToPrisonAdminPdf(theCase)
   }
 
   async getAppealSummonsPdf(
