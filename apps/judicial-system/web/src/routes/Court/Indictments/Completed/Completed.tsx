@@ -62,8 +62,13 @@ const Completed: FC = () => {
   const { workingCase, isLoadingWorkingCase, caseNotFound } =
     useContext(FormContext)
   const { deliverCaseVerdict } = useVerdict()
-  const { uploadFiles, addUploadFiles, updateUploadFile, removeUploadFile } =
-    useUploadFiles(workingCase.caseFiles)
+  const {
+    uploadFiles,
+    addUploadFiles,
+    updateUploadFile,
+    removeUploadFile,
+    uploadPendingFiles,
+  } = useUploadFiles(workingCase.caseFiles)
   const { handleUpload } = useS3Upload(workingCase.id)
   const { createEventLog } = useEventLog()
   const { appealBanner, appealModals } = useAppealCaseBanner()
@@ -118,10 +123,7 @@ const Completed: FC = () => {
   const handleCaseConfirmation = useCallback(async () => {
     setIsLoading(true)
 
-    const uploadResult = await handleUpload(
-      uploadFiles.filter((file) => file.percent === 0),
-      updateUploadFile,
-    )
+    const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (uploadResult !== 'ALL_SUCCEEDED') {
       setIsLoading(false)
@@ -149,8 +151,7 @@ const Completed: FC = () => {
     completeCaseConfirmation()
   }, [
     handleUpload,
-    uploadFiles,
-    updateUploadFile,
+    uploadPendingFiles,
     defendantsWithVerdict,
     workingCase.indictmentSentToPublicProsecutorDate,
     completeCaseConfirmation,
