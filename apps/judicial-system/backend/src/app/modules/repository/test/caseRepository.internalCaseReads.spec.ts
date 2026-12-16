@@ -8,6 +8,7 @@ import {
   CaseType,
   completedIndictmentCaseStates,
   DateType,
+  ServiceRequirement,
 } from '@judicial/judicial-system/types'
 
 import { createTestingRepositoryModule } from './createTestingRepositoryModule'
@@ -17,6 +18,7 @@ import { User } from '../models/user.model'
 import { CaseDefendantPoliceCaseNumberRepositoryService } from '../services/caseDefendantPoliceCaseNumber.repository.service'
 import { CaseRepositoryService } from '../services/caseRepository.service'
 import {
+  appealVerdictServiceCertificateCaseInclude,
   archivableCaseInclude,
   archivableCaseOrder,
   archivableCaseWhere,
@@ -253,6 +255,51 @@ describe('CaseRepositoryService - internal case reads', () => {
     })
   })
 
+  describe('findIndictmentCasesForAppealVerdictServiceCertificateCheck', () => {
+    let result: Case[]
+
+    beforeEach(async () => {
+      result =
+        await caseRepositoryService.findIndictmentCasesForAppealVerdictServiceCertificateCheck()
+    })
+
+    it('should only read ruled indictment cases from LOKE with a court of appeals verdict', () => {
+      expect(findAllOptions().where).toEqual({
+        state: completedIndictmentCaseStates,
+        type: CaseType.INDICTMENT,
+        indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+        origin: CaseOrigin.LOKE,
+      })
+      expect(findAllOptions().include).toBe(
+        appealVerdictServiceCertificateCaseInclude,
+      )
+      expect(
+        included(
+          appealVerdictServiceCertificateCaseInclude,
+          'verdictAppealCase',
+        ),
+      ).toEqual(expect.objectContaining({ required: true }))
+      const defendants = included(
+        appealVerdictServiceCertificateCaseInclude,
+        'defendants',
+      ) as { required: boolean; include: unknown }
+      expect(defendants.required).toBe(true)
+      expect(included(defendants.include, 'appealVerdicts')).toEqual(
+        expect.objectContaining({
+          required: true,
+          where: {
+            serviceRequirement: ServiceRequirement.REQUIRED,
+            serviceDate: { [Op.ne]: null },
+          },
+        }),
+      )
+      expect(mockResolvePoliceCaseNumbersForCases).toHaveBeenCalledWith(cases, {
+        transaction: undefined,
+      })
+      expect(result).toBe(cases)
+    })
+  })
+
   describe('findCasesWithHearingArrangementsOnDate', () => {
     const date = new Date('2026-09-17T11:30:00.000Z')
     const dateAsGiven = new Date(date)
@@ -346,6 +393,41 @@ describe('CaseRepositoryService - internal case reads', () => {
       ])
     })
 
+    it('should read the verdict appeal state, its summons services and its appeal events without requiring an appeal', () => {
+      const verdictAppealCase = included(
+        defendantIndictmentCaseListInclude,
+        'verdictAppealCase',
+      ) as { required: boolean; attributes: string[]; include: unknown }
+      const appealSummonses = included(
+        verdictAppealCase.include,
+        'appealSummonses',
+      ) as { include: unknown }
+
+      expect(verdictAppealCase.required).toBe(false)
+      expect(verdictAppealCase.attributes).toEqual(['id', 'appealState'])
+      expect(included(appealSummonses.include, 'services')).toEqual(
+        expect.objectContaining({
+          required: false,
+          attributes: expect.arrayContaining([
+            'defendantId',
+            'externalPoliceDocumentId',
+            'sentToServiceDate',
+          ]),
+        }),
+      )
+      expect(included(verdictAppealCase.include, 'appealEventLogs')).toEqual(
+        expect.objectContaining({
+          required: false,
+          attributes: expect.arrayContaining([
+            'defendantId',
+            'eventType',
+            'userRole',
+            'created',
+          ]),
+        }),
+      )
+    })
+
     it('should not resolve police case numbers it did not read', () => {
       expect(mockResolvePoliceCaseNumbersForCases).not.toHaveBeenCalled()
     })
@@ -421,6 +503,16 @@ describe('CaseRepositoryService - internal case reads', () => {
           'appealConclusion',
         ]),
       )
+    })
+
+    it('should read the prosecution side of a verdict appeal with its office', () => {
+      for (const as of ['appealProsecutor', 'indictmentReviewer']) {
+        expect(included(defendantIndictmentCaseInclude, as)).toEqual(
+          expect.objectContaining({
+            include: [expect.objectContaining({ as: 'institution' })],
+          }),
+        )
+      }
     })
 
     it('should not load civil claimants on the defendant mailbox include', () => {

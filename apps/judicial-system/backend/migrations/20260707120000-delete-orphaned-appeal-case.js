@@ -3,9 +3,9 @@
 // A single orphaned appeal case exists in production with no appeal behind it.
 // The case (PSYCHIATRIC_EXAMINATION) completed on 2024-10-29 with both parties
 // accepting the ruling, yet an appeal case was created 17 months later on
-// 2026-03-30 (created == appeal_date == 2026-03-30T14:48:12.395Z). It carries no
-// evidence of a real appeal: no APPEALED event, no postponed appeal dates, no
-// appealed_by_national_id, no APPEAL decision, and it never progressed past
+// 2026-03-30 (created == appeal_date == 2026-03-30T14:48:12.395Z). It carries
+// no evidence of a real appeal: no APPEALED event, no postponed appeal dates,
+// no appealed_by_national_id, no APPEAL decision, and it never progressed past
 // APPEALED (no appeal case number, no received-by-court date, no judges, no
 // ruling, no appeal files).
 //
@@ -16,8 +16,8 @@
 // case and are left untouched (they carry no appeal_case_id link).
 //
 // Guarded so it no-ops if the row was already removed manually or if it somehow
-// progressed. down is a no-op - a spurious row that should never have existed is
-// not sensibly restorable.
+// progressed. down is a no-op - a spurious row that should never have existed
+// is not sensibly restorable.
 
 const APPEAL_CASE_ID = 'ad5a23ab-b2e4-4c05-82d3-c184a9894485'
 

@@ -12,6 +12,7 @@ import {
   courtOfAppealsAssistantRule,
   courtOfAppealsJudgeRule,
   courtOfAppealsRegistrarRule,
+  publicProsecutionProsecutorRule,
   publicProsecutorStaffRule,
 } from '../../../../guards'
 import { CaseExistsGuard } from '../../../case/guards/caseExists.guard'
@@ -254,6 +255,7 @@ describe('AppealCaseController - appointment letter access', () => {
         courtOfAppealsRegistrarRule,
         courtOfAppealsAssistantRule,
         publicProsecutorStaffRule,
+        publicProsecutionProsecutorRule,
       ])
     })
 
@@ -267,3 +269,4 @@ describe('AppealCaseController - appointment letter access', () => {
     })
   })
 })
+

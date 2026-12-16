@@ -12,8 +12,8 @@ import {
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 
 // The web's UserRole is the generated GraphQL enum, not the one the shared list
-// is typed with, so the two are compared as the strings they both are - the same
-// way isProsecutionUser does it.
+// is typed with, so the two are compared as the strings they both are - the
+// same way isProsecutionUser does it.
 const prosecutionRoleNames: string[] = prosecutionRoles
 
 const isProsecutionEvent = (eventLog: AppealEventLog): boolean =>
@@ -64,8 +64,8 @@ export const getProsecutionVerdictAppealDate = (
 
 /**
  * The bullet every card shows once the prosecution has appealed a defendant's
- * verdict - the reviewer's own overview, the public prosecution office's and the
- * defence's - so the three tell the same story in the same words.
+ * verdict - the reviewer's own overview, the public prosecution office's and
+ * the defence's - so the three tell the same story in the same words.
  */
 export const getProsecutionVerdictAppealItem = (
   verdictAppealCase: Pick<AppealCase, 'appealEventLogs'> | null | undefined,

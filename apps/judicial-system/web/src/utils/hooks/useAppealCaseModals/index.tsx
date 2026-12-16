@@ -4,9 +4,14 @@ import router from 'next/router'
 import { Modal } from '@judicial/judicial-system-web/src/components'
 
 interface UseAppealCaseModalsOptions {
-  /** Full route to navigate to when the user confirms an after-deadline appeal. */
+  /**
+   * Full route to navigate to when the user confirms an after-deadline appeal.
+   */
   confirmAppealRoute?: string
-  /** Full route to navigate to when the user confirms an after-deadline statement. */
+  /**
+   * Full route to navigate to when the user confirms an after-deadline
+   * statement.
+   */
   confirmStatementRoute?: string
 }
 

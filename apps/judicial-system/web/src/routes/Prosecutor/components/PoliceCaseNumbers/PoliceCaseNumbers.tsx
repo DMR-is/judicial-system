@@ -22,7 +22,8 @@ interface Props {
   setClientPoliceNumbers: Dispatch<SetStateAction<string[] | undefined | null>>
 }
 
-// Needed so that users can remove all loke numbers in client without syncing to server
+// Needed so that users can remove all loke numbers in client without syncing to
+// server
 export const usePoliceCaseNumbers = (workingCase: WorkingCase) => {
   const [clientPoliceNumbers, setClientPoliceNumbers] = useState<
     string[] | undefined | null

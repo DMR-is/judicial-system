@@ -154,7 +154,8 @@ export class CourtSession extends Model {
   //
   // Deliberately not a foreign key: it records what was announced, so it must
   // survive the file being deleted - and unlike rulingFileId it must not block
-  // that deletion. Internal to the backend, so it is not part of the API schema.
+  // that deletion. Internal to the backend, so it is not part of the API
+  // schema.
   @Column({ type: DataType.UUID, allowNull: true })
   notifiedRulingFileId?: string
 }

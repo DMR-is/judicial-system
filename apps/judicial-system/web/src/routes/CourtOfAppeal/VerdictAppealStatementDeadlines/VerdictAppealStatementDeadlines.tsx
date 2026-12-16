@@ -39,9 +39,9 @@ import {
  *
  * Each deadline is sent on its own, after the court confirms. The dialog
  * promises the parties a mail, as the design has it; the mail itself is the
- * notification slice that follows. The step asks nothing of the court before it moves on
- * (owner's decision): a deadline is given when there is a party to give it
- * to, and the court can come back for the rest.
+ * notification slice that follows. The step asks nothing of the court before it
+ * moves on (owner's decision): a deadline is given when there is a party to
+ * give it to, and the court can come back for the rest.
  *
  * Not gated behind the feature flag, for the reason the defender step gives:
  * the stepper section this page belongs to only renders for a verdict appeal,

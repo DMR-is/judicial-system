@@ -124,7 +124,8 @@ const renderPage = (theCase: WorkingCase) =>
               }}
             >
               <VerdictAppealAddFiles />
-              {/* Modals portal into this container, normally supplied by PageLayout */}
+              {/* Modals portal into this container, normally supplied by
+                  PageLayout */}
               <div id="modal" />
             </FormContext.Provider>
           </IntlProviderWrapper>

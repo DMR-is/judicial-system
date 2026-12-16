@@ -1,10 +1,16 @@
-import { InstitutionType, UserRole } from '@judicial/judicial-system/types'
+import {
+  AppealCaseState,
+  AppealEventType,
+  InstitutionType,
+  UserRole,
+} from '@judicial/judicial-system/types'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { CaseFilesListCase } from './IndictmentCaseFilesList.logic'
 import {
   getAppealVerdictServiceCertificateFileName,
   getIndictmentPdfDisplayName,
+  getSentToPrisonAdminDate,
   getVisibleSubpoenas,
   hasAppealVerdictServiceCertificate,
   shouldHideCaseFilesRecordFromDefender,
@@ -319,5 +325,71 @@ describe('getAppealVerdictServiceCertificateFileName', () => {
     expect(getAppealVerdictServiceCertificateFileName({})).toBe(
       'Birtingarvottorð Landsréttar.pdf',
     )
+  })
+})
+
+// Which verdict each defendant counts on is the shared getEnforcedVerdict
+// rule, tested in the types lib; this covers the date each document takes.
+describe('getSentToPrisonAdminDate', () => {
+  // The appellant was sent on the court of appeals verdict on 30.11, after
+  // the co-defendant who did not appeal was sent on the district court
+  // verdict on 10.06. A second appellant was not sent at all.
+  const verdictAppealCase = {
+    id: 'verdict-appeal',
+    appealState: AppealCaseState.COMPLETED,
+    appealEventLogs: [
+      {
+        id: 'appealed',
+        defendantId: 'appellant',
+        eventType: AppealEventType.APPEALED,
+        created: '2026-05-10T12:00:00.000Z',
+      },
+    ],
+  } as CaseFilesListCase['verdictAppealCase']
+  const defendants = [
+    {
+      id: 'appellant',
+      isSentToPrisonAdmin: true,
+      sentToPrisonAdminDate: '2026-11-30T12:00:00.000Z',
+    },
+    {
+      id: 'co-defendant',
+      isSentToPrisonAdmin: true,
+      sentToPrisonAdminDate: '2026-06-10T12:00:00.000Z',
+    },
+    { id: 'not-sent', isSentToPrisonAdmin: false },
+  ] as CaseFilesListCase['defendants']
+
+  it('dates each verdict by the defendants sent on it', () => {
+    const workingCase = { defendants, verdictAppealCase }
+
+    expect(getSentToPrisonAdminDate(workingCase, 'DISTRICT_COURT')).toEqual(
+      new Date('2026-06-10T12:00:00.000Z'),
+    )
+    expect(getSentToPrisonAdminDate(workingCase, 'COURT_OF_APPEALS')).toEqual(
+      new Date('2026-11-30T12:00:00.000Z'),
+    )
+  })
+
+  it('takes the newest send among the defendants sent on the verdict', () => {
+    expect(
+      getSentToPrisonAdminDate(
+        {
+          defendants: [
+            {
+              id: 'first',
+              isSentToPrisonAdmin: true,
+              sentToPrisonAdminDate: '2026-06-10T12:00:00.000Z',
+            },
+            {
+              id: 'second',
+              isSentToPrisonAdmin: true,
+              sentToPrisonAdminDate: '2026-07-01T12:00:00.000Z',
+            },
+          ] as CaseFilesListCase['defendants'],
+        },
+        'DISTRICT_COURT',
+      ),
+    ).toEqual(new Date('2026-07-01T12:00:00.000Z'))
   })
 })

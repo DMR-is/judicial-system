@@ -197,16 +197,16 @@ export class Case extends Model {
   translator?: string
 
   /**********
-   * The prosecutor's requested ruling expiration date and time - example: the end of custody
-   * in custody cases - optional for some case types
+   * The prosecutor's requested ruling expiration date and time - example: the
+   * end of custody in custody cases - optional for some case types
    **********/
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
   requestedValidToDate?: Date
 
   /**********
-   * The prosecutor's demands - in some cases they are auto generated from the requested ruling
-   * expiration date - can be modified even when auto generated
+   * The prosecutor's demands - in some cases they are auto generated from the
+   * requested ruling expiration date - can be modified even when auto generated
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -228,8 +228,8 @@ export class Case extends Model {
   legalBasis?: string
 
   /**********
-   * The laws on which the demands are based - from a predetermined list - example: _95_1_A -
-   * only used for custody and travel ban cases
+   * The laws on which the demands are based - from a predetermined list -
+   * example: _95_1_A - only used for custody and travel ban cases
    **********/
   @Column({
     type: DataType.ARRAY(DataType.STRING),
@@ -239,8 +239,8 @@ export class Case extends Model {
   legalProvisions?: CaseLegalProvisions[]
 
   /**********
-   * Restrictions requested by the prosecutor - from a predetermined list - example: ISOLATION -
-   * only used for custody and travel ban cases - optional
+   * Restrictions requested by the prosecutor - from a predetermined list -
+   * example: ISOLATION - only used for custody and travel ban cases - optional
    **********/
   @Column({
     type: DataType.ARRAY(DataType.ENUM),
@@ -251,8 +251,8 @@ export class Case extends Model {
   requestedCustodyRestrictions?: CaseCustodyRestrictions[]
 
   /**********
-   * Additional restrictions requested by the prosecutor - only used for travel ban cases -
-   * optional
+   * Additional restrictions requested by the prosecutor - only used for travel
+   * ban cases - optional
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -273,16 +273,17 @@ export class Case extends Model {
   legalArguments?: string
 
   /**********
-   * Indicates whether the prosecutor is requesting a court session in which the counter party
-   * is not represented - not used for custody and travel ban cases - optional
+   * Indicates whether the prosecutor is requesting a court session in which the
+   * counter party is not represented - not used for custody and travel ban
+   * cases - optional
    **********/
   @Column({ type: DataType.BOOLEAN, allowNull: true })
   @ApiPropertyOptional({ type: Boolean })
   requestProsecutorOnlySession?: boolean
 
   /**********
-   * The prosecutor's request for a court session in which the counter party is not represented -
-   * not used for custody and travel ban cases - optional
+   * The prosecutor's request for a court session in which the counter party is
+   * not represented - not used for custody and travel ban cases - optional
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -296,7 +297,8 @@ export class Case extends Model {
   comments?: string
 
   /**********
-   * Comments from the prosecutor to the court regarding the accompanying case files - optional
+   * Comments from the prosecutor to the court regarding the accompanying case
+   * files - optional
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -333,7 +335,8 @@ export class Case extends Model {
   prosecutor?: User
 
   /**********
-   * The surrogate key of the prosecutor's office the case has been shared with - optional
+   * The surrogate key of the prosecutor's office the case has been shared
+   * with - optional
    **********/
   @ForeignKey(() => Institution)
   @Column({ type: DataType.UUID, allowNull: true })
@@ -387,7 +390,8 @@ export class Case extends Model {
   courtEndTime?: Date
 
   /**********
-   * Indicates whether the closed court announcement is hidden from the court record - optional
+   * Indicates whether the closed court announcement is hidden from the court
+   * record - optional
    **********/
   @Column({ type: DataType.BOOLEAN, allowNull: true })
   @ApiPropertyOptional({ type: Boolean })
@@ -401,7 +405,8 @@ export class Case extends Model {
   courtAttendees?: string
 
   /**********
-   * The prosecutor's demands - autofilled from demands - possibly modified by the court
+   * The prosecutor's demands - autofilled from demands - possibly modified by
+   * the court
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -422,8 +427,8 @@ export class Case extends Model {
   sessionBookings?: string
 
   /**********
-   * The case facts as seen by the prosecutor - autofilled from caseFacts - possibly modified
-   * by the court
+   * The case facts as seen by the prosecutor - autofilled from caseFacts -
+   * possibly modified by the court
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -437,8 +442,8 @@ export class Case extends Model {
   introduction?: string
 
   /**********
-   * The legal arguments presented by the prosecutor - autofilled from legalArguments -
-   * possibly modified by the court
+   * The legal arguments presented by the prosecutor - autofilled from
+   * legalArguments - possibly modified by the court
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -463,9 +468,10 @@ export class Case extends Model {
   decision?: CaseDecision
 
   /**********
-   * The ruling expiration date and time - example: the end of custody in custody cases -
-   * autofilled from requestedValidToDate - possibly modified by the court - only used for
-   * custody, admission to facility and travel ban cases
+   * The ruling expiration date and time - example: the end of custody in
+   * custody cases - autofilled from requestedValidToDate - possibly modified by
+   * the court - only used for custody, admission to facility and travel ban
+   * cases
    **********/
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
@@ -473,15 +479,17 @@ export class Case extends Model {
 
   /**********
    * Indicates whether the judge imposes isolation - prefilled from
-   * requestedCustodyRestrictions - only used for custody and admission to facility cases
+   * requestedCustodyRestrictions - only used for custody and admission to
+   * facility cases
    **********/
   @Column({ type: DataType.BOOLEAN, allowNull: true })
   @ApiPropertyOptional({ type: Boolean })
   isCustodyIsolation?: boolean
 
   /**********
-   * Expiration date and time for isolation - prefilled from requestedValidToDate - only used
-   * for custody and admission to facility cases and only relevant if the judge imposes isolation
+   * Expiration date and time for isolation - prefilled from
+   * requestedValidToDate - only used for custody and admission to facility
+   * cases and only relevant if the judge imposes isolation
    **********/
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
@@ -495,8 +503,8 @@ export class Case extends Model {
   conclusion?: string
 
   /**********
-   * Bookings at the end of the court session - prefilled from requestedCustodyRestrictions
-   * in custody and travel ban cases - optional
+   * Bookings at the end of the court session - prefilled from
+   * requestedCustodyRestrictions in custody and travel ban cases - optional
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -517,7 +525,8 @@ export class Case extends Model {
   rulingSignatureDate?: Date
 
   /**********
-   * The date and time of the judge's inital ruling signature - used for extended cases
+   * The date and time of the judge's inital ruling signature - used for
+   * extended cases
    **********/
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
@@ -576,7 +585,8 @@ export class Case extends Model {
   courtRecordSignatureDate?: Date
 
   /**********
-   * The surrogate key of the case's parent case - only used if the case is an extension
+   * The surrogate key of the case's parent case - only used if the case is an
+   * extension
    **********/
   @ForeignKey(() => Case)
   @Column({ type: DataType.UUID, allowNull: true })
@@ -612,7 +622,8 @@ export class Case extends Model {
   caseDefendantPoliceCaseNumbers?: CaseDefendantPoliceCaseNumber[]
 
   /**********
-   * The explanation given for a modification of a case's validTo or isolationTo dates
+   * The explanation given for a modification of a case's validTo or isolationTo
+   * dates
    **********/
   @Column({ type: DataType.TEXT, allowNull: true })
   @ApiPropertyOptional({ type: String })
@@ -960,13 +971,13 @@ export class Case extends Model {
   /**********
    * The case's case-level appeal record (the appeal of the case as a whole).
    * Scoped to rows with no ruling_file_id so ruling-order appeals don't
-   * collide with the HasOne cardinality, and to ruling appeal so a verdict appeal -
-   * which is also case-level, and so also has no ruling_file_id - does not collide
-   * with it either. Sequelize applies an association scope to every include of this
-   * alias, which is what keeps verdict appeals out of the case tables, the case views
-   * and the appeal banner without each of them having to filter for it. When
-   * the court of appeals starts handling verdict appeals, it reads its own
-   * association rather than widening this one.
+   * collide with the HasOne cardinality, and to ruling appeal so a verdict
+   * appeal - which is also case-level, and so also has no ruling_file_id - does
+   * not collide with it either. Sequelize applies an association scope to every
+   * include of this alias, which is what keeps verdict appeals out of the case
+   * tables, the case views and the appeal banner without each of them having to
+   * filter for it. When the court of appeals starts handling verdict appeals,
+   * it reads its own association rather than widening this one.
    **********/
   @HasOne(() => AppealCase, {
     foreignKey: 'caseId',
@@ -977,9 +988,10 @@ export class Case extends Model {
   appealCase?: AppealCase
 
   /**********
-   * The case's verdict appeal - the appeal of the verdict concluding an indictment
-   * case. Case level like `appealCase`, and told apart from it only by the
-   * appeal type, so that everything built for ruling appeals keeps seeing ruling appeals alone.
+   * The case's verdict appeal - the appeal of the verdict concluding an
+   * indictment case. Case level like `appealCase`, and told apart from it only
+   * by the appeal type, so that everything built for ruling appeals keeps
+   * seeing ruling appeals alone.
    **********/
   @HasOne(() => AppealCase, {
     foreignKey: 'caseId',

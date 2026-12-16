@@ -199,8 +199,8 @@ describe('CourtSessionAppealDecisions - announcement preservation', () => {
 })
 
 // Correcting the court record re-opens the session, so `isConfirmed` stops
-// protecting the decisions at exactly the moment they are most exposed. Once the
-// appeal they produced has left the court record's reach the section stays
+// protecting the decisions at exactly the moment they are most exposed. Once
+// the appeal they produced has left the court record's reach the section stays
 // locked through the correction, mirroring the backend guard in
 // courtSession.service.upsertAppealDecision.
 describe('CourtSessionAppealDecisions - locked by the appeal state', () => {

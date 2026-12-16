@@ -56,7 +56,10 @@ import { TransitionAppealCaseDto } from './dto/transitionAppealCase.dto'
 import { CurrentAppealCase } from './guards/appealCase.decorator'
 import { AppealCaseExistsGuard } from './guards/appealCaseExists.guard'
 import { DefenceAdvocateOfPartyGuard } from './guards/defenceAdvocateOfParty.guard'
-import { defenderTransitionRule } from './guards/rolesRules'
+import {
+  defenderEventLogRule,
+  defenderTransitionRule,
+} from './guards/rolesRules'
 import { VerdictAppealOutcomeInterceptor } from './interceptors/verdictAppealOutcome.interceptor'
 import { AppealAppointmentLetterService } from './appealAppointmentLetter.service'
 import { AppealCaseService } from './appealCase.service'
@@ -153,7 +156,7 @@ export class LimitedAccessAppealCaseController {
     RolesGuard,
     CaseWriteGuard,
   )
-  @RolesRules(defenderRule)
+  @RolesRules(defenderEventLogRule)
   @Post('case/:caseId/limitedAccess/appealCase/:appealCaseId/eventLog')
   @UseInterceptors(VerdictAppealOutcomeInterceptor)
   @ApiCreatedResponse({

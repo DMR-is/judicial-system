@@ -25,6 +25,7 @@ import {
   AppealCaseType,
   AppealCourtSessionType,
   AppealEventType,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
   CaseState,
@@ -217,7 +218,8 @@ describe('Prosecutor IndictmentOverview', () => {
             <IntlProviderWrapper>
               <StatefulFormContext initialCase={reviewCase()}>
                 <IndictmentOverview />
-                {/* Modals portal into this container, normally supplied by PageLayout */}
+                {/* Modals portal into this container, normally supplied by
+                    PageLayout */}
                 <div id="modal" />
               </StatefulFormContext>
             </IntlProviderWrapper>
@@ -282,7 +284,8 @@ describe('Prosecutor IndictmentOverview', () => {
           ),
         ).toBeInTheDocument(),
       )
-      // Change both: the reviewed one flips to APPEAL, the undecided one is set.
+      // Change both: the reviewed one flips to APPEAL, the undecided one is
+      // set.
       await userEvent.click(
         screen.getByLabelText('Áfrýja héraðsdómi til Landsréttar', {
           selector: '#review-option-appeal-reviewed_defendant_id',
@@ -1125,6 +1128,69 @@ describe('Prosecutor IndictmentOverview', () => {
         screen.queryByText('Áfrýjunarfrestur dómfellda', { exact: false }),
       ).not.toBeInTheDocument()
       expect(screen.getByText('Skjöl héraðsdóms')).toBeInTheDocument()
+    })
+
+    // The page is about what the court of appeals issued, in the heading and
+    // in the tag beside it, for every prosecutor at the office who reads it.
+    it.each([
+      ['the appeal prosecutor', appealProsecutorUser],
+      ['another prosecutor', reviewerUser],
+    ])(
+      'heads the page with the court of appeals verdict for %s',
+      async (_, user) => {
+        renderCase(returnedCase(), user)
+
+        const heading = await screen.findByRole('heading', {
+          level: 1,
+          name: 'Dómur',
+        })
+
+        // The tag is the heading's sibling, saying the same.
+        expect(heading.parentElement?.parentElement).toHaveTextContent(
+          /^DómurDómur$/,
+        )
+        expect(
+          screen.queryByRole('heading', { level: 1, name: 'Máli lokið' }),
+        ).not.toBeInTheDocument()
+      },
+    )
+
+    // The divider closes the collapsed district court documents off from the
+    // decision below them. It has no text or role of its own, so it is found
+    // as what follows the accordion's content: the content ends the accordion
+    // when there is no divider.
+    it('draws a divider under the district court documents', async () => {
+      renderCase(returnedCase())
+
+      const decisionSection = (
+        await screen.findByRole('heading', { name: 'Ákvörðun um áfrýjun' })
+      ).closest('section')
+      const accordion = decisionSection?.previousElementSibling
+
+      expect(accordion).toHaveTextContent('Skjöl héraðsdóms')
+      expect(accordion?.lastElementChild).not.toHaveTextContent(
+        'Skjöl héraðsdóms',
+      )
+      expect(accordion?.lastElementChild?.textContent).toBe('')
+    })
+
+    it('names a ruling of the court of appeals as one, heading and tag', async () => {
+      renderCase(
+        returnedCase({
+          verdictAppealCase: {
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.COMPLETED,
+            appealRulingType: AppealRulingType.RULING,
+            appealRulingDate,
+            appealEventLogs: [],
+          },
+        }),
+      )
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Úrskurður' }),
+      ).toBeInTheDocument()
+      expect(screen.getAllByText('Úrskurður')).toHaveLength(2)
     })
 
     it('saves only the decisions that changed and leaves the page', async () => {

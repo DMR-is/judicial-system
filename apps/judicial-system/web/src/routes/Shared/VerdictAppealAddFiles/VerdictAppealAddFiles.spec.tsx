@@ -136,7 +136,8 @@ const renderPage = ({
                 sender="publicProsecutionOffice"
                 header={<p>Haus málsins</p>}
               />
-              {/* Modals portal into this container, normally supplied by PageLayout */}
+              {/* Modals portal into this container, normally supplied by
+                  PageLayout */}
               <div id="modal" />
             </FormContext.Provider>
           </IntlProviderWrapper>

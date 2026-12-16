@@ -3,6 +3,7 @@ import { AppealEventType, Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
+  Defendant,
   User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -787,7 +788,8 @@ describe('showsAppealSummonses', () => {
     expect(showsAppealSummonses(appealed, publicProsecutorUser())).toBe(true)
   })
 
-  // Defenders never see a summons. District prosecutors keep their own overview.
+  // Defenders never see a summons. District prosecutors keep their own
+  // overview.
   it.each([UserRole.DEFENDER, UserRole.PROSECUTOR])(
     'shows nothing to %s outside the public prosecutor office',
     (role) => {
@@ -1659,8 +1661,21 @@ describe('getAppealAppointmentLetters', () => {
     ).toEqual([])
   })
 
-  // The office prosecutes the appeal and is copied on every letter.
-  it('offers every letter to the public prosecution office', () => {
+  // The office prosecutes the appeal and is copied on every letter: its staff
+  // and its prosecutors alike.
+  it.each([
+    ['staff', mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF)],
+    [
+      'prosecutors',
+      {
+        ...mockUser(UserRole.PROSECUTOR),
+        institution: {
+          ...mockUser(UserRole.PROSECUTOR).institution,
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      } as User,
+    ],
+  ])("offers every letter to the public prosecution office's %s", (_n, user) => {
     expect(
       getAppealAppointmentLetters(
         appealedCase({
@@ -1672,7 +1687,7 @@ describe('getAppealAppointmentLetters', () => {
             },
           ],
         } as Partial<WorkingCase>),
-        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        user,
       ).map((row) => row.key),
     ).toEqual(['defendant-defendant_id', 'civilClaimant-claimant_id'])
   })
@@ -1722,11 +1737,48 @@ describe('getAppealAppointmentLetters', () => {
       ],
     } as Partial<WorkingCase>)
 
-    it('offers the letters of the parties they act for, and no other', () => {
+    // The defence answers every civil claim on the case, so a defender sees
+    // every spokesperson's letter - but not another accused's defender's.
+    it("offers their client's letter and every spokesperson's, and no other", () => {
       expect(
         getAppealAppointmentLetters(twoParties, defender).map((row) => row.key),
-      ).toEqual(['defendant-own_client_id', 'civilClaimant-own_claimant_id'])
+      ).toEqual([
+        'defendant-own_client_id',
+        'civilClaimant-own_claimant_id',
+        'civilClaimant-other_claimant_id',
+      ])
     })
+
+    it.each([
+      ['an unconfirmed defender', { isDefenderChoiceConfirmed: false }],
+      [
+        'a waived appeal defender',
+        {
+          isDefenderChoiceConfirmed: false,
+          isAppealDefenderConfirmed: true,
+          isAppealDefenderWaived: true,
+          appealDefenderNationalId: '0101302989',
+        },
+      ],
+    ])(
+      "offers a spokesperson who is %s on the case only their own claimant's letter",
+      (_name, fields) => {
+        expect(
+          getAppealAppointmentLetters(
+            {
+              ...twoParties,
+              defendants: [
+                {
+                  ...twoParties.defendants?.[0],
+                  ...fields,
+                } as Defendant,
+              ],
+            },
+            defender,
+          ).map((row) => row.key),
+        ).toEqual(['civilClaimant-own_claimant_id'])
+      },
+    )
 
     it('offers nothing to a defender neither court has confirmed for the party', () => {
       expect(

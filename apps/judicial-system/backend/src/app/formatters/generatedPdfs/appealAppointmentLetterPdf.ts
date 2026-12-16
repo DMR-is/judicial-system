@@ -14,7 +14,9 @@ import {
   smallFontSize,
 } from '../pdfHelpers'
 
-/** Which kind of advocate the letter appoints, which is most of what differs. */
+/**
+ * Which kind of advocate the letter appoints, which is most of what differs.
+ */
 export enum AppealAppointmentKind {
   DEFENDER = 'DEFENDER',
   SPOKESPERSON = 'SPOKESPERSON',
@@ -22,11 +24,15 @@ export enum AppealAppointmentKind {
 
 export interface AppealAppointmentLetter {
   kind: AppealAppointmentKind
-  /** The advocate being appointed, who is also who the letter is addressed to. */
+  /**
+   * The advocate being appointed, who is also who the letter is addressed to.
+   */
   advocateName: string
   /** Their firm, as the lawyer register records it. */
   advocatePractice?: string | null
-  /** Style-of-cause for the appeal ("Ákæruvaldið gegn …" or a free-form edit). */
+  /**
+   * Style-of-cause for the appeal ("Ákæruvaldið gegn …" or a free-form edit).
+   */
   caseName: string
   /**
    * The names of the accused on the case, as the case records them. The title
@@ -35,7 +41,9 @@ export interface AppealAppointmentLetter {
    * "Jón og synir ehf." - makes that impossible, and these are what tell.
    */
   defendantNames: string[]
-  /** The district court and its case number, which a completed case always has. */
+  /**
+   * The district court and its case number, which a completed case always has.
+   */
   courtName: string
   courtCaseNumber: string
   /** The court of appeals number, which nothing records yet. */
@@ -45,7 +53,9 @@ export interface AppealAppointmentLetter {
   /** Who appointed the advocate, and when - read off the appointment event. */
   appointedBy: { name: string; title?: string | null }
   appointedDate: Date | string
-  /** Everyone who gets a copy, one per line in the order the letter lists them. */
+  /**
+   * Everyone who gets a copy, one per line in the order the letter lists them.
+   */
   copyTo: string[]
 }
 
@@ -159,7 +169,9 @@ export const getAppealAppointmentCaseTitleLines = (
   return [caseName.slice(0, index), 'gegn', ...accusedLines]
 }
 
-/** The court of appeals number, or what stands in for it until one is recorded. */
+/**
+ * The court of appeals number, or what stands in for it until one is recorded.
+ */
 export const getAppealCaseNumberOrPlaceholder = (
   appealCaseNumber?: string | null,
 ) => appealCaseNumber || NO_APPEAL_CASE_NUMBER
@@ -269,7 +281,9 @@ const drawAbsolute = (doc: PDFKit.PDFDocument, draw: () => void) => {
   doc.page.margins = margins
 }
 
-/** The wordmark and rule at the head of each page, and the address at its foot. */
+/**
+ * The wordmark and rule at the head of each page, and the address at its foot.
+ */
 const drawStationery = (doc: PDFKit.PDFDocument) => {
   const pages = doc.bufferedPageRange()
 

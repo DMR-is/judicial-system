@@ -2,7 +2,9 @@ import {
   formatDate,
   normalizeAndFormatNationalId,
 } from '@judicial/judicial-system/formatters'
+import type { EnforcedVerdict } from '@judicial/judicial-system/types'
 import {
+  getEnforcedVerdict,
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
@@ -32,6 +34,7 @@ export type CaseFilesListCase = MergedCase &
       | 'splitCases'
       | 'indictmentHash'
       | 'originalAncestorId'
+      | 'verdictAppealCase'
     >
   >
 
@@ -169,3 +172,29 @@ export const getAppealVerdictServiceCertificateFileName = (
   `${['Birtingarvottorð Landsréttar', defendant.name]
     .filter(Boolean)
     .join(' ')}.pdf`
+
+// When the case was last sent to the prison administration on the given
+// verdict: the newest send of a defendant enforced on it. Each verdict has its
+// own document, so a co-defendant later sent on the court of appeals verdict
+// does not move the date of the district court verdict's document.
+export const getSentToPrisonAdminDate = (
+  workingCase: Pick<CaseFilesListCase, 'defendants' | 'verdictAppealCase'>,
+  verdict: EnforcedVerdict,
+): Date | undefined => {
+  const sentToPrisonAdminDate = workingCase.defendants
+    ?.filter(
+      (defendant) =>
+        getEnforcedVerdict(workingCase.verdictAppealCase, defendant) ===
+        verdict,
+    )
+    .map((defendant) => defendant.sentToPrisonAdminDate)
+    .filter((date): date is string => Boolean(date))
+    .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0]
+
+  return sentToPrisonAdminDate ? new Date(sentToPrisonAdminDate) : undefined
+}
+
+export const getAppealVerdictSentToPrisonAdminFileName = (
+  sentToPrisonAdminDate: Date,
+): string =>
+  `Dómur Landsréttar til fullnustu ${formatDate(sentToPrisonAdminDate)}.pdf`

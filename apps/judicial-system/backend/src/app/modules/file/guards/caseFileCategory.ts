@@ -212,7 +212,8 @@ const getDefenceUserIndictmentCaseFileCategories = (
   civilClaimants?: CivilClaimant[],
 ) => {
   // Confirmed appeal advocates see the same indictment file set as a district
-  // defender with case-file access — whether or not they were the héraðsverjandi.
+  // defender with case-file access — whether or not they were the
+  // héraðsverjandi.
   if (
     Defendant.isConfirmedDefenderOfDefendantWithCaseFileAccess(
       nationalId,
@@ -407,9 +408,11 @@ const canDefenceUserViewCaseFile = ({
       }
     }
 
-    // TODO: This is not optimal as we can have multiple users that have identical names.
-    // It is unlikely that a defenders with identical user names have been assigned to the same case but we should remove that possibility for sure.
-    // Since defenders aren't registered in the system we should rather rely on the user's national id when submitting a file
+    // TODO: This is not optimal as we can have multiple users that have
+    // identical names. It is unlikely that a defenders with identical user
+    // names have been assigned to the same case but we should remove that
+    // possibility for sure. Since defenders aren't registered in the system we
+    // should rather rely on the user's national id when submitting a file
     const hasUserSubmittedCaseFile =
       (submittedBy || fileRepresentative) &&
       (userName === submittedBy || userName === fileRepresentative)

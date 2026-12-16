@@ -96,13 +96,14 @@ export interface AppealCaseInfo {
   isStatementDeadlineExpired?: boolean
 }
 
-// The defence party (defendant / civil claimant) that appealed out of court, from
-// the APPEALED event log. Replaces the frozen appealedByNationalId as the way the
-// web names the appellant and gates its appeal files - the web resolves the
-// party's *current* defender / spokesperson. Empty for prosecution appeals (no
-// party on the event) and for request-case collective defence (no party either);
-// in-court appeals are handled by the caller (appealedInCourt), matching the old
-// single-valued national id, which was null for them.
+// The defence party (defendant / civil claimant) that appealed out of court,
+// from the APPEALED event log. Replaces the frozen appealedByNationalId as the
+// way the web names the appellant and gates its appeal files - the web resolves
+// the party's *current* defender / spokesperson. Empty for prosecution appeals
+// (no party on the event) and for request-case appeals filed before the
+// defence's appeal was recorded per defendant; in-court appeals are handled by
+// the caller (appealedInCourt), matching the old single-valued national id,
+// which was null for them.
 export const getAppealedByPartyFromEvents = (
   appealCase: AppealCase,
 ): { appealedByDefendantId?: string; appealedByCivilClaimantId?: string } => {
@@ -179,9 +180,10 @@ export const getAppealCaseInfo = (
 
   // A party filed this appeal itself rather than it being recorded in the court
   // record. Read from the event origin, so it is meaningful for case-level
-  // appeals too - unlike appealedInCourt above, which is derived from the ruling's
-  // decision rows and is therefore always false without a ruling file. The court
-  // record cannot take such an appeal away, so the appeal decision UI locks on it.
+  // appeals too - unlike appealedInCourt above, which is derived from the
+  // ruling's decision rows and is therefore always false without a ruling file.
+  // The court record cannot take such an appeal away, so the appeal decision UI
+  // locks on it.
   const appealedOutOfCourt = hasOutOfCourtAppeal(
     appealCase.appealEventLogs ?? [],
   )
@@ -207,12 +209,43 @@ export const getAppealCaseInfo = (
 
 export interface AppealCaseStatementDates {
   prosecutorStatementDate?: Date
-  defendantStatementDate?: Date
   defendantStatementDates?: { defendantId: string; statementDate: Date }[]
   civilClaimantStatementDates?: {
     civilClaimantId: string
     statementDate: Date
   }[]
+}
+
+// A request-case defender files a statement for each defendant they defend, so
+// the dates are per defendant, as in an indictment's ruling appeal. A defence
+// statement that names no defendant was filed before statements were recorded
+// per defendant, when the defence filed one for all - it stands for every
+// defendant that has no statement of its own.
+const getRequestCaseDefendantStatementDates = (
+  eventLogs: AppealEventLog[] | undefined,
+  theCase: Case,
+): { defendantId: string; statementDate: Date }[] => {
+  const statementDates = AppealEventLog.groupLatestByDefendant(
+    AppealEventType.APPEAL_STATEMENT_SENT,
+    eventLogs,
+  )
+
+  const sharedStatementDate = AppealEventLog.getLatestDateByRole(
+    AppealEventType.APPEAL_STATEMENT_SENT,
+    UserRole.DEFENDER,
+    eventLogs?.filter((eventLog) => !eventLog.defendantId),
+  )
+
+  if (!sharedStatementDate) {
+    return statementDates
+  }
+
+  return (theCase.defendants ?? []).map(
+    (defendant) =>
+      statementDates.find(
+        (statementDate) => statementDate.defendantId === defendant.id,
+      ) ?? { defendantId: defendant.id, statementDate: sharedStatementDate },
+  )
 }
 
 export const getAppealCaseStatementDates = (
@@ -228,10 +261,9 @@ export const getAppealCaseStatementDates = (
         prosecutionRoles,
         eventLogs,
       ),
-      defendantStatementDate: AppealEventLog.getLatestDateByRole(
-        AppealEventType.APPEAL_STATEMENT_SENT,
-        UserRole.DEFENDER,
+      defendantStatementDates: getRequestCaseDefendantStatementDates(
         eventLogs,
+        theCase,
       ),
     }
   }
@@ -636,6 +668,7 @@ const getDefenceUserRepresentedDefendantIds = (
 // the same status the stripped dates hide.
 const DEFENDANT_VERDICT_DETAIL_EVENT_TYPES = new Set<DefendantEventType>([
   DefendantEventType.VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+  DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
   DefendantEventType.VERDICT_DELIVERED_TO_NATIONAL_COMMISSIONERS_OFFICE,
   DefendantEventType.SENT_TO_PRISON_ADMIN,
   DefendantEventType.OPENED_BY_PRISON_ADMIN,
@@ -831,8 +864,8 @@ const getDefenceUserDefendants = (
 } => {
   // Request-case hearings cover all defendants together. Keep every defendant
   // visible to the logged-in defender (who may only represent one of them).
-  // Indictment filtering below keys off isDefenderChoiceConfirmed, which R-cases
-  // leave null — do not reuse that path for request cases.
+  // Indictment filtering below keys off isDefenderChoiceConfirmed, which
+  // R-cases leave null — do not reuse that path for request cases.
   if (isRequestCase(theCase.type)) {
     return {
       defendants: theCase.defendants,
@@ -1228,12 +1261,14 @@ const transformCase = (
       theCase.eventLogs,
     ),
     eventLogs: undefined,
-    // Prison system users should not see rulingModifiedHistory for request cases
+    // Prison system users should not see rulingModifiedHistory for request
+    // cases
     rulingModifiedHistory:
       isRequestCase(theCase.type) && isPrisonSystemUser(user)
         ? undefined
         : theCase.rulingModifiedHistory,
-    // Nor why a request was resent, until the request itself is shared with them
+    // Nor why a request was resent, until the request itself is shared with
+    // them
     caseResentExplanation:
       isRequestCase(theCase.type) &&
       isLimitedAccess &&

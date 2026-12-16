@@ -57,7 +57,8 @@ export class RolesGuard implements CanActivate {
         }
         break
       case RulesType.FIELD_VALUES:
-        // Deny if the value of the specified dto field is not included in the rule
+        // Deny if the value of the specified dto field is not included in the
+        // rule
         if (
           !request.body ||
           !rule.dtoFieldValues?.includes(request.body[rule.dtoField])

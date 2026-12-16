@@ -28,11 +28,11 @@ import {
   useS3Upload,
   useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
+import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import {
-  getPendingUploadFiles,
   getSubmitButtonState,
   isSubmitComplete,
   shouldSendNotification,

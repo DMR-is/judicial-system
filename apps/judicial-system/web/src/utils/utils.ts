@@ -7,6 +7,7 @@ import {
 } from '@judicial/judicial-system/formatters'
 import {
   findAppealStatementDeadline,
+  getRequestCaseDefenderDefendants,
   hasAllAppealJudges,
   hasFiledAppealStatement,
   isCourtOfAppealsUser,
@@ -265,13 +266,26 @@ export type DefenceUserPartyIds = {
 /**
  * Every defendant / civil claimant the defence user is confirmed for
  * (district or appeal). Used when a lawyer may represent more than one
- * party and a single `.find()` would pick the wrong one.
+ * party and a single `.find()` would pick the wrong one. A request case has
+ * no defender confirmation, so there it is every defendant whose registered
+ * defender the user is.
  */
 export const getDefenceUserMatchingPartyIds = (
   workingCase: Pick<WorkingCase, 'type' | 'defendants' | 'civilClaimants'>,
   user: User | undefined,
 ): DefenceUserPartyIds[] => {
-  if (!user || !isIndictmentCase(workingCase.type)) {
+  if (!user) {
+    return []
+  }
+
+  if (isRequestCase(workingCase.type)) {
+    return getRequestCaseDefenderDefendants(
+      user.nationalId,
+      workingCase.defendants,
+    ).map((defendant) => ({ defendantId: defendant.id }))
+  }
+
+  if (!isIndictmentCase(workingCase.type)) {
     return []
   }
 
@@ -428,9 +442,10 @@ export const getVerdictAppealStatementParty = (
 }
 
 /**
- * Whether a defence user may open a linked case (e.g. merge target / merged-from).
- * Non-defence users always return true. Defence users must be a confirmed
- * defender or spokesperson on the linked case — matching backend access checks.
+ * Whether a defence user may open a linked case (e.g. merge target /
+ * merged-from). Non-defence users always return true. Defence users must be a
+ * confirmed defender or spokesperson on the linked case — matching backend
+ * access checks.
  */
 export const canDefenceUserOpenLinkedCase = (
   user: User | undefined,
@@ -549,10 +564,10 @@ export const revertCaseLevelAppealDecision = (
 }
 
 /**
- * The appeal of a specific ruling order, if it has one. A case can carry several
- * ruling-order appeals at once, keyed by the ruling file they were made against
- * - so anything acting on one ruling must resolve its own appeal rather than the
- * case-level `appealCase`.
+ * The appeal of a specific ruling order, if it has one. A case can carry
+ * several ruling-order appeals at once, keyed by the ruling file they were made
+ * against - so anything acting on one ruling must resolve its own appeal rather
+ * than the case-level `appealCase`.
  */
 export const rulingOrderAppealCase = (
   workingCase: WorkingCase,
@@ -661,9 +676,23 @@ export const getAppealActorText = (
       return `Kært af sækjanda ${dateStr}`
     }
 
-    // Request-case defence is collective. Name the defender only when every
-    // registered defender on the case shares that name; otherwise stay generic
-    // so we do not attribute the appeal to the wrong person.
+    // The defendant the appeal was filed for names its current defender, and
+    // the text stays generic when that defender has no name on record.
+    if (appealCase?.appealedByDefendantId) {
+      const party = getAppealingPartyInfo(
+        workingCase,
+        appealCase.appealedByDefendantId,
+      )
+
+      return party?.name
+        ? `${party.role} ${party.name} kærði úrskurðinn ${dateStr}`
+        : `Kært af verjanda ${dateStr}`
+    }
+
+    // An appeal filed before appeals were recorded per defendant names no
+    // defendant. Name the defender only when every registered defender on the
+    // case shares that name; otherwise stay generic so we do not attribute the
+    // appeal to the wrong person.
     const defenderNames = getRequestCaseDefenderNames(workingCase.defendants)
 
     return defenderNames.length === 1
@@ -676,7 +705,8 @@ export const getAppealActorText = (
     const dateStr = formatDate(appealCase.appealedDate, 'PPPp')
 
     // In-court ruling-order appeal: any number of parties may have appealed in
-    // the þingbók, so the court of appeals shows it without naming who appealed.
+    // the þingbók, so the court of appeals shows it without naming who
+    // appealed.
     if (appealCase.appealedInCourt) {
       return `Kært í þinghaldi ${dateStr}`
     }
@@ -716,8 +746,8 @@ export const getAppealActorText = (
 
 /**
  * Given the appealing party (defendant or civil claimant, as recorded on the
- * appeal case's event log), return its role label and *current* representative's
- * name - so it follows a defender / spokesperson reassignment.
+ * appeal case's event log), return its role label and *current*
+ * representative's name - so it follows a defender / spokesperson reassignment.
  *
  * Returns the role label and name, or undefined if the party is not found.
  */
@@ -870,9 +900,9 @@ export const hasAcceptedRulingOrderInCourt = (
  * Every in-court appeal decision for this ruling that belongs to a party the
  * current user confirmedly acts for: the prosecution's decision, or - for a
  * defence user - the decision of every defendant / civil claimant they are the
- * confirmed representative of. Unlike findUserRulingOrderAppealDecision (a single
- * party) this covers a lawyer with several clients. Mirrors the backend helper
- * (appealCase.helpers.userRulingOrderAppealDecisions).
+ * confirmed representative of. Unlike findUserRulingOrderAppealDecision (a
+ * single party) this covers a lawyer with several clients. Mirrors the backend
+ * helper (appealCase.helpers.userRulingOrderAppealDecisions).
  */
 const userRulingOrderAppealDecisions = (
   workingCase: WorkingCase,
@@ -935,8 +965,8 @@ const userRulingOrderAppealDecisions = (
  * True iff any party the current user acts for appealed this ruling order in
  * court and has not yet withdrawn - i.e. the user may withdraw its appeal.
  * Resolves across every represented party, so a lawyer with several clients may
- * withdraw as long as at least one of them still has a standing in-court appeal.
- * Mirrors the backend (appealCase.helpers.userHasActiveInCourtAppeal).
+ * withdraw as long as at least one of them still has a standing in-court
+ * appeal. Mirrors the backend (appealCase.helpers.userHasActiveInCourtAppeal).
  */
 export const userHasActiveInCourtAppeal = (
   workingCase: WorkingCase,
@@ -1033,8 +1063,9 @@ export const applyMergedCaseEntries = (
  * given the specific appeal-case row in scope. Encodes:
  * - Brief categories: visible iff the appellant's role matches.
  * - Statement categories: visible iff the submitter has actually submitted on
- *   this appeal — singular date gate for request cases, per-party (defendantId
- *   / civilClaimantId match against the lists) for indictment cases.
+ *   this appeal — per-party (defendantId / civilClaimantId match against the
+ *   lists). A request-case statement file with no defendant is an old shared
+ *   one, visible once any defendant's statement is in.
  * - Free-form *_APPEAL_CASE_FILE: always visible while the appeal exists.
  * - APPEAL_RULING / APPEAL_COURT_RECORD: visible to Court of Appeals always,
  *   to all parties once the appeal is COMPLETED.
@@ -1093,8 +1124,11 @@ export const isAppealFileCategoryVisible = (
 
     case CaseFileCategory.DEFENDANT_APPEAL_STATEMENT:
     case CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE:
-      if (isRequestCase(workingCase.type)) {
-        return Boolean(appealCase.defendantStatementDate)
+      // A request-case statement file that names no defendant was filed for
+      // the whole defence, before files were filed per defendant: it is shown
+      // once any defence statement has been sent.
+      if (isRequestCase(workingCase.type) && !file.defendantId) {
+        return Boolean(appealCase.defendantStatementDates?.length)
       }
       if (file.defendantId) {
         return Boolean(
@@ -1134,11 +1168,11 @@ export const isAppealFileCategoryVisible = (
   }
 }
 
-// The court of appeals' own documents (APPEAL_RULING / APPEAL_COURT_RECORD) also
-// belong to exactly one appeal-case row: case-level appeals own the files with
-// no rulingFileId, ruling-order appeals own the files tagged with their own
-// rulingFileId. isMatchingAppealCaseFile cannot be used here as it is scoped to
-// the parties' files (kærugögn) and rejects court of appeals users.
+// The court of appeals' own documents (APPEAL_RULING / APPEAL_COURT_RECORD)
+// also belong to exactly one appeal-case row: case-level appeals own the files
+// with no rulingFileId, ruling-order appeals own the files tagged with their
+// own rulingFileId. isMatchingAppealCaseFile cannot be used here as it is
+// scoped to the parties' files (kærugögn) and rejects court of appeals users.
 export const isMatchingAppealCourtFile = (
   file: {
     category?: CaseFileCategory | null
@@ -1183,7 +1217,17 @@ export const isMatchingAppealCaseFile = (
   }
 
   if (isRequestCase(workingCase.type)) {
-    return true
+    // A request-case defender's own files are those filed for the defendants
+    // they defend. A file that names no defendant was filed for the whole
+    // defence, before files were filed per defendant, and is every defender's.
+    const ownDefendants = getRequestCaseDefenderDefendants(
+      user?.nationalId,
+      workingCase.defendants,
+    )
+
+    return file.defendantId
+      ? ownDefendants.some((defendant) => defendant.id === file.defendantId)
+      : ownDefendants.length > 0
   }
 
   if (!isIndictmentCase(workingCase.type)) {
@@ -1228,10 +1272,9 @@ export const isMatchingAppealCaseFile = (
   return false
 }
 
-// For indictment cases each defender / civil claimant spokesperson sends
-// their own statement, so resolve the per-party date from the per-appeal
-// lists by id. Request cases have a single defender, so the aggregated
-// appealCase.defendantStatementDate is the right answer.
+// Each defender / civil claimant spokesperson sends their own statement, so
+// resolve the per-party date from the per-appeal lists by id - in request
+// cases as in indictment cases.
 export const getCurrentUserStatementDate = (
   workingCase: WorkingCase,
   appealCase: AppealCase | null | undefined,
@@ -1248,13 +1291,7 @@ export const getCurrentUserStatementDate = (
     return undefined
   }
 
-  if (isRequestCase(workingCase.type)) {
-    return isProsecution
-      ? appealCase.prosecutorStatementDate ?? undefined
-      : appealCase.defendantStatementDate ?? undefined
-  }
-
-  if (!isIndictmentCase(workingCase.type)) {
+  if (!isRequestCase(workingCase.type) && !isIndictmentCase(workingCase.type)) {
     return undefined
   }
 

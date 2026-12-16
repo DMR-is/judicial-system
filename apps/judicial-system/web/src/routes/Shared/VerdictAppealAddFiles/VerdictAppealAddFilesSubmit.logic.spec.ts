@@ -1,7 +1,6 @@
 import { FileUploadStatus } from '@judicial/island-ui/core'
 
 import {
-  getPendingUploadFiles,
   getSubmitButtonState,
   isSubmitComplete,
   shouldSendNotification,
@@ -10,15 +9,6 @@ import {
 const staged = { percent: 0, status: FileUploadStatus.done }
 const failed = { percent: 0, status: FileUploadStatus.error }
 const uploaded = { percent: 100, status: FileUploadStatus.done }
-
-describe('getPendingUploadFiles', () => {
-  it('picks the staged rows and the ones a failed try left behind', () => {
-    expect(getPendingUploadFiles([staged, uploaded, failed])).toEqual([
-      staged,
-      failed,
-    ])
-  })
-})
 
 describe('getSubmitButtonState', () => {
   it.each([

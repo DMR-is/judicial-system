@@ -101,7 +101,8 @@ export class AuthController {
     options: this.defaultCookieOptions,
   }
 
-  // Holds an opaque session ID that maps to the encrypted refresh token stored in cache
+  // Holds an opaque session ID that maps to the encrypted refresh token stored
+  // in cache
   private readonly sessionCookie: Cookie = {
     name: IDS_SESSION_COOKIE_NAME,
     options: this.defaultCookieOptions,
@@ -404,8 +405,9 @@ export class AuthController {
         return
       }
 
-      // Use the optional redirect route only if a user has not yet been activated
-      // Note that at this point, the redirect cookie does not contain a user id
+      // Use the optional redirect route only if a user has not yet been
+      // activated Note that at this point, the redirect cookie does not contain
+      // a user id
       const { redirectRoute } = req.cookies[this.redirectCookie.name] ?? {}
       const useRedirectRoute = !user
 

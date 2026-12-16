@@ -96,8 +96,9 @@ export class AppealSummonsController {
 
   // The three mutating routes carry the write guard. For the one role they
   // admit, public prosecution staff, it decides exactly as the read guard did:
-  // canUserAccessCase routes that role through canPublicProsecutionUserAccessCase,
-  // which does not look at whether the access is for an update.
+  // canUserAccessCase routes that role through
+  // canPublicProsecutionUserAccessCase, which does not look at whether the
+  // access is for an update.
   @UseGuards(
     CaseExistsForUpdateGuard,
     new CaseTypeGuard(indictmentCases),

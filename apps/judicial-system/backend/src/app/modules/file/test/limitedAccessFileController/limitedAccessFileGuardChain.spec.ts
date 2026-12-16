@@ -288,14 +288,8 @@ const routes: Route[] = [
     accessGuard: CaseWriteGuard.name,
     params: { defendantId },
     body: appealFileBody,
-    allowed: [defenderOnIndictmentCase],
+    allowed: [defenderOnIndictmentCase, defenderOnCustodyCase],
     afterRead: [
-      {
-        name: 'case is not an indictment case',
-        caseFor: acceptedCustodyCase,
-        rejectedBy: CaseTypeGuard.name,
-        error: ForbiddenException,
-      },
       {
         name: 'defendant is not on the case',
         params: { defendantId: uuid() },

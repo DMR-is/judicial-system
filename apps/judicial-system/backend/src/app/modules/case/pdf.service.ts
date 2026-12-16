@@ -28,6 +28,7 @@ import type { AppealSummonsPdfDefendant } from '../../formatters'
 import {
   Confirmation,
   createAppealSummons,
+  createAppealVerdictSentToPrisonAdminPdf,
   createAppealVerdictServiceCertificate,
   createCaseFilesRecord,
   createFineSentToPrisonAdminPdf,
@@ -372,7 +373,8 @@ export class PdfService {
       )
     }
 
-    // In case of splits, we use the reconstructed full parent case for generation
+    // In case of splits, we use the reconstructed full parent case for
+    // generation
     const generatedPdf = await createIndictment(fullOriginalCase, confirmation)
 
     if (
@@ -420,7 +422,8 @@ export class PdfService {
       }
     }
 
-    // In case of splits, we use the reconstructed full parent case for generation
+    // In case of splits, we use the reconstructed full parent case for
+    // generation
     const fullOriginalCase = await this.getFullOriginalCase(theCase)
 
     this.throttle = this.throttleGetCaseFilesRecordPdf(
@@ -469,8 +472,8 @@ export class PdfService {
     }
 
     // For subpoenas created before the split, use the reconstructed full parent
-    // case. For subpoenas created after the split, use the current case directly
-    // so the correct court case number appears in the PDF.
+    // case. For subpoenas created after the split, use the current case
+    // directly so the correct court case number appears in the PDF.
     const caseForPdf = isSplitSubpoena
       ? await this.getFullOriginalCase(theCase)
       : theCase
@@ -511,8 +514,8 @@ export class PdfService {
       theCase.splitCaseId && subpoena.created < theCase.created
 
     // For subpoenas created before the split, use the reconstructed full parent
-    // case. For subpoenas created after the split, use the current case directly
-    // so the correct court case number appears in the PDF.
+    // case. For subpoenas created after the split, use the current case
+    // directly so the correct court case number appears in the PDF.
     const caseForPdf = isSplitSubpoena
       ? await this.getFullOriginalCase(theCase)
       : theCase
@@ -561,9 +564,13 @@ export class PdfService {
       theCase.indictmentRulingDecision === CaseIndictmentRulingDecision.FINE
     ) {
       return await createFineSentToPrisonAdminPdf(theCase)
-    } else {
-      return await createRulingSentToPrisonAdminPdf(theCase)
     }
+
+    return await createRulingSentToPrisonAdminPdf(theCase)
+  }
+
+  async getAppealVerdictSentToPrisonAdminPdf(theCase: Case): Promise<Buffer> {
+    return await createAppealVerdictSentToPrisonAdminPdf(theCase)
   }
 
   async getAppealSummonsPdf(
@@ -663,7 +670,8 @@ export class PdfService {
         )
       }
 
-      // Bytes match the frozen hash — serve them even if re-caching in S3 fails.
+      // Bytes match the frozen hash — serve them even if re-caching in S3
+      // fails.
       this.tryUploadPdfToS3(theCase, key, generatedPdf)
 
       return generatedPdf

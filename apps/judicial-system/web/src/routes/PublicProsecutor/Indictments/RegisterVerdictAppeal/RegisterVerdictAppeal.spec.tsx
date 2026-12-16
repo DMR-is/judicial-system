@@ -105,7 +105,8 @@ const renderPage = (
           <IntlProviderWrapper>
             <FormContextWrapper theCase={theCase}>
               <RegisterVerdictAppeal />
-              {/* Modals portal into this container, normally supplied by PageLayout */}
+              {/* Modals portal into this container, normally supplied by
+                  PageLayout */}
               <div id="modal" />
             </FormContextWrapper>
           </IntlProviderWrapper>
@@ -138,7 +139,8 @@ describe('RegisterVerdictAppeal', () => {
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
-  // Both the declaration and the date are required; the date alone is not enough.
+  // Both the declaration and the date are required; the date alone is not
+  // enough.
   it('should not allow registering until a declaration has been added', async () => {
     renderPage(completedCase())
 

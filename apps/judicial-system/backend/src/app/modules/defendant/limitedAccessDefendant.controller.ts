@@ -38,10 +38,10 @@ import { DefendantService } from './defendant.service'
 
 // The one route here changes a defendant of the case, and decides what to
 // change from the case the guard loaded: the update branches on the case type
-// and on the defendant row the guard found on the case. CaseExistsForUpdateGuard
-// reads the case under FOR UPDATE in the request's transaction, so this
-// request serializes on the case row with every other converted route on the
-// case, which locks the same row.
+// and on the defendant row the guard found on the case.
+// CaseExistsForUpdateGuard reads the case under FOR UPDATE in the request's
+// transaction, so this request serializes on the case row with every other
+// converted route on the case, which locks the same row.
 //
 // RolesGuard runs first, ahead of the guard that takes the write lock. It can,
 // because the route's only rule is a field rule - it reads the body, not the

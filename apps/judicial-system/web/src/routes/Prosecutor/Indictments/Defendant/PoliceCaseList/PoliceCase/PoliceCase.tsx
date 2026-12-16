@@ -110,7 +110,8 @@ export const PoliceCase: FC<Props> = ({
 
   useEffect(() => {
     if (autoFocus) {
-      // This police case was just added, so the user can start typing its number
+      // This police case was just added, so the user can start typing its
+      // number
       policeCaseNumberRef.current?.focus()
     }
   }, [autoFocus])
@@ -177,7 +178,8 @@ export const PoliceCase: FC<Props> = ({
       index !== indexDate.index &&
       policeCaseNumberCrimeScene.date?.getTime() !== indexDate.date?.getTime()
     ) {
-      // Our position in the list has changed because we changed the crime scene date
+      // Our position in the list has changed because we changed the crime scene
+      // date
       const dateElement = document.getElementById(crimeSceneDateId)
 
       // Make sure the date element is visible

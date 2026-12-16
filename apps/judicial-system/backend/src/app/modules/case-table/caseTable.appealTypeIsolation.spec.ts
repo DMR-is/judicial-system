@@ -14,13 +14,13 @@ import { caseTableWhereOptions } from './caseTable.whereOptions'
 /**
  * A verdict appeal must not reach a case list built for ruling appeals.
  * Every such list joins the `appealCase` alias, whose association scope
- * carries the appeal type, so the isolation is enforced once on the model rather
- * than in each list's where options.
+ * carries the appeal type, so the isolation is enforced once on the model
+ * rather than in each list's where options.
  *
- * These tests assert the actual SQL, because the guarantee lives in how Sequelize
- * combines an association scope with the include's own `where` - it ANDs them
- * into the join condition - and that is not visible in the include options the
- * where options build.
+ * These tests assert the actual SQL, because the guarantee lives in how
+ * Sequelize combines an association scope with the include's own `where` - it
+ * ANDs them into the join condition - and that is not visible in the include
+ * options the where options build.
  */
 describe('case tables keep verdict appeals out of ruling appeal lists', () => {
   const districtCourtJudge = {
@@ -29,7 +29,8 @@ describe('case tables keep verdict appeals out of ruling appeal lists', () => {
     institution: { id: 'court_id', type: InstitutionType.DISTRICT_COURT },
   } as User
 
-  // The access rule now carries the joins it reads, so building it needs a user.
+  // The access rule now carries the joins it reads, so building it needs a
+  // user.
   const courtOfAppealsUserForAccess = {
     id: 'coa_user_id',
     role: UserRole.COURT_OF_APPEALS_JUDGE,
@@ -75,8 +76,8 @@ describe('case tables keep verdict appeals out of ruling appeal lists', () => {
     )
   }
 
-  // The access options on their own, with no table where options - which is what
-  // searchCases applies.
+  // The access options on their own, with no table where options - which is
+  // what searchCases applies.
   const sqlForAccessOptions = (): Promise<string> =>
     captureSql(() =>
       repository.Case.findAll({

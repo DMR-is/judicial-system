@@ -17,3 +17,9 @@ export const resolveUploadFileDefendantId = (
 
   return defendantId ?? undefined
 }
+
+// A row the case does not have yet: staged and untouched, or left at no
+// progress by a try that failed.
+export const getPendingUploadFiles = <T extends { percent?: number }>(
+  files: T[],
+): T[] => files.filter((file) => file.percent === 0)

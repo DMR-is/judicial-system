@@ -1,4 +1,5 @@
 import { Transaction } from 'sequelize'
+import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
 import { DefendantEventType } from '@judicial/judicial-system/types'
@@ -7,8 +8,9 @@ import { createTestingVerdictModule } from '../createTestingVerdictModule'
 
 import { InternalCaseService, PdfService } from '../../../case'
 import { DefendantService } from '../../../defendant'
-import { Case, Defendant, Verdict } from '../../../repository'
+import { Case, Defendant, User, Verdict } from '../../../repository'
 import { VerdictService } from '../../verdict.service'
+import { modelInstance } from '../modelInstance'
 
 describe('VerdictService - deliverVerdictServiceCertificatesToPolice', () => {
   const caseId = uuid()
@@ -30,7 +32,11 @@ describe('VerdictService - deliverVerdictServiceCertificatesToPolice', () => {
       internalCaseService,
       pdfService,
       defendantService,
+      sequelize,
     } = await createTestingVerdictModule()
+
+    const mockTransaction = (sequelize as Sequelize).transaction as jest.Mock
+    mockTransaction.mockImplementation((fn) => fn(transaction))
 
     verdictService = service
     mockInternalCaseService = internalCaseService
@@ -38,7 +44,7 @@ describe('VerdictService - deliverVerdictServiceCertificatesToPolice', () => {
     mockDefendantService = defendantService
   })
 
-  it('uses the newest verdict for the pdf and the delivery event', async () => {
+  it('uses the newest verdict for the pdf and the delivery event, sending as the judge', async () => {
     const olderVerdict = {
       id: olderVerdictId,
       created: new Date('2026-01-01'),
@@ -54,13 +60,16 @@ describe('VerdictService - deliverVerdictServiceCertificatesToPolice', () => {
       verdicts: [olderVerdict, newerVerdict],
     } as Defendant
 
+    const judge = modelInstance<User>({
+      id: uuid(),
+      name: 'District Judge',
+      created: new Date(),
+      modified: new Date(),
+    })
+
     const theCase = {
       id: caseId,
-      judge: {
-        id: uuid(),
-        created: new Date(),
-        modified: new Date(),
-      },
+      judge,
       defendants: [defendant],
     } as Case
 
@@ -80,9 +89,14 @@ describe('VerdictService - deliverVerdictServiceCertificatesToPolice', () => {
       mockDefendantService.createDefendantEvent as jest.Mock
     mockCreateEvent.mockResolvedValue(undefined)
 
-    await verdictService.deliverVerdictServiceCertificatesToPolice(transaction)
+    await verdictService.deliverVerdictServiceCertificatesToPolice()
 
     expect(mockGetPdf).toHaveBeenCalledWith(theCase, defendant, newerVerdict)
+    expect(mockDeliver).toHaveBeenCalledWith(
+      theCase,
+      expect.objectContaining({ id: judge.id, name: 'District Judge' }),
+      expect.anything(),
+    )
     expect(mockCreateEvent).toHaveBeenCalledWith(
       {
         caseId,

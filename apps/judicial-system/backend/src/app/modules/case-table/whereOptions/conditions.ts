@@ -190,10 +190,10 @@ export const buildHasSentAppealSummonsCondition = () =>
 // would also narrow the defendants column to the appealing defendants, and the
 // EXISTS form survives the subSELECT that a LIMIT forces.
 //
-// On the defence side only the latest verdict counts: a defendant may be given a
-// new one, and the previous verdict's appeal date says nothing about where the
-// case stands now. The prosecution's side carries no such qualifier - a review
-// decision to appeal stands whatever verdicts follow.
+// On the defence side only the latest verdict counts: a defendant may be given
+// a new one, and the previous verdict's appeal date says nothing about where
+// the case stands now. The prosecution's side carries no such qualifier - a
+// review decision to appeal stands whatever verdicts follow.
 export const buildHasAppealedVerdictCondition = () =>
   Sequelize.literal(`
     EXISTS (

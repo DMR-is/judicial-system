@@ -1,9 +1,10 @@
 'use strict'
 
-// Extends appeal_case to support ruling-order appeals (Úrskurður undir rekstri máls).
-// Existing case-level appeals have ruling_file_id = NULL; ruling-order appeals set it.
-// The composite UNIQUE uses NULLS NOT DISTINCT (PG15+) so the constraint covers both
-// "at most one case-level appeal per case" and "at most one appeal per (case, file) pair".
+// Extends appeal_case to support ruling-order appeals (Úrskurður undir rekstri
+// máls). Existing case-level appeals have ruling_file_id = NULL; ruling-order
+// appeals set it. The composite UNIQUE uses NULLS NOT DISTINCT (PG15+) so the
+// constraint covers both "at most one case-level appeal per case" and "at most
+// one appeal per (case, file) pair".
 module.exports = {
   up: (queryInterface, Sequelize) => {
     return queryInterface.sequelize.transaction((transaction) =>

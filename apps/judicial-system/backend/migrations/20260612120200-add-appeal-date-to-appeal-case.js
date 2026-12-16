@@ -5,11 +5,13 @@
 // time), so appeal_date is computed from the legacy case columns:
 //   - per side, the effective appeal time is
 //       NULL                                       if decision = ACCEPT (void),
-//       ruling_date (fallback court_end_time)      if decision = APPEAL (appealed in court),
+//       ruling_date (fallback court_end_time)      if decision = APPEAL
+//                                                  (appealed in court),
 //       *_postponed_appeal_date                    otherwise (appealed later);
 //   - prosecutor time wins on conflict, accused time second,
 //     `created` is the last resort for rows with no usable source.
-// Ruling-order rows were created at the moment of appeal, so created is genuine.
+// Ruling-order rows were created at the moment of appeal, so created is
+// genuine.
 module.exports = {
   up: (queryInterface, Sequelize) => {
     return queryInterface.sequelize.transaction((transaction) =>

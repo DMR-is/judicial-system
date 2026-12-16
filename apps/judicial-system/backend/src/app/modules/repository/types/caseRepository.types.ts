@@ -1,6 +1,7 @@
 import { col, Includeable, literal, Op, Order, WhereOptions } from 'sequelize'
 
 import {
+  AppealEventType,
   appealEventTypes,
   AppealVerdictReviewDecision,
   CaseFileCategory,
@@ -24,6 +25,7 @@ import {
   PunishmentType,
   RequestSharedWithDefender,
   restrictionCases,
+  ServiceRequirement,
   stringTypes,
   SubpoenaType,
   trackedNotificationTypes,
@@ -877,8 +879,52 @@ export const verdictAppealDeadlineCaseInclude: Includeable[] = [
   },
 ]
 
+// The cases whose court of appeals verdict service certificates may be due
+// for LÖKE: the verdict appeal case with its bench, which the certificate
+// names, and the defendants whose court of appeals verdict was served on them,
+// with their event logs, which tell whether the certificate was already sent.
+export const appealVerdictServiceCertificateCaseInclude: Includeable[] = [
+  {
+    model: User,
+    as: 'judge',
+    required: false,
+    include: [{ model: Institution, as: 'institution' }],
+  },
+  {
+    model: AppealCase,
+    as: 'verdictAppealCase',
+    required: true,
+    include: [appealJudgesInclude],
+  },
+  {
+    model: Defendant,
+    as: 'defendants',
+    required: true,
+    include: [
+      {
+        model: DefendantEventLog,
+        as: 'eventLogs',
+        required: false,
+      },
+      {
+        model: AppealVerdict,
+        as: 'appealVerdicts',
+        required: true,
+        where: {
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          serviceDate: { [Op.ne]: null },
+        },
+      },
+    ],
+  },
+]
+
 // The digital mailbox lists a defendant's indictment cases by their
 // arraignment, so the date log is joined required and filtered down to it.
+// A case under verdict appeal is listed as in progress once the appeal
+// summons has been sent to the defendant, and until the appeal ends or no
+// longer stands for them, so the appeal's state, its summons services and the
+// appeal and withdrawal events that tell who still appeals come along.
 export const defendantIndictmentCaseListInclude: Includeable[] = [
   {
     model: Defendant,
@@ -891,6 +937,49 @@ export const defendantIndictmentCaseListInclude: Includeable[] = [
       dateType: DateType.ARRAIGNMENT_DATE,
     },
     required: true,
+  },
+  {
+    model: AppealCase,
+    as: 'verdictAppealCase',
+    required: false,
+    attributes: ['id', 'appealState'],
+    include: [
+      {
+        model: AppealEventLog,
+        as: 'appealEventLogs',
+        required: false,
+        separate: true,
+        attributes: ['defendantId', 'eventType', 'userRole', 'created'],
+        where: {
+          eventType: [
+            AppealEventType.APPEALED,
+            AppealEventType.APPEAL_WITHDRAWN,
+          ],
+        },
+      },
+      {
+        model: AppealSummons,
+        as: 'appealSummonses',
+        required: false,
+        separate: true,
+        attributes: ['id', 'appealCaseId'],
+        include: [
+          {
+            model: AppealSummonsServiceRecipient,
+            as: 'services',
+            required: false,
+            separate: true,
+            attributes: [
+              'id',
+              'appealSummonsId',
+              'defendantId',
+              'externalPoliceDocumentId',
+              'sentToServiceDate',
+            ],
+          },
+        ],
+      },
+    ],
   },
 ]
 
@@ -947,6 +1036,18 @@ const digitalMailboxIndictmentCaseSharedInclude: Includeable[] = [
   {
     model: User,
     as: 'prosecutor',
+    include: [{ model: Institution, as: 'institution' }],
+  },
+  // The prosecution side of a verdict appeal: the prosecutor assigned to the
+  // appeal and, until one is, the reviewer who handled the indictment.
+  {
+    model: User,
+    as: 'appealProsecutor',
+    include: [{ model: Institution, as: 'institution' }],
+  },
+  {
+    model: User,
+    as: 'indictmentReviewer',
     include: [{ model: Institution, as: 'institution' }],
   },
   { model: DateLog, as: 'dateLogs' },
@@ -1241,9 +1342,9 @@ const linkedCaseCivilClaimantAccessAttributes: (keyof CivilClaimant)[] = [
 const normalizeNationalId = (nationalId: string): string =>
   nationalId.replace(/-/g, '')
 
-// District or court of appeals confirmation for the defence user on a linked case.
-// Waived appeal appointments and removed appeal spokespersons stay out, matching
-// Defendant.isConfirmedAppealDefenderOfDefendant /
+// District or court of appeals confirmation for the defence user on a linked
+// case. Waived appeal appointments and removed appeal spokespersons stay out,
+// matching Defendant.isConfirmedAppealDefenderOfDefendant /
 // CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant.
 const linkedCaseDefendantWhereForDefenceUser = (
   defenderNationalId: string,
@@ -1352,8 +1453,8 @@ const getLinkedCaseCivilClaimantsInclude = (
 
 // The case graph a limited access user is served. A defence user only ever
 // sees the parties they act for on the cases linked to this one (district or
-// court of appeals confirmation), so their national id - stored without a separator -
-// narrows those joins; any other caller reads the links unfiltered.
+// court of appeals confirmation), so their national id - stored without a
+// separator - narrows those joins; any other caller reads the links unfiltered.
 export const getLimitedAccessCaseInclude = (
   defenceUserNationalId?: string,
 ): Includeable[] => {
@@ -1758,10 +1859,10 @@ export const getLimitedAccessCaseInclude = (
           ],
         },
         {
-          // A split case takes the civil claimants that applied to the defendant
-          // who left with it, so a spokesperson can be a confirmed party here.
-          // The attributes are the ones that decide whether they may open it
-          // (district or court of appeals confirmation).
+          // A split case takes the civil claimants that applied to the
+          // defendant who left with it, so a spokesperson can be a confirmed
+          // party here. The attributes are the ones that decide whether they
+          // may open it (district or court of appeals confirmation).
           model: CivilClaimant,
           as: 'civilClaimants',
           attributes: linkedCaseCivilClaimantAccessAttributes,

@@ -1,7 +1,8 @@
 import { normalizePersonAddress } from '@judicial/judicial-system/formatters'
 
 /**
- * Builds a string in the format "{gata og númer}, {póstnúmer} {staður}" (e.g. "Gervigata 2, 100 Garðabær").
+ * Builds a string in the format "{gata og númer}, {póstnúmer} {staður}" (e.g.
+ * "Gervigata 2, 100 Garðabær").
  */
 type NationalRegistryAddressFields = {
   street?: { nominative?: string }

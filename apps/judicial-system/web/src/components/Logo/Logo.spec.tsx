@@ -32,8 +32,8 @@ describe('Logo', () => {
       </MockedProvider>,
     )
 
-    // Assert - the institution name is already conveyed as adjacent text, so the
-    // logo SVG is marked decorative to avoid a redundant announcement.
+    // Assert - the institution name is already conveyed as adjacent text, so
+    // the logo SVG is marked decorative to avoid a redundant announcement.
     await screen.findByText('Héraðsdómur')
     const svg = container.querySelector('svg')
     expect(svg).toHaveAttribute('aria-hidden', 'true')

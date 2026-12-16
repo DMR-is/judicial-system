@@ -34,7 +34,8 @@ export class ValidateVictimGuard implements CanActivate {
 
     const theCase = request.case
 
-    // We don't want to allow the user to access a victim without the case being specified first
+    // We don't want to allow the user to access a victim without the case being
+    // specified first
     if (!theCase) {
       throw new BadRequestException('Missing case')
     }

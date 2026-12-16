@@ -53,6 +53,7 @@ export enum AuditedAction {
   GET_VERDICT_SERVICE_CERTIFICATE_PDF = 'GET_VERDICT_SERVICE_CERTIFICATE_PDF',
   GET_APPEAL_VERDICT_SERVICE_CERTIFICATE_PDF = 'GET_APPEAL_VERDICT_SERVICE_CERTIFICATE_PDF',
   GET_INDICTMENT_RULING_SENT_TO_PRISON_ADMIN_PDF = 'GET_INDICTMENT_RULING_SENT_TO_PRISON_ADMIN_PDF',
+  GET_APPEAL_VERDICT_SENT_TO_PRISON_ADMIN_PDF = 'GET_APPEAL_VERDICT_SENT_TO_PRISON_ADMIN_PDF',
   GET_APPEAL_APPOINTMENT_LETTER_PDF = 'GET_APPEAL_APPOINTMENT_LETTER_PDF',
   GET_ALL_FILES_ZIP = 'GET_ALL_FILES_ZIP',
   GET_INSTITUTIONS = 'GET_INSTITUTIONS',
@@ -180,7 +181,8 @@ export class AuditTrailService {
       error,
     }
 
-    // The generic logger expects a string, whereas the CloudWatch trail expect a json object
+    // The generic logger expects a string, whereas the CloudWatch trail expect
+    // a json object
     return this.config.useGenericLogger ? JSON.stringify(message) : message
   }
 
@@ -194,8 +196,8 @@ export class AuditTrailService {
         `Creating a dedicated logger for audit trail ${this.config.groupName}<<<${this.config.serviceName}`,
       )
 
-      // Create a log stream with a randomized (time-based) hash so that multiple
-      // instances of the service don't log to the same stream.
+      // Create a log stream with a randomized (time-based) hash so that
+      // multiple instances of the service don't log to the same stream.
       const serviceName = this.config.serviceName
       const startTime = new Date().toISOString()
       this.trail = winston.createLogger({

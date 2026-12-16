@@ -59,7 +59,8 @@ import { toast } from '@judicial/judicial-system-web/src/utils/toast'
  * is confirmed as such. The page guards itself the way the defender's does:
  * while the feature flags load it shows the loading state, and when the feature
  * is hidden, or the defendant is not one an appeal may be registered for, it
- * sends the user back to the overview. The backend enforces the same rules again.
+ * sends the user back to the overview. The backend enforces the same rules
+ * again.
  */
 const RegisterVerdictAppeal = () => {
   const { workingCase, isLoadingWorkingCase, caseNotFound, refreshCase } =
@@ -108,7 +109,7 @@ const RegisterVerdictAppeal = () => {
     someFilesError,
     addUploadFiles,
     removeUploadFile,
-    updateUploadFile,
+    uploadPendingFiles,
   } = useUploadFiles(workingCase.caseFiles)
   const { handleUpload, handleRemove } = useS3Upload(
     workingCase.id,
@@ -117,8 +118,8 @@ const RegisterVerdictAppeal = () => {
   const { onOpenFile } = useFileList({ caseId: workingCase.id })
   const { registerVerdictAppeal, isCreatingAppealCase } = useAppealCase()
 
-  // Only this defendant's files of the category: an appeal is registered for one
-  // defendant at a time.
+  // Only this defendant's files of the category: an appeal is registered for
+  // one defendant at a time.
   const filesOf = (category: CaseFileCategory): TUploadFile[] =>
     uploadFiles.filter(
       (file) =>
@@ -169,10 +170,7 @@ const RegisterVerdictAppeal = () => {
       return
     }
 
-    const uploadResult = await handleUpload(
-      uploadFiles.filter((file) => file.percent === 0),
-      updateUploadFile,
-    )
+    const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (uploadResult !== 'ALL_SUCCEEDED') {
       return
@@ -199,8 +197,7 @@ const RegisterVerdictAppeal = () => {
     appealDate,
     appealDefender,
     handleUpload,
-    uploadFiles,
-    updateUploadFile,
+    uploadPendingFiles,
     registerVerdictAppeal,
     workingCase.id,
     refreshCase,

@@ -13,6 +13,7 @@ export {
   isSuccessfulServiceStatus,
   isSuccessfulVerdictServiceStatus,
   isFailedServiceStatus,
+  getRequestCaseDefenderDefendants,
   isDefenderOfRequestCaseDefendant,
   IndictmentCaseReviewDecision,
   AppealVerdictReviewDecision,
@@ -49,6 +50,7 @@ export {
   InstitutionType,
   prosecutorsOfficeTypes,
   isProsecutorsOffice,
+  PUBLIC_PROSECUTORS_OFFICE_NAME,
 } from './lib/institution'
 export type { Institution } from './lib/institution'
 
@@ -137,6 +139,7 @@ export type {
 } from './lib/appealStatementDeadline'
 
 export {
+  getEnforcedVerdict,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
@@ -144,6 +147,7 @@ export {
   isStandingVerdictAppellant,
 } from './lib/verdictAppellant'
 export type {
+  EnforcedVerdict,
   VerdictAppealEvent,
   VerdictAppellantSide,
 } from './lib/verdictAppellant'

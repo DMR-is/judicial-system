@@ -42,6 +42,7 @@ import {
   courtOfAppealsRegistrarRule,
   prosecutorRepresentativeRule,
   prosecutorRule,
+  publicProsecutionProsecutorRule,
   publicProsecutorStaffRule,
 } from '../../guards'
 import { getOrCreateTransaction, registerAfterCommit } from '../../middleware'
@@ -439,14 +440,15 @@ export class AppealCaseController {
   }
 
   // The public prosecution office prosecutes the appeal and is copied on the
-  // letter, so it reads it here; the advocate it appoints reads it through the
-  // limited access route.
+  // letter, so its staff and its prosecutors read it here; the advocate it
+  // appoints reads it through the limited access route.
   @UseGuards(CaseExistsGuard, RolesGuard, CaseReadGuard, DefendantExistsGuard)
   @RolesRules(
     courtOfAppealsJudgeRule,
     courtOfAppealsRegistrarRule,
     courtOfAppealsAssistantRule,
     publicProsecutorStaffRule,
+    publicProsecutionProsecutorRule,
   )
   @Get('case/:caseId/defendant/:defendantId/appealAppointmentLetter')
   @Header('Content-Type', 'application/pdf')
@@ -480,6 +482,7 @@ export class AppealCaseController {
     courtOfAppealsRegistrarRule,
     courtOfAppealsAssistantRule,
     publicProsecutorStaffRule,
+    publicProsecutionProsecutorRule,
   )
   @Get('case/:caseId/civilClaimant/:civilClaimantId/appealAppointmentLetter')
   @Header('Content-Type', 'application/pdf')

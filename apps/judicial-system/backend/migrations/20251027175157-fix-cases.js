@@ -17,7 +17,8 @@ module.exports = {
             )`,
           { transaction },
         ),
-        // Ruling date null and court end date null. We can view in the logs when the case was accepted.
+        // Ruling date null and court end date null. We can view in the logs
+        // when the case was accepted.
         queryInterface.sequelize.query(
           `UPDATE "case"
             SET "ruling_date" = '2025-10-16 13:37:00',

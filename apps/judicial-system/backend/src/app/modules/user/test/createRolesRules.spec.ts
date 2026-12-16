@@ -21,7 +21,8 @@ describe('UserController - Create rules', () => {
       throw new Error('Expected a rule object')
     }
 
-    // Local admins may manage users as long as they leave the flags untouched ...
+    // Local admins may manage users as long as they leave the flags untouched
+    // ...
     expect(localAdminManageUserRule.canActivate?.({ body: {} })).toBe(true)
     // ... but may not set them - to any value
     expect(

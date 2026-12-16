@@ -46,8 +46,10 @@ export class CaseTableService {
   ) {}
 
   /**
-   * Returns which case table types (for the given user's role) the case belongs to.
-   * Caller must ensure the case exists and the user has access (e.g. via CaseExistsGuard + CaseReadGuard).
+   * Returns which case table types (for the given user's role) the case belongs
+   * to.
+   * Caller must ensure the case exists and the user has access (e.g. via
+   * CaseExistsGuard + CaseReadGuard).
    */
   async getCaseTableMembership(
     caseId: string,
@@ -58,8 +60,10 @@ export class CaseTableService {
   }
 
   /**
-   * Returns which case table types (for the given user's role) each case belongs to.
-   * Runs one query per user-visible table type in parallel; efficient for small caseId lists (e.g. search results or single case).
+   * Returns which case table types (for the given user's role) each case
+   * belongs to.
+   * Runs one query per user-visible table type in parallel; efficient for small
+   * caseId lists (e.g. search results or single case).
    */
   async getCaseTableTypesForCases(
     caseIds: string[],
