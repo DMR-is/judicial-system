@@ -37,7 +37,6 @@ import {
   indictmentAdditionalCaseFileCategories,
   isCompletedCase,
   isDistrictCourtUser,
-  isDistrictCourtVerdictAppealCaseFileCategory,
   isIndictmentCase,
   isPublicProsecutionOfficeUser,
   isRequestCase,
@@ -604,7 +603,10 @@ export class FileService {
     // appeals. They belong to the appeal as a whole, so they name no party and
     // no ruling order, and they go to the office alone, so nothing delivers
     // them anywhere.
-    if (isDistrictCourtVerdictAppealCaseFileCategory(createFile.category)) {
+    if (
+      createFile.category ===
+      CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE
+    ) {
       if (
         !canSendDistrictCourtVerdictAppealCaseFiles(
           user,

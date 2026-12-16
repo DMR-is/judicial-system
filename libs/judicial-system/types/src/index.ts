@@ -170,7 +170,6 @@ export {
   prosecutionVerdictAppealCaseFileCategories,
   isProsecutionVerdictAppealCaseFileCategory,
   verdictAppealFileCategories,
-  isDistrictCourtVerdictAppealCaseFileCategory,
   getAppealFileDeletionLockReason,
   isAppealFileDeletionLocked,
   isRulingOrderWithoutDocument,

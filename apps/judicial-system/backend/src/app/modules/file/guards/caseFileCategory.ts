@@ -10,7 +10,6 @@ import {
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
-  isDistrictCourtVerdictAppealCaseFileCategory,
   isIndictmentCase,
   isPrisonAdminUser,
   isPrisonStaffUser,
@@ -41,7 +40,7 @@ export const canUserModifyCaseFileCategory = (
     return isCourtOfAppealsUser(user)
   }
 
-  if (isDistrictCourtVerdictAppealCaseFileCategory(category)) {
+  if (category === CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE) {
     return isDistrictCourtUser(user)
   }
 
@@ -61,7 +60,7 @@ export const canUserViewCaseFileCategory = (
   category: CaseFileCategory | null | undefined,
   verdictAppealState: AppealCaseState | null | undefined,
 ): boolean => {
-  if (isDistrictCourtVerdictAppealCaseFileCategory(category)) {
+  if (category === CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE) {
     return isDistrictCourtUser(user) || isPublicProsecutionOfficeUser(user)
   }
 

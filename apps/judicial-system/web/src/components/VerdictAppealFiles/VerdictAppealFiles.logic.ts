@@ -15,7 +15,6 @@ import {
   isCourtOfAppealsUser,
   isDefenceUser,
   isDistrictCourtUser,
-  isDistrictCourtVerdictAppealCaseFileCategory,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
@@ -357,7 +356,8 @@ export const getDistrictCourtVerdictAppealCaseFiles = (
 
   return getAppealWideCaseFiles(
     workingCase,
-    isDistrictCourtVerdictAppealCaseFileCategory,
+    (category) =>
+      category === CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
   )
 }
 

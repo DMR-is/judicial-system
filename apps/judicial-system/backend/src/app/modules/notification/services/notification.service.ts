@@ -8,8 +8,8 @@ import { MessageType } from '@judicial/judicial-system/message'
 import {
   canSendDistrictCourtVerdictAppealCaseFiles,
   canSendVerdictAppealCaseFiles,
+  CaseFileCategory,
   CaseState,
-  isDistrictCourtVerdictAppealCaseFileCategory,
   type User,
 } from '@judicial/judicial-system/types'
 
@@ -91,8 +91,10 @@ export class NotificationService {
             user,
             theCase.verdictAppealCase,
           ) ||
-          !theCase.caseFiles?.some((file) =>
-            isDistrictCourtVerdictAppealCaseFileCategory(file.category),
+          !theCase.caseFiles?.some(
+            (file) =>
+              file.category ===
+              CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
           )
         ) {
           throw new BadRequestException(
