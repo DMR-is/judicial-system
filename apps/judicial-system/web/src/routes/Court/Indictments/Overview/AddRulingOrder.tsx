@@ -28,6 +28,7 @@ import {
   useS3Upload,
   useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
+import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
 
 const AddRulingOrder: FC = () => {
   const { workingCase, isLoadingWorkingCase, caseNotFound } =
@@ -118,7 +119,7 @@ const AddRulingOrder: FC = () => {
   )
 
   const handleNextButtonClick = useCallback(async () => {
-    const filesToUpload = uploadFiles.filter((file) => file.percent === 0)
+    const filesToUpload = getPendingUploadFiles(uploadFiles)
 
     if (uploadBlocked) {
       return

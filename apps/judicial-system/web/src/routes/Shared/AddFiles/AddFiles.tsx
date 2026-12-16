@@ -126,6 +126,7 @@ const AddFiles: FC = () => {
     addUploadFiles,
     removeUploadFile,
     updateUploadFile,
+    uploadPendingFiles,
   } = useUploadFiles()
   const { handleUpload } = useS3Upload(workingCase.id)
   const { sendNotification } = useCase()
@@ -189,10 +190,7 @@ const AddFiles: FC = () => {
   )
 
   const handleNextButtonClick = useCallback(async () => {
-    const uploadResult = await handleUpload(
-      uploadFiles.filter((file) => file.percent === 0),
-      updateUploadFile,
-    )
+    const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (
       uploadResult !== 'NONE_SUCCEEDED' &&
@@ -212,9 +210,8 @@ const AddFiles: FC = () => {
     }
   }, [
     handleUpload,
+    uploadPendingFiles,
     sendNotification,
-    updateUploadFile,
-    uploadFiles,
     user,
     workingCase.id,
     router,

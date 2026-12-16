@@ -42,7 +42,10 @@ import type { LimitedAccessDeleteFileMutation } from './limitedAccessDeleteFile.
 import { useLimitedAccessDeleteFileMutation } from './limitedAccessDeleteFile.generated'
 import { useUploadCriminalRecordFileMutation } from './uploadCriminalRecordFile.generated'
 import { useUploadPoliceCaseFileMutation } from './uploadPoliceCaseFile.generated'
-import { resolveUploadFileDefendantId } from './useS3Upload.logic'
+import {
+  getPendingUploadFiles,
+  resolveUploadFileDefendantId,
+} from './useS3Upload.logic'
 import { strings } from './useS3Upload.strings'
 
 // - rewrite upload from police
@@ -68,6 +71,8 @@ export interface UploadFileState {
   isUploading: boolean
   error: boolean
 }
+
+export type UploadResult = 'ALL_SUCCEEDED' | 'SOME_SUCCEEDED' | 'NONE_SUCCEEDED'
 
 const mapCaseFileToUploadFile = (file: CaseFile): TUploadFile => ({
   id: file.id,
@@ -153,6 +158,15 @@ export const useUploadFiles = (files?: CaseFile[] | null) => {
       previous.filter((caseFile) => caseFile.id !== file.id),
     )
 
+  // Uploads the files the case does not have yet with the given upload
+  // function, keeping their progress and status in this list.
+  const uploadPendingFiles = (
+    handleUpload: (
+      files: TUploadFile[],
+      updateFile: (file: TUploadFile, newId?: string) => void,
+    ) => Promise<UploadResult>,
+  ) => handleUpload(getPendingUploadFiles(uploadFiles), updateUploadFile)
+
   return {
     uploadFiles,
     allFilesDoneOrError,
@@ -161,6 +175,7 @@ export const useUploadFiles = (files?: CaseFile[] | null) => {
     addUploadFiles,
     updateUploadFile,
     removeUploadFile,
+    uploadPendingFiles,
   }
 }
 
@@ -393,7 +408,7 @@ const useS3Upload = (
     async (
       files: TUploadFile[],
       updateFile: (file: TUploadFile, newId?: string) => void,
-    ) => {
+    ): Promise<UploadResult> => {
       const promises = files.map(async (file) => {
         try {
           updateFile({ ...file, status: FileUploadStatus.uploading })
@@ -435,7 +450,7 @@ const useS3Upload = (
         }
       })
 
-      return Promise.all(promises).then((results) => {
+      return Promise.all(promises).then((results): UploadResult => {
         if (results.every((result) => result)) {
           return 'ALL_SUCCEEDED'
         }
