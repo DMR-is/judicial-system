@@ -20,6 +20,7 @@ import {
   PageLayout,
   PageTitle,
   SectionHeading,
+  UserContext,
 } from '@judicial/judicial-system-web/src/components'
 import {
   useCase,
@@ -40,11 +41,9 @@ import type { VerdictAppealFileSender } from './verdictAppealFileSenders'
 import { verdictAppealFileSendings } from './verdictAppealFileSenders'
 
 interface Props {
-  // Who sends the files, which settles their category, the notification
-  // that follows and the page the user returns to.
+  // Who sends the files, which settles whether the user may send them, their
+  // category, the notification that follows and the page the user returns to.
   sender: VerdictAppealFileSender
-  // Whether the user may send the files, by the sender's own rule.
-  maySend: boolean
   // What the page shows under its title about the case and the appeal.
   header: ReactNode
 }
@@ -59,9 +58,10 @@ interface Props {
  * the user back to the overview route. The backend enforces the same rules
  * again.
  */
-const VerdictAppealAddFiles = ({ sender, maySend, header }: Props) => {
+const VerdictAppealAddFiles = ({ sender, header }: Props) => {
   const {
     overviewRoute,
+    maySend: maySendFiles,
     caseFileCategory,
     notificationType,
     uploadInputName,
@@ -70,6 +70,8 @@ const VerdictAppealAddFiles = ({ sender, maySend, header }: Props) => {
   const { workingCase, isLoadingWorkingCase, caseNotFound, refreshCase } =
     useContext(FormContext)
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
+  const { user } = useContext(UserContext)
+  const maySend = maySendFiles(user, workingCase.verdictAppealCase)
   const { formatMessage } = useIntl()
   const router = useRouter()
   // Covers the upload and the notification together: the staged rows read as

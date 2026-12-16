@@ -1,11 +1,7 @@
 import { useContext } from 'react'
 
 import { Text } from '@judicial/island-ui/core'
-import { canSendVerdictAppealCaseFiles } from '@judicial/judicial-system/types'
-import {
-  FormContext,
-  UserContext,
-} from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
 import SharedVerdictAppealAddFiles from '@judicial/judicial-system-web/src/routes/Shared/VerdictAppealAddFiles/VerdictAppealAddFiles'
 
@@ -19,17 +15,12 @@ import { getVerdictAppealAddFilesCaseNumber } from './VerdictAppealAddFiles.logi
  */
 const VerdictAppealAddFiles = () => {
   const { workingCase } = useContext(FormContext)
-  const { user } = useContext(UserContext)
 
   const caseNumber = getVerdictAppealAddFilesCaseNumber(workingCase)
 
   return (
     <SharedVerdictAppealAddFiles
       sender="publicProsecutionOffice"
-      maySend={canSendVerdictAppealCaseFiles(
-        user,
-        workingCase.verdictAppealCase,
-      )}
       header={
         <>
           {caseNumber && (

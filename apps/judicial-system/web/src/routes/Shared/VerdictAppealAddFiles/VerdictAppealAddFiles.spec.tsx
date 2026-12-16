@@ -10,6 +10,7 @@ import {
   FormContext,
   UserContext,
 } from '@judicial/judicial-system-web/src/components'
+import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealCaseType,
@@ -105,21 +106,19 @@ const renderPage = ({
   features = [Feature.INDICTMENT_APPEAL],
   isLoadingFeatures = false,
   isLoadingWorkingCase = false,
-  maySend = true,
+  user = mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
 }: {
   features?: Feature[]
   isLoadingFeatures?: boolean
   isLoadingWorkingCase?: boolean
-  maySend?: boolean
+  user?: User
 } = {}) =>
   render(
     <MockedProvider mocks={[]} addTypename={false}>
       <FeatureContext.Provider
         value={{ features, isLoading: isLoadingFeatures }}
       >
-        <UserContext.Provider
-          value={{ user: mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF) }}
-        >
+        <UserContext.Provider value={{ user }}>
           <IntlProviderWrapper>
             <FormContext.Provider
               value={{
@@ -135,7 +134,6 @@ const renderPage = ({
             >
               <VerdictAppealAddFiles
                 sender="publicProsecutionOffice"
-                maySend={maySend}
                 header={<p>Haus málsins</p>}
               />
               {/* Modals portal into this container, normally supplied by PageLayout */}
@@ -402,7 +400,10 @@ describe('VerdictAppealAddFiles', () => {
 
   it.each([
     ['the feature is hidden', { features: [] }],
-    ['the user may not send the files', { maySend: false }],
+    [
+      'the user may not send the files',
+      { user: mockUser(UserRole.DISTRICT_COURT_JUDGE) },
+    ],
   ])('sends the user back to the overview when %s', async (_name, options) => {
     renderPage(options)
 

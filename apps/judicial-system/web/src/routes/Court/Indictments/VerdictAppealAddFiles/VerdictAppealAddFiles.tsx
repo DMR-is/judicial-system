@@ -1,11 +1,7 @@
 import { useContext } from 'react'
 
 import { Text } from '@judicial/island-ui/core'
-import { canSendDistrictCourtVerdictAppealCaseFiles } from '@judicial/judicial-system/types'
-import {
-  FormContext,
-  UserContext,
-} from '@judicial/judicial-system-web/src/components'
+import { FormContext } from '@judicial/judicial-system-web/src/components'
 import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
 import {
   getEarliestStandingAppealDate,
@@ -21,7 +17,6 @@ import SharedVerdictAppealAddFiles from '@judicial/judicial-system-web/src/route
  */
 const VerdictAppealAddFiles = () => {
   const { workingCase } = useContext(FormContext)
-  const { user } = useContext(UserContext)
 
   // When the verdict was first appealed, the same date the appeal summons
   // screen shows: the earliest standing appeal of any defendant.
@@ -32,10 +27,6 @@ const VerdictAppealAddFiles = () => {
   return (
     <SharedVerdictAppealAddFiles
       sender="districtCourt"
-      maySend={canSendDistrictCourtVerdictAppealCaseFiles(
-        user,
-        workingCase.verdictAppealCase,
-      )}
       header={
         <>
           {workingCase.courtCaseNumber && (
