@@ -4,7 +4,12 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { CaseFileCategory, UserRole } from '@judicial/judicial-system/types'
+import {
+  CaseFileCategory,
+  CaseState,
+  CaseType,
+  UserRole,
+} from '@judicial/judicial-system/types'
 
 import { LimitedAccessCreateDefendantCaseFileGuard } from '../limitedAccessCreateDefendantCaseFile.guard'
 
@@ -23,6 +28,7 @@ type GivenWhenThen = (request: {
     appealDefenderNationalId?: string
   }
   body?: { category?: CaseFileCategory }
+  case?: { type: CaseType; state?: CaseState } | null
 }) => Then
 
 describe('LimitedAccess Create Defendant Case File Guard', () => {
@@ -37,7 +43,10 @@ describe('LimitedAccess Create Defendant Case File Guard', () => {
       try {
         then.result = guard.canActivate({
           switchToHttp: () => ({
-            getRequest: () => request,
+            getRequest: () => ({
+              case: { type: CaseType.INDICTMENT },
+              ...request,
+            }),
           }),
         } as unknown as ExecutionContext)
       } catch (error) {
@@ -183,5 +192,77 @@ describe('LimitedAccess Create Defendant Case File Guard', () => {
 
     expect(then.error).toBeInstanceOf(InternalServerErrorException)
     expect(then.error.message).toBe('Missing defendant')
+  })
+
+  it('rejects a missing case', () => {
+    const then = givenWhenThen({
+      user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+      defendant: { defenderNationalId: nationalId },
+      body: { category: CaseFileCategory.DEFENDANT_APPEAL_BRIEF },
+      case: null,
+    })
+
+    expect(then.error).toBeInstanceOf(InternalServerErrorException)
+    expect(then.error.message).toBe('Missing case')
+  })
+
+  describe('request cases', () => {
+    const completedCase = { type: CaseType.CUSTODY, state: CaseState.ACCEPTED }
+
+    describe.each([
+      CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
+      CaseFileCategory.DEFENDANT_APPEAL_BRIEF_CASE_FILE,
+      CaseFileCategory.DEFENDANT_APPEAL_STATEMENT,
+      CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE,
+      CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE,
+    ])("the defendant's defender creating %s", (category) => {
+      it('activates without defender confirmation', () => {
+        const then = givenWhenThen({
+          user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+          defendant: { defenderNationalId: nationalId },
+          body: { category },
+          case: completedCase,
+        })
+
+        expect(then.error).toBeUndefined()
+        expect(then.result).toBe(true)
+      })
+    })
+
+    it('does not activate for the defender of another defendant', () => {
+      const then = givenWhenThen({
+        user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+        defendant: { defenderNationalId: '0987654321' },
+        body: { category: CaseFileCategory.DEFENDANT_APPEAL_BRIEF },
+        case: completedCase,
+      })
+
+      expect(then.error).toBeUndefined()
+      expect(then.result).toBe(false)
+    })
+
+    it('does not activate before the case is completed', () => {
+      const then = givenWhenThen({
+        user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+        defendant: { defenderNationalId: nationalId },
+        body: { category: CaseFileCategory.DEFENDANT_APPEAL_BRIEF },
+        case: { type: CaseType.CUSTODY, state: CaseState.RECEIVED },
+      })
+
+      expect(then.error).toBeUndefined()
+      expect(then.result).toBe(false)
+    })
+
+    it('does not activate for a category outside the request-case appeal', () => {
+      const then = givenWhenThen({
+        user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+        defendant: { defenderNationalId: nationalId },
+        body: { category: CaseFileCategory.DEFENDANT_APPEAL_DECLARATION },
+        case: completedCase,
+      })
+
+      expect(then.error).toBeUndefined()
+      expect(then.result).toBe(false)
+    })
   })
 })

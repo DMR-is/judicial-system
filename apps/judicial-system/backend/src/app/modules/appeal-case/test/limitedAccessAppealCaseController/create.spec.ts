@@ -212,11 +212,15 @@ describe('LimitedAccessAppealCaseController - Create', () => {
       expect(mockAppealDecisionRepositoryService.upsert).not.toHaveBeenCalled()
     })
 
-    it('should record an APPEALED event for the defence side (no user id)', () => {
+    it("should record an APPEALED event for the defender's own defendant only (no user id)", () => {
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
+        1,
+      )
       expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
         {
           caseId,
           appealCaseId,
+          defendantId: theCase.defendants?.[1].id,
           eventType: AppealEventType.APPEALED,
           appealOrigin: AppealOrigin.OUT_OF_COURT,
           userRole: UserRole.DEFENDER,

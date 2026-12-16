@@ -653,11 +653,15 @@ describe('LimitedAccessAppealCaseController - Create event log', () => {
       await givenWhenThen(theCase)
     })
 
-    it('should not resolve any defence party for the event log', () => {
+    it("should record the statement for the defender's own defendant only", () => {
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
+        1,
+      )
       expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
         {
           caseId,
           appealCaseId,
+          defendantId,
           eventType: AppealEventType.APPEAL_STATEMENT_SENT,
           userRole: UserRole.DEFENDER,
           nationalId: defender.nationalId,
