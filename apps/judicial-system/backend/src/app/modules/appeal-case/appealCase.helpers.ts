@@ -15,6 +15,7 @@ import {
   getAppealJudgeUserIds,
   getRequestCaseDefendantAppealDecision,
   getRequestCaseDefenderDefendants,
+  getRequestCaseInCourtAppellantDefendantIds,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   hasFiledAppealStatement,
@@ -1322,12 +1323,11 @@ export const requestCaseInCourtAppellants = (
     appellants.push({ appellantRole: UserRole.PROSECUTOR })
   }
 
-  for (const { defendantId, decision } of requestCaseDefendantAppealDecisions(
-    theCase,
+  for (const defendantId of getRequestCaseInCourtAppellantDefendantIds(
+    theCase.appealDecisions,
+    theCase.defendants,
   )) {
-    if (decision === CaseAppealDecision.APPEAL) {
-      appellants.push({ appellantRole: UserRole.DEFENDER, defendantId })
-    }
+    appellants.push({ appellantRole: UserRole.DEFENDER, defendantId })
   }
 
   return appellants
