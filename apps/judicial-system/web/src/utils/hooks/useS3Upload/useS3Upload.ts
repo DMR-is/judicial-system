@@ -145,13 +145,13 @@ export const useUploadFiles = (files?: CaseFile[] | null) => {
     return uploadFiles
   }
 
-  const updateUploadFile = (file: TUploadFile, newId?: string) => {
+  const updateUploadFile = useCallback((file: TUploadFile, newId?: string) => {
     setUploadFiles((previous) =>
       previous.map((f) =>
         f.id === file.id ? { ...f, ...file, id: newId ?? file.id } : f,
       ),
     )
-  }
+  }, [])
 
   const removeUploadFile = (file: TUploadFile) =>
     setUploadFiles((previous) =>
@@ -160,12 +160,15 @@ export const useUploadFiles = (files?: CaseFile[] | null) => {
 
   // Uploads the files the case does not have yet with the given upload
   // function, keeping their progress and status in this list.
-  const uploadPendingFiles = (
-    handleUpload: (
-      files: TUploadFile[],
-      updateFile: (file: TUploadFile, newId?: string) => void,
-    ) => Promise<UploadResult>,
-  ) => handleUpload(getPendingUploadFiles(uploadFiles), updateUploadFile)
+  const uploadPendingFiles = useCallback(
+    (
+      handleUpload: (
+        files: TUploadFile[],
+        updateFile: (file: TUploadFile, newId?: string) => void,
+      ) => Promise<UploadResult>,
+    ) => handleUpload(getPendingUploadFiles(uploadFiles), updateUploadFile),
+    [uploadFiles, updateUploadFile],
+  )
 
   return {
     uploadFiles,
