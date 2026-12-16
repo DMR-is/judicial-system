@@ -751,10 +751,11 @@ export class VerdictService {
     return delivered
   }
 
-  // The court of appeals counterpart of deliverVerdictServiceCertificatesToPolice.
-  // LÖKE is not told who sends the certificate; the user names the actor in
-  // the failure log and notification: the presiding judge of the court of
-  // appeals, or the district court judge when the bench is not known.
+  // The court of appeals counterpart of
+  // deliverVerdictServiceCertificatesToPolice. LÖKE is not told who sends the
+  // certificate; the user names the actor in the failure log and notification:
+  // the presiding judge of the court of appeals, or the district court judge
+  // when the bench is not known.
   async deliverAppealVerdictServiceCertificatesToPolice(): Promise<
     VerdictServiceCertificateDelivery[]
   > {

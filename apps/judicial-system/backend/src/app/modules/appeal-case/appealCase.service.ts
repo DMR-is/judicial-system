@@ -760,8 +760,8 @@ export class AppealCaseService {
   // canProsecutorAppeal / canDefenderAppeal, which the web offers the appeal
   // action on, plus who the appellant is. Any defender of a defendant on the
   // case may file, and the appeal is recorded for the defendants they defend.
-  // The appeal deadline is deliberately not among them: a late appeal is accepted
-  // and its admissibility is for the court of appeals to decide.
+  // The appeal deadline is deliberately not among them: a late appeal is
+  // accepted and its admissibility is for the court of appeals to decide.
   private verifyRequestCaseAppeal(theCase: Case, user: User): void {
     const isProsecutionAppeal = isProsecutionUser(user)
 
