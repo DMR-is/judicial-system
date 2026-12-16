@@ -16,12 +16,25 @@ const court = {
   name: 'Landsréttur',
   address: 'Reykjavík',
 } as Institution
+// The district court round is prosecuted by a police office; the appeal is
+// argued by the public prosecutor's office.
 const prosecutorsOffice = {
-  name: 'Ríkissaksóknari',
+  name: 'Police Prosecutors Office',
 } as Institution
 const prosecutor = {
-  name: 'Prosecutor Name',
+  name: 'District Prosecutor Name',
   institution: prosecutorsOffice,
+} as User
+const publicProsecutorsOffice = {
+  name: 'Ríkissaksóknari',
+} as Institution
+const appealProsecutor = {
+  name: 'Appeal Prosecutor Name',
+  institution: publicProsecutorsOffice,
+} as User
+const indictmentReviewer = {
+  name: 'Reviewer Name',
+  institution: publicProsecutorsOffice,
 } as User
 
 const baseCase = (): InternalCaseResponse => ({
@@ -44,6 +57,8 @@ const baseCase = (): InternalCaseResponse => ({
   court,
   prosecutorsOffice,
   prosecutor,
+  appealProsecutor,
+  indictmentReviewer,
   verdictAppealCase: {
     id: 'appeal-case-id',
     appealCaseNumber: '1/2026',
@@ -110,11 +125,44 @@ describe('AppealSummonsResponse.fromInternalCaseResponse', () => {
     expect(response?.data.groups[0].items).toEqual([
       { label: 'Dagsetning', value: '2. jan. 2026' },
       { label: 'Embætti', value: 'Ríkissaksóknari' },
-      { label: 'Ákærandi', value: 'Prosecutor Name' },
+      { label: 'Ákærandi', value: 'Appeal Prosecutor Name' },
       { label: 'Ákærði', value: 'Gervimaður' },
     ])
     expect(response?.counselInfo?.canEdit).toBe(true)
   })
+
+  it.each([
+    {
+      when: 'the reviewer until an appeal prosecutor is assigned',
+      appealProsecutor: null,
+      indictmentReviewer,
+      institution: 'Ríkissaksóknari',
+      name: 'Reviewer Name',
+    },
+    {
+      when: 'the office alone, not the district prosecutor, when no one is set',
+      appealProsecutor: null,
+      indictmentReviewer: null,
+      institution: 'Ríkissaksóknari',
+      name: 'Ekki skráð',
+    },
+  ])(
+    'shows $when as the prosecution side',
+    ({ appealProsecutor, indictmentReviewer, institution, name }) => {
+      const response = AppealSummonsResponse.fromInternalCaseResponse(
+        { ...baseCase(), appealProsecutor, indictmentReviewer },
+        '0000000000',
+        'is',
+      )
+
+      expect(response?.data.groups[0].items).toEqual(
+        expect.arrayContaining([
+          { label: 'Embætti', value: institution },
+          { label: 'Ákærandi', value: name },
+        ]),
+      )
+    },
+  )
 
   it('uses the district court case number until the appeal case number is set', () => {
     const internalCase = baseCase()
@@ -355,7 +403,7 @@ describe('AppealSummonsResponse.fromInternalCaseResponse', () => {
     expect(response?.data.title).toBe('Appeal summons')
     expect(response?.data.groups[0].items).toContainEqual({
       label: 'Prosecutor',
-      value: 'Prosecutor Name',
+      value: 'Appeal Prosecutor Name',
     })
     expect(response?.data.appealSummonsInfoText).toContain(
       'heard by the Court of Appeal',

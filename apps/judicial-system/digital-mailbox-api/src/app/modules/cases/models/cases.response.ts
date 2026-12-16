@@ -2,10 +2,9 @@ import { IsEnum } from 'class-validator'
 
 import { ApiProperty } from '@nestjs/swagger'
 
-import { isCompletedCase } from '@judicial/judicial-system/types'
-
 import { InternalCasesResponse } from './internal/internalCases.response'
 import { getTranslations } from './utils/translations.strings'
+import { isCaseCompletedForDefendant } from './cases.logic'
 
 enum TagVariant {
   BLUE = 'blue',
@@ -49,14 +48,13 @@ export class CasesResponse {
   ): CasesResponse[] {
     return response.map((item: InternalCasesResponse) => {
       const t = getTranslations(lang)
+      const isCompleted = isCaseCompletedForDefendant(item)
 
       return {
         id: item.id,
         state: {
-          color: isCompletedCase(item.state)
-            ? TagVariant.PURPLE
-            : TagVariant.BLUE,
-          label: isCompletedCase(item.state) ? t.completed : t.active,
+          color: isCompleted ? TagVariant.PURPLE : TagVariant.BLUE,
+          label: isCompleted ? t.completed : t.active,
         },
         caseNumber: `${t.caseNumber} ${item.courtCaseNumber}`,
         type: t.indictment,

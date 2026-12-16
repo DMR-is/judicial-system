@@ -196,6 +196,15 @@ describe('CaseController - Get ruling sent to prison admin pdf guards', () => {
   )
 })
 
+describe('CaseController - Get court of appeals verdict sent to prison admin pdf guards', () => {
+  verifyGuards(
+    CaseController,
+    'getAppealVerdictSentToPrisonAdminPdf',
+    [RolesGuard, CaseExistsGuard, CaseTypeGuard, CaseReadGuard],
+    [{ guard: CaseTypeGuard, prop: { allowedCaseTypes: indictmentCases } }],
+  )
+})
+
 describe('CaseController - Request court record signature guards', () => {
   verifyGuards(
     CaseController,

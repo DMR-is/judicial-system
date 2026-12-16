@@ -26,11 +26,12 @@ import {
 } from '@judicial/judicial-system-web/src/components'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import {
+  AppealVerdictSentToPrisonAdminPdfButton,
   getIdAndTitleForPdfButtonForRulingSentToPrisonPdf,
-  useSentToPrisonAdminDate,
 } from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList'
 import {
   getAppealVerdictServiceCertificateFileName,
+  getSentToPrisonAdminDate,
   hasAppealVerdictServiceCertificate,
 } from '@judicial/judicial-system-web/src/components/IndictmentCaseFilesList/IndictmentCaseFilesList.logic'
 import { isPrisonAdminOnCourtOfAppealsVerdict } from '@judicial/judicial-system-web/src/components/InfoCard/InfoCardClosedIndictment.logic'
@@ -103,7 +104,14 @@ const IndictmentOverview = () => {
     (file) => file.category === CaseFileCategory.CRIMINAL_RECORD_UPDATE,
   )
 
-  const sentToPrisonAdminDate = useSentToPrisonAdminDate(workingCase)
+  const sentToPrisonAdminDate = getSentToPrisonAdminDate(
+    workingCase,
+    'DISTRICT_COURT',
+  )
+  const appealVerdictSentToPrisonAdminDate = getSentToPrisonAdminDate(
+    workingCase,
+    'COURT_OF_APPEALS',
+  )
 
   const { pdfTitle, isCompletedWithRulingOrFine } =
     getIdAndTitleForPdfButtonForRulingSentToPrisonPdf(
@@ -112,7 +120,8 @@ const IndictmentOverview = () => {
     )
 
   const displaySentToPrisonAdminFiles =
-    (isCompletedWithRulingOrFine && sentToPrisonAdminDate) ||
+    (isCompletedWithRulingOrFine &&
+      (sentToPrisonAdminDate || appealVerdictSentToPrisonAdminDate)) ||
     isNonEmptyArray(sentToPrisonAdminFiles)
 
   const rulingDocuments = getRulingDocuments(workingCase.caseFiles)
@@ -362,6 +371,13 @@ const IndictmentOverview = () => {
                 renderAs="row"
               />
             )}
+            {isCompletedWithRulingOrFine &&
+              appealVerdictSentToPrisonAdminDate && (
+                <AppealVerdictSentToPrisonAdminPdfButton
+                  caseId={workingCase.id}
+                  sentToPrisonAdminDate={appealVerdictSentToPrisonAdminDate}
+                />
+              )}
           </Box>
         )}
       </FormContentContainer>
