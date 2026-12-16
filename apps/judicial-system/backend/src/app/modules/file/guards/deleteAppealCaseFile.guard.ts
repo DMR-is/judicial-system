@@ -16,7 +16,10 @@ import {
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
 import { Case, CaseFile } from '../../repository'
-import { canUserModifyCaseFileCategory } from './caseFileCategory'
+import {
+  canChangeProsecutionVerdictAppealStatementFile,
+  canUserModifyCaseFileCategory,
+} from './caseFileCategory'
 import { isProsecutionAppealFileOfAnotherOffice } from './prosecutionAppealFile'
 
 // Appeal files submitted by the parties are delivered to the court of appeals
@@ -64,6 +67,18 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     ) {
       throw new ForbiddenException(
         'Only the prosecuting office can delete the prosecution appeal files',
+      )
+    }
+
+    if (
+      !canChangeProsecutionVerdictAppealStatementFile(
+        theCase,
+        request.user?.currentUser,
+        caseFile.category,
+      )
+    ) {
+      throw new ForbiddenException(
+        'Only the appeal prosecutor can delete the prosecution verdict appeal statement',
       )
     }
 

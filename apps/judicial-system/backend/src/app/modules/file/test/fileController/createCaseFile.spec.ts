@@ -1287,4 +1287,98 @@ describe('FileController - Create case file', () => {
       })
     })
   })
+
+  describe('prosecution verdict appeal statement upload', () => {
+    const caseId = uuid()
+    const appealProsecutorId = uuid()
+    const reviewerId = uuid()
+    const openDeadline = new Date()
+    openDeadline.setDate(openDeadline.getDate() + 14)
+    const theCase = {
+      id: caseId,
+      appealProsecutorId,
+      indictmentReviewerId: reviewerId,
+      verdictAppealCase: {
+        id: uuid(),
+        appealType: AppealCaseType.VERDICT,
+        appealState: AppealCaseState.RECEIVED,
+        statementDeadlines: [{ deadline: openDeadline }],
+        appealEventLogs: [],
+      },
+    } as Case
+    const createCaseFile: CreateFileDto = {
+      type: 'text/plain',
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+      key: `${caseId}/${uuid()}/statement.pdf`,
+      size: 99,
+    }
+    const publicProsecutionOffice = {
+      type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+    }
+
+    describe.each([
+      [
+        'the appeal prosecutor',
+        {
+          id: appealProsecutorId,
+          role: UserRole.PROSECUTOR,
+          institution: publicProsecutionOffice,
+        },
+        true,
+      ],
+      [
+        'the court of appeals',
+        {
+          id: uuid(),
+          role: UserRole.COURT_OF_APPEALS_ASSISTANT,
+          institution: { type: InstitutionType.COURT_OF_APPEALS },
+        },
+        true,
+      ],
+      // The reviewer does not argue the appeal, so does not file its
+      // statement.
+      [
+        'the case reviewer',
+        {
+          id: reviewerId,
+          role: UserRole.PROSECUTOR,
+          institution: publicProsecutionOffice,
+        },
+        false,
+      ],
+    ])('uploaded by %s', (_, actingUser, isAllowed) => {
+      let then: Then
+
+      beforeEach(async () => {
+        const mockCreate = mockCaseFileRepositoryService.create as jest.Mock
+        mockCreate.mockResolvedValueOnce({
+          ...createCaseFile,
+          id: uuid(),
+          state: CaseFileState.STORED_IN_RVG,
+        })
+
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          theCase,
+          actingUser as User,
+        )
+      })
+
+      if (isAllowed) {
+        it('should allow the upload', () => {
+          expect(then.error).toBeUndefined()
+          expect(mockCaseFileRepositoryService.create).toHaveBeenCalled()
+        })
+      } else {
+        it('should forbid the upload', () => {
+          expect(then.error).toBeInstanceOf(ForbiddenException)
+          expect(then.error.message).toBe(
+            `Only the appeal prosecutor can upload the prosecution verdict appeal statement for case ${caseId}`,
+          )
+          expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+        })
+      }
+    })
+  })
 })

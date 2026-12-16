@@ -21,6 +21,7 @@ import {
 } from '@judicial/judicial-system/types'
 
 import {
+  Case,
   CivilClaimant,
   CourtSession,
   Defendant,
@@ -46,6 +47,30 @@ export const canUserModifyCaseFileCategory = (
 
   return true
 }
+
+// The prosecution's verdict-appeal statement belongs to the appeal
+// prosecutor: sending it accepts any such file on the case, so only they may
+// add or remove one. The Court of Appeals may act on the prosecution's behalf.
+const prosecutionVerdictAppealStatementCategories = [
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+]
+
+export const canUploadProsecutionVerdictAppealStatement = (
+  theCase: Pick<Case, 'appealProsecutorId'>,
+  user: User | undefined,
+): boolean =>
+  isCourtOfAppealsUser(user) ||
+  Boolean(user?.id && user.id === theCase.appealProsecutorId)
+
+export const canChangeProsecutionVerdictAppealStatementFile = (
+  theCase: Pick<Case, 'appealProsecutorId'>,
+  user: User | undefined,
+  category?: CaseFileCategory | null,
+): boolean =>
+  !category ||
+  !prosecutionVerdictAppealStatementCategories.includes(category) ||
+  canUploadProsecutionVerdictAppealStatement(theCase, user)
 
 // Until the verdict appeal is completed, the court of appeals' judgment or
 // ruling is a draft the court can still replace, and only the court sees it.
