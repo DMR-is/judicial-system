@@ -292,7 +292,8 @@ export class CaseNotificationService extends BaseNotificationService {
     return this.sendSms(smsText, this.getCourtMobileNumbers(theCase.courtId))
   }
 
-  // this is shared between defender sub roles: defendant defender, victim lawyer, etc.
+  // this is shared between defender sub roles: defendant defender, victim
+  // lawyer, etc.
   private sendResubmittedToCourtEmailNotificationToDefender({
     theCase,
     defenderNationalId,
@@ -942,7 +943,8 @@ export class CaseNotificationService extends BaseNotificationService {
         }
 
         if (theCase.sessionArrangements === SessionArrangements.ALL_PRESENT) {
-          // calendar invite is always sent independent of request shared added by prosecutor
+          // calendar invite is always sent independent of request shared added
+          // by prosecutor
           promises.push(
             this.sendCourtDateCalendarInviteEmailNotificationToDefender({
               theCase,

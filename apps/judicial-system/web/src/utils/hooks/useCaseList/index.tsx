@@ -29,7 +29,6 @@ import {
   isPrisonSystemUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
-  isPublicProsecutionUser,
   isRequestCase,
   isRestrictionCase,
 } from '@judicial/judicial-system/types'
@@ -39,17 +38,13 @@ import {
   FormContext,
   UserContext,
 } from '@judicial/judicial-system-web/src/components'
-import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import { CaseState } from '@judicial/judicial-system-web/src/graphql/schema'
 import { compareArrays } from '@judicial/judicial-system-web/src/utils/arrayHelpers'
 import { findFirstInvalidStep } from '@judicial/judicial-system-web/src/utils/formHelper'
 import useCase from '@judicial/judicial-system-web/src/utils/hooks/useCase'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
-import {
-  getCourtOfAppealsRouteForRow,
-  getPublicProsecutionProsecutorVerdictAppealRoute,
-} from './useCaseList.logic'
+import { getCourtOfAppealsRouteForRow } from './useCaseList.logic'
 
 const useCaseList = () => {
   const timeouts = useMemo<NodeJS.Timeout[]>(() => [], [])
@@ -68,7 +63,6 @@ const useCaseList = () => {
     showLoading: false,
   })
   const { user, limitedAccess } = useContext(UserContext)
-  const { features } = useContext(FeatureContext)
   const { getCase } = useContext(FormContext)
   const { isTransitioningCase, isSendingNotification } = useCase()
   const router = useRouter()
@@ -80,13 +74,6 @@ const useCaseList = () => {
       appealCaseId?: string | null,
     ) => {
       let routeTo = null
-      const publicProsecutionProsecutorRoute = isPublicProsecutionUser(user)
-        ? getPublicProsecutionProsecutorVerdictAppealRoute(
-            caseToOpen,
-            features,
-            user,
-          )
-        : null
 
       if (isDefenceUser(user)) {
         if (isRequestCase(caseToOpen.type)) {
@@ -97,8 +84,6 @@ const useCaseList = () => {
       } else if (isPublicProsecutionOfficeUser(user)) {
         // Public prosecutor users can only see completed indictments
         routeTo = PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE
-      } else if (publicProsecutionProsecutorRoute) {
-        routeTo = publicProsecutionProsecutorRoute
       } else if (isCourtOfAppealsUser(user)) {
         routeTo = getCourtOfAppealsRouteForRow(caseToOpen, appealCaseId)
       } else if (isDistrictCourtUser(user)) {
@@ -128,13 +113,14 @@ const useCaseList = () => {
               routeTo = DISTRICT_COURT_INDICTMENT_CASE_COMPLETED_ROUTE
             }
           } else {
-            // Route to Indictment Overview section since it always a valid step and
-            // would be skipped if we route to the last valid step
+            // Route to Indictment Overview section since it always a valid step
+            // and would be skipped if we route to the last valid step
             routeTo = DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE
           }
         }
       } else {
-        // The user is a prosecution or prison system user. They can only see completed cases
+        // The user is a prosecution or prison system user. They can only see
+        // completed cases
         if (isRestrictionCase(caseToOpen.type)) {
           if (isCompletedCase(caseToOpen.state)) {
             routeTo = isPrisonSystemUser(user)
@@ -193,7 +179,7 @@ const useCaseList = () => {
         router.push(url)
       }
     },
-    [features, router, user],
+    [router, user],
   )
 
   const handleOpenCase = useCallback(

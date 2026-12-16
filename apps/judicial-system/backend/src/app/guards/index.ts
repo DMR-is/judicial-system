@@ -12,4 +12,5 @@ export {
   adminRule,
   defenderRule,
   publicProsecutorStaffRule,
+  publicProsecutionProsecutorRule,
 } from './rolesRules'

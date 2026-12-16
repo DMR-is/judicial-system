@@ -15,7 +15,8 @@ import { usePoliceDefendantsQuery } from './policeDefendants.generated'
  * Fetches defendants from the police API (LOKE) and syncs by nationalId:
  * - Adds defendants whose nationalId is in the payload but not in our list.
  * - Does nothing for nationalIds that already exist.
- * - Does nothing for nationalIds that exist in our data but not in the payload (no removal).
+ * - Does nothing for nationalIds that exist in our data but not in the payload
+ *   (no removal).
  */
 export const useSyncDefendantsFromPolice = () => {
   const client = useApolloClient()

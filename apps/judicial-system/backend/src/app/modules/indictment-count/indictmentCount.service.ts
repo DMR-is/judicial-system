@@ -163,8 +163,8 @@ export class IndictmentCountService {
         policeCaseNumberSubtypes,
       )
 
-      // if traffic violation subtype is not present we need to handle a cascading update
-      // for indictment count and offenses
+      // if traffic violation subtype is not present we need to handle a
+      // cascading update for indictment count and offenses
       const updatedIndictmentCount = !isTrafficViolation
         ? {
             ...update,
@@ -177,8 +177,10 @@ export class IndictmentCountService {
         : update
 
       if (!isTrafficViolation) {
-        // currently offenses only exist for traffic violation indictment subtype.
-        // if we support other offenses per subtype in the future we have to take the subtype into account
+        // currently offenses only exist for traffic violation indictment
+        // subtype.
+        // if we support other offenses per subtype in the future we have to
+        // take the subtype into account
         await this.offenseRepositoryService.deleteAllForIndictmentCount(
           indictmentCountId,
           { transaction },

@@ -9,6 +9,7 @@ import {
 import {
   DefenderChoice,
   isSuccessfulVerdictServiceStatus,
+  PUBLIC_PROSECUTORS_OFFICE_NAME,
 } from '@judicial/judicial-system/types'
 
 import { InternalCaseResponse } from './internal/internalCase.response'
@@ -281,6 +282,12 @@ export class AppealSummonsResponse {
     const courtNameAndAddress = internalCase.court?.address
       ? `${courtName}, ${internalCase.court.address}`
       : courtName
+    // The appeal is argued by the public prosecutor's office, not by the
+    // district prosecutor: the prosecutor assigned to the appeal and, until
+    // one is, the reviewer who handled the indictment. The office is known
+    // even before either is set, so only the prosecutor can be missing.
+    const appealProsecutor =
+      internalCase.appealProsecutor ?? internalCase.indictmentReviewer
 
     return {
       caseId: internalCase.id,
@@ -309,11 +316,10 @@ export class AppealSummonsResponse {
               [t.date, formatDate(service.sentToServiceDate, 'PP')],
               [
                 t.institution,
-                internalCase.prosecutor?.institution?.name ??
-                  internalCase.prosecutorsOffice?.name ??
-                  t.notAvailable,
+                appealProsecutor?.institution?.name ??
+                  PUBLIC_PROSECUTORS_OFFICE_NAME,
               ],
-              [t.prosecutor, internalCase.prosecutor?.name],
+              [t.prosecutor, appealProsecutor?.name],
               [recipientLabel, recipientName],
             ].map((item) => ({
               label: item[0] ?? '',

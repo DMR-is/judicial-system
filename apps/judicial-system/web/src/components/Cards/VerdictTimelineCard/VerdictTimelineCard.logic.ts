@@ -17,8 +17,8 @@ import { CaseIndictmentRulingDecision } from '@judicial/judicial-system-web/src/
 // same conditions that used to show the office's appeal date picker: a verdict
 // the defendant can appeal, not yet appealed, and a defendant still in the
 // office's hands. The deadline is deliberately not among them; registering a
-// late appeal is allowed and confirmed on the page instead. The backend enforces
-// what it can again.
+// late appeal is allowed and confirmed on the page instead. The backend
+// enforces what it can again.
 export const canRegisterVerdictAppeal = (
   workingCase: WorkingCase,
   defendant: Defendant,
@@ -52,6 +52,13 @@ export const canWithdrawVerdictAppeal = (
   isPublicProsecutionOfficeUser(user) &&
   Boolean(defendant.verdict?.appealDate) &&
   (isVerdictAppealRegistrationEnabled || !workingCase.verdictAppealCase?.id)
+
+// Whether the defendant's stance on the verdict may be set from the card. The
+// stance is registered by the public prosecution office. A public prosecution
+// prosecutor reaches this card too, once a verdict appeal stands, but the
+// backend refuses the update from them, so the choice is shown but not offered.
+export const canSetDefendantVerdictStance = (user: User | undefined): boolean =>
+  isPublicProsecutionOfficeUser(user)
 
 // The deadline runs until the end of its last day, and the appeal date is date
 // only, so an appeal on the last day itself is still timely.

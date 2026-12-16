@@ -3,6 +3,7 @@ import { Model, ModelStatic, WhereOptions } from 'sequelize'
 import {
   AppealCaseState,
   DefendantEventType,
+  isAppealVerdictInEffect,
 } from '@judicial/judicial-system/types'
 
 import {
@@ -32,7 +33,8 @@ type ElementType<T> = T extends (infer U)[] ? U : T
 // gets the non-null, non-undefined version of ElementType<T>.
 type DefinedObject<T> = NonNullable<ElementType<T>>
 
-// extracts keys from T where the corresponding value, after non-nullable, is an object.
+// extracts keys from T where the corresponding value, after non-nullable, is an
+// object.
 export type ObjectKeys<T> = Extract<
   {
     [K in keyof T]: DefinedObject<T[K]> extends object ? K : never
@@ -399,6 +401,27 @@ const expandCaseWithDefendants = (c: Case): CaseTableRowCase[] => {
 
 export const expandCasesWithDefendants = (cs: Case[]): CaseTableRowCase[] =>
   cs.flatMap(expandCaseWithDefendants)
+
+/**
+ * One row per defendant, each carrying the completed verdict appeal only where
+ * the court of appeals verdict is the one that counts for that defendant - see
+ * isAppealVerdictInEffect. A co-defendant who was no party to the appeal keeps
+ * the district court verdict, and the row shows that verdict.
+ *
+ * Reads the appeal's event logs, which the columns that read the appeal fetch
+ * beside its state.
+ */
+export const expandCasesWithDefendantsOnVerdictInEffect = (
+  cs: Case[],
+): CaseTableRowCase[] =>
+  expandCasesWithDefendants(cs).map((row) => {
+    const defendantId = row.defendants?.[0]?.id
+
+    return defendantId &&
+      isAppealVerdictInEffect(row.completedVerdictAppeal, defendantId)
+      ? row
+      : { ...row, completedVerdictAppeal: undefined }
+  })
 
 /**
 /**

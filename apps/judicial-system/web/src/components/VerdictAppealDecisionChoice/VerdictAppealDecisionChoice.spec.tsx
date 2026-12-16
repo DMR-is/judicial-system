@@ -38,7 +38,8 @@ describe('VerdictAppealDecisionChoice', () => {
       </IntlProviderWrapper>,
     )
 
-  // The design draws accepting the verdict first, taking the appeal period second.
+  // The design draws accepting the verdict first, taking the appeal period
+  // second.
   it('offers accepting the verdict before taking the appeal period', () => {
     renderChoice()
 

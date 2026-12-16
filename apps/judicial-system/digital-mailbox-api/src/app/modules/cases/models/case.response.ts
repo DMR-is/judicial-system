@@ -113,7 +113,8 @@ export class CaseResponse {
     )
     const subpoenaCreatedDate = subpoenaDateLog?.created?.toString() ?? '' //TODO: Change to created from subpoena db entry?
     const subpoenas = defendant.subpoenas ?? []
-    // We want to check for the externalPoliceDocumentId here because otherwise the verdict doesn't exist in the mailbox
+    // We want to check for the externalPoliceDocumentId here because otherwise
+    // the verdict doesn't exist in the mailbox
     const verdict = defendant.verdict?.externalPoliceDocumentId
       ? defendant.verdict
       : undefined

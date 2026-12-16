@@ -31,8 +31,8 @@ export const canDefenceUserViewCivilClaimCaseFile = (
     return true
   }
 
-  // The claimant's own confirmed spokesperson (lögmaður/réttargæslumaður) always
-  // has standing (aðild) to their own civil claim, so they may view it.
+  // The claimant's own confirmed spokesperson (lögmaður/réttargæslumaður)
+  // always has standing (aðild) to their own civil claim, so they may view it.
   // Appeal confirmation grants the same standing for the appeal advocate.
   if (
     CivilClaimant.isConfirmedSpokespersonOfCivilClaimant(

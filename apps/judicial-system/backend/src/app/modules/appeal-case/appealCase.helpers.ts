@@ -13,18 +13,19 @@ import {
   findFiledAppealStatementEvent,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
+  getRequestCaseDefenderDefendants,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   hasFiledAppealStatement,
   isCourtOfAppealsUser,
   isDefenceUser,
-  isDefenderOfRequestCaseDefendant,
   isIndictmentCase,
   isProsecutionUser,
   isRequestCase,
   isSameAppealBench,
   isSameAppealStatementParty,
   prosecutionRoles,
+  prosecutionVerdictAppealCaseFileCategories,
   type User,
   UserRole,
   verdictAppealDeclarationFileCategories,
@@ -160,7 +161,8 @@ export const changedLockedCompletedVerdictAppealFields = (
 
 // The appeal case a case file belongs to: the ruling-order appeal the file
 // carries in its rulingFileId, the verdict appeal for an appeal declaration or
-// statement and what is filed with either, or the case-level ruling appeal for
+// statement and what is filed with either, and for the files the public
+// prosecution office sends in it, or the case-level ruling appeal for
 // everything else.
 //
 // The verdict appeal files need their own arm because they are case level too -
@@ -183,13 +185,20 @@ export const findAppealCaseOfCaseFile = (
   return theCase.appealCase
 }
 
-// Defendants and civil claimants a defence user represents on an indictment —
-// district and/or appeal confirmation. Empty for request cases (collective
-// defence, no per-party rows) and when the national id matches no party.
+// Defendants and civil claimants a defence user represents. On an indictment
+// that is district and/or appeal confirmation; on a request case, which has no
+// confirmation, the defendants whose registered defender the user is. Empty
+// when the national id matches no party.
 export const resolveDefenceParties = (
   theCase: Case,
   nationalId: string,
 ): { defendantId?: string; civilClaimantId?: string }[] => {
+  if (isRequestCase(theCase.type)) {
+    return getRequestCaseDefenderDefendants(nationalId, theCase.defendants).map(
+      (defendant) => ({ defendantId: defendant.id }),
+    )
+  }
+
   if (!isIndictmentCase(theCase.type)) {
     return []
   }
@@ -519,8 +528,8 @@ export const standingVerdictAppellantIds = (
 // Resolves the appeal decision (Ákvörðun um kæru) recorded in court for the
 // party the user acts for - the prosecution, or the specific defendant / civil
 // claimant the defence user is the confirmed representative of. Used to decide
-// what a user may do with an in-court ruling-order appeal (withdraw it, or - for
-// the ACCEPT rule - whether it waived its appeal right).
+// what a user may do with an in-court ruling-order appeal (withdraw it, or -
+// for the ACCEPT rule - whether it waived its appeal right).
 export const findUserRulingOrderAppealDecision = (
   theCase: Case,
   rulingFileId: string,
@@ -570,11 +579,11 @@ export const findUserRulingOrderAppealDecision = (
 
 // Every in-court appeal decision for this ruling that belongs to a party the
 // user currently, and confirmedly, acts for: the prosecution's decision, or -
-// for a defence user - the decision of every defendant / civil claimant they are
-// the confirmed representative of. Unlike findUserRulingOrderAppealDecision
+// for a defence user - the decision of every defendant / civil claimant they
+// are the confirmed representative of. Unlike findUserRulingOrderAppealDecision
 // (which resolves a single party) this covers a lawyer with several clients, so
-// withdrawal can act on all of them at once, mirroring how an appeal is made for
-// all represented parties.
+// withdrawal can act on all of them at once, mirroring how an appeal is made
+// for all represented parties.
 export const userRulingOrderAppealDecisions = (
   theCase: Case,
   rulingFileId: string,
@@ -622,8 +631,8 @@ export const userRulingOrderAppealDecisions = (
 }
 
 // True when the ruling order was appealed in court - i.e. some party recorded a
-// decision = APPEAL for it. Distinguishes in-court appeals (withdrawn per party)
-// from out-of-court ones (a single appellant on the appeal case).
+// decision = APPEAL for it. Distinguishes in-court appeals (withdrawn per
+// party) from out-of-court ones (a single appellant on the appeal case).
 export const isInCourtRulingOrderAppeal = (
   theCase: Case,
   rulingFileId: string,
@@ -638,8 +647,8 @@ export const isInCourtRulingOrderAppeal = (
 
 // True when any party the user acts for appealed this ruling order in court and
 // has not yet withdrawn - i.e. the user may withdraw it. Resolves across every
-// represented party, so a lawyer with several clients may withdraw as long as at
-// least one of them still has a standing in-court appeal.
+// represented party, so a lawyer with several clients may withdraw as long as
+// at least one of them still has a standing in-court appeal.
 export const userHasActiveInCourtAppeal = (
   theCase: Case,
   rulingFileId: string,
@@ -652,10 +661,10 @@ export const userHasActiveInCourtAppeal = (
   )
 
 // The party that appealed a ruling in court, as recorded on the APPEALED event:
-// the appellant's side (userRole) plus, for the defence, the specific party. The
-// side is durable for display; the party (defendantId / civilClaimantId) is the
-// durable authorization key that later dereferences to the party's *current*
-// defender / spokesperson.
+// the appellant's side (userRole) plus, for the defence, the specific party.
+// The side is durable for display; the party (defendantId / civilClaimantId) is
+// the durable authorization key that later dereferences to the party's
+// *current* defender / spokesperson.
 export interface InCourtAppellant {
   appellantRole: UserRole
   defendantId?: string
@@ -1043,9 +1052,9 @@ export const latestAdvocateConfirmedEvent = (
     )
 
 // An APPEALED event for an appeal the party filed itself, outside the court
-// record. Such an appellant has no decision = APPEAL row - they appealed because
-// they postponed in court - so it must never be inferred from the decision rows
-// that they did not appeal.
+// record. Such an appellant has no decision = APPEAL row - they appealed
+// because they postponed in court - so it must never be inferred from the
+// decision rows that they did not appeal.
 //
 // Deliberately "not provably in court" rather than "is out of court". The
 // appeal_event_log_appeal_origin_check constraint guarantees every APPEALED row
@@ -1071,11 +1080,11 @@ export const hasOutOfCourtAppeal = (events: AppealEventLog[]): boolean =>
 //   - indictment defence: the user is the current confirmed defender /
 //     spokesperson of a party (defendant / civil claimant) that has an APPEALED
 //     event;
-//   - request-case defence is collective (no party on the event), so it resolves
-//     to any current defender registered on a defendant of the case.
+//   - request-case defence: the user is the current defender of a defendant
+//     with an APPEALED event (an event naming no defendant counts for all).
 // This does not cover in-court ruling-order appeals - their live per-party
-// withdrawal state is on the decision row (see userHasActiveInCourtAppeal), which
-// the event log only catches up to on session confirmation.
+// withdrawal state is on the decision row (see userHasActiveInCourtAppeal),
+// which the event log only catches up to on session confirmation.
 export const userIsAppellant = (
   theCase: Pick<Case, 'type' | 'defendants' | 'civilClaimants'>,
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
@@ -1099,22 +1108,28 @@ export const userIsAppellant = (
     return false
   }
 
-  const defenceAppealed = appealedEvents.some(
-    (eventLog) => !prosecutionRoles.includes(eventLog.userRole),
-  )
-
   if (isRequestCase(theCase.type)) {
-    // Collective defence: no party on the event, so authorize any current
-    // defender registered on a defendant of the case.
-    return (
-      defenceAppealed &&
-      isDefenderOfRequestCaseDefendant(user.nationalId, theCase.defendants)
+    // Request-case defence: the user must be the current defender of a
+    // defendant the appeal was filed for. An event that names no defendant -
+    // filed before appeals were recorded per defendant, or made in court -
+    // stands for every defendant, so any current defender on the case.
+    const ownDefendantIds = getRequestCaseDefenderDefendants(
+      user.nationalId,
+      theCase.defendants,
+    ).map((defendant) => defendant.id)
+
+    return appealedEvents.some(
+      (eventLog) =>
+        !prosecutionRoles.includes(eventLog.userRole) &&
+        (eventLog.defendantId
+          ? ownDefendantIds.includes(eventLog.defendantId)
+          : ownDefendantIds.length > 0),
     )
   }
 
-  // Indictment defence: the user must be the current confirmed representative of
-  // a party (defendant / civil claimant) that appealed — district or court of
-  // appeals confirmation. Resolving live against the case follows defender /
+  // Indictment defence: the user must be the current confirmed representative
+  // of a party (defendant / civil claimant) that appealed — district or court
+  // of appeals confirmation. Resolving live against the case follows defender /
   // spokesperson reassignment. A prosecution event names a defendant too - the
   // one whose verdict the prosecution appealed - and that does not make the
   // defendant's defender an appellant.
@@ -1158,10 +1173,10 @@ export const userIsAppellant = (
   })
 }
 
-// The national ids of the *current* representatives (defender / spokesperson) of
-// the defence parties that appealed, taken from the APPEALED event log. Used to
-// exclude the appellant from appeal notifications - the same "don't notify who
-// just appealed" rule as before, but resolved to the current representative
+// The national ids of the *current* representatives (defender / spokesperson)
+// of the defence parties that appealed, taken from the APPEALED event log. Used
+// to exclude the appellant from appeal notifications - the same "don't notify
+// who just appealed" rule as before, but resolved to the current representative
 // rather than a frozen national id, and covering every appellant when several
 // parties appealed in court.
 export const appellantRepresentativeNationalIds = (
@@ -1172,7 +1187,8 @@ export const appellantRepresentativeNationalIds = (
 
   for (const eventLog of appealCase.appealEventLogs ?? []) {
     // A prosecution verdict appeal names the defendant whose verdict it
-    // appeals; that defendant's defender is the one to notify, not an appellant.
+    // appeals; that defendant's defender is the one to notify, not an
+    // appellant.
     if (
       eventLog.eventType !== AppealEventType.APPEALED ||
       prosecutionRoles.includes(eventLog.userRole)
@@ -1398,9 +1414,11 @@ const filedStatementParties = (
 /**
  * The documents of a verdict appeal the court of appeals is sent once it has
  * registered its case number: the áfrýjunaryfirlýsingar and what was filed with
- * them, the district court verdict, and the statements (greinargerðir) of the
- * parties that have already filed theirs. A statement still being prepared is
- * sent when its party files it.
+ * them, the district court verdict, the statements (greinargerðir) of the
+ * parties that have already filed theirs, and the files the public prosecution
+ * office has sent in the appeal. A statement still being prepared is sent when
+ * its party files it, and a file the office sends later is sent when it is
+ * uploaded.
  *
  * A declaration is uploaded before its appeal is registered, so one whose
  * registration failed is left on the case with no appeal behind it. Only the
@@ -1435,6 +1453,10 @@ export const getVerdictAppealFilesForCourtOfAppeals = (
       return Boolean(
         file.defendantId && appellantIds.includes(file.defendantId),
       )
+    }
+
+    if (prosecutionVerdictAppealCaseFileCategories.includes(file.category)) {
+      return true
     }
 
     return file.category === CaseFileCategory.RULING

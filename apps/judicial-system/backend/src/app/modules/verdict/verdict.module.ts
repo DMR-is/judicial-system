@@ -7,6 +7,7 @@ import {
 } from '@judicial/judicial-system/audit-trail'
 
 import {
+  AppealVerdictModule,
   CaseModule,
   DefendantModule,
   EventLogModule,
@@ -24,6 +25,7 @@ import { VerdictService } from './verdict.service'
 @Module({
   imports: [
     AuditTrailModule,
+    forwardRef(() => AppealVerdictModule),
     forwardRef(() => CaseModule),
     forwardRef(() => EventModule),
     forwardRef(() => PoliceModule),

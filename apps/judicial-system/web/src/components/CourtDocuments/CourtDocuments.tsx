@@ -168,7 +168,8 @@ const CourtDocuments: FC<Props> = ({ workingCase, setWorkingCase }) => {
                   <Box marginRight={2}>
                     <Tag variant="darkerBlue" outlined disabled>
                       {
-                        // +2 because index is zero based and "Krafa um ..." is number 1
+                        // +2 because index is zero based and "Krafa um ..." is
+                        // number 1
                         formatMessage(
                           {
                             id: courtDocuments.tag,

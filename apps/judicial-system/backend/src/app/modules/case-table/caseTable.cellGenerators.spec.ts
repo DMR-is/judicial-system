@@ -5,14 +5,18 @@ import {
   AppealCourtSessionType,
   AppealEventType,
   AppealRulingType,
+  AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
   CaseState,
   DefendantEventType,
+  getMillisecondsFromDays,
   IndictmentCaseReviewDecision,
   InstitutionType,
+  ServiceRequirement,
   type User,
   UserRole,
   VerdictAppealStatus,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import {
@@ -1299,6 +1303,772 @@ describe('ruling type cell generator', () => {
   })
 })
 
+// The prison admin's indictment lists hold defendants sent on a court of
+// appeals verdict beside defendants sent on a district court verdict, a row
+// per defendant.
+describe('after verdict appeal cell generators for the prison admin', () => {
+  const prisonAdminUser = {
+    role: UserRole.PRISON_SYSTEM_STAFF,
+    institution: { type: InstitutionType.PRISON_ADMIN },
+  } as User
+
+  const row = (overrides: Partial<CaseTableRowCase> = {}) =>
+    ({
+      courtCaseNumber: 'S-222/2021',
+      policeCaseNumbers: ['007-2020-56798'],
+      court: { name: 'Héraðsdómur Reykjavíkur' },
+      indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+      // An expanded row carries the one defendant it is about.
+      defendants: [
+        {
+          id: 'defendant_1',
+          publicProsecutorIsRegisteredInPoliceSystem: true,
+          verdicts: [{ isAcquittedByPublicProsecutionOffice: true }],
+        },
+      ],
+      ...overrides,
+    } as CaseTableRowCase)
+
+  // The defendant of the row is party to the appeal.
+  const completed = (appealRulingType?: AppealRulingType) =>
+    ({
+      appealCaseNumber: '555/2026',
+      appealState: AppealCaseState.COMPLETED,
+      appealRulingType,
+      appealEventLogs: [
+        {
+          defendantId: 'defendant_1',
+          eventType: AppealEventType.APPEALED,
+          userRole: UserRole.DEFENDER,
+        },
+      ],
+    } as AppealCase)
+
+  describe('case number', () => {
+    const generate = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.caseNumberAfterVerdictAppeal.generate(
+        c,
+        prisonAdminUser,
+      )
+
+    it('leads with the court of appeals number of a completed verdict appeal', () => {
+      expect(generate(row({ completedVerdictAppeal: completed() }))).toEqual({
+        value: {
+          strList: ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
+          hasCheckMark: false,
+        },
+        sortValue: 'HDR202100222',
+      })
+    })
+
+    it('is the plain case number without one', () => {
+      const c = row()
+
+      expect(generate(c)).toEqual(
+        caseTableCellGenerators.caseNumber.generate(c, prisonAdminUser),
+      )
+      expect(generate(c).value).toEqual({
+        strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+        hasCheckMark: false,
+      })
+    })
+
+    // The case-level appeal of a ruling is no part of this list.
+    it('does not show the number of another appeal', () => {
+      expect(
+        generate(
+          row({ appeal: { appealCaseNumber: '111/2026' } as AppealCase }),
+        ).value,
+      ).toEqual({
+        strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+        hasCheckMark: false,
+      })
+    })
+  })
+
+  describe('ruling type', () => {
+    const generate = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.rulingTypeAfterVerdictAppeal.generate(
+        c,
+        prisonAdminUser,
+      ).value
+
+    it('follows the outcome of a completed verdict appeal', () => {
+      expect(
+        generate(
+          row({ completedVerdictAppeal: completed(AppealRulingType.VERDICT) }),
+        ),
+      ).toEqual({ color: 'darkerBlue', text: 'Dómur' })
+      expect(
+        generate(
+          row({ completedVerdictAppeal: completed(AppealRulingType.RULING) }),
+        ),
+      ).toEqual({ color: 'blueberry', text: 'Úrskurður' })
+    })
+
+    it('is the district court type without one', () => {
+      // No acquittal tag: that is the public prosecution office's alone.
+      expect(generate(row())).toEqual({ color: 'darkerBlue', text: 'Dómur' })
+      expect(
+        generate(
+          row({
+            defendants: [
+              { id: 'defendant_1', verdicts: [{ isDefaultJudgement: true }] },
+            ] as Defendant[],
+          }),
+        ),
+      ).toEqual(
+        caseTableCellGenerators.rulingType.generate(
+          row({
+            defendants: [
+              { id: 'defendant_1', verdicts: [{ isDefaultJudgement: true }] },
+            ] as Defendant[],
+          }),
+          prisonAdminUser,
+        ).value,
+      )
+      expect(
+        generate(
+          row({ indictmentRulingDecision: CaseIndictmentRulingDecision.FINE }),
+        ),
+      ).toEqual({ color: 'darkerBlue', text: 'Viðurlagaákvörðun' })
+    })
+  })
+})
+
+describe('prison admin receival cell generators', () => {
+  const user = {
+    role: UserRole.PRISON_SYSTEM_STAFF,
+    institution: { type: InstitutionType.PRISON_ADMIN },
+  } as User
+
+  const row = (events: [DefendantEventType, string][]) =>
+    ({
+      defendants: [
+        {
+          id: 'defendant_1',
+          eventLogs: events.map(([eventType, created]) => ({
+            eventType,
+            created: new Date(created),
+          })),
+        },
+      ],
+    } as CaseTableRowCase)
+
+  const cells = (c: CaseTableRowCase) => [
+    caseTableCellGenerators.prisonAdminReceivalDate.generate(c, user).value,
+    caseTableCellGenerators.prisonAdminState.generate(c, user).value,
+  ]
+
+  const received = [{ str: '2.3.2026' }, { color: 'blue', text: 'Móttekið' }]
+  const fresh = [undefined, { color: 'purple', text: 'Nýtt' }]
+
+  it('is new until the prison admin opens the defendant', () => {
+    expect(
+      cells(row([[DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01']])),
+    ).toEqual(fresh)
+  })
+
+  it('is received once the prison admin has opened what was sent', () => {
+    expect(
+      cells(
+        row([
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01'],
+          [DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02'],
+        ]),
+      ),
+    ).toEqual(received)
+  })
+
+  it('is new again when the defendant is sent again after it was opened', () => {
+    expect(
+      cells(
+        row([
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-03-01'],
+          [DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02'],
+          [DefendantEventType.SENT_TO_PRISON_ADMIN, '2026-04-01'],
+        ]),
+      ),
+    ).toEqual(fresh)
+  })
+
+  // Defendants were sent before sends were logged.
+  it('is received when opened with no send on record', () => {
+    expect(
+      cells(row([[DefendantEventType.OPENED_BY_PRISON_ADMIN, '2026-03-02']])),
+    ).toEqual(received)
+  })
+})
+
+// The office's lists hold rows that have come back from the court of appeals
+// beside rows that never went there. A row carries completedVerdictAppeal only
+// in the first case - see toRow - and that alone decides which round a column
+// answers for.
+describe('public prosecution office columns after a verdict appeal', () => {
+  const officeUser = {
+    role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+    institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+  } as User
+
+  // Dates are counted from the clock: a fixed date would leave the appeal
+  // window for good one day.
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - getMillisecondsFromDays(days))
+  const withinWindow = daysAgo(2)
+  const pastWindow = daysAgo(60)
+
+  const appealedBy = (...defendantIds: string[]) =>
+    defendantIds.map((defendantId) => ({
+      defendantId,
+      eventType: AppealEventType.APPEALED,
+      userRole: UserRole.DEFENDER,
+      created: pastWindow,
+    })) as AppealCase['appealEventLogs']
+
+  // The defendant of the row is party to the appeal unless a test says
+  // otherwise.
+  const completedAppeal = (appeal: Partial<AppealCase> = {}) =>
+    ({
+      appealState: AppealCaseState.COMPLETED,
+      appealCaseNumber: '555/2026',
+      appealRulingType: AppealRulingType.VERDICT,
+      appealRulingDate: withinWindow,
+      appealEventLogs: appealedBy('defendant_1'),
+      ...appeal,
+    } as AppealCase)
+
+  const row = ({
+    defendant = {},
+    verdict,
+    appealVerdict,
+    completedVerdictAppeal,
+    ...theCase
+  }: {
+    defendant?: Partial<Defendant>
+    verdict?: Partial<Verdict>
+    appealVerdict?: Partial<AppealVerdict>
+    completedVerdictAppeal?: AppealCase
+  } & Partial<Case> = {}) =>
+    ({
+      policeCaseNumbers: ['007-2020-56798'],
+      courtCaseNumber: 'S-222/2021',
+      court: { name: 'Héraðsdómur Reykjavíkur' },
+      indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+      rulingDate: pastWindow,
+      indictmentReviewer: { name: 'District Reviewer' },
+      appealProsecutor: { name: 'Appeal Prosecutor' },
+      defendants: [
+        {
+          id: 'defendant_1',
+          verdicts: verdict ? [verdict] : [],
+          appealVerdicts: appealVerdict ? [appealVerdict] : [],
+          ...defendant,
+        } as Defendant,
+      ],
+      ...theCase,
+      completedVerdictAppeal,
+    } as CaseTableRowCase)
+
+  describe('case number', () => {
+    const strList = (c: CaseTableRowCase) =>
+      (
+        caseTableCellGenerators.caseNumberAfterVerdictAppeal.generate(
+          c,
+          officeUser,
+        ).value as { strList: string[] }
+      ).strList
+
+    it('shows all three numbers for a row come back from the court of appeals', () => {
+      expect(
+        strList(row({ completedVerdictAppeal: completedAppeal() })),
+      ).toEqual(['555/2026', 'HDR: S-222/2021', '007-2020-56798'])
+    })
+
+    it('shows no court of appeals number for a row that never went there', () => {
+      expect(strList(row())).toEqual(['', 'HDR: S-222/2021', '007-2020-56798'])
+    })
+  })
+
+  describe('type', () => {
+    const text = (c: CaseTableRowCase) =>
+      (
+        caseTableCellGenerators.rulingTypeAfterVerdictAppeal.generate(
+          c,
+          officeUser,
+        ).value as { text: string } | undefined
+      )?.text
+
+    it.each([
+      [AppealRulingType.VERDICT, 'Dómur'],
+      [AppealRulingType.RULING, 'Úrskurður'],
+    ])(
+      'shows how the court of appeals concluded with %s',
+      (appealRulingType, expected) => {
+        expect(
+          text(
+            row({
+              indictmentRulingDecision: CaseIndictmentRulingDecision.FINE,
+              completedVerdictAppeal: completedAppeal({ appealRulingType }),
+            }),
+          ),
+        ).toBe(expected)
+      },
+    )
+
+    // A co-defendant who is not party to the appeal keeps the district court
+    // verdict, and is on the office's lists for it.
+    it('keeps the district court type for a defendant who is not party to the appeal', () => {
+      const appeal = completedAppeal({
+        appealRulingType: AppealRulingType.RULING,
+        appealEventLogs: appealedBy('co_defendant'),
+      })
+
+      expect(
+        text(
+          row({
+            verdict: { isAcquittedByPublicProsecutionOffice: true },
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Sýknudómur')
+      expect(
+        text(
+          row({
+            indictmentRulingDecision: CaseIndictmentRulingDecision.FINE,
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Viðurlagaákvörðun')
+    })
+
+    it('keeps the district court type for a row that never went to the court of appeals', () => {
+      expect(
+        text(row({ verdict: { isAcquittedByPublicProsecutionOffice: true } })),
+      ).toBe('Sýknudómur')
+      expect(
+        text(
+          row({ indictmentRulingDecision: CaseIndictmentRulingDecision.FINE }),
+        ),
+      ).toBe('Viðurlagaákvörðun')
+    })
+  })
+
+  describe('service state', () => {
+    const text = (c: CaseTableRowCase) =>
+      (
+        caseTableCellGenerators.subpoenaServiceStateAfterVerdictAppeal.generate(
+          c,
+          officeUser,
+        ).value as { text: string } | undefined
+      )?.text
+
+    // The district court verdict of every returned row here was served long
+    // ago, so a cell that still read it would say "Frestur liðinn".
+    const servedDistrictVerdict = {
+      serviceRequirement: ServiceRequirement.REQUIRED,
+      serviceDate: pastWindow,
+    }
+
+    const returnedRow = (
+      appealVerdict?: Partial<AppealVerdict>,
+      appeal?: Partial<AppealCase>,
+    ) =>
+      row({
+        verdict: servedDistrictVerdict,
+        appealVerdict,
+        completedVerdictAppeal: completedAppeal(appeal),
+      })
+
+    const confirmed = { serviceDecisionConfirmedDate: withinWindow }
+
+    it('is empty while no service of the court of appeals verdict is recorded', () => {
+      expect(text(returnedRow())).toBeUndefined()
+    })
+
+    it('is empty while the service decision is a draft', () => {
+      expect(
+        text(
+          returnedRow({ serviceRequirement: ServiceRequirement.NOT_REQUIRED }),
+        ),
+      ).toBeUndefined()
+    })
+
+    // The office can reopen the decision after the police have served the
+    // verdict. The lists do not count the decision until it is confirmed
+    // again, so a row with a window long closed stays on the reviewed list -
+    // and the cell must not say "Frestur liðinn" there.
+    it('is empty while a decision is reopened, also after the police served the verdict', () => {
+      expect(
+        text(
+          returnedRow({
+            serviceRequirement: ServiceRequirement.REQUIRED,
+            externalPoliceDocumentId: 'police_document_id',
+            serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+            serviceDate: pastWindow,
+          }),
+        ),
+      ).toBeUndefined()
+    })
+
+    it('shows a verdict waiting to be served as not served', () => {
+      expect(
+        text(
+          returnedRow({
+            ...confirmed,
+            serviceRequirement: ServiceRequirement.REQUIRED,
+            sentToServiceDate: withinWindow,
+          }),
+        ),
+      ).toBe('Óbirt')
+    })
+
+    it('shows a verdict whose service failed as not served', () => {
+      expect(
+        text(
+          returnedRow({
+            ...confirmed,
+            serviceRequirement: ServiceRequirement.REQUIRED,
+            serviceStatus: VerdictServiceStatus.FAILED,
+            serviceDate: withinWindow,
+          }),
+        ),
+      ).toBe('Óbirt')
+    })
+
+    it.each([
+      [VerdictServiceStatus.ELECTRONICALLY],
+      [VerdictServiceStatus.LEGAL_PAPER],
+    ])('counts the appeal window from a %s service', (serviceStatus) => {
+      const served = (serviceDate: Date) =>
+        returnedRow({
+          ...confirmed,
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          serviceStatus,
+          serviceDate,
+        })
+
+      expect(text(served(withinWindow))).toBe('Á fresti')
+      expect(text(served(pastWindow))).toBe('Frestur liðinn')
+    })
+
+    it.each([
+      [ServiceRequirement.NOT_REQUIRED],
+      [ServiceRequirement.NOT_APPLICABLE],
+    ])(
+      'counts the appeal window from the conclusion of the appeal when service is %s',
+      (serviceRequirement) => {
+        const appealVerdict = { ...confirmed, serviceRequirement }
+
+        expect(
+          text(returnedRow(appealVerdict, { appealRulingDate: withinWindow })),
+        ).toBe('Á fresti')
+        expect(
+          text(returnedRow(appealVerdict, { appealRulingDate: pastWindow })),
+        ).toBe('Frestur liðinn')
+      },
+    )
+
+    it('reads the latest appeal verdict of the defendant', () => {
+      const c = row({
+        defendant: {
+          appealVerdicts: [
+            {
+              ...confirmed,
+              created: daysAgo(5),
+              serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+            },
+            {
+              ...confirmed,
+              created: daysAgo(1),
+              serviceRequirement: ServiceRequirement.REQUIRED,
+            },
+          ] as AppealVerdict[],
+        },
+        completedVerdictAppeal: completedAppeal(),
+      })
+
+      expect(text(c)).toBe('Óbirt')
+    })
+
+    // The office's lists have a row per defendant, but the column does not
+    // rely on it.
+    describe('with more than one defendant on the row', () => {
+      const servedLongAgo = {
+        ...confirmed,
+        serviceRequirement: ServiceRequirement.REQUIRED,
+        serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+        serviceDate: pastWindow,
+      }
+
+      const rowWith = (...appealVerdicts: Partial<AppealVerdict>[][]) =>
+        row({
+          defendants: appealVerdicts.map(
+            (defendantAppealVerdicts, index) =>
+              ({
+                id: `defendant_${index}`,
+                verdicts: [servedDistrictVerdict],
+                appealVerdicts: defendantAppealVerdicts,
+              } as Defendant),
+          ),
+          completedVerdictAppeal: completedAppeal({
+            appealRulingDate: withinWindow,
+            appealEventLogs: appealedBy(
+              ...appealVerdicts.map((_, index) => `defendant_${index}`),
+            ),
+          }),
+        })
+
+      it('skips a defendant who has no appeal verdict', () => {
+        expect(text(rowWith([servedLongAgo], []))).toBe('Frestur liðinn')
+      })
+
+      it('counts the window from the service that came last', () => {
+        expect(
+          text(
+            rowWith(
+              [servedLongAgo],
+              [
+                {
+                  ...confirmed,
+                  serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+                },
+              ],
+            ),
+          ),
+        ).toBe('Á fresti')
+      })
+
+      it('shows the verdict as not served while the decision for one defendant is reopened', () => {
+        expect(
+          text(
+            rowWith(
+              [servedLongAgo],
+              [{ serviceRequirement: ServiceRequirement.NOT_REQUIRED }],
+            ),
+          ),
+        ).toBe('Óbirt')
+      })
+
+      it('is empty while no decision counts for any defendant', () => {
+        expect(
+          text(
+            rowWith(
+              [{ serviceRequirement: ServiceRequirement.NOT_REQUIRED }],
+              [],
+            ),
+          ),
+        ).toBeUndefined()
+      })
+    })
+
+    // The row of a co-defendant who is not party to the appeal is about their
+    // own district court verdict, so its service is what the office follows.
+    it('keeps the district court service state for a defendant who is not party to the appeal', () => {
+      const appeal = completedAppeal({
+        appealEventLogs: appealedBy('co_defendant'),
+      })
+
+      expect(
+        text(
+          row({
+            verdict: { serviceRequirement: ServiceRequirement.REQUIRED },
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Óbirt')
+      expect(
+        text(
+          row({
+            verdict: servedDistrictVerdict,
+            completedVerdictAppeal: appeal,
+          }),
+        ),
+      ).toBe('Frestur liðinn')
+    })
+
+    // A party that withdrew is no longer party to the appeal.
+    it('keeps the district court service state for a defendant who withdrew the appeal', () => {
+      expect(
+        text(
+          row({
+            verdict: { serviceRequirement: ServiceRequirement.REQUIRED },
+            completedVerdictAppeal: completedAppeal({
+              appealEventLogs: [
+                ...(appealedBy('defendant_1') ?? []),
+                {
+                  defendantId: 'defendant_1',
+                  eventType: AppealEventType.APPEAL_WITHDRAWN,
+                  userRole: UserRole.DEFENDER,
+                  created: withinWindow,
+                },
+              ] as AppealCase['appealEventLogs'],
+            }),
+          }),
+        ),
+      ).toBe('Óbirt')
+    })
+
+    it('keeps the district court service state for a row that never went to the court of appeals', () => {
+      expect(text(row({ verdict: servedDistrictVerdict }))).toBe(
+        'Frestur liðinn',
+      )
+      expect(
+        text(
+          row({
+            verdict: { serviceRequirement: ServiceRequirement.REQUIRED },
+            // An appeal verdict without a completed appeal is not read.
+            appealVerdict: {
+              ...confirmed,
+              serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+            },
+          }),
+        ),
+      ).toBe('Óbirt')
+    })
+
+    it('fetches the service of both verdicts, the conclusion of the appeal and its parties', () => {
+      expect(
+        caseTableCellGenerators.subpoenaServiceStateAfterVerdictAppeal.includes,
+      ).toEqual({
+        defendants: {
+          attributes: [],
+          includes: {
+            verdicts: { attributes: ['serviceRequirement', 'serviceDate'] },
+            appealVerdicts: {
+              attributes: [
+                'created',
+                'serviceRequirement',
+                'serviceDecisionConfirmedDate',
+                'serviceStatus',
+                'serviceDate',
+              ],
+            },
+          },
+        },
+        verdictAppealCase: {
+          attributes: ['appealState', 'appealRulingDate'],
+          includes: {
+            appealEventLogs: {
+              attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+            },
+          },
+        },
+      })
+    })
+  })
+
+  describe('prosecutor', () => {
+    const str = (c: CaseTableRowCase) =>
+      (
+        caseTableCellGenerators.indictmentReviewerAfterVerdictAppeal.generate(
+          c,
+          officeUser,
+        ).value as { str: string } | undefined
+      )?.str
+
+    it('names the appeal prosecutor for a row come back from the court of appeals', () => {
+      expect(str(row({ completedVerdictAppeal: completedAppeal() }))).toBe(
+        'Appeal Prosecutor',
+      )
+    })
+
+    it('names the reviewer for a row that never went to the court of appeals', () => {
+      expect(str(row())).toBe('District Reviewer')
+    })
+  })
+
+  describe('decision', () => {
+    const value = (c: CaseTableRowCase) =>
+      caseTableCellGenerators.indictmentReviewDecisionAfterVerdictAppeal.generate(
+        c,
+        officeUser,
+      ).value
+
+    // The district court round of every returned row here ended with the
+    // prosecution appealing and the defendant too, so a cell that still read
+    // it would say "Áfrýja" and "Ákærði áfrýjar".
+    const returnedRow = (
+      appealVerdictReviewDecision?: AppealVerdictReviewDecision,
+    ) =>
+      row({
+        defendant: {
+          indictmentReviewDecision: IndictmentCaseReviewDecision.APPEAL,
+          appealVerdictReviewDecision,
+        },
+        verdict: { appealDate: pastWindow },
+        completedVerdictAppeal: completedAppeal(),
+      })
+
+    it.each([
+      [AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL, 'Áfrýjunarleyfi'],
+      [AppealVerdictReviewDecision.ACCEPT, 'Una'],
+      [undefined, 'Í yfirlestri'],
+    ])(
+      'shows the decision on the court of appeals verdict: %s',
+      (decision, text) => {
+        expect(value(returnedRow(decision))).toEqual({
+          firstTag: { color: 'darkerBlue', text },
+        })
+      },
+    )
+
+    it('shows a request for leave to appeal for any defendant on the row', () => {
+      expect(
+        value(
+          row({
+            defendants: [
+              {
+                appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+              },
+              {
+                appealVerdictReviewDecision:
+                  AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+              },
+            ] as Defendant[],
+            completedVerdictAppeal: completedAppeal(),
+          }),
+        ),
+      ).toEqual({ firstTag: { color: 'darkerBlue', text: 'Áfrýjunarleyfi' } })
+    })
+
+    it('keeps the district court decision for a row that never went to the court of appeals', () => {
+      expect(
+        value(
+          row({
+            defendant: {
+              indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+              // A decision on a court of appeals verdict that is not out is
+              // not read.
+              appealVerdictReviewDecision:
+                AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+            },
+            verdict: { appealDate: pastWindow },
+          }),
+        ),
+      ).toEqual({
+        firstTag: { color: 'darkerBlue', text: 'Una' },
+        secondTag: { color: 'red', text: 'Ákærði áfrýjar' },
+      })
+    })
+
+    it('fetches both decisions and the state of the appeal', () => {
+      expect(
+        caseTableCellGenerators.indictmentReviewDecisionAfterVerdictAppeal
+          .includes,
+      ).toEqual({
+        defendants: {
+          attributes: [
+            'indictmentReviewDecision',
+            'appealVerdictReviewDecision',
+          ],
+          includes: { verdicts: { attributes: ['appealDate'] } },
+        },
+        verdictAppealCase: { attributes: ['appealState'] },
+      })
+    })
+  })
+})
+
 // The two columns of a list that holds cases come back from the court of
 // appeals beside cases that never went there. What tells the rows apart is
 // whether the row carries a completed verdict appeal, which is settled when
@@ -1324,6 +2094,14 @@ describe('case number and ruling type after a verdict appeal', () => {
     ({
       appealState: AppealCaseState.COMPLETED,
       appealCaseNumber: '2041/2022',
+      // The defendant of the row is party to the appeal.
+      appealEventLogs: [
+        {
+          defendantId: 'defendant_1',
+          eventType: AppealEventType.APPEALED,
+          userRole: UserRole.DEFENDER,
+        },
+      ],
       ...appeal,
     } as AppealCase)
 
@@ -1375,11 +2153,20 @@ describe('case number and ruling type after a verdict appeal', () => {
     })
 
     // The state is what building the row decides on.
-    it('fetches the number and the state of the verdict appeal', () => {
+    // The event logs say whom the appeal concerns, for a list with a row per
+    // defendant.
+    it('fetches the number, the state and the event logs of the verdict appeal', () => {
       expect(
         caseTableCellGenerators.caseNumberAfterVerdictAppeal.includes
           ?.verdictAppealCase,
-      ).toEqual({ attributes: ['appealCaseNumber', 'appealState'] })
+      ).toEqual({
+        attributes: ['appealCaseNumber', 'appealState'],
+        includes: {
+          appealEventLogs: {
+            attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+          },
+        },
+      })
     })
   })
 

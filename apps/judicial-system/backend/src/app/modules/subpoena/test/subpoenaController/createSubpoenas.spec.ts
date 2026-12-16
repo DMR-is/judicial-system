@@ -187,7 +187,8 @@ describe('SubpoenaController - Create subpoenas', () => {
 
       const then = await givenWhenThen(caseId, theCase, createSubpoenasDto)
 
-      // The case is passed directly from the controller, so no need to fetch it again
+      // The case is passed directly from the controller, so no need to fetch it
+      // again
       expect(mockCaseRepositoryService.findById).not.toHaveBeenCalled()
       expect(mockCaseRepositoryService.findLiveById).not.toHaveBeenCalled()
 
@@ -220,7 +221,8 @@ describe('SubpoenaController - Create subpoenas', () => {
         { transaction },
       )
 
-      // Verify messages are queued for court and national commissioners office (not police for RVG)
+      // Verify messages are queued for court and national commissioners office
+      // (not police for RVG)
       expect(mockQueuedMessages).toHaveLength(4) // 2 defendants × 2 message types (court + national commissioners)
       expect(mockQueuedMessages).toEqual(
         expect.arrayContaining([
@@ -353,7 +355,8 @@ describe('SubpoenaController - Create subpoenas', () => {
       const then = await givenWhenThen(caseId, theCase, createSubpoenasDto)
 
       expect(mockCourtDocumentRepositoryService.create).toHaveBeenCalledTimes(2)
-      // Check that court documents are created (exact name format depends on formatDate)
+      // Check that court documents are created (exact name format depends on
+      // formatDate)
       expect(mockCourtDocumentRepositoryService.create).toHaveBeenCalledWith(
         caseId,
         expect.objectContaining({

@@ -1,4 +1,8 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
+import {
+  type InstitutionUser,
+  isPublicProsecutionUser,
+} from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
 import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
@@ -9,8 +13,10 @@ import type {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
+  AppealRulingType,
   AppealVerdictReviewDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
+import { appealRulingTypeLabels } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/VerdictAppealStatus/RegisterConclusion.logic'
 
 export type AppealVerdictReviewDecisions = Record<
   string,
@@ -32,6 +38,19 @@ export const isAppealVerdictReviewer = (
       workingCase.appealProsecutor?.id === user.id &&
       workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED,
   )
+
+/**
+ * Whether this user reads the case as the court of appeals round: a prosecutor
+ * at the public prosecutor's office, from the moment the court completes the
+ * verdict appeal. Every such prosecutor sees that round as the one who argued
+ * the appeal does; only the deciding is left to them (isAppealVerdictReviewer).
+ */
+export const isAppealVerdictReader = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: InstitutionUser | undefined,
+): boolean =>
+  isPublicProsecutionUser(user) &&
+  workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED
 
 // Defendants whose indictment was cancelled or dismissed (completed for some)
 // received no verdict, so there is nothing to decide on for them.
@@ -78,13 +97,17 @@ export const wasAppealVerdictReviewed = (
   defendants.length > 0 &&
   defendants.every((defendant) => Boolean(originalDecisions[defendant.id]))
 
-// The decision in the words of the radio the prosecutor picked, which is also
-// how the confirmation spells it out.
+// The decision in words. The long form is the radio the prosecutor picked and
+// the confirmation; the short form is for a block already headed by the Court
+// of Appeals' verdict, where naming the court again is noise.
 export const getAppealVerdictReviewDecisionLabel = (
   decision: AppealVerdictReviewDecision,
+  form: 'long' | 'short' = 'long',
 ): string =>
   decision === AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL
     ? 'Áfrýjunarleyfi til Hæstaréttar'
+    : form === 'short'
+    ? 'Una dómi'
     : 'Una Landsréttardómi'
 
 /**
@@ -163,3 +186,12 @@ export const getAppealVerdictReviewDeadlineText = (
         deadline.isDeadlineExpired ? 'rann' : 'rennur'
       } út ${formatDate(deadline.deadlineDate)}`
     : undefined
+
+// What the page is about while the court of appeals verdict is decided on,
+// named by what the court issued: "Dómur", or "Úrskurður" when it ruled. The
+// heading and the tag beside it both say it. A completed appeal always has a
+// ruling type; a verdict is what one that somehow has none would be.
+export const getAppealVerdictTitle = (
+  appealRulingType: AppealRulingType | null | undefined,
+): string =>
+  appealRulingTypeLabels[appealRulingType ?? AppealRulingType.VERDICT]

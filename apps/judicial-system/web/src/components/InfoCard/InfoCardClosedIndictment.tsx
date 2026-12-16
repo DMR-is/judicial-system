@@ -3,11 +3,13 @@ import { useContext } from 'react'
 import { useRouter } from 'next/router'
 
 import {
+  Feature,
   isCompletedCase,
   isDefenceUser,
   isPrisonAdminUser,
   isPublicProsecutionOfficeUser,
 } from '@judicial/judicial-system/types'
+import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 import { UserContext } from '@judicial/judicial-system-web/src/components/UserProvider/UserProvider'
 import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -15,7 +17,9 @@ import { isNonEmptyArray } from '@judicial/judicial-system-web/src/utils/arrayHe
 
 import InfoCard from './InfoCard'
 import {
+  getAppealVerdictReviewSectionItems,
   getCourtOfAppealsMemberItems,
+  isPrisonAdminOnCourtOfAppealsVerdict,
   resolveClosedIndictmentAppealCase,
   shouldShowVerdictAppealOutcome,
 } from './InfoCardClosedIndictment.logic'
@@ -40,6 +44,8 @@ export interface Props {
 const InfoCardClosedIndictment: FC<Props> = (props) => {
   const { workingCase } = useContext(FormContext)
   const { user } = useContext(UserContext)
+  const { features } = useContext(FeatureContext)
+  const isIndictmentAppealEnabled = features.includes(Feature.INDICTMENT_APPEAL)
   const router = useRouter()
   const queryValue = router.query?.appealCaseId
   const appealCaseId = typeof queryValue === 'string' ? queryValue : undefined
@@ -50,6 +56,15 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
     props.appealCase,
     appealCaseId,
     user,
+    isIndictmentAppealEnabled,
+  )
+  // Once the verdict appeal is completed the prison administration's review
+  // block is about the Court of Appeals' verdict, with no district court
+  // fallback for what is missing.
+  const isAppealVerdictReview = isPrisonAdminOnCourtOfAppealsVerdict(
+    workingCase,
+    user,
+    isIndictmentAppealEnabled,
   )
 
   const {
@@ -66,6 +81,9 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
     indictmentReviewer,
     indictmentReviewDecision,
     indictmentReviewedDate,
+    appealVerdictReviewer,
+    appealVerdictReviewDecision,
+    appealVerdictReviewedDate,
     indictmentCreated,
     civilClaimants,
     registrar,
@@ -77,6 +95,14 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
     appealRulingDate,
     linkedCaseSections,
   } = useInfoCardItems('h4', targetAppealCase ?? null)
+
+  const appealVerdictReviewItems = isAppealVerdictReview
+    ? getAppealVerdictReviewSectionItems(workingCase, {
+        reviewer: appealVerdictReviewer,
+        decision: appealVerdictReviewDecision,
+        reviewedDate: appealVerdictReviewedDate,
+      })
+    : []
 
   const {
     displayAppealExpirationInfo,
@@ -159,8 +185,18 @@ const InfoCardClosedIndictment: FC<Props> = (props) => {
               },
             ]
           : []),
-        ...(workingCase.indictmentReviewer?.name &&
-        (isPublicProsecutionOfficeUser(user) || isPrisonAdminUser(user))
+        ...(isAppealVerdictReview
+          ? isNonEmptyArray(appealVerdictReviewItems)
+            ? [
+                {
+                  id: 'additional-data-section',
+                  items: appealVerdictReviewItems,
+                  columns: 2,
+                },
+              ]
+            : []
+          : workingCase.indictmentReviewer?.name &&
+            (isPublicProsecutionOfficeUser(user) || isPrisonAdminUser(user))
           ? [
               {
                 id: 'additional-data-section',

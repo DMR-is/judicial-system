@@ -28,12 +28,14 @@ import {
   useS3Upload,
   useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
+import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
 
 const AddRulingOrder: FC = () => {
   const { workingCase, isLoadingWorkingCase, caseNotFound } =
     useContext(FormContext)
   const [editCount, setEditCount] = useState(0)
   const [visibleModal, setVisibleModal] = useState<'confirmation'>()
+  const [isUploading, setIsUploading] = useState(false)
   const router = useRouter()
 
   const previousRoute = `${DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE}/${workingCase.id}`
@@ -118,7 +120,7 @@ const AddRulingOrder: FC = () => {
   )
 
   const handleNextButtonClick = useCallback(async () => {
-    const filesToUpload = uploadFiles.filter((file) => file.percent === 0)
+    const filesToUpload = getPendingUploadFiles(uploadFiles)
 
     if (uploadBlocked) {
       return
@@ -215,8 +217,15 @@ const AddRulingOrder: FC = () => {
             {
               text: 'Já, hlaða upp',
               onClick: async () => {
-                await handleNextButtonClick()
+                setIsUploading(true)
+
+                try {
+                  await handleNextButtonClick()
+                } finally {
+                  setIsUploading(false)
+                }
               },
+              isLoading: isUploading,
               isDisabled: !allFilesDoneOrError,
             },
           ]}

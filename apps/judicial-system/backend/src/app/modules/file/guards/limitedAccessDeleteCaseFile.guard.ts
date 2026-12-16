@@ -7,9 +7,9 @@ import {
 
 import {
   CaseFileCategory,
+  getRequestCaseDefenderDefendants,
   isCompletedCase,
   isDefenceUser,
-  isDefenderOfRequestCaseDefendant,
   isIndictmentCase,
   isRequestCase,
   User,
@@ -52,14 +52,22 @@ export class LimitedAccessDeleteCaseFileGuard implements CanActivate {
     }
 
     if (isRequestCase(theCase.type)) {
-      // The defence appeal files of a request case can be deleted by a
-      // defender of a defendant on the case, once the case is completed - an
-      // appeal brief is uploaded before the appeal itself is filed. The
-      // defence appeals collectively, so the files are shared among the
-      // defenders on the case. No civil claimants in request cases.
+      // The defence appeal files of a request case can be deleted by the
+      // defender of the defendant they were filed for, once the case is
+      // completed - an appeal brief is uploaded before the appeal itself is
+      // filed. A file that names no defendant was filed before files were
+      // filed per defendant, for the whole defence, so any defender on the
+      // case may delete it. No civil claimants in request cases.
+      const ownDefendants = getRequestCaseDefenderDefendants(
+        user.nationalId,
+        theCase.defendants,
+      )
+
       return (
         isCompletedCase(theCase.state) &&
-        isDefenderOfRequestCaseDefendant(user.nationalId, theCase.defendants) &&
+        (defendantId
+          ? ownDefendants.some((defendant) => defendant.id === defendantId)
+          : ownDefendants.length > 0) &&
         [
           CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
           CaseFileCategory.DEFENDANT_APPEAL_BRIEF_CASE_FILE,

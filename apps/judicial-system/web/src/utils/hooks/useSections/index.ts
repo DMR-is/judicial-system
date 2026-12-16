@@ -59,10 +59,9 @@ import {
   PROSECUTION_RESTRICTION_CASE_OVERVIEW_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_DEMANDS_ROUTE,
   PROSECUTION_RESTRICTION_CASE_POLICE_REPORT_ROUTE,
+  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
-  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE,
-  PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_STATEMENT_ROUTE,
 } from '@judicial/judicial-system/consts'
 import {
   capitalize,
@@ -79,7 +78,6 @@ import {
   isProsecutionUser,
   isProsecutorsOffice,
   isPublicProsecutionOfficeUser,
-  isPublicProsecutionUser,
   isRestrictionCase,
 } from '@judicial/judicial-system/types'
 import { core, sections } from '@judicial/judicial-system-web/messages'
@@ -87,7 +85,10 @@ import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import type { RouteSection } from '@judicial/judicial-system-web/src/components/PageLayout/PageLayout'
 import { formatCaseResult } from '@judicial/judicial-system-web/src/components/PageLayout/utils'
-import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
+import {
+  hasStandingVerdictAppeal,
+  isVerdictAppealFollower,
+} from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
@@ -105,6 +106,8 @@ import {
   appendAppealCaseIdQuery,
   shouldUseAppealWithdrawnRoutes,
 } from '@judicial/judicial-system-web/src/utils/utils'
+
+import { getPublicProsecutorVerdictAppealSections } from './publicProsecutorVerdictAppealSections.logic'
 
 export const showsPublicProsecutorVerdictAppealStep = (
   workingCase: Pick<WorkingCase, 'type' | 'verdictAppealCase'>,
@@ -125,7 +128,7 @@ export const showsPublicProsecutorVerdictAppealStep = (
     return hasStanding || isRegisteringVerdictAppeal
   }
 
-  return isPublicProsecutionUser(user) && hasStanding
+  return isVerdictAppealFollower(workingCase, user)
 }
 
 const useSections = (
@@ -524,7 +527,8 @@ const useSections = (
         isIndictmentCase(type) &&
         state !== CaseState.RECEIVED &&
         !isCompletedCase(state),
-      // Prosecutor can only view the overview when case has been received by court
+      // Prosecutor can only view the overview when case has been received by
+      // court
       children: substepsShouldBeHidden
         ? []
         : [
@@ -1147,9 +1151,9 @@ const useSections = (
               onClick:
                 !isActive(DISTRICT_COURT_INDICTMENT_CASE_SUMMARY_ROUTE) &&
                 /**
-                 * This is a special case where we need to check the intent of the judge
-                 * because this last step should only be clicable if the judge intends to
-                 * close the case.
+                 * This is a special case where we need to check the intent of
+                 * the judge because this last step should only be clicable if
+                 * the judge intends to close the case.
                  */
                 indictmentDecision === IndictmentDecision.COMPLETING &&
                 validateFormStepper(
@@ -1724,31 +1728,25 @@ const useSections = (
     const isExtensionCase =
       Boolean(workingCase.parentCase) && !isIndictmentCase(workingCase.type)
     // Two different readers stand on a verdict appeal: the court of appeals,
-    // whose stepper is about the appeal itself, and the public prosecution
-    // office, whose own Áfrýjun step sits in their indictment stepper.
+    // whose stepper is about the appeal itself, and the public prosecutor's
+    // office, whose appeal steps follow "Máli lokið" in their indictment
+    // stepper.
     const isVerdictAppealProceeding =
       targetAppealCase?.appealType === AppealCaseType.VERDICT
-    const isRegisteringVerdictAppeal = isActive(
-      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE,
-    )
-    const isIssuingAppealSummons = isActive(
-      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
-    )
-    const isSendingVerdictAppealStatement = isActive(
-      PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_STATEMENT_ROUTE,
-    )
-    const showsVerdictAppealStep = showsPublicProsecutorVerdictAppealStep(
+    // Only the office staff register an appeal, so only for them does being
+    // on these pages show the steps before an appeal exists.
+    const isRegisteringVerdictAppeal =
+      isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_APPEAL_ROUTE) ||
+      isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE) ||
+      isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE)
+    // Once shown, one of the appeal steps is always the active one, so the
+    // result step before them renders as complete.
+    const showsVerdictAppealSteps = showsPublicProsecutorVerdictAppealStep(
       workingCase,
       user,
       features,
-      isRegisteringVerdictAppeal || isIssuingAppealSummons,
+      isRegisteringVerdictAppeal,
     )
-    const isVerdictAppealStepActive =
-      showsVerdictAppealStep &&
-      (isActive(PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE) ||
-        isRegisteringVerdictAppeal ||
-        isIssuingAppealSummons ||
-        isSendingVerdictAppealStatement)
 
     return [
       isRestrictionCase(workingCase.type)
@@ -1774,7 +1772,7 @@ const useSections = (
         // Both readers switch it off, each for their own proceeding.
         isActive:
           !isVerdictAppealProceeding &&
-          !isVerdictAppealStepActive &&
+          !showsVerdictAppealSteps &&
           ((workingCase.appealCase?.appealState === AppealCaseState.WITHDRAWN &&
             !workingCase.appealCase?.appealReceivedByCourtDate) ||
             (!isExtensionCase &&
@@ -1784,14 +1782,10 @@ const useSections = (
                 AppealCaseState.COMPLETED)),
         children: [],
       },
-      ...(showsVerdictAppealStep
-        ? [
-            {
-              name: 'Áfrýjun',
-              isActive: isVerdictAppealStepActive,
-              children: [],
-            },
-          ]
+      ...(showsVerdictAppealSteps
+        ? getPublicProsecutorVerdictAppealSections(
+            workingCase.verdictAppealCase,
+          )
         : []),
       ...(isExtensionCase
         ? [

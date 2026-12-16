@@ -187,6 +187,9 @@ export class Defendant {
   @Field(() => AppealVerdictReviewDecision, { nullable: true })
   readonly appealVerdictReviewDecision?: AppealVerdictReviewDecision
 
+  @Field(() => String, { nullable: true })
+  readonly appealVerdictReviewedDate?: string
+
   @Field(() => Boolean, { nullable: true })
   readonly isDrivingLicenseSuspended?: boolean
 

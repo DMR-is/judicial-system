@@ -102,7 +102,8 @@ const isPayloadTooLargeError = (reason: CourtClientError): boolean => {
     return false
   }
 
-  // X-road may surface oversized uploads as this proxy error instead of HTTP 413.
+  // X-road may surface oversized uploads as this proxy error instead of HTTP
+  // 413.
   return (
     rawResponse.includes('Server.ServerProxy.LoggingFailed') &&
     rawResponse.includes('Message size exceeds maximum loggable size')
@@ -113,12 +114,13 @@ interface ConnectionState {
   credentials: CredentialsData
   authenticationToken: string
 
-  // The service has a 'logged in' state per court id and at most one in-progress
-  // login operation should be ongoing per court at any given time.
+  // The service has a 'logged in' state per court id and at most one
+  // in-progress login operation should be ongoing per court at any given time.
   loginPromise?: Promise<void>
 
   // Detecting authentication token expiration is imperfect and brittle.
-  // Therefore, relogin is forced after a certain number of consecutive unknown errors from the api.
+  // Therefore, relogin is forced after a certain number of consecutive unknown
+  // errors from the api.
   errorCount: number
 }
 

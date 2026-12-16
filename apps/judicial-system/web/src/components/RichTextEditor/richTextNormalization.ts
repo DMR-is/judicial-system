@@ -261,10 +261,10 @@ const convertLeadingTabsToIndent = (doc: Document) => {
 }
 
 // LI is deliberately absent: a list item's level is expressed by how deeply it
-// is nested, and Word indents its items with margin-left on top of that. Turning
-// that margin into an indent class would double the indentation — and because
-// the class pads the item itself, it would push the text away from its own
-// bullet or number rather than moving the whole item.
+// is nested, and Word indents its items with margin-left on top of that.
+// Turning that margin into an indent class would double the indentation — and
+// because the class pads the item itself, it would push the text away from its
+// own bullet or number rather than moving the whole item.
 const BLOCK_TAGS = new Set(['P', 'DIV', 'BLOCKQUOTE'])
 
 // Wrap an element's children (e.g. in strong/em) so inline-style bold/italic

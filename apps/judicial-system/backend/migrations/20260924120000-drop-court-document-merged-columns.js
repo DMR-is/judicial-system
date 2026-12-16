@@ -11,8 +11,9 @@
 // any more. This ships only after that code is in production and the columns
 // were verified empty there.
 //
-// Straight drop - the columns hold no data, so no backup table is kept. The down
-// migration re-adds them empty, with the foreign key, as they were created.
+// Straight drop - the columns hold no data, so no backup table is kept. The
+// down migration re-adds them empty, with the foreign key, as they were
+// created.
 
 module.exports = {
   up: (queryInterface) =>

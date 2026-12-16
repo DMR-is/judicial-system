@@ -8,8 +8,9 @@ export enum AppealCourtSessionType {
   VERDICT = 'VERDICT',
 }
 
-// A plain object rather than a Record over the enum, like courtSessionTypeNames,
-// so the web can index it with its generated GraphQL enum as well.
+// A plain object rather than a Record over the enum, like
+// courtSessionTypeNames, so the web can index it with its generated GraphQL
+// enum as well.
 export const appealCourtSessionTypeNames = {
   MAIN_HEARING: 'Aðalmeðferð',
   PREPARATORY_HEARING: 'Undirbúningsþinghald',

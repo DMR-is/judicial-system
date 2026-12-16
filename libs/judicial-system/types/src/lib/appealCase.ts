@@ -13,17 +13,19 @@ export enum AppealCaseState {
   WITHDRAWN = 'WITHDRAWN',
 }
 
-// Which decision an appeal case challenges. Ruling appeal (RULING) covers everything
-// appealed so far: a request case's ruling, an indictment dismissed by
-// ruling, and a ruling order made while an indictment case runs. Verdict appeal
-// (VERDICT) is the appeal of the judgment that concludes an indictment case, and
-// travels a different route - the appellant files a declaration with the public
-// prosecution office, which brings the case before the court of appeals.
+// Which decision an appeal case challenges. Ruling appeal (RULING) covers
+// everything appealed so far: a request case's ruling, an indictment dismissed
+// by ruling, and a ruling order made while an indictment case runs. Verdict
+// appeal (VERDICT) is the appeal of the judgment that concludes an indictment
+// case, and travels a different route - the appellant files a declaration with
+// the public prosecution office, which brings the case before the court of
+// appeals.
 //
-// Every case list built so far is about ruling appeals, so a verdict appeal must not surface in
-// any of them - a verdict appeal in APPEALED would otherwise appear in the district
-// court's "Kærð mál" tab. That is enforced once, by the `appealCase` association
-// scope on the Case model, rather than in each list's where options.
+// Every case list built so far is about ruling appeals, so a verdict appeal
+// must not surface in any of them - a verdict appeal in APPEALED would
+// otherwise appear in the district court's "Kærð mál" tab. That is enforced
+// once, by the `appealCase` association scope on the Case model, rather than in
+// each list's where options.
 export enum AppealCaseType {
   RULING = 'RULING',
   VERDICT = 'VERDICT',
@@ -114,16 +116,17 @@ export const getStatementDeadline = (appealReceived: Date): Date => {
 //   - PROGRESSED: the appeal has left the district court, so the decisions
 //     behind it are already part of the record Landsréttur received.
 // While locked, the appeal decisions may not be edited, and the ruling may not
-// be removed from the court record. (Swapping the ruling onto another file stays
-// allowed at every state - the file belongs to the case rather than the appeal,
-// and the appeal moves onto it with everything else.) An in-court appeal that is
-// still APPEALED is not locked: the court record created it, so the correction
-// paths may re-key or delete it.
+// be removed from the court record. (Swapping the ruling onto another file
+// stays allowed at every state - the file belongs to the case rather than the
+// appeal, and the appeal moves onto it with everything else.) An in-court
+// appeal that is still APPEALED is not locked: the court record created it, so
+// the correction paths may re-key or delete it.
 //
-// The reason is returned rather than a boolean because each caller words its own
-// rejection - "this case" vs "this ruling" - and the two causes are not
-// interchangeable to the user. Out-of-court is tested first so the message names
-// the appeal the court cannot reach at all, even if it has also progressed.
+// The reason is returned rather than a boolean because each caller words its
+// own rejection - "this case" vs "this ruling" - and the two causes are not
+// interchangeable to the user. Out-of-court is tested first so the message
+// names the appeal the court cannot reach at all, even if it has also
+// progressed.
 //
 // Shared so the backend guards and the UI that disables the same inputs cannot
 // drift apart. Callers pass the appeal's state plus whether any party appealed

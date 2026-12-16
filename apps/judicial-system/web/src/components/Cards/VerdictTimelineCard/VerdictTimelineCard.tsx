@@ -65,6 +65,7 @@ import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import VerdictTimelineBody from './VerdictTimelineBody'
 import {
   canRegisterVerdictAppeal,
+  canSetDefendantVerdictStance,
   canWithdrawVerdictAppeal,
   isAcquittedByPublicProsecutionOffice,
   isAfterVerdictAppealDeadline,
@@ -737,7 +738,8 @@ const VerdictTimelineCard: FC<Props> = (props) => {
                 verdict={verdict}
                 disabled={
                   !!defendant.isSentToPrisonAdmin ||
-                  !!defendant.isClosedWithoutEnforcement
+                  !!defendant.isClosedWithoutEnforcement ||
+                  !canSetDefendantVerdictStance(user)
                 }
               />
             </motion.div>

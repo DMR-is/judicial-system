@@ -119,7 +119,8 @@ const lawsCompare = (law1: Law, law2: Law) => {
 }
 
 // Law tuple values are reference types,
-// so we need to be careful when constructing the lists passed to getUniqueSortedLaws
+// so we need to be careful when constructing the lists passed to
+// getUniqueSortedLaws
 const getUniqueSortedLaws = (laws: Law[]) => {
   return [...new Set(laws)].sort(lawsCompare)
 }
@@ -283,7 +284,8 @@ export const IndictmentCount: FC<Props> = ({
 
   useEffect(() => {
     if (indictmentCount.policeCaseNumber !== originalPoliceCaseNumber) {
-      // Our position in the list may have changed because we changed the police case number
+      // Our position in the list may have changed because we changed the police
+      // case number
       const dateElement = document.getElementById(indictmentCount.id)
 
       // Make sure the indictment count is visible

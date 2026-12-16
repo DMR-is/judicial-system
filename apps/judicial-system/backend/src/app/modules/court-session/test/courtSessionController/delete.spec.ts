@@ -80,13 +80,13 @@ describe('CourtSessionController - Delete', () => {
     ).mockImplementation(
       async () => sessionsPronouncing[sessionsPronouncing.length - 1] ?? null,
     )
-    // The cleanup reads the ruling from the transaction, so the stub resolves it
-    // the way the database would.
+    // The cleanup reads the ruling from the transaction, so the stub resolves
+    // it the way the database would.
     ;(mockFileService.findByIdOrNull as jest.Mock).mockImplementation(
       async (fileId: string) => rulingOrdersById.get(fileId) ?? null,
     )
-    // Which sessions pronounce a ruling is read from the transaction too, so the
-    // stub answers from the sessions the test set up on the case.
+    // Which sessions pronounce a ruling is read from the transaction too, so
+    // the stub answers from the sessions the test set up on the case.
     ;(
       mockCourtSessionRepositoryService.findAllByRulingFileId as jest.Mock
     ).mockImplementation(async (_caseId: string, rulingFileId: string) =>
@@ -299,8 +299,8 @@ describe('CourtSessionController - Delete', () => {
   // Deleting the session would leave the appeal pointing at a ruling no court
   // record says was pronounced, hiding it from the parties who appealed it, so
   // the deletion is refused outright - for a written ruling as much as an oral
-  // one. Without this the ruling would be stranded: kept alive by its appeal but
-  // impossible to pronounce again.
+  // one. Without this the ruling would be stranded: kept alive by its appeal
+  // but impossible to pronounce again.
   describe.each([
     ['pronounced orally', { isPronouncedOrally: true, key: '' }],
     ['uploaded', {}],

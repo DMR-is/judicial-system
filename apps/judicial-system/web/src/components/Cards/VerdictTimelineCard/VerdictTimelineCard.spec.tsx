@@ -169,7 +169,8 @@ describe('VerdictTimelineCard', () => {
                   canDefendantAppealVerdict={canDefendantAppealVerdict}
                   variant={variant}
                 />
-                {/* Modals portal into this container, normally supplied by PageLayout */}
+                {/* Modals portal into this container, normally supplied by
+                    PageLayout */}
                 <div id="modal" />
               </FormContextWrapper>
             </UserContext.Provider>
@@ -654,6 +655,40 @@ describe('VerdictTimelineCard', () => {
     } as Defendant
 
     renderComponent(defendant)
+
+    expect(
+      await screen.findByTestId('verdict-appeal-choice'),
+    ).toHaveTextContent('disabled:true')
+  })
+
+  // The stance is registered by the public prosecution office; the backend
+  // refuses the update from a public prosecution prosecutor.
+  it('disables verdict appeal decision choice for a public prosecution prosecutor', async () => {
+    const defendant = {
+      ...mockDefendant,
+      verdict: {
+        serviceRequirement: 'NOT_REQUIRED',
+      },
+    } as Defendant
+    const prosecutor = mockUser(UserRole.PROSECUTOR)
+
+    const { unmount } = renderComponent(defendant)
+
+    expect(
+      await screen.findByTestId('verdict-appeal-choice'),
+    ).toHaveTextContent('disabled:false')
+
+    unmount()
+
+    renderComponent(defendant, undefined, true, {
+      user: {
+        ...prosecutor,
+        institution: {
+          ...prosecutor.institution,
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      } as User,
+    })
 
     expect(
       await screen.findByTestId('verdict-appeal-choice'),

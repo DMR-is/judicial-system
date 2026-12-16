@@ -98,8 +98,9 @@ export class EventLogService {
       return true
     } catch (error) {
       // TODO: Decide if tolerating failure is the right approach here.
-      // If we don't log the event, we might not be able to send notifications to users about important events.
-      // This could lead to users missing important information about their cases.
+      // If we don't log the event, we might not be able to send notifications
+      // to users about important events. This could lead to users missing
+      // important information about their cases.
 
       // Tolerate failure but log error
       this.logger.error('Failed to create event log', error)
@@ -150,8 +151,10 @@ export class EventLogService {
         type: MessageType.EVENT_NOTIFICATION_DISPATCH,
         caseId: caseId,
         // There is a user property defined in the Message type definition, but
-        // in the event log service we won't always have a registered user with required props (e.g. user id)
-        // Thus we refrain from passing down the user instance in the event service
+        // in the event log service we won't always have a registered user with
+        // required props (e.g. user id)
+        // Thus we refrain from passing down the user instance in the event
+        // service
         body: { type: notificationType, userDescriptor },
       })
     }

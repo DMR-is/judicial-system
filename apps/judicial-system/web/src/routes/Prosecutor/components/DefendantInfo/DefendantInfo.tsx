@@ -68,7 +68,8 @@ const DefendantInfo: FC<Props> = (props) => {
   // preserved (and manual corrections are never overwritten). When the user
   // changes the national id we re-run the lookup to fill the new person's data.
   // Note: typing the original id back also re-triggers a lookup, which is an
-  // acceptable trade-off for avoiding fragile baseline-id tracking across loads.
+  // acceptable trade-off for avoiding fragile baseline-id tracking across
+  // loads.
   const [hasUserEditedNationalId, setHasUserEditedNationalId] = useState(false)
 
   const { personData, businessData, error, notFound } = useNationalRegistry(

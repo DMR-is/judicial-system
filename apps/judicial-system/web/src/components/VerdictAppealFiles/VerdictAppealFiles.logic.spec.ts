@@ -1,7 +1,9 @@
-import { AppealEventType } from '@judicial/judicial-system/types'
+import type { Lawyer } from '@judicial/judicial-system/types'
+import { AppealEventType, Feature } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
+  Defendant,
   User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -18,10 +20,11 @@ import { mockUser } from '@judicial/judicial-system-web/src/utils/mocks'
 import {
   canConfirmAppealSummonsRow,
   canDefenceUserAccessVerdictAppealFiles,
+  canShowAddVerdictAppealFiles,
   canShowIssueAppealSummons,
   canViewVerdictAppealFile,
   canViewVerdictAppealStatementFile,
-  formatAppealSummonsConfirmedDate,
+  formatAppealProcessDateTime,
   formatAppealSummonsFileName,
   formatAppealSummonsSentToCourtOfAppealsTooltip,
   getAppealAppointmentLetters,
@@ -29,11 +32,13 @@ import {
   getAppealSummonsRows,
   getAppealSummonsServiceBanners,
   getAppealSummonsServiceRecipientOptions,
+  getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
   getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   hasStandingVerdictAppeal,
+  isVerdictAppealFollower,
   showsAppealSummonses,
 } from './VerdictAppealFiles.logic'
 
@@ -759,7 +764,8 @@ describe('showsAppealSummonses', () => {
     expect(showsAppealSummonses(appealed, publicProsecutorUser())).toBe(true)
   })
 
-  // Defenders never see a summons. District prosecutors keep their own overview.
+  // Defenders never see a summons. District prosecutors keep their own
+  // overview.
   it.each([UserRole.DEFENDER, UserRole.PROSECUTOR])(
     'shows nothing to %s outside the public prosecutor office',
     (role) => {
@@ -847,16 +853,158 @@ describe('canConfirmAppealSummonsRow', () => {
   })
 })
 
-describe('formatAppealSummonsConfirmedDate', () => {
-  it('formats the confirmation date and time', () => {
-    expect(
-      formatAppealSummonsConfirmedDate('2026-06-05T09:15:00.000Z'),
-    ).toMatch(/05\.06\.2026 kl\. \d{2}:\d{2}/)
+describe('formatAppealProcessDateTime', () => {
+  it('formats the date and time', () => {
+    expect(formatAppealProcessDateTime('2026-06-05T09:15:00.000Z')).toMatch(
+      /^05\.06\.2026 kl\. \d{2}:\d{2}$/,
+    )
   })
 
   it('returns undefined when there is no date', () => {
-    expect(formatAppealSummonsConfirmedDate(null)).toBeUndefined()
-    expect(formatAppealSummonsConfirmedDate(undefined)).toBeUndefined()
+    expect(formatAppealProcessDateTime(null)).toBeUndefined()
+    expect(formatAppealProcessDateTime(undefined)).toBeUndefined()
+  })
+})
+
+describe('getProsecutionVerdictAppealCaseFiles', () => {
+  const defenderNationalId = '1111111111'
+
+  const file = (
+    id: string,
+    created: string,
+    overrides: Partial<CaseFile> = {},
+  ): CaseFile => ({
+    id,
+    name: `${id}.pdf`,
+    category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+    created,
+    ...overrides,
+  })
+
+  const theCase = (
+    caseFiles: CaseFile[],
+    caseFilesSharedWithDefender = true,
+  ): WorkingCase =>
+    ({
+      id: 'case_id',
+      type: CaseType.INDICTMENT,
+      defendants: [
+        {
+          id: 'defendant_id',
+          name: 'Gervimaður Prófsson',
+          isDefenderChoiceConfirmed: true,
+          caseFilesSharedWithDefender,
+          defenderNationalId,
+        },
+      ],
+      caseFiles,
+    } as WorkingCase)
+
+  const prosecutionCaseFiles = [
+    file('later', '2026-06-05T13:34:00.000Z'),
+    file('earlier', '2026-06-04T13:34:00.000Z'),
+  ]
+
+  const defender = {
+    id: 'user_id',
+    role: UserRole.DEFENDER,
+    nationalId: defenderNationalId,
+  } as User
+
+  it.each([
+    [
+      'public prosecution office staff',
+      mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+    ],
+    ['a prosecutor of the public prosecution office', publicProsecutorUser()],
+    ['a district prosecutor', mockUser(UserRole.PROSECUTOR)],
+    ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
+    ['a defender with access to the case files', defender],
+  ])(
+    'lists the prosecution case files, oldest first, for %s',
+    (_name, user) => {
+      expect(
+        getProsecutionVerdictAppealCaseFiles(
+          theCase(prosecutionCaseFiles),
+          user,
+        ).map((f) => f.id),
+      ).toEqual(['earlier', 'later'])
+    },
+  )
+
+  it('lists nothing for a defender without access to the case files', () => {
+    expect(
+      getProsecutionVerdictAppealCaseFiles(
+        theCase(prosecutionCaseFiles, false),
+        defender,
+      ),
+    ).toEqual([])
+  })
+
+  it('lists nothing for a district court user', () => {
+    expect(
+      getProsecutionVerdictAppealCaseFiles(
+        theCase(prosecutionCaseFiles),
+        mockUser(UserRole.DISTRICT_COURT_JUDGE),
+      ),
+    ).toEqual([])
+  })
+
+  it('leaves out files of other categories', () => {
+    expect(
+      getProsecutionVerdictAppealCaseFiles(
+        theCase([
+          file('prosecution_case_file', '2026-06-04T13:34:00.000Z'),
+          file('statement', '2026-06-04T13:36:00.000Z', {
+            category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+          }),
+        ]),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      ).map((f) => f.id),
+    ).toEqual(['prosecution_case_file'])
+  })
+})
+
+describe('canShowAddVerdictAppealFiles', () => {
+  const withAppeal = (appealState: AppealCaseState): WorkingCase =>
+    ({
+      verdictAppealCase: {
+        id: 'verdict_appeal_id',
+        appealType: AppealCaseType.VERDICT,
+        appealState,
+      },
+    } as WorkingCase)
+
+  const features = [Feature.INDICTMENT_APPEAL]
+
+  it('offers the button to public prosecution office staff on an open appeal', () => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(AppealCaseState.RECEIVED),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        features,
+      ),
+    ).toBe(true)
+  })
+
+  it('hides the button from a prosecutor of the public prosecution office', () => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(AppealCaseState.RECEIVED),
+        publicProsecutorUser(),
+        features,
+      ),
+    ).toBe(false)
+  })
+
+  it('hides the button while the feature is hidden', () => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(AppealCaseState.RECEIVED),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        [],
+      ),
+    ).toBe(false)
   })
 })
 
@@ -1089,7 +1237,6 @@ describe('getAppealSummonsServiceBanners', () => {
     expect(
       getAppealSummonsServiceBanners({
         defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
-        civilClaimants: [{ id: 'c1', name: 'Binni' }],
         verdictAppealCase: {
           appealSummonses: [
             {
@@ -1099,13 +1246,6 @@ describe('getAppealSummonsServiceBanners', () => {
                   id: 's1',
                   defendantId: 'd1',
                   sentToServiceDate: '2026-06-05T09:20:00.000Z',
-                },
-                {
-                  id: 's2',
-                  civilClaimantId: 'c1',
-                  sentToServiceDate: '2026-06-05T09:20:00.000Z',
-                  serviceDate: '2026-06-06T10:00:00.000Z',
-                  serviceStatus: VerdictServiceStatus.IN_PERSON,
                 },
               ],
             },
@@ -1118,12 +1258,6 @@ describe('getAppealSummonsServiceBanners', () => {
         type: 'info',
         title: 'Áfrýjunarstefna bíður birtingar – Jón Jónsson',
         message: expect.stringContaining('Send í birtingu'),
-      },
-      {
-        key: 's2',
-        type: 'success',
-        title: 'Áfrýjunarstefna birt – Binni',
-        message: expect.stringContaining('Birt'),
       },
     ])
   })
@@ -1156,6 +1290,131 @@ describe('getAppealSummonsServiceBanners', () => {
         title: 'Áfrýjunarstefna birt í Lögbirtingablaðinu – Jón Jónsson',
         message: expect.stringContaining('Birt í Lögbirtingablaðinu'),
       },
+    ])
+  })
+
+  it('shows who served the summons and the police comment when served', () => {
+    const [banner] = getAppealSummonsServiceBanners({
+      defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
+      verdictAppealCase: {
+        appealSummonses: [
+          {
+            id: 'summons',
+            services: [
+              {
+                id: 's1',
+                defendantId: 'd1',
+                sentToServiceDate: '2026-06-05T09:20:00.000Z',
+                serviceDate: '2026-06-06T10:00:00.000Z',
+                serviceStatus: VerdictServiceStatus.IN_PERSON,
+                servedBy: 'Lögreglumaður 1',
+                comment: 'Afhent á vinnustað',
+              },
+            ],
+          },
+        ],
+      },
+    } as WorkingCase)
+
+    expect(banner.message).toMatch(/^Lögreglumaður 1 - 06\.06\.2026 kl\. /)
+    expect(banner.details).toEqual(['Afhent á vinnustað'])
+  })
+
+  it('says when a summons was served on a party with no name for who served it', () => {
+    const [banner] = getAppealSummonsServiceBanners({
+      civilClaimants: [{ id: 'c1', name: 'Binni' }],
+      verdictAppealCase: {
+        appealSummonses: [
+          {
+            id: 'summons',
+            services: [
+              {
+                id: 's1',
+                civilClaimantId: 'c1',
+                sentToServiceDate: '2026-06-05T09:20:00.000Z',
+                serviceDate: '2026-06-06T10:00:00.000Z',
+                serviceStatus: VerdictServiceStatus.IN_PERSON,
+              },
+            ],
+          },
+        ],
+      },
+    } as WorkingCase)
+
+    expect(banner).toEqual({
+      key: 's1',
+      type: 'success',
+      title: 'Áfrýjunarstefna birt – Binni',
+      message: expect.stringMatching(/^Birt 06\.06\.2026 kl\. /),
+      details: [],
+    })
+  })
+
+  it('names only a lawyer settled before the Court of Appeals', () => {
+    const servedOnDefender = (id: string, party: object) => ({
+      id,
+      ...party,
+      sentToServiceDate: '2026-06-05T09:20:00.000Z',
+      serviceDate: '2026-06-06T10:00:00.000Z',
+      serviceStatus: VerdictServiceStatus.DEFENDER,
+    })
+
+    const banners = getAppealSummonsServiceBanners(
+      {
+        defendants: [
+          {
+            id: 'confirmed',
+            defenderNationalId: 'district',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: true,
+          },
+          {
+            id: 'requested',
+            defenderNationalId: 'district',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: false,
+          },
+          {
+            id: 'waived',
+            appealDefenderNationalId: 'appeal',
+            isAppealDefenderConfirmed: true,
+            isAppealDefenderWaived: true,
+          },
+        ],
+        civilClaimants: [
+          {
+            id: 'claimant',
+            spokespersonNationalId: 'district',
+            appealSpokespersonNationalId: 'spokesperson',
+            isAppealSpokespersonConfirmed: true,
+          },
+        ],
+        verdictAppealCase: {
+          appealSummonses: [
+            {
+              id: 'summons',
+              services: [
+                servedOnDefender('s1', { defendantId: 'confirmed' }),
+                servedOnDefender('s2', { defendantId: 'requested' }),
+                servedOnDefender('s3', { defendantId: 'waived' }),
+                servedOnDefender('s4', { civilClaimantId: 'claimant' }),
+              ],
+            },
+          ],
+        },
+      } as WorkingCase,
+      [
+        { nationalId: 'district', name: 'Héraðs', practice: 'H' },
+        { nationalId: 'appeal', name: 'Lára Lögmaður', practice: 'Stofan' },
+        { nationalId: 'spokesperson', name: 'Tala Maður', practice: 'T' },
+      ] as Lawyer[],
+    )
+
+    expect(banners.map((banner) => banner.details)).toEqual([
+      ['Birt fyrir verjanda - Lára Lögmaður Stofan'],
+      ['Birt fyrir verjanda'],
+      ['Birt fyrir verjanda'],
+      ['Birt fyrir verjanda - Tala Maður T'],
     ])
   })
 
@@ -1367,8 +1626,21 @@ describe('getAppealAppointmentLetters', () => {
     ).toEqual([])
   })
 
-  // The office prosecutes the appeal and is copied on every letter.
-  it('offers every letter to the public prosecution office', () => {
+  // The office prosecutes the appeal and is copied on every letter: its staff
+  // and its prosecutors alike.
+  it.each([
+    ['staff', mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF)],
+    [
+      'prosecutors',
+      {
+        ...mockUser(UserRole.PROSECUTOR),
+        institution: {
+          ...mockUser(UserRole.PROSECUTOR).institution,
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      } as User,
+    ],
+  ])("offers every letter to the public prosecution office's %s", (_n, user) => {
     expect(
       getAppealAppointmentLetters(
         appealedCase({
@@ -1380,7 +1652,7 @@ describe('getAppealAppointmentLetters', () => {
             },
           ],
         } as Partial<WorkingCase>),
-        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        user,
       ).map((row) => row.key),
     ).toEqual(['defendant-defendant_id', 'civilClaimant-claimant_id'])
   })
@@ -1430,11 +1702,48 @@ describe('getAppealAppointmentLetters', () => {
       ],
     } as Partial<WorkingCase>)
 
-    it('offers the letters of the parties they act for, and no other', () => {
+    // The defence answers every civil claim on the case, so a defender sees
+    // every spokesperson's letter - but not another accused's defender's.
+    it("offers their client's letter and every spokesperson's, and no other", () => {
       expect(
         getAppealAppointmentLetters(twoParties, defender).map((row) => row.key),
-      ).toEqual(['defendant-own_client_id', 'civilClaimant-own_claimant_id'])
+      ).toEqual([
+        'defendant-own_client_id',
+        'civilClaimant-own_claimant_id',
+        'civilClaimant-other_claimant_id',
+      ])
     })
+
+    it.each([
+      ['an unconfirmed defender', { isDefenderChoiceConfirmed: false }],
+      [
+        'a waived appeal defender',
+        {
+          isDefenderChoiceConfirmed: false,
+          isAppealDefenderConfirmed: true,
+          isAppealDefenderWaived: true,
+          appealDefenderNationalId: '0101302989',
+        },
+      ],
+    ])(
+      "offers a spokesperson who is %s on the case only their own claimant's letter",
+      (_name, fields) => {
+        expect(
+          getAppealAppointmentLetters(
+            {
+              ...twoParties,
+              defendants: [
+                {
+                  ...twoParties.defendants?.[0],
+                  ...fields,
+                } as Defendant,
+              ],
+            },
+            defender,
+          ).map((row) => row.key),
+        ).toEqual(['civilClaimant-own_claimant_id'])
+      },
+    )
 
     it('offers nothing to a defender neither court has confirmed for the party', () => {
       expect(
@@ -1533,5 +1842,74 @@ describe('getAppealAppointmentLetters', () => {
         mockUser(UserRole.PROSECUTOR),
       ),
     ).toEqual([])
+  })
+})
+
+describe('isVerdictAppealFollower', () => {
+  const publicProsecutionUser = {
+    role: UserRole.PROSECUTOR,
+    institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+  } as User
+
+  it.each(
+    Object.values(AppealCaseState).filter(
+      (state) => state !== AppealCaseState.WITHDRAWN,
+    ),
+  )('is any prosecutor at the office while the appeal is %s', (appealState) => {
+    expect(
+      isVerdictAppealFollower(
+        { verdictAppealCase: { id: 'appeal', appealState } },
+        publicProsecutionUser,
+      ),
+    ).toBe(true)
+  })
+
+  it('is nobody once the appeal is withdrawn, or without one', () => {
+    expect(
+      isVerdictAppealFollower(
+        {
+          verdictAppealCase: {
+            id: 'appeal',
+            appealState: AppealCaseState.WITHDRAWN,
+          },
+        },
+        publicProsecutionUser,
+      ),
+    ).toBe(false)
+    expect(
+      isVerdictAppealFollower(
+        { verdictAppealCase: null },
+        publicProsecutionUser,
+      ),
+    ).toBe(false)
+  })
+
+  it.each([
+    [
+      'a prosecutor at another office',
+      {
+        role: UserRole.PROSECUTOR,
+        institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+      },
+    ],
+    [
+      'the office staff',
+      {
+        role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+        institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+      },
+    ],
+  ])('is not %s', (_, user) => {
+    expect(
+      isVerdictAppealFollower(
+        {
+          verdictAppealCase: {
+            id: 'appeal',
+            appealState: AppealCaseState.RECEIVED,
+          },
+        },
+        user as User,
+      ),
+    ).toBe(false)
   })
 })

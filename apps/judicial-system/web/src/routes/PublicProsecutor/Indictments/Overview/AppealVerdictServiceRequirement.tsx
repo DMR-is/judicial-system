@@ -251,8 +251,9 @@ const AppealVerdictServiceRequirement: FC<Props> = ({
                         appealVerdict?.serviceInformationForDefendant ?? []
 
                       return {
-                        // Defendant id stays stable across create; appealVerdict.id
-                        // appears later and would remount the checkboxes.
+                        // Defendant id stays stable across create;
+                        // appealVerdict.id appears later and would remount the
+                        // checkboxes.
                         id: `${defendant.id}-${checkbox.value}`,
                         title: checkbox.title,
                         info: checkbox.info,

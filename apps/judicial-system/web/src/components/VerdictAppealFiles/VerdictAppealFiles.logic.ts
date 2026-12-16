@@ -8,18 +8,28 @@ import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSendVerdictAppealCaseFiles,
+  Feature,
   findFiledAppealStatementEvent,
+  type InstitutionUser,
   isCourtOfAppealsUser,
   isDefenceUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isSuccessfulVerdictServiceStatus,
+  type Lawyer,
+  prosecutionVerdictAppealCaseFileCategories,
   verdictAppealDeclarationFileCategories,
   verdictAppealStatementFileCategories,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
+import {
+  findLawyer,
+  getServedBannerText,
+  getSettledAppealDefenderNationalId,
+} from '@judicial/judicial-system-web/src/components/ServiceStatusBanner/ServiceStatusBanner.logic'
 import {
   type AppealSummons,
   type CaseFile,
@@ -46,6 +56,21 @@ export {
   hasStandingVerdictAppeal,
 } from '../AppealAppointmentLetter/AppealAppointmentLetter.logic'
 export type { AppealAppointmentLetterRow } from '../AppealAppointmentLetter/AppealAppointmentLetter.logic'
+
+/**
+ * Whether this user follows the verdict appeal on the prosecutor's case
+ * overview: a prosecutor at the public prosecutor's office, for as long as a
+ * verdict appeal stands. Such prosecutors never get the office's own page;
+ * they follow the appeal there, from the moment it is made to the court of
+ * appeals verdict and beyond. The case overview and its sidebar step both ask
+ * this.
+ */
+export const isVerdictAppealFollower = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: InstitutionUser | undefined,
+): boolean =>
+  isPublicProsecutionUser(user) &&
+  hasStandingVerdictAppeal(workingCase.verdictAppealCase)
 
 // Whether this user may open a verdict appeal file of one of the given
 // categories.
@@ -272,6 +297,39 @@ export const getVerdictAppealFileGroups = (
   return groups
 }
 
+/**
+ * The files the public prosecution office sends for the appeal as a whole,
+ * oldest first. They name no party, so they are listed apart from the party
+ * groups, for everyone who may open verdict appeal files: the office itself,
+ * the court of appeals, prosecution and defence users who can download appeal
+ * files. They are sent in one go from their own screen, so there is no filing
+ * event to wait for, unlike a greinargerð.
+ */
+export const getProsecutionVerdictAppealCaseFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles' | 'defendants' | 'civilClaimants'>,
+  user: User | undefined,
+): CaseFile[] => {
+  const canRole =
+    isPublicProsecutionOfficeUser(user) ||
+    isCourtOfAppealsUser(user) ||
+    isProsecutionUser(user) ||
+    canDefenceUserAccessVerdictAppealFiles(workingCase, user)
+
+  if (!canRole) {
+    return []
+  }
+
+  return (workingCase.caseFiles ?? [])
+    .filter(
+      (file) =>
+        Boolean(
+          file.category &&
+            prosecutionVerdictAppealCaseFileCategories.includes(file.category),
+        ) && (file.rulingFileId ?? null) === null,
+    )
+    .sort(byCreatedAsc)
+}
+
 export const getVerdictAppealFileGroupKey = (
   group: VerdictAppealFileGroup,
 ): string => group.defendant?.id ?? group.civilClaimant?.id ?? 'prosecution'
@@ -381,15 +439,16 @@ export const canConfirmAppealSummonsRow = (
 ): boolean =>
   canPerformAppealSummonsAction(AppealSummonsAction.CONFIRM, summons, user)
 
-export const formatAppealSummonsConfirmedDate = (
-  confirmedDate?: string | null,
+// dd.MM.y kl. HH:mm, for the rows that show the time of day as well.
+export const formatAppealProcessDateTime = (
+  dateTime?: string | null,
 ): string | undefined => {
-  if (!confirmedDate) {
+  if (!dateTime) {
     return undefined
   }
 
-  const date = formatDate(confirmedDate, 'dd.MM.y')
-  const time = formatDate(confirmedDate, TIME_FORMAT)
+  const date = formatDate(dateTime, 'dd.MM.y')
+  const time = formatDate(dateTime, TIME_FORMAT)
 
   if (!date || !time) {
     return undefined
@@ -418,6 +477,14 @@ export const canShowIssueAppealSummons = (
     user,
     hasStandingVerdictAppeal(workingCase.verdictAppealCase),
   )
+
+export const canShowAddVerdictAppealFiles = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: User | undefined,
+  features: Feature[],
+): boolean =>
+  features.includes(Feature.INDICTMENT_APPEAL) &&
+  canSendVerdictAppealCaseFiles(user, workingCase.verdictAppealCase)
 
 export const formatAppealSummonsFileName = (
   summons: Pick<AppealSummons, 'created'>,
@@ -554,24 +621,29 @@ export type AppealSummonsServiceBanner = {
   key: string
   title: string
   message: string
+  details?: string[]
   type: 'info' | 'success' | 'error'
 }
 
 export const getAppealSummonsServiceBanners = (
   workingCase: WorkingCase,
+  // The lawyer registry, to name the defender a summons was served on.
+  lawyers: Lawyer[] = [],
 ): AppealSummonsServiceBanner[] => {
   const summonses = workingCase.verdictAppealCase?.appealSummonses ?? []
   const banners: AppealSummonsServiceBanner[] = []
 
   for (const summons of summonses) {
     for (const service of summons.services ?? []) {
-      const name = service.defendantId
-        ? workingCase.defendants?.find(
-            (defendant) => defendant.id === service.defendantId,
-          )?.name
+      const defendant = service.defendantId
+        ? workingCase.defendants?.find(({ id }) => id === service.defendantId)
+        : undefined
+      const civilClaimant = service.defendantId
+        ? undefined
         : workingCase.civilClaimants?.find(
-            (claimant) => claimant.id === service.civilClaimantId,
-          )?.name
+            ({ id }) => id === service.civilClaimantId,
+          )
+      const name = defendant ? defendant.name : civilClaimant?.name
 
       if (service.serviceStatus === VerdictServiceStatus.FAILED) {
         banners.push({
@@ -605,13 +677,27 @@ export const getAppealSummonsServiceBanners = (
                 name ? ` – ${name}` : ''
               }`
             : `Áfrýjunarstefna birt${name ? ` – ${name}` : ''}`,
-          message: isLegalPaper
-            ? servedAt
-              ? `Birt í Lögbirtingablaðinu ${servedAt}`
-              : 'Birt í Lögbirtingablaðinu'
-            : servedAt
-            ? `Birt ${servedAt}`
-            : 'Birt',
+          ...(isLegalPaper
+            ? {
+                message: servedAt
+                  ? `Birt í Lögbirtingablaðinu ${servedAt}`
+                  : 'Birt í Lögbirtingablaðinu',
+              }
+            : getServedBannerText(
+                service,
+                // The service record does not say which lawyer the police
+                // served, so only a lawyer settled before the Court of Appeals
+                // is named. Otherwise the banner names no one.
+                findLawyer(
+                  lawyers,
+                  defendant
+                    ? getSettledAppealDefenderNationalId(defendant)
+                    : civilClaimant?.isAppealSpokespersonConfirmed
+                    ? civilClaimant.appealSpokespersonNationalId
+                    : undefined,
+                ),
+                servedAt ? `Birt ${servedAt}` : 'Birt',
+              )),
         })
         continue
       }

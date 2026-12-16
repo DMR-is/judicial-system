@@ -1,4 +1,7 @@
-import { isDefenderOfRequestCaseDefendant } from './defendant'
+import {
+  getRequestCaseDefenderDefendants,
+  isDefenderOfRequestCaseDefendant,
+} from './defendant'
 
 describe('isDefenderOfRequestCaseDefendant', () => {
   const defendants = [
@@ -30,5 +33,36 @@ describe('isDefenderOfRequestCaseDefendant', () => {
       false,
     )
     expect(isDefenderOfRequestCaseDefendant('1111111111', [])).toBe(false)
+  })
+})
+
+describe('getRequestCaseDefenderDefendants', () => {
+  const defendants = [
+    { id: 'd1', defenderNationalId: '1111111111' },
+    { id: 'd2', defenderNationalId: '2222222222' },
+    { id: 'd3', defenderNationalId: '1111111111' },
+  ]
+
+  it('returns every defendant the user defends', () => {
+    expect(
+      getRequestCaseDefenderDefendants('1111111111', defendants).map(
+        (defendant) => defendant.id,
+      ),
+    ).toEqual(['d1', 'd3'])
+  })
+
+  it('returns nothing for a user who defends no defendant', () => {
+    expect(getRequestCaseDefenderDefendants('3333333333', defendants)).toEqual(
+      [],
+    )
+  })
+
+  it('returns nothing without a national id or defendants', () => {
+    expect(
+      getRequestCaseDefenderDefendants(undefined, [{ defenderNationalId: '' }]),
+    ).toEqual([])
+    expect(getRequestCaseDefenderDefendants('1111111111', undefined)).toEqual(
+      [],
+    )
   })
 })

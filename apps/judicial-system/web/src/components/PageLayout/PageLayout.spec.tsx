@@ -32,7 +32,8 @@ const renderPageLayout = (props: { isLoading: boolean; notFound: boolean }) => {
 describe('PageLayout', () => {
   // The cancellation modal (and other modals) portal into the #modal target via
   // a sibling of PageLayout. Before, the target only existed in the children
-  // branch; this asserts it is also present while loading (a non-children state).
+  // branch; this asserts it is also present while loading (a non-children
+  // state).
   it('renders the modal portal target while loading', () => {
     renderPageLayout({ isLoading: true, notFound: false })
 

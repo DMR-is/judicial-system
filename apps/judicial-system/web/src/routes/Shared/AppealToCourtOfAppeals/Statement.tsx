@@ -123,8 +123,8 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     allFilesDoneOrError,
     someFilesError,
     addUploadFiles,
-    updateUploadFile,
     removeUploadFile,
+    uploadPendingFiles,
   } = useUploadFiles(workingCase.caseFiles)
 
   const { onOpenFile } = useFileList({
@@ -255,10 +255,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     setIsSubmitting(true)
 
     try {
-      const uploadResult = await handleUpload(
-        uploadFiles.filter((file) => file.percent === 0),
-        updateUploadFile,
-      )
+      const uploadResult = await uploadPendingFiles(handleUpload)
 
       if (uploadResult !== 'ALL_SUCCEEDED') {
         return
@@ -284,8 +281,7 @@ const Statement = ({ isVerdictAppeal = false }: Props) => {
     isMissingVerdictAppealParty,
     isProsecutorOutsideAppeal,
     handleUpload,
-    uploadFiles,
-    updateUploadFile,
+    uploadPendingFiles,
     targetAppealCaseId,
     createAppealEventLog,
     workingCase.id,

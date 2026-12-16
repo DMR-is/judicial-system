@@ -324,7 +324,8 @@ describe('CourtSessionController - Update', () => {
       ]
 
       // No decisions have been recorded against the new ruling file, which
-      // leaves both the confirm-time completeness check and the swap check happy.
+      // leaves both the confirm-time completeness check and the swap check
+      // happy.
       const mockFindAllForRuling =
         mockAppealDecisionRepositoryService.findAllForRuling as jest.Mock
       mockFindAllForRuling.mockResolvedValue([])

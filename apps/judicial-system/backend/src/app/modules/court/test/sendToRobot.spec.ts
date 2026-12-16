@@ -13,9 +13,9 @@ import { RobotLogRepositoryService } from '../../repository'
 import { courtModuleConfig } from '../court.config'
 import { CourtService } from '../court.service'
 
-// The Microsoft Graph branch of sendToRobot is only reachable when the court robot
-// is configured to use it, so this spec builds its own testing module rather than
-// using createTestingCourtModule.
+// The Microsoft Graph branch of sendToRobot is only reachable when the court
+// robot is configured to use it, so this spec builds its own testing module
+// rather than using createTestingCourtModule.
 describe('CourtService - sendToRobot', () => {
   const user = { name: 'Test User' } as User
   const assignedRole = {

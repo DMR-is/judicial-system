@@ -14,6 +14,7 @@ import {
   isPrisonAdminUser,
   isPrisonStaffUser,
   isRequestCase,
+  prosecutionVerdictAppealCaseFileCategories,
   User,
   verdictAppealStatementFileCategories,
 } from '@judicial/judicial-system/types'
@@ -136,6 +137,7 @@ const defenderCaseFileCategoriesForIndictmentCases =
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
     CaseFileCategory.APPEAL_RULING,
     CaseFileCategory.APPEAL_COURT_RECORD,
   )
@@ -212,7 +214,8 @@ const getDefenceUserIndictmentCaseFileCategories = (
   civilClaimants?: CivilClaimant[],
 ) => {
   // Confirmed appeal advocates see the same indictment file set as a district
-  // defender with case-file access — whether or not they were the héraðsverjandi.
+  // defender with case-file access — whether or not they were the
+  // héraðsverjandi.
   if (
     Defendant.isConfirmedDefenderOfDefendantWithCaseFileAccess(
       nationalId,
@@ -343,13 +346,15 @@ const canDefenceUserViewCaseFile = ({
       civilClaimants,
     )
 
-    // District dismissal cutoff must not hide verdict-appeal greinargerðir
-    // for a confirmed appeal advocate (including co-defendant filings they
-    // may open). A district-only defender of a dismissed client keeps the
-    // cutoff — they must not see later co-defendant statements through this
-    // exemption alone.
-    const isVerdictAppealStatementFile =
-      verdictAppealStatementFileCategories.includes(caseFileCategory)
+    // District dismissal cutoff must not hide verdict-appeal greinargerðir or
+    // the prosecution's appeal case files from a confirmed appeal advocate
+    // (including co-defendant filings they may open). A district-only defender
+    // of a dismissed client keeps the cutoff — they must not see later
+    // co-defendant statements or the prosecution's files through this exemption
+    // alone.
+    const isCutoffExemptVerdictAppealFile =
+      verdictAppealStatementFileCategories.includes(caseFileCategory) ||
+      prosecutionVerdictAppealCaseFileCategories.includes(caseFileCategory)
 
     const hasConfirmedAppealAppointment =
       Defendant.isConfirmedAppealDefenderOfDefendant(nationalId, defendants) ||
@@ -369,7 +374,7 @@ const canDefenceUserViewCaseFile = ({
       cutoffDate &&
       fileCreated &&
       fileCreated > cutoffDate &&
-      !(isVerdictAppealStatementFile && hasConfirmedAppealAppointment)
+      !(isCutoffExemptVerdictAppealFile && hasConfirmedAppealAppointment)
     ) {
       return false
     }
@@ -405,9 +410,11 @@ const canDefenceUserViewCaseFile = ({
       }
     }
 
-    // TODO: This is not optimal as we can have multiple users that have identical names.
-    // It is unlikely that a defenders with identical user names have been assigned to the same case but we should remove that possibility for sure.
-    // Since defenders aren't registered in the system we should rather rely on the user's national id when submitting a file
+    // TODO: This is not optimal as we can have multiple users that have
+    // identical names. It is unlikely that a defenders with identical user
+    // names have been assigned to the same case but we should remove that
+    // possibility for sure. Since defenders aren't registered in the system we
+    // should rather rely on the user's national id when submitting a file
     const hasUserSubmittedCaseFile =
       (submittedBy || fileRepresentative) &&
       (userName === submittedBy || userName === fileRepresentative)

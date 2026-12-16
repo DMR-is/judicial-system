@@ -32,8 +32,8 @@ export enum MessageType {
   DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION = 'DELIVERY_TO_COURT_OF_APPEALS_CONCLUSION',
   DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO = 'DELIVERY_TO_COURT_OF_APPEALS_DISTRICT_COURT_INFO',
   DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE = 'DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_ISSUED_DATE',
-  // The case update and the documents of a completed case are delivered separately,
-  // so that each of them can be retried on its own
+  // The case update and the documents of a completed case are delivered
+  // separately, so that each of them can be retried on its own
   DELIVERY_TO_POLICE_CASE = 'DELIVERY_TO_POLICE_CASE', // Only updates the case
   DELIVERY_TO_POLICE_INDICTMENT_CASE = 'DELIVERY_TO_POLICE_INDICTMENT_CASE', // Only updates the case
   DELIVERY_TO_POLICE_INDICTMENT = 'DELIVERY_TO_POLICE_INDICTMENT',

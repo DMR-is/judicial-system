@@ -147,12 +147,13 @@ export class DefendantService {
     // Handling of updates sent to the court system
     // A defendant is updated after the case has been received by the court.
     if (updatedDefendant.noNationalId !== oldDefendant.noNationalId) {
-      // A defendant nationalId is added or removed. Attempt to add the defendant to the court case.
-      // In case there is no national id, the court will be notified.
+      // A defendant nationalId is added or removed. Attempt to add the
+      // defendant to the court case. In case there is no national id, the court
+      // will be notified.
       this.addMessagesForDeliverDefendantToCourtToQueue(updatedDefendant, user)
     } else if (updatedDefendant.nationalId !== oldDefendant.nationalId) {
-      // A defendant is replaced. Attempt to add the defendant to the court case,
-      // but also ask the court to verify defendants.
+      // A defendant is replaced. Attempt to add the defendant to the court
+      // case, but also ask the court to verify defendants.
       this.addMessagesForSendDefendantsNotUpdatedAtCourtNotificationToQueue(
         theCase,
         user,
@@ -537,14 +538,31 @@ export class DefendantService {
         ? { ...update, isAppealDefenderConfirmed: false }
         : update
 
+    // A defendant sent to the prison admin starts there afresh. What the
+    // prison admin recorded on an earlier send - the punishment and that the
+    // verdict is registered - describes the verdict sent then, and a defendant
+    // sent again may be sent on another: the court of appeals verdict in place
+    // of the district court verdict. Cleared on the send and not on the
+    // withdrawal, so that withdrawing by mistake loses nothing.
+    const isBeingSentToPrisonAdmin =
+      update.isSentToPrisonAdmin === true && !defendant.isSentToPrisonAdmin
+
     const updatedDefendant = await this.updateDatabaseDefendant(
       theCase.id,
       defendant.id,
-      effectiveUpdate,
+      isBeingSentToPrisonAdmin
+        ? {
+            ...effectiveUpdate,
+            punishmentType: null,
+            isRegisteredInPrisonSystem: null,
+          }
+        : effectiveUpdate,
       transaction,
     )
 
-    if (update.isSentToPrisonAdmin) {
+    // Logged on the send itself, not on every update that says sent: the lists
+    // read a send that follows the prison admin's opening as a new send.
+    if (isBeingSentToPrisonAdmin) {
       await this.createDefendantEvent(
         {
           caseId: theCase.id,
@@ -792,10 +810,11 @@ export class DefendantService {
     update: InternalUpdateDefendantDto,
     transaction: Transaction,
   ): Promise<Defendant> {
-    // The reason we have a separate dto for this is because requests that end here
-    // are initiated by outside API's which should not be able to edit other fields directly
-    // Defendant updates originating from the judicial system should use the UpdateDefendantDto
-    // and go through the update method above using the defendantId.
+    // The reason we have a separate dto for this is because requests that end
+    // here are initiated by outside API's which should not be able to edit
+    // other fields directly Defendant updates originating from the judicial
+    // system should use the UpdateDefendantDto and go through the update method
+    // above using the defendantId.
     if (
       update.defenderNationalId === null &&
       !(
@@ -808,8 +827,8 @@ export class DefendantService {
       update = rest
     }
 
-    // If there is a change in the defender choice after the judge has confirmed the choice,
-    // we need to set the isDefenderChoiceConfirmed to false
+    // If there is a change in the defender choice after the judge has confirmed
+    // the choice, we need to set the isDefenderChoiceConfirmed to false
     const resetDefenderChoiceConfirmed =
       defendant?.isDefenderChoiceConfirmed &&
       ((update.defenderChoice &&

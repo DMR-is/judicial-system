@@ -59,9 +59,10 @@ const headingOverride = (as: 'h1' | 'h2' | 'h3' | 'h4') => ({
 })
 
 const DescriptionText = ({ markdown, textProps }: Props) => {
-  // markdown-to-jsx is able to handle this in most cases but when using 'formatMessage'
-  // it does not work for some reason. That is the reason for this special handling here.
-  // We will take a look at this later with the localization team.
+  // markdown-to-jsx is able to handle this in most cases but when using
+  // 'formatMessage' it does not work for some reason. That is the reason for
+  // this special handling here. We will take a look at this later with the
+  // localization team.
   const formattedMarkdown = markdown.replace(/&#39;/g, '&apos;')
   return (
     <Markdown

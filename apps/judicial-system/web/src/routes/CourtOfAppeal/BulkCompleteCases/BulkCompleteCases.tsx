@@ -162,7 +162,8 @@ const BulkCompleteCases: FC = () => {
               <TableSkeleton />
             )
           ) : (
-            /* A route that resolves to no table is one the user has no access to */
+            /* A route that resolves to no table is one the user has no access
+               to */
             <div className={caseTableStyles.infoContainer}>
               <AlertMessage
                 type="error"

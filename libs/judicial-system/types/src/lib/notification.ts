@@ -52,6 +52,7 @@ export enum TrackedNotificationType {
   SERVICE_SUCCESSFUL = 'SERVICE_SUCCESSFUL',
   SPOKESPERSON_ASSIGNED = 'SPOKESPERSON_ASSIGNED',
   SPOKESPERSON_COURT_DATE_FOLLOW_UP = 'SPOKESPERSON_COURT_DATE_FOLLOW_UP',
+  VERDICT_APPEAL_FILES_SENT = 'VERDICT_APPEAL_FILES_SENT',
 }
 
 export enum RequestCaseNotificationType {
@@ -104,6 +105,7 @@ export enum AppealCaseNotificationType {
   APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS = TrackedNotificationType.APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS,
   APPEAL_TO_COURT_OF_APPEALS = TrackedNotificationType.APPEAL_TO_COURT_OF_APPEALS,
   APPEAL_WITHDRAWN = TrackedNotificationType.APPEAL_WITHDRAWN,
+  VERDICT_APPEAL_FILES_SENT = TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
 }
 
 export enum DefendantNotificationType {
@@ -115,7 +117,8 @@ export enum DefendantNotificationType {
   DEFENDANT_DELEGATED_DEFENDER_CHOICE = TrackedNotificationType.DEFENDANT_DELEGATED_DEFENDER_CHOICE,
   DEFENDANT_SELECTED_DEFENDER = TrackedNotificationType.DEFENDANT_SELECTED_DEFENDER,
   DEFENDER_ASSIGNED = TrackedNotificationType.DEFENDER_ASSIGNED,
-  // court date is sometimes scheduled before defender is assigned, thus we send them notification to follow-up with court date session
+  // court date is sometimes scheduled before defender is assigned, thus we send
+  // them notification to follow-up with court date session
   DEFENDER_COURT_DATE_FOLLOW_UP = TrackedNotificationType.DEFENDER_COURT_DATE_FOLLOW_UP,
   INDICTMENT_COMPLETED_FOR_SOME = TrackedNotificationType.INDICTMENT_COMPLETED_FOR_SOME,
   INDICTMENT_SENT_TO_PRISON_ADMIN = TrackedNotificationType.INDICTMENT_SENT_TO_PRISON_ADMIN,

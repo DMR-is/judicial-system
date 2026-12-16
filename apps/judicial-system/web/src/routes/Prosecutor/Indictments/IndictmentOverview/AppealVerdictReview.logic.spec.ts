@@ -1,9 +1,15 @@
-import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import type {
+  Defendant,
+  User,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
+  InstitutionType,
   ServiceRequirement,
+  UserRole,
   VerdictAppealDecision,
   VerdictServiceStatus,
 } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -13,8 +19,10 @@ import {
   getAppealVerdictReviewDeadlineText,
   getAppealVerdictReviewDecisionLabel,
   getAppealVerdictReviewDecisions,
+  getAppealVerdictTitle,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsRequiringAppealVerdictReview,
+  isAppealVerdictReader,
   isAppealVerdictReviewer,
   isAppealVerdictReviewMissing,
   wasAppealVerdictReviewed,
@@ -26,6 +34,64 @@ const defendant = (
   id: string,
   appealVerdictReviewDecision?: AppealVerdictReviewDecision | null,
 ): Defendant => ({ id, appealVerdictReviewDecision })
+
+// A prosecutor at the public prosecutor's office, and users who are not.
+const publicProsecutionUser = {
+  role: UserRole.PROSECUTOR,
+  institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+} as User
+
+const otherUsers: [string, User | undefined][] = [
+  [
+    'a prosecutor at another office',
+    {
+      role: UserRole.PROSECUTOR,
+      institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+    } as User,
+  ],
+  [
+    'the office staff',
+    {
+      role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+      institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+    } as User,
+  ],
+]
+
+describe('isAppealVerdictReader', () => {
+  const completed = { id: 'appeal', appealState: AppealCaseState.COMPLETED }
+
+  it('is any prosecutor at the office once the verdict appeal is completed', () => {
+    expect(
+      isAppealVerdictReader(
+        { verdictAppealCase: completed },
+        publicProsecutionUser,
+      ),
+    ).toBe(true)
+  })
+
+  it.each(
+    Object.values(AppealCaseState).filter(
+      (state) => state !== AppealCaseState.COMPLETED,
+    ),
+  )('is nobody while the verdict appeal is %s', (appealState) => {
+    expect(
+      isAppealVerdictReader(
+        { verdictAppealCase: { id: 'appeal', appealState } },
+        publicProsecutionUser,
+      ),
+    ).toBe(false)
+  })
+
+  it.each([...otherUsers, ['no user', undefined]])('is not %s', (_, user) => {
+    expect(
+      isAppealVerdictReader(
+        { verdictAppealCase: completed },
+        user as User | undefined,
+      ),
+    ).toBe(false)
+  })
+})
 
 describe('isAppealVerdictReviewer', () => {
   const user = { id: 'appeal_prosecutor_id' }
@@ -182,6 +248,15 @@ describe('getAppealVerdictReviewDecisionLabel', () => {
       'Áfrýjunarleyfi til Hæstaréttar',
     )
   })
+
+  it('leaves the court out of the short form', () => {
+    expect(getAppealVerdictReviewDecisionLabel(ACCEPT, 'short')).toBe(
+      'Una dómi',
+    )
+    expect(
+      getAppealVerdictReviewDecisionLabel(REQUEST_LEAVE_TO_APPEAL, 'short'),
+    ).toBe('Áfrýjunarleyfi til Hæstaréttar')
+  })
 })
 
 describe('getAppealVerdictReviewCards', () => {
@@ -302,5 +377,15 @@ describe('getAppealVerdictReviewDeadlineText', () => {
 
   it('says nothing without a deadline', () => {
     expect(getAppealVerdictReviewDeadlineText(undefined)).toBeUndefined()
+  })
+})
+
+describe('getAppealVerdictTitle', () => {
+  it.each([
+    [AppealRulingType.VERDICT, 'Dómur'],
+    [AppealRulingType.RULING, 'Úrskurður'],
+    [undefined, 'Dómur'],
+  ])('names a %s as %s', (appealRulingType, expected) => {
+    expect(getAppealVerdictTitle(appealRulingType)).toBe(expected)
   })
 })

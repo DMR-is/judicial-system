@@ -114,7 +114,8 @@ describe('VerdictController - Update', () => {
         caseId,
         defendantId,
         verdictId,
-        // since service requirement is not applicable, the serviceDate will be set to same as the ruling date
+        // since service requirement is not applicable, the serviceDate will be
+        // set to same as the ruling date
         { ...verdictUpdate, serviceDate: new Date(2020, 1, 1) },
         { transaction },
       )

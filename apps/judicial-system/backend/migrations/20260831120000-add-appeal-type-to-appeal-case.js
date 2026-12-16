@@ -6,12 +6,12 @@
 // The two are the same record - an appeal that Landsréttur receives, hears and
 // rules on - so áfrýjun reuses appeal_case rather than getting a table of its
 // own. What it needs is to be told apart, because a case-level appeal has no
-// ruling_file_id whether it is a kæra of a dismissal or an áfrýjun of a verdict,
-// and every list and view built so far means kæra when it joins appeal_case. An
-// áfrýjun in APPEALED would otherwise show up in the district court's "Kærð mál"
-// tab. The discriminator is filtered in one place, the `appealCase` association
-// scope on the Case model, which Sequelize applies to every include of that
-// alias.
+// ruling_file_id whether it is a kæra of a dismissal or an áfrýjun of a
+// verdict, and every list and view built so far means kæra when it joins
+// appeal_case. An áfrýjun in APPEALED would otherwise show up in the district
+// court's "Kærð mál" tab. The discriminator is filtered in one place, the
+// `appealCase` association scope on the Case model, which Sequelize applies to
+// every include of that alias.
 //
 // Backfill is unconditional: every existing row is a kæra, since nothing has
 // been able to create an áfrýjun until now.

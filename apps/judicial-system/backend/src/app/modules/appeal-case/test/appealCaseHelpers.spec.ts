@@ -40,6 +40,7 @@ import {
   isVerdictAppealDefendantMailChanged,
   isVerdictAppealOver,
   nextAppealCourtSession,
+  resolveDefenceParties,
   shouldResendVerdictAppealDefendantMail,
   standingVerdictAppellantIds,
   standingVerdictAppellants,
@@ -94,6 +95,7 @@ describe('findAppealCaseOfCaseFile', () => {
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
     CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
   ])('finds the verdict appeal for %s', (category) => {
     expect(findAppealCaseOfCaseFile(theCase, { category } as CaseFile)).toBe(
       verdictAppeal,
@@ -136,7 +138,7 @@ describe('userIsAppellant', () => {
     })
   })
 
-  describe('request-case defence (collective)', () => {
+  describe('request-case defence: an appeal naming no defendant', () => {
     it('is true for the current registered defendant defender', () => {
       const theCase = {
         type: CaseType.CUSTODY,
@@ -180,6 +182,41 @@ describe('userIsAppellant', () => {
       expect(userIsAppellant(theCase, appealCase, defender('0101010101'))).toBe(
         true,
       )
+    })
+  })
+
+  describe('request-case defence: an appeal per defendant', () => {
+    const theCase = {
+      type: CaseType.CUSTODY,
+      defendants: [
+        { id: 'defendant-1', defenderNationalId: '1111111111' },
+        { id: 'defendant-2', defenderNationalId: '2222222222' },
+      ],
+    } as Case
+    const appealCase = appealCaseWith([
+      appealed({ userRole: UserRole.DEFENDER, defendantId: 'defendant-1' }),
+    ])
+
+    it('is true for the defender of the defendant the appeal was filed for', () => {
+      expect(userIsAppellant(theCase, appealCase, defender('1111111111'))).toBe(
+        true,
+      )
+    })
+
+    it('is false for the defender of another defendant', () => {
+      expect(userIsAppellant(theCase, appealCase, defender('2222222222'))).toBe(
+        false,
+      )
+    })
+
+    it("does not make a defendant's defender an appellant on a prosecution appeal", () => {
+      const prosecutionAppeal = appealCaseWith([
+        appealed({ userRole: UserRole.PROSECUTOR }),
+      ])
+
+      expect(
+        userIsAppellant(theCase, prosecutionAppeal, defender('1111111111')),
+      ).toBe(false)
     })
   })
 
@@ -365,7 +402,8 @@ describe('appellantRepresentativeNationalIds', () => {
   it('resolves to the current defender of the appellant defendant (survives a swap)', () => {
     const theCase = {
       type: CaseType.INDICTMENT,
-      // defendant appealed via an earlier defender, now represented by a new one
+      // defendant appealed via an earlier defender, now represented by a new
+      // one
       defendants: [{ id: 'defendant-id', defenderNationalId: 'new-defender' }],
     } as Case
     const appealCase = appealCaseWith([
@@ -1120,11 +1158,35 @@ describe('getVerdictAppealFilesForCourtOfAppeals', () => {
     ).toEqual([])
   })
 
-  // The district court verdict goes whoever appealed.
+  // The district court verdict is sent no matter who appealed.
   it('sends the verdict', () => {
     const verdict = file(CaseFileCategory.RULING)
 
     expect(filesSent([verdict], [])).toEqual([verdict.id])
+  })
+
+  // The prosecution's appeal case files belong to the appeal as a whole, so
+  // they are sent no matter who appealed.
+  it('sends the prosecution case files', () => {
+    const prosecutionCaseFile = file(
+      CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+    )
+
+    expect(filesSent([prosecutionCaseFile], [])).toEqual([
+      prosecutionCaseFile.id,
+    ])
+  })
+
+  it.each([
+    ['deleted', { state: CaseFileState.DELETED }],
+    ['missing from storage', { isKeyAccessible: false }],
+  ])('does not send a prosecution case file that is %s', (_, fields) => {
+    expect(
+      filesSent(
+        [file(CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE, fields)],
+        [],
+      ),
+    ).toEqual([])
   })
 
   describe('statements', () => {
@@ -2212,5 +2274,45 @@ describe('getVerdictAppealOutcomeOverride', () => {
         prosecutionUser,
       ),
     ).toEqual({})
+  })
+})
+
+describe('resolveDefenceParties', () => {
+  describe('request cases', () => {
+    const theCase = {
+      type: CaseType.CUSTODY,
+      defendants: [
+        { id: 'defendant-1', defenderNationalId: '1111111111' },
+        { id: 'defendant-2', defenderNationalId: '2222222222' },
+        { id: 'defendant-3', defenderNationalId: '1111111111' },
+      ],
+    } as Case
+
+    it('resolves every defendant whose registered defender the user is', () => {
+      expect(resolveDefenceParties(theCase, '1111111111')).toEqual([
+        { defendantId: 'defendant-1' },
+        { defendantId: 'defendant-3' },
+      ])
+    })
+
+    it('resolves no party for a defence user who defends no defendant', () => {
+      expect(resolveDefenceParties(theCase, '9999999999')).toEqual([])
+    })
+  })
+
+  it('requires confirmation on an indictment', () => {
+    const theCase = {
+      type: CaseType.INDICTMENT,
+      defendants: [
+        {
+          id: 'defendant-1',
+          defenderNationalId: '1111111111',
+          isDefenderChoiceConfirmed: false,
+        },
+      ],
+      civilClaimants: [],
+    } as unknown as Case
+
+    expect(resolveDefenceParties(theCase, '1111111111')).toEqual([])
   })
 })

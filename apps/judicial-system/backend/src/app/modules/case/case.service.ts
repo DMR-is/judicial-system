@@ -663,7 +663,8 @@ export class CaseService {
             ServiceStatus.IN_PERSON,
           ].includes(subpoena.serviceStatus)
 
-        // Only send certificates for subpoenas which have been successfully served
+        // Only send certificates for subpoenas which have been successfully
+        // served
         if (hasSubpoenaBeenSuccessfullyServedToDefendant) {
           queueMessagesAfterCommit({
             type: MessageType.DELIVERY_TO_COURT_SERVICE_CERTIFICATE,
@@ -684,12 +685,16 @@ export class CaseService {
         // (1) relevant court emails
         // (2) court system (via robot).
         //
-        // When a case is revoked without a court case number, we send email (1).
-        // The court must then add the case number in the system, triggering notification (2) for full cancellation.
+        // When a case is revoked without a court case number, we send email
+        // (1). The court must then add the case number in the system,
+        // triggering notification (2) for full cancellation.
         //
-        // The court system requires a case number before posting data via robot, so it must be added despite the cancellation.
-        // Notifications (1) and (2) must match, thus we use the flag below to ensure the same message is sent.
-        // Without the flag, email (2) would get notification including the court case number.
+        // The court system requires a case number before posting data via
+        // robot, so it must be added despite the cancellation.
+        // Notifications (1) and (2) must match, thus we use the flag below to
+        // ensure the same message is sent.
+        // Without the flag, email (2) would get notification including the
+        // court case number.
         // For more context: https://github.com/island-is/island.is/pull/17385/files#r1904268032
         body: { withCourtCaseNumber: false },
       })
@@ -769,7 +774,8 @@ export class CaseService {
     }
   }
 
-  // A custody notice is only generated for accepted custody and admission to facility cases
+  // A custody notice is only generated for accepted custody and admission to
+  // facility cases
   private hasCustodyNoticeForPolice(theCase: Case): boolean {
     return (
       theCase.state === CaseState.ACCEPTED &&
@@ -797,8 +803,9 @@ export class CaseService {
       if (
         caseFile.state === CaseFileState.STORED_IN_RVG &&
         caseFile.isKeyAccessible &&
-        // In restriction and investigation cases, ordinary case files do not have a category.
-        // We should consider migrating all existing case files to have a category in the database.
+        // In restriction and investigation cases, ordinary case files do not
+        // have a category. We should consider migrating all existing case files
+        // to have a category in the database.
         !caseFile.category
       ) {
         queueMessagesAfterCommit({
@@ -840,7 +847,8 @@ export class CaseService {
       }
     }
 
-    // kept as part of the ruling case notification type since this is a court decision to complete the case with no ruling
+    // kept as part of the ruling case notification type since this is a court
+    // decision to complete the case with no ruling
     if (theCase.isCompletedWithoutRuling) {
       queueMessagesAfterCommit({
         type: MessageType.NOTIFICATION,
@@ -1135,7 +1143,8 @@ export class CaseService {
             ServiceStatus.IN_PERSON,
           ].includes(subpoena.serviceStatus)
 
-        // Only send certificates for subpoenas which have been successfully served
+        // Only send certificates for subpoenas which have been successfully
+        // served
         if (hasSubpoenaBeenSuccessfullyServedToDefendant) {
           queueMessagesAfterCommit({
             type: MessageType.DELIVERY_TO_COURT_SERVICE_CERTIFICATE,
@@ -1171,14 +1180,16 @@ export class CaseService {
         updatedCase.state === CaseState.RECEIVED &&
         theCase.state === CaseState.SUBMITTED
       ) {
-        // Only send messages if the case was in a SUBMITTED state - not when reopening a case
+        // Only send messages if the case was in a SUBMITTED state - not when
+        // reopening a case
         this.addMessagesForReceivedCaseToQueue(updatedCase, user)
       } else if (
         updatedCase.state === CaseState.RECEIVED &&
         isCompletedCase(theCase.state) &&
         isIndictment
       ) {
-        // Only the REOPEN transition moves an indictment from a completed state to RECEIVED
+        // Only the REOPEN transition moves an indictment from a completed state
+        // to RECEIVED
         this.addMessagesForReopenedIndictmentCaseToQueue(updatedCase, user)
       } else if (updatedCase.state === CaseState.DELETED) {
         if (!isIndictment) {
@@ -1187,8 +1198,8 @@ export class CaseService {
       } else if (isCompletedCase(updatedCase.state)) {
         if (isIndictment) {
           if (theCase.state === CaseState.WAITING_FOR_CANCELLATION) {
-            // Prosecutor cancellation voids the case; mid-case ruling orders are
-            // not delivered to LÖKE.
+            // Prosecutor cancellation voids the case; mid-case ruling orders
+            // are not delivered to LÖKE.
             this.addMessagesForIndictmentConclusionToQueue(updatedCase, user)
           } else {
             this.addMessagesForCompletedIndictmentCaseToQueue(updatedCase, user)
@@ -1358,7 +1369,8 @@ export class CaseService {
       }
     }
 
-    // This only applies to indictments and only when an arraignment has been completed
+    // This only applies to indictments and only when an arraignment has been
+    // completed
     if (updatedCase.indictmentDecision && !theCase.indictmentDecision) {
       this.addMessagesForIndictmentArraignmentCompletionToQueue(
         updatedCase,
@@ -1366,7 +1378,8 @@ export class CaseService {
       )
     }
 
-    // currently public prosecutors only want to be notified about fines since they have a shorter deadline to review compared to verdicts
+    // currently public prosecutors only want to be notified about fines since
+    // they have a shorter deadline to review compared to verdicts
     if (
       theCase.indictmentRulingDecision === CaseIndictmentRulingDecision.FINE &&
       updatedCase.indictmentReviewerId &&
@@ -1650,13 +1663,13 @@ export class CaseService {
       )
     }
 
-    // The in-court decisions describe what happened at the ruling, and an appeal
-    // that no longer depends on them must not be disturbed by editing them. Two
-    // cases: a party filed its own appeal, which the court record did not create
-    // and cannot take away; or the appeal has left the district court, where the
-    // decisions are already part of the record Landsréttur received. The web
-    // disables the decision UI on the same conditions - this makes the API
-    // enforce it rather than rely on that.
+    // The in-court decisions describe what happened at the ruling, and an
+    // appeal that no longer depends on them must not be disturbed by editing
+    // them. Two cases: a party filed its own appeal, which the court record did
+    // not create and cannot take away; or the appeal has left the district
+    // court, where the decisions are already part of the record Landsréttur
+    // received. The web disables the decision UI on the same conditions - this
+    // makes the API enforce it rather than rely on that.
     const existingAppealCase = theCase.appealCase
     if (existingAppealCase) {
       const appealedEvents =
@@ -1701,11 +1714,12 @@ export class CaseService {
     )
   }
 
-  // Converges a request-case (case-level) appeal case's APPEALED events with the
-  // current appellants after a court-record correction. Request-case defence is
-  // collective, so events are keyed on the side (prosecution vs defence) rather
-  // than a party id: the prosecution and the accused each get exactly one event
-  // while they appeal, and lose it when their decision is corrected away.
+  // Converges a request-case (case-level) appeal case's APPEALED events with
+  // the current appellants after a court-record correction. Request-case
+  // defence is collective, so events are keyed on the side (prosecution vs
+  // defence) rather than a party id: the prosecution and the accused each get
+  // exactly one event while they appeal, and lose it when their decision is
+  // corrected away.
   private async reconcileCaseLevelAppealedEvents(
     theCase: Case,
     appealCase: AppealCase,
@@ -1737,8 +1751,8 @@ export class CaseService {
     // Only an appeal made in court can be corrected away by changing the court
     // record. A party that filed its own appeal keeps its event regardless of
     // what the decisions now say - it has no decision = APPEAL row to begin
-    // with, so inferring from the rows that it never appealed would erase a real
-    // appeal.
+    // with, so inferring from the rows that it never appealed would erase a
+    // real appeal.
     const eventsToRemove = existingEvents.filter((event) =>
       isOutOfCourtAppealEvent(event)
         ? false
@@ -1763,11 +1777,11 @@ export class CaseService {
   }
 
   // Hard-deletes a request-case (case-level) appeal case whose in-court appeal
-  // has been corrected away, together with the appeal files parties uploaded for
-  // it and its event logs. Only ever called for a still-APPEALED appeal case (a
-  // progressed one is rejected up front). Mirrors the ruling-order cleanup
-  // (courtSession.service.deleteInCourtRulingOrderAppeal); the deletion is
-  // audited on the case event log.
+  // has been corrected away, together with the appeal files parties uploaded
+  // for it and its event logs. Only ever called for a still-APPEALED appeal
+  // case (a progressed one is rejected up front). Mirrors the ruling-order
+  // cleanup (courtSession.service.deleteInCourtRulingOrderAppeal); the deletion
+  // is audited on the case event log.
   private async deleteCaseLevelAppeal(
     theCase: Case,
     appealCase: AppealCase,
@@ -2212,8 +2226,9 @@ export class CaseService {
         theCase.state === CaseState.WAITING_FOR_CONFIRMATION) ||
         // The following is a temporary measure
         // Currently, court documents are created when receiving a case,
-        // so when this change is deployed, there may be some already submitted cases
-        // which have not been given the chance to have court documents created
+        // so when this change is deployed, there may be some already submitted
+        // cases which have not been given the chance to have court documents
+        // created
         (isReceivingCase &&
           !theCase.courtSessions?.length &&
           !theCase.unfiledCourtDocuments?.length))
@@ -2320,8 +2335,8 @@ export class CaseService {
 
     // Handle appealed in court
     if (isCompletingRequestCase) {
-      // Read the in-court appeal stance from the case-level appeal_decision rows
-      // (the new write source) rather than the legacy case columns.
+      // Read the in-court appeal stance from the case-level appeal_decision
+      // rows (the new write source) rather than the legacy case columns.
       const caseLevelDecision = (partyRole: AppealDecisionPartyRole) =>
         theCase.appealDecisions?.find(
           (decision) =>
@@ -2350,10 +2365,10 @@ export class CaseService {
       const appealedOutOfCourt = hasOutOfCourtAppeal(appealedEvents)
 
       // Correcting a completed request case must not silently discard an appeal
-      // that has already moved past the district court: if the correction leaves
-      // no appeal at all but the appeal case has progressed beyond APPEALED,
-      // reject the completion. An out-of-court appeal is not being removed, so
-      // it does not stand in the way of an unrelated correction.
+      // that has already moved past the district court: if the correction
+      // leaves no appeal at all but the appeal case has progressed beyond
+      // APPEALED, reject the completion. An out-of-court appeal is not being
+      // removed, so it does not stand in the way of an unrelated correction.
       if (
         existingAppealCase &&
         !someoneAppealedInCourt &&
@@ -2369,10 +2384,10 @@ export class CaseService {
         // First appeal on this case. The in-court appeal itself is recorded by
         // decision = APPEAL on the appeal_decision rows (written when the
         // decision was set); here we create the appeal case it produces and
-        // register each appealing side as an APPEALED event, so the appellant is
-        // read from the event log uniformly with out-of-court appeals.
-        // Request-case defence is collective, so no defendant/civilClaimant party
-        // is attached.
+        // register each appealing side as an APPEALED event, so the appellant
+        // is read from the event log uniformly with out-of-court appeals.
+        // Request-case defence is collective, so no defendant/civilClaimant
+        // party is attached.
         const appealCase = await this.appealCaseRepositoryService.create(
           theCase.id,
           {
@@ -2407,8 +2422,8 @@ export class CaseService {
         )
       } else if (someoneAppealedInCourt && existingAppealCase) {
         // Re-completion after a correction that changed who appeals - converge
-        // the appeal case's APPEALED events with the current appellants (a newly
-        // appealing side gains an event, a side corrected away loses it).
+        // the appeal case's APPEALED events with the current appellants (a
+        // newly appealing side gains an event, a side corrected away loses it).
         await this.reconcileCaseLevelAppealedEvents(
           theCase,
           existingAppealCase,
@@ -2429,8 +2444,9 @@ export class CaseService {
         )
       } else if (existingAppealCase) {
         // The in-court appeal was corrected away entirely and nobody appealed
-        // out of court - delete the still-APPEALED appeal case (a progressed one
-        // was rejected above), mirroring the ruling-order correction cleanup.
+        // out of court - delete the still-APPEALED appeal case (a progressed
+        // one was rejected above), mirroring the ruling-order correction
+        // cleanup.
         await this.deleteCaseLevelAppeal(
           theCase,
           existingAppealCase,
@@ -2463,8 +2479,8 @@ export class CaseService {
       await this.handleInitialCourtDocumentCreation(theCase, transaction)
     }
 
-    // Ensure that verdicts exist at this stage, if they don't exist we create them.
-    // Defendants whose indictment has already been cancelled or dismissed
+    // Ensure that verdicts exist at this stage, if they don't exist we create
+    // them. Defendants whose indictment has already been cancelled or dismissed
     // (completed for some) do not receive a verdict.
     if (isCompletingIndictmentCaseWithRuling && theCase.defendants) {
       await Promise.all(
@@ -2545,7 +2561,8 @@ export class CaseService {
       )
     }
 
-    // Remove uploaded ruling files if an indictment case is completed without a ruling
+    // Remove uploaded ruling files if an indictment case is completed without a
+    // ruling
     if (isCompletingIndictmentCaseWithoutRuling && theCase.caseFiles) {
       await Promise.all(
         theCase.caseFiles
@@ -2746,7 +2763,8 @@ export class CaseService {
     method: 'audkenni' | 'mobile',
     transaction: Transaction,
   ): Promise<SignatureConfirmationResponse> {
-    // This method should be called immediately after requestCourtRecordSignature
+    // This method should be called immediately after
+    // requestCourtRecordSignature
     try {
       const courtRecordPdf = await this.signingService.waitForSignature(
         'courtRecord.pdf',
