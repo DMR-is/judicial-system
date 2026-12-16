@@ -35,6 +35,7 @@ const AddRulingOrder: FC = () => {
     useContext(FormContext)
   const [editCount, setEditCount] = useState(0)
   const [visibleModal, setVisibleModal] = useState<'confirmation'>()
+  const [isUploading, setIsUploading] = useState(false)
   const router = useRouter()
 
   const previousRoute = `${DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE}/${workingCase.id}`
@@ -216,8 +217,15 @@ const AddRulingOrder: FC = () => {
             {
               text: 'Já, hlaða upp',
               onClick: async () => {
-                await handleNextButtonClick()
+                setIsUploading(true)
+
+                try {
+                  await handleNextButtonClick()
+                } finally {
+                  setIsUploading(false)
+                }
               },
+              isLoading: isUploading,
               isDisabled: !allFilesDoneOrError,
             },
           ]}
