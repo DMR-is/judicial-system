@@ -103,6 +103,8 @@ export {
   appealCorrectionLock,
   AppealDecisionPartyRole,
   getRequestCaseDefendantAppealDecision,
+  getRequestCaseInCourtAppellantDefendantIds,
+  hasAllRequestCaseAppealDecisions,
   getStatementDeadline,
   CaseAppealDecision,
   VerdictAppealStatus,

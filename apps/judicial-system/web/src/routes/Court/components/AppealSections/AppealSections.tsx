@@ -15,6 +15,7 @@ import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.cs
 import type { CaseLevelAppealParty } from '@judicial/judicial-system-web/src/utils/utils'
 import {
   caseLevelAppealDecision,
+  isCaseLevelRowOf,
   revertCaseLevelAppealDecision,
   withCaseLevelAppealDecision,
 } from '@judicial/judicial-system-web/src/utils/utils'
@@ -31,18 +32,6 @@ interface Props {
   onChange?: (change: AppealChange) => void
   onAnnouncementBlur?: () => void
 }
-
-const sameParty = (
-  row: {
-    rulingFileId?: string | null
-    partyRole?: string | null
-    defendantId?: string | null
-  },
-  party: CaseLevelAppealParty,
-) =>
-  !row.rulingFileId &&
-  row.partyRole === party.partyRole &&
-  (row.defendantId ?? null) === (party.defendantId ?? null)
 
 // The in-court appeal decisions of a request case's court record: one for each
 // defendant - each defendant decides for itself, as in an indictment's ruling
@@ -69,7 +58,7 @@ const AppealSections: FC<Props> = ({
   // The party's own row as the working case holds it. A defendant that still
   // stands on the legacy collective row has none yet.
   const ownRow = (party: CaseLevelAppealParty) =>
-    workingCase.appealDecisions?.find((row) => sameParty(row, party))
+    workingCase.appealDecisions?.find((row) => isCaseLevelRowOf(row, party))
 
   // Puts a party's row back to the one the server holds, so the working case
   // only claims a decision the server has. The court record step is validated
@@ -113,7 +102,7 @@ const AppealSections: FC<Props> = ({
       workingCase.appealDecisions,
       party,
       patch,
-    )?.find((row) => sameParty(row, party))
+    )?.find((row) => isCaseLevelRowOf(row, party))
 
     setWorkingCase((prev) => ({
       ...prev,

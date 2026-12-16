@@ -116,6 +116,48 @@ export const getRequestCaseDefendantAppealDecision = <
   )
 }
 
+interface CaseLevelAppealDecisionRowWithDecision
+  extends CaseLevelAppealDecisionRow {
+  decision?: string | null
+}
+
+// Whether the court record of a request case has an in-court appeal decision
+// for the prosecutor and for every defendant - what completing the case needs.
+// A row may exist with only an announcement, so the decision itself is what
+// has to be there. Shared so the web's court record step and the backend's
+// state machine cannot drift apart.
+export const hasAllRequestCaseAppealDecisions = (
+  appealDecisions: CaseLevelAppealDecisionRowWithDecision[] | null | undefined,
+  defendants: { id: string }[] | null | undefined,
+): boolean =>
+  Boolean(
+    appealDecisions?.find(
+      (decision) =>
+        !decision.rulingFileId &&
+        decision.partyRole === AppealDecisionPartyRole.PROSECUTOR,
+    )?.decision,
+  ) &&
+  (defendants?.length ?? 0) > 0 &&
+  (defendants ?? []).every((defendant) =>
+    Boolean(
+      getRequestCaseDefendantAppealDecision(appealDecisions, defendant.id)
+        ?.decision,
+    ),
+  )
+
+// The defendants of a request case that appealed its ruling in court.
+export const getRequestCaseInCourtAppellantDefendantIds = (
+  appealDecisions: CaseLevelAppealDecisionRowWithDecision[] | null | undefined,
+  defendants: { id: string }[] | null | undefined,
+): string[] =>
+  (defendants ?? [])
+    .filter(
+      (defendant) =>
+        getRequestCaseDefendantAppealDecision(appealDecisions, defendant.id)
+          ?.decision === CaseAppealDecision.APPEAL,
+    )
+    .map((defendant) => defendant.id)
+
 export enum AppealCaseRulingDecision {
   ACCEPTING = 'ACCEPTING',
   REPEAL = 'REPEAL',

@@ -579,6 +579,32 @@ describe('Utils', () => {
         )
       })
 
+      test('returns "Varnaraðilar kærðu í þinghaldi" when several defendants appealed in court', () => {
+        const workingCase = {
+          type: CaseType.CUSTODY,
+          defendants: [{ id: 'd1' }, { id: 'd2' }],
+          appealDecisions: [
+            {
+              rulingFileId: null,
+              partyRole: AppealDecisionPartyRole.DEFENDANT,
+              defendantId: 'd1',
+              decision: CaseAppealDecision.APPEAL,
+            },
+            {
+              rulingFileId: null,
+              partyRole: AppealDecisionPartyRole.DEFENDANT,
+              defendantId: 'd2',
+              decision: CaseAppealDecision.APPEAL,
+            },
+          ],
+          appealCase: { appealedByRole: UserRole.DEFENDER } as AppealCase,
+        } as unknown as WorkingCase
+
+        expect(getAppealActorText(workingCase)).toBe(
+          'Varnaraðilar kærðu í þinghaldi',
+        )
+      })
+
       test('returns "Varnaraðili kærði í þinghaldi" when one of several defendants appealed in court', () => {
         const workingCase = {
           type: CaseType.CUSTODY,
@@ -2227,6 +2253,23 @@ describe('formatDefenceAppealDecisions', () => {
     ).toEqual([
       'Varnaraðili Jón Jónsson unir úrskurðinum.',
       'Varnaraðili Gunnar lýsir því yfir að hann taki sér lögbundinn kærufrest. Bókun.',
+    ])
+  })
+
+  // "Á ekki við" has no text of its own, so without the name the record
+  // would not say whose statement the line is.
+  it('names the defendant of a statement that has no decision text', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.ACCEPT),
+          row('d2', CaseAppealDecision.NOT_APPLICABLE, 'Var ekki viðstaddur.'),
+        ],
+      }),
+    ).toEqual([
+      'Varnaraðili Jón Jónsson unir úrskurðinum.',
+      'Varnaraðili Gunnar: Var ekki viðstaddur.',
     ])
   })
 

@@ -2,11 +2,10 @@ import { ForbiddenException } from '@nestjs/common'
 
 import {
   AppealCaseState,
-  AppealDecisionPartyRole,
   CaseIndictmentRulingDecision,
   CaseState,
   CaseTransition,
-  getRequestCaseDefendantAppealDecision,
+  hasAllRequestCaseAppealDecisions,
   IndictmentCaseState,
   IndictmentCaseTransition,
   IndictmentDecision,
@@ -345,25 +344,12 @@ const assertRequestCaseCourtRecordComplete = (
   // legacy collective defence row stands for every defendant without its own.
   // A row may exist with only an announcement, so the decision itself is what
   // has to be there.
-  const hasProsecutorDecision = Boolean(
-    theCase.appealDecisions?.find(
-      (decision) =>
-        !decision.rulingFileId &&
-        decision.partyRole === AppealDecisionPartyRole.PROSECUTOR,
-    )?.decision,
-  )
-  const hasEveryDefendantDecision =
-    (theCase.defendants?.length ?? 0) > 0 &&
-    (theCase.defendants ?? []).every((defendant) =>
-      Boolean(
-        getRequestCaseDefendantAppealDecision(
-          theCase.appealDecisions,
-          defendant.id,
-        )?.decision,
-      ),
+  if (
+    !hasAllRequestCaseAppealDecisions(
+      theCase.appealDecisions,
+      theCase.defendants,
     )
-
-  if (!hasProsecutorDecision || !hasEveryDefendantDecision) {
+  ) {
     throw new ForbiddenException(
       'Cannot complete a request case without in-court appeal decisions for the prosecutor and every defendant',
     )

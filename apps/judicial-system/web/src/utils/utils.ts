@@ -10,7 +10,9 @@ import {
   findAppealStatementDeadline,
   getRequestCaseDefendantAppealDecision,
   getRequestCaseDefenderDefendants,
+  getRequestCaseInCourtAppellantDefendantIds,
   hasAllAppealJudges,
+  hasAllRequestCaseAppealDecisions,
   hasFiledAppealStatement,
   isCourtOfAppealsUser,
   isDefenceUser,
@@ -477,7 +479,7 @@ export interface CaseLevelAppealParty {
   defendantId?: string
 }
 
-const isCaseLevelRowOf = (
+export const isCaseLevelRowOf = (
   decision: {
     rulingFileId?: string | null
     partyRole?: string | null
@@ -536,36 +538,9 @@ export const caseLevelAppealAnnouncement = (
 export const hasAllCaseLevelAppealDecisions = (
   workingCase: Pick<WorkingCase, 'appealDecisions' | 'defendants'>,
 ): boolean =>
-  Boolean(
-    caseLevelAppealDecision(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.PROSECUTOR,
-    ),
-  ) &&
-  (workingCase.defendants?.length ?? 0) > 0 &&
-  (workingCase.defendants ?? []).every((defendant) =>
-    Boolean(
-      caseLevelAppealDecision(
-        workingCase.appealDecisions,
-        AppealDecisionPartyRole.DEFENDANT,
-        defendant.id,
-      ),
-    ),
-  )
-
-/**
- * Whether any defendant of a request case appealed its ruling in court.
- */
-export const hasDefenceAppealedInCourt = (
-  workingCase: Pick<WorkingCase, 'appealDecisions' | 'defendants'>,
-): boolean =>
-  (workingCase.defendants ?? []).some(
-    (defendant) =>
-      caseLevelAppealDecision(
-        workingCase.appealDecisions,
-        AppealDecisionPartyRole.DEFENDANT,
-        defendant.id,
-      ) === CaseAppealDecision.APPEAL,
+  hasAllRequestCaseAppealDecisions(
+    workingCase.appealDecisions,
+    workingCase.defendants,
   )
 
 const joinAppealText = (decisionText: string, announcement?: string | null) =>
@@ -616,16 +591,16 @@ export const formatDefenceAppealDecisions = (
           decisions[0].announcement,
         ),
       ]
-    : decisions.map(({ name, decision, announcement }) =>
-        joinAppealText(
-          formatAppeal(
-            decision,
-            name ? `Varnaraðili ${name}` : 'Varnaraðili',
-            false,
-          ),
-          announcement,
-        ),
-      )
+    : decisions.map(({ name, decision, announcement }) => {
+        const stakeholder = name ? `Varnaraðili ${name}` : 'Varnaraðili'
+        const decisionText = formatAppeal(decision, stakeholder, false)
+
+        // A decision with no text of its own ("á ekki við") leaves only the
+        // statement, so the line names the defendant whose statement it is.
+        return !decisionText && announcement
+          ? `${stakeholder}: ${announcement}`
+          : joinAppealText(decisionText, announcement)
+      })
 
   return lines.filter(Boolean)
 }
@@ -794,15 +769,23 @@ export const getAppealActorText = (
   appealCase: AppealCase | null | undefined = workingCase.appealCase,
 ): string => {
   if (isRequestCase(workingCase.type)) {
+    const defenceAppellantCount = getRequestCaseInCourtAppellantDefendantIds(
+      workingCase.appealDecisions,
+      workingCase.defendants,
+    ).length
     const appealedInCourt =
       caseLevelAppealDecision(
         workingCase.appealDecisions,
         AppealDecisionPartyRole.PROSECUTOR,
-      ) === CaseAppealDecision.APPEAL || hasDefenceAppealedInCourt(workingCase)
+      ) === CaseAppealDecision.APPEAL || defenceAppellantCount > 0
 
     if (appealedInCourt) {
-      return appealCase?.appealedByRole === UserRole.PROSECUTOR
-        ? 'Sækjandi kærði í þinghaldi'
+      if (appealCase?.appealedByRole === UserRole.PROSECUTOR) {
+        return 'Sækjandi kærði í þinghaldi'
+      }
+
+      return defenceAppellantCount > 1
+        ? 'Varnaraðilar kærðu í þinghaldi'
         : 'Varnaraðili kærði í þinghaldi'
     }
 

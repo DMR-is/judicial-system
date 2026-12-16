@@ -140,9 +140,6 @@ describe('CaseController - Upsert case appeal decision', () => {
 
   // Until the legacy rows are backfilled, a collective decision stands for
   // every defendant without one of its own. Editing one field of a defendant
-  // must not lose the other field it inherited.
-  // Until the legacy rows are backfilled, a collective decision stands for
-  // every defendant without one of its own. Editing one field of a defendant
   // must not lose the other field it inherited, and the inherited values are
   // only inserted - never written over a row a concurrent request created -
   // so the request's own change is applied by the upsert alone.
