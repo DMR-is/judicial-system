@@ -201,8 +201,8 @@ describe('caseTable.utils', () => {
   })
 
   describe('getAttributes', () => {
-    // canCancelAppeal (via userIsAppellant) only sees the attributes fetched for
-    // the user's role, so every case column it reads must be listed here
+    // canCancelAppeal (via userIsAppellant) only sees the attributes fetched
+    // for the user's role, so every case column it reads must be listed here
     it('fetches the case attributes canCancelAppeal reads for prosecution users', () => {
       const attributes = getAttributes([], prosecutionUser('p-1'))
       expect(attributes).toEqual(expect.arrayContaining(['type']))
@@ -559,9 +559,9 @@ describe('caseTable.utils', () => {
       ).toBe(false)
     })
 
-    // Request cases have one collective appeal and the prosecution's appeal takes
-    // precedence, so the defender cannot withdraw when the prosecution also
-    // appealed - only the prosecution can.
+    // Request cases have one collective appeal and the prosecution's appeal
+    // takes precedence, so the defender cannot withdraw when the prosecution
+    // also appealed - only the prosecution can.
     it('returns false for the defender of a request case when the prosecution also appealed', () => {
       expect(
         canCancelAppeal(
@@ -578,9 +578,9 @@ describe('caseTable.utils', () => {
       ).toBe(false)
     })
 
-    // Prosecution precedence is request-case only: a dismissed indictment appeal
-    // is per party, so the defender of an appealing defendant may withdraw even
-    // when the prosecution also appealed.
+    // Prosecution precedence is request-case only: a dismissed indictment
+    // appeal is per party, so the defender of an appealing defendant may
+    // withdraw even when the prosecution also appealed.
     it('returns true for the confirmed defender of a dismissed indictment even when the prosecution also appealed', () => {
       expect(
         canCancelAppeal(

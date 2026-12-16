@@ -186,7 +186,8 @@ const FormProvider = ({ children }: Props) => {
         .then((caseData) => {
           if (caseData && caseData.data) {
             // Whichever query ran, its result is a WorkingCase. This is the
-            // one place the two query result types meet the shared context type.
+            // one place the two query result types meet the shared context
+            // type.
             const data = caseData.data as {
               case?: WorkingCase | null
               limitedAccessCase?: WorkingCase | null
@@ -246,8 +247,9 @@ const FormProvider = ({ children }: Props) => {
   useEffect(() => {
     let timeout: undefined | NodeJS.Timeout
     if (state === 'up-to-date') {
-      // The case may change on the server so we only stay up to date for a short time
-      // The time needs to be long enough to let hooks take appropriate actions, for instance auto fill
+      // The case may change on the server so we only stay up to date for a
+      // short time The time needs to be long enough to let hooks take
+      // appropriate actions, for instance auto fill
       timeout = setTimeout(() => setState('ready'), 1000)
     }
     return () => {

@@ -14,7 +14,8 @@ import {
   FormContentContainer,
   FormContext,
   FormFooter,
-  // IndictmentsLawsBrokenAccordionItem, NOTE: Temporarily hidden while list of laws broken is not complete
+  // IndictmentsLawsBrokenAccordionItem, NOTE: Temporarily hidden while list of
+  // laws broken is not complete
   InfoCardClosedIndictment,
   Modal,
   PageHeader,
@@ -81,8 +82,8 @@ const Completed: FC = () => {
     (defendant) => !defendant.indictmentCancelledOrDismissedState,
   )
 
-  // If the case has not been sent to the public prosecutor after completion/correction
-  // then show the send to public prosecutor button
+  // If the case has not been sent to the public prosecutor after
+  // completion/correction then show the send to public prosecutor button
   const sentToPublicProsecutor = isSentToPublicProsecutor(workingCase)
 
   const completeCaseConfirmation = useCallback(async () => {
@@ -266,7 +267,8 @@ const Completed: FC = () => {
                 />
               </Box>
             )}
-            {/* NOTE: This is a temp state for cases that were already in progress when the new court record was released */}
+            {/* NOTE: This is a temp state for cases that were already in
+                progress when the new court record was released */}
             {includeRulingText && isRuling && (
               <div>
                 <SectionHeading title="Dómsorð" marginBottom={2} heading="h4" />

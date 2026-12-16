@@ -466,11 +466,11 @@ export class CourtSessionService {
 
     // A ruling order is announced to the parties once. Correcting a confirmed
     // court record and confirming it again repeats the confirmation, but the
-    // parties have already been told about the ruling pronounced in the session
-    // - and the announcement says nothing about what the correction changed - so
-    // it is only announced again when the session now pronounces a different
-    // ruling document. The announced ruling is remembered on the session as part
-    // of the same write.
+    // parties have already been told about the ruling pronounced in the
+    // session - and the announcement says nothing about what the correction
+    // changed - so it is only announced again when the session now pronounces
+    // a different ruling document. The announced ruling is remembered on the
+    // session as part of the same write.
     const announcedRulingFileId =
       becomingConfirmed &&
       effectiveRulingType === CourtSessionRulingType.ORDER &&
@@ -518,7 +518,8 @@ export class CourtSessionService {
       )
 
       // Runs after the appeal has been moved onto the new ruling, or removed,
-      // so that a ruling the court record has let go of is no longer referenced.
+      // so that a ruling the court record has let go of is no longer
+      // referenced.
       await this.deleteUnusedRulingPronouncedOrally(
         theCase,
         previousRulingFileId,
@@ -547,12 +548,12 @@ export class CourtSessionService {
     user: TUser,
     transaction: Transaction,
   ): Promise<CourtSession> {
-    // Re-read the session under a row lock: two requests pronouncing in the same
-    // session would otherwise both act on the copy they were handed, each create
-    // a ruling, and the second overwrite the first link without cleaning the
-    // first ruling up - leaving a ruling no court record refers to. Taking the
-    // lock makes the second wait, so it sees the first ruling as the one it is
-    // swapping away from and the ordinary cleanup removes it.
+    // Re-read the session under a row lock: two requests pronouncing in the
+    // same session would otherwise both act on the copy they were handed, each
+    // create a ruling, and the second overwrite the first link without cleaning
+    // the first ruling up - leaving a ruling no court record refers to. Taking
+    // the lock makes the second wait, so it sees the first ruling as the one it
+    // is swapping away from and the ordinary cleanup removes it.
     const lockedCourtSession =
       (await this.courtSessionRepositoryService.findById(
         theCase.id,
@@ -590,22 +591,23 @@ export class CourtSessionService {
   }
 
   // A ruling order pronounced orally exists only because the court record said
-  // the ruling was pronounced in a session. Once no session says that any more -
-  // it now pronounces a different ruling, or none at all, or the session itself
-  // is gone - nothing refers to it and there is no document to keep, so it goes.
+  // the ruling was pronounced in a session. Once no session says that any
+  // more - it now pronounces a different ruling, or none at all, or the
+  // session itself is gone - nothing refers to it and there is no document to
+  // keep, so it goes.
   //
   // A ruling the district court has written up is a real document and stays, as
   // does one an appeal still keys on: a party's own appeal outlives the court
-  // record's account of the ruling (reconcileRulingLinkChange keeps it), and the
-  // document it was filed against is still owed.
+  // record's account of the ruling (reconcileRulingLinkChange keeps it), and
+  // the document it was filed against is still owed.
   private async deleteUnusedRulingPronouncedOrally(
     theCase: Case,
     rulingFileId: string,
     changedCourtSessionId: string,
     transaction: Transaction,
   ): Promise<void> {
-    // Read from the transaction, not from theCase: when two requests pronounce a
-    // ruling in the same session, the second one's case was loaded before the
+    // Read from the transaction, not from theCase: when two requests pronounce
+    // a ruling in the same session, the second one's case was loaded before the
     // first created its ruling, so the ruling now being replaced is absent from
     // that snapshot - and looking there would leave it behind.
     const rulingFile = await this.fileService.findByIdOrNull(
@@ -696,14 +698,14 @@ export class CourtSessionService {
       )
 
     // TEMPORARY — REMOVE WHEN THE RULING-ORDER APPEAL UI IS DEPLOYED.
-    // The court UI that records per-party "Ákvörðun um kæru" decisions is not in
-    // production yet, so no ORDER session can have any decisions and this check
-    // would block every ruling-order confirmation. While no decisions exist we
-    // skip the completeness check, restoring pre-appeal confirmation behaviour.
-    // Once the data-entry UI (in-court and out-of-court ruling-order appeals)
-    // ships, DELETE this early return so confirming an ORDER session again
-    // requires every party's decision — otherwise a session with no decisions
-    // entered could be confirmed and silently bypass the requirement.
+    // The court UI that records per-party "Ákvörðun um kæru" decisions is not
+    // in production yet, so no ORDER session can have any decisions and this
+    // check would block every ruling-order confirmation. While no decisions
+    // exist we skip the completeness check, restoring pre-appeal confirmation
+    // behaviour. Once the data-entry UI (in-court and out-of-court ruling-order
+    // appeals) ships, DELETE this early return so confirming an ORDER session
+    // again requires every party's decision — otherwise a session with no
+    // decisions entered could be confirmed and silently bypass the requirement.
     if (decisions.length === 0) {
       return
     }
@@ -805,19 +807,21 @@ export class CourtSessionService {
   // ORDER), so its appeal cannot be carried onto a new file the way a swap
   // carries it. Reject the change whenever the court record no longer governs
   // that appeal: one that has left the district court must not be silently
-  // discarded, and one a party filed itself was never the court record's to take
-  // away - reconciliation keeps it, but it would be left pointing at a ruling
-  // the record no longer says was pronounced, with its decisions deleted.
+  // discarded, and one a party filed itself was never the court record's to
+  // take away - reconciliation keeps it, but it would be left pointing at a
+  // ruling the record no longer says was pronounced, with its decisions
+  // deleted.
   //
   // A still-APPEALED in-court appeal is cleaned up afterwards by
-  // reconcileRulingLinkChange - it exists only because of the decisions recorded
-  // here, so removing the ruling legitimately removes it.
+  // reconcileRulingLinkChange - it exists only because of the decisions
+  // recorded here, so removing the ruling legitimately removes it.
   //
-  // Note this does NOT apply to a swap. Re-pointing the ruling onto another file
-  // means the same ruling is now represented by a new document (a re-upload, a
-  // corrected PDF): the appeal case, its decisions and the party filings all move
-  // with it and nothing is lost, so it stays allowed at every appeal state. The
-  // target file must still be clean - see validateRulingSwapAllowed.
+  // Note this does NOT apply to a swap. Re-pointing the ruling onto another
+  // file means the same ruling is now represented by a new document (a
+  // re-upload, a corrected PDF): the appeal case, its decisions and the party
+  // filings all move with it and nothing is lost, so it stays allowed at every
+  // appeal state. The target file must still be clean - see
+  // validateRulingSwapAllowed.
   private async validateRulingRemovalAllowed(
     theCase: Case,
     rulingFileId: string | null,
@@ -864,8 +868,8 @@ export class CourtSessionService {
   // (reconcileRulingLinkChange). The file selector only validates existence and
   // category, so the target could already be another session's appealed ruling.
   // Re-keying onto it would violate the (case, ruling file) unique indexes or
-  // merge two separate appeals, so reject up front if the target already carries
-  // an appeal case or any recorded decisions.
+  // merge two separate appeals, so reject up front if the target already
+  // carries an appeal case or any recorded decisions.
   private async validateRulingSwapAllowed(
     theCase: Case,
     nextRulingFileId: string,
@@ -897,9 +901,9 @@ export class CourtSessionService {
 
   // Converges the appeal case's APPEALED events with the parties that appealed
   // this ruling in court. An APPEALED event records a real fact - the party
-  // appealed - so it is kept even after the party withdraws (the withdrawal is a
-  // new decision, recorded by an APPEAL_WITHDRAWN event). It is removed only when
-  // the decision is no longer APPEAL - i.e. a court employee corrected an
+  // appealed - so it is kept even after the party withdraws (the withdrawal is
+  // a new decision, recorded by an APPEAL_WITHDRAWN event). It is removed only
+  // when the decision is no longer APPEAL - i.e. a court employee corrected an
   // erroneous entry, so the appeal never happened. Adds an event for each
   // standing appellant that has none yet. Idempotent.
   private async reconcileInCourtAppealedEvents(
@@ -917,8 +921,8 @@ export class CourtSessionService {
         { transaction },
       )
 
-    // A party's stable identity within a ruling's appeal - the defence party id,
-    // or the prosecution, which has no party id.
+    // A party's stable identity within a ruling's appeal - the defence party
+    // id, or the prosecution, which has no party id.
     const partyKey = (party: {
       defendantId?: string | null
       civilClaimantId?: string | null
@@ -1022,9 +1026,9 @@ export class CourtSessionService {
         })
       }
 
-      // Register the appellant on the appeal case in the event log, so it is read
-      // from there uniformly with out-of-court appeals. The decision rows remain
-      // the source for withdrawal state.
+      // Register the appellant on the appeal case in the event log, so it is
+      // read from there uniformly with out-of-court appeals. The decision rows
+      // remain the source for withdrawal state.
       await this.reconcileInCourtAppealedEvents(
         theCase,
         appealCase,
@@ -1076,10 +1080,10 @@ export class CourtSessionService {
       return
     }
 
-    // No in-court appeals remain. If a party filed its own appeal of this ruling
-    // there is still an appeal - a court-record correction cannot take it away -
-    // so only an appeal that existed solely because of the corrected-away
-    // decisions may be deleted.
+    // No in-court appeals remain. If a party filed its own appeal of this
+    // ruling there is still an appeal - a court-record correction cannot take
+    // it away - so only an appeal that existed solely because of the
+    // corrected-away decisions may be deleted.
     const appealedEvents =
       await this.appealEventLogRepositoryService.findAppealedEventsForAppealCase(
         existingAppealCase.id,
@@ -1108,8 +1112,8 @@ export class CourtSessionService {
   // is changed.
   //  - Swap (the ruling order file is replaced by another): the same ruling is
   //    now represented by a new file, so the decisions, the appeal case and any
-  //    appeal party files are re-pointed onto it - the in-court appeal continues
-  //    uninterrupted and nothing is lost.
+  //    appeal party files are re-pointed onto it - the in-court appeal
+  //    continues uninterrupted and nothing is lost.
   //  - Removal (the ruling type moved away from ORDER, no new file): there is
   //    nothing to re-point onto, so a still-APPEALED appeal case is deleted (a
   //    locked one was rejected up front by validateRulingRemovalAllowed).
@@ -1174,9 +1178,9 @@ export class CourtSessionService {
           { transaction },
         )
 
-      // A party's own appeal is not a consequence of the ruling being pronounced
-      // here, so dropping the ruling from the court record must not destroy it.
-      // It keeps pointing at the ruling file it was filed against.
+      // A party's own appeal is not a consequence of the ruling being
+      // pronounced here, so dropping the ruling from the court record must not
+      // destroy it. It keeps pointing at the ruling file it was filed against.
       if (hasOutOfCourtAppeal(appealedEvents)) {
         this.logger.debug(
           `Kept the out-of-court appeal of ruling ${previousRulingFileId} of case ${theCase.id} after its ruling was removed from the court record`,
@@ -1258,7 +1262,8 @@ export class CourtSessionService {
       ? update.rulingType
       : existingCourtSession.rulingType
 
-    // Auto-clear: when the ruling type moves away from ORDER, drop any ruling file link.
+    // Auto-clear: when the ruling type moves away from ORDER, drop any ruling
+    // file link.
     if (
       rulingTypeInUpdate &&
       update.rulingType !== CourtSessionRulingType.ORDER
@@ -1388,16 +1393,17 @@ export class CourtSessionService {
     )
   }
 
-  // The decisions describe what happened when the ruling was pronounced, so they
-  // may only be edited while the court record still governs the appeal they
-  // produced. Correcting the record ("Leiðrétta þingbók") re-opens the whole
-  // session, and each decision persists on the click rather than at confirmation
+  // The decisions describe what happened when the ruling was pronounced, so
+  // they may only be edited while the court record still governs the appeal
+  // they produced. Correcting the record ("Leiðrétta þingbók") re-opens the
+  // whole session, and each decision persists on the click rather than at
+  // confirmation
   // - so without this the record could be edited to contradict an appeal
   // Landsréttur already has, leaving the session unconfirmable afterwards
   // (validateAppealCorrectionAllowed rejects it) with the row already written.
   // Locks the whole ruling, not just the appellant's own row: the appeal is one
-  // proceeding, and the parties' decisions are read together as the record of it.
-  // Mirrors the web, which disables the section on the same conditions.
+  // proceeding, and the parties' decisions are read together as the record of
+  // it. Mirrors the web, which disables the section on the same conditions.
   private async validateAppealDecisionEditable(
     theCase: Case,
     rulingFileId: string,
@@ -1479,8 +1485,8 @@ export class CourtSessionService {
   // A court session whose ruling order has been appealed cannot be deleted. The
   // appeal is not the court record's to discard: deleting the session would
   // leave it pointing at a ruling no court record says was pronounced, which
-  // hides the ruling - and with it the appeal and everything filed for it - from
-  // the very parties who appealed. validateRulingRemovalAllowed refuses to
+  // hides the ruling - and with it the appeal and everything filed for it -
+  // from the very parties who appealed. validateRulingRemovalAllowed refuses to
   // correct such a ruling out of the record for the same reason; deleting the
   // session it was pronounced in arrives at the same place.
   private async validateCourtSessionDeletionAllowed(
@@ -1559,7 +1565,8 @@ export class CourtSessionService {
 
     // The session took its account of the ruling with it, so a ruling that was
     // only ever pronounced there has nothing left holding it up. Runs after the
-    // session is gone, so the ruling is no longer referenced when it is deleted.
+    // session is gone, so the ruling is no longer referenced when it is
+    // deleted.
     if (courtSession.rulingFileId) {
       await this.deleteUnusedRulingPronouncedOrally(
         theCase,

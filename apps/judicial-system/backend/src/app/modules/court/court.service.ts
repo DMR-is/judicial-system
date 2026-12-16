@@ -184,7 +184,8 @@ export class CourtService {
   }
 
   // The court service rejects files that exceed its size limit and no amount of
-  // retrying will change that, so the court is asked to upload the file by hand.
+  // retrying will change that, so the court is asked to upload the file by
+  // hand.
   private async notifyCourtOfFileTooLarge(
     caseId: string,
     courtId: string,

@@ -33,7 +33,8 @@ type ElementType<T> = T extends (infer U)[] ? U : T
 // gets the non-null, non-undefined version of ElementType<T>.
 type DefinedObject<T> = NonNullable<ElementType<T>>
 
-// extracts keys from T where the corresponding value, after non-nullable, is an object.
+// extracts keys from T where the corresponding value, after non-nullable, is an
+// object.
 export type ObjectKeys<T> = Extract<
   {
     [K in keyof T]: DefinedObject<T[K]> extends object ? K : never

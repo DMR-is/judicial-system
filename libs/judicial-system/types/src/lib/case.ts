@@ -71,7 +71,8 @@ export enum IndictmentSubtype {
   TRAFFIC_VIOLATION = 'TRAFFIC_VIOLATION',
   UTILITY_THEFT = 'UTILITY_THEFT',
   WEPONS_VIOLATION = 'WEPONS_VIOLATION',
-  // The following are no longer used but left here for historical data integrity
+  // The following are no longer used but left here for historical data
+  // integrity
   BODILY_INJURY = 'BODILY_INJURY',
 }
 
@@ -125,12 +126,14 @@ export const IndictmentCaseSubtypes: CourtIndictmentSubtypes = {
   TRAFFIC_VIOLATION: 'Umferðarlagabrot',
   WEPONS_VIOLATION: 'Vopnalagabrot',
   THEFT: 'Þjófnaður',
-  // The following are no longer used but left here for historical data integrity
+  // The following are no longer used but left here for historical data
+  // integrity
   BODILY_INJURY: 'Hegningarlagabrot önnur',
 }
 
 const RestrictionCaseSubtypes: CourtRestrictionCaseSubtypes = {
-  // TODO: replace with appropriate type when it has been created in the court system
+  // TODO: replace with appropriate type when it has been created in the court
+  // system
   VIDEO_RECORDING_EQUIPMENT: 'Annað',
   // 'Afhending gagna',
   // 'Afturköllun á skipun verjanda',

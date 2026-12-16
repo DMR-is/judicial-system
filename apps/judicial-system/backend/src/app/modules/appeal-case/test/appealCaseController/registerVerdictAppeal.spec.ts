@@ -379,7 +379,8 @@ describe('AppealCaseController - Register verdict appeal', () => {
   })
 
   // The web sends the date as an ISO string and the validation pipe does not
-  // transform the body, so that is what the service gets, whatever the DTO says.
+  // transform the body, so that is what the service gets, whatever the DTO
+  // says.
   describe('the office registers with the filing date as a string', () => {
     let then: Then
 
@@ -536,8 +537,8 @@ describe('AppealCaseController - Register verdict appeal', () => {
       )
     })
 
-    // A prosecutor at a police prosecutor's office is neither the defence nor the
-    // public prosecution office.
+    // A prosecutor at a police prosecutor's office is neither the defence nor
+    // the public prosecution office.
     it('should reject a registration by a prosecutor', async () => {
       const then = await expectRejected(buildCase(), dto, {
         id: uuid(),

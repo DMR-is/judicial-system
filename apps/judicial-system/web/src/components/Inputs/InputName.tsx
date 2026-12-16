@@ -25,7 +25,8 @@ const InputName: FC<InputProps> = (props) => {
     // A custom placeholder. If not set, a default placeholder is used.
     placeholder,
 
-    // If true, validation is skipped and a required indicator is set next to label.
+    // If true, validation is skipped and a required indicator is set next to
+    // label.
     required,
 
     onChange,

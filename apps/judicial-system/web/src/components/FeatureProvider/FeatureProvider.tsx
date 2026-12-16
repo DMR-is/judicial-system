@@ -10,8 +10,8 @@ interface FeatureContextValue {
   // yet" on its own - read it together with isLoading.
   features: Feature[]
   // True until every feature has been asked for once. Anything that must not
-  // treat "not loaded yet" as "hidden" - a route guard on a deep link - waits on
-  // this; anything that may appear a moment late - a menu item - need not.
+  // treat "not loaded yet" as "hidden" - a route guard on a deep link - waits
+  // on this; anything that may appear a moment late - a menu item - need not.
   isLoading: boolean
 }
 

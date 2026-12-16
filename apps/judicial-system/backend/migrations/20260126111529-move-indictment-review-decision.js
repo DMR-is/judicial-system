@@ -14,7 +14,8 @@ module.exports = {
         { transaction: t },
       )
 
-      // Populate defendant.indictment_review_decision from case.indictment_review_decision
+      // Populate defendant.indictment_review_decision from
+      // case.indictment_review_decision
       await queryInterface.sequelize.query(
         `UPDATE "defendant" d
          SET "indictment_review_decision" = c."indictment_review_decision"::text
@@ -44,8 +45,9 @@ module.exports = {
         { transaction: t },
       )
 
-      // Populate case.indictment_review_decision from defendant.indictment_review_decision
-      // Note: If there are multiple defendants with different values, this will use the first one
+      // Populate case.indictment_review_decision from
+      // defendant.indictment_review_decision Note: If there are multiple
+      // defendants with different values, this will use the first one
       await queryInterface.sequelize.query(
         `UPDATE "case" c
          SET "indictment_review_decision" = (

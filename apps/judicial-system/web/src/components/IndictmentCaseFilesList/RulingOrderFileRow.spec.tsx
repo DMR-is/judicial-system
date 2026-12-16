@@ -264,8 +264,8 @@ describe('RulingOrderFileRow - hide appeal action for an accepted party', () => 
   it('hides the appeal action and the "Kærufrestur" deadline when the defendant accepted', () => {
     renderForDecision(CaseAppealDecision.ACCEPT)
 
-    // The appeal action is the only menu item in this state, so with it gone the
-    // action menu trigger is not rendered at all.
+    // The appeal action is the only menu item in this state, so with it gone
+    // the action menu trigger is not rendered at all.
     expect(
       screen.queryByLabelText(`Valmynd fyrir ${fileName}`),
     ).not.toBeInTheDocument()
@@ -283,7 +283,8 @@ describe('RulingOrderFileRow - hide appeal action for an accepted party', () => 
 })
 
 // Any party that appealed in court may withdraw its own appeal, but only while
-// it has not already withdrawn (mirrors the backend userHasActiveInCourtAppeal).
+// it has not already withdrawn (mirrors the backend
+// userHasActiveInCourtAppeal).
 describe('RulingOrderFileRow - withdraw an in-court appeal', () => {
   const rulingFileId = 'ruling-file-withdraw'
   const defendantId = 'defendant-withdraw'
@@ -382,8 +383,9 @@ describe('RulingOrderFileRow - withdraw an in-court appeal', () => {
 })
 
 // A ruling order pronounced orally has no document until the district court
-// writes it up, which it only does if the ruling is appealed. Until then the row
-// says so with a bubble, opens nothing, and offers the court only the upload.
+// writes it up, which it only does if the ruling is appealed. Until then the
+// row says so with a bubble, opens nothing, and offers the court only the
+// upload.
 describe('RulingOrderFileRow - ruling order pronounced orally', () => {
   const rulingFileId = 'ruling-file-oral'
   const fileName = 'S-123/2026 Úrskurður 12.11.2026'

@@ -8,8 +8,8 @@ import {
 } from '@judicial/judicial-system/types'
 
 // A case-level appeal decision (request cases). Collective, so - unlike the
-// ruling-order court-session decision - it carries no defendant / civil claimant
-// party: the prosecutor decision and the (single) accused decision.
+// ruling-order court-session decision - it carries no defendant / civil
+// claimant party: the prosecutor decision and the (single) accused decision.
 export class CaseAppealDecisionDto {
   @IsNotEmpty()
   @IsEnum(AppealDecisionPartyRole)

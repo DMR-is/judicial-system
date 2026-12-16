@@ -184,7 +184,8 @@ export const Ruling = () => {
         workingCase.validToDate &&
         isolationToDate > workingCase.validToDate
       ) {
-        // Make sure the time component does not make the isolation to date larger than the valid to date.
+        // Make sure the time component does not make the isolation to date
+        // larger than the valid to date.
         isolationToDate = workingCase.validToDate
       }
       let conclusion = undefined

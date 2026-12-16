@@ -155,7 +155,8 @@ export class MessageService {
   ): Promise<void> {
     const message: Message = JSON.parse(sqsMessage.Body ?? '')
 
-    // The maximum delay is 900 seconds, but we want to be able to wait much longer
+    // The maximum delay is 900 seconds, but we want to be able to wait much
+    // longer
     const now = Date.now()
     if (message.nextRetry && message.nextRetry > now) {
       return this.retryMessage(
@@ -165,11 +166,12 @@ export class MessageService {
       )
     }
 
-    // If handling of this message's category is currently suspended, re-queue it
-    // unchanged - without invoking the handler and without incrementing the retry
-    // count - so it is picked up again unchanged once the suspension is lifted.
-    // The maximum SQS delay is 900 seconds; longer delays simply re-check sooner,
-    // which also keeps resumption responsive once a category is un-suspended.
+    // If handling of this message's category is currently suspended, re-queue
+    // it unchanged - without invoking the handler and without incrementing the
+    // retry count - so it is picked up again unchanged once the suspension is
+    // lifted. The maximum SQS delay is 900 seconds; longer delays simply
+    // re-check sooner, which also keeps resumption responsive once a category
+    // is un-suspended.
     const suspension = shouldSuspend?.(message)
     if (suspension?.suspend) {
       this.logger.info('Suspending message', {

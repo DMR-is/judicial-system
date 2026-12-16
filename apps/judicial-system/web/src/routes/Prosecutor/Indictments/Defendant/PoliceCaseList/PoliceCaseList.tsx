@@ -192,7 +192,8 @@ export const PoliceCaseList = () => {
           : { place: policeCase.place, date: policeCase.date }
 
       if (number !== policeCase.number) {
-        // If the police case number has changed, we need to update the policeCaseIds ref
+        // If the police case number has changed, we need to update the
+        // policeCaseIds ref
         policeCaseIds.current[number] = policeCaseIds.current[policeCase.number]
       }
 
@@ -258,7 +259,8 @@ export const PoliceCaseList = () => {
           }
 
           if (policeCaseNumberUpdate) {
-            // This case is handled by the server, but we need to update the local state
+            // This case is handled by the server, but we need to update the
+            // local state
             return {
               ...indictmentCount,
               policeCaseNumber: policeCaseNumberUpdate,
@@ -371,8 +373,8 @@ export const PoliceCaseList = () => {
 
     // This update has not been sent to the server yet.
     // Assumptions:
-    // 1. A sequence of zero or more calls to handleSetPoliceCase
-    //    will always be followed by an immediate call to handleUpdatePoliceCase.
+    // 1. A sequence of zero or more calls to handleSetPoliceCase will always be
+    //    followed by an immediate call to handleUpdatePoliceCase.
     // 2. All the calls to handleSetPoliceCase are setting the same
     //    police case number index and the same update attribute,
     //    i.e. exatly one of policeCaseNumber, subtypes, or crimeScene.

@@ -59,7 +59,8 @@ import { toast } from '@judicial/judicial-system-web/src/utils/toast'
  * is confirmed as such. The page guards itself the way the defender's does:
  * while the feature flags load it shows the loading state, and when the feature
  * is hidden, or the defendant is not one an appeal may be registered for, it
- * sends the user back to the overview. The backend enforces the same rules again.
+ * sends the user back to the overview. The backend enforces the same rules
+ * again.
  */
 const RegisterVerdictAppeal = () => {
   const { workingCase, isLoadingWorkingCase, caseNotFound, refreshCase } =
@@ -117,8 +118,8 @@ const RegisterVerdictAppeal = () => {
   const { onOpenFile } = useFileList({ caseId: workingCase.id })
   const { registerVerdictAppeal, isCreatingAppealCase } = useAppealCase()
 
-  // Only this defendant's files of the category: an appeal is registered for one
-  // defendant at a time.
+  // Only this defendant's files of the category: an appeal is registered for
+  // one defendant at a time.
   const filesOf = (category: CaseFileCategory): TUploadFile[] =>
     uploadFiles.filter(
       (file) =>

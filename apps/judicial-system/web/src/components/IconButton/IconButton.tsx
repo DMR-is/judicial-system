@@ -8,8 +8,8 @@ import { Box, Icon, Tooltip } from '@judicial/island-ui/core'
 
 import * as styles from './IconButton.css'
 
-// Remaining button props (aria attributes, event handlers, ...) are forwarded to
-// the underlying button so components like ContextMenu can drive it.
+// Remaining button props (aria attributes, event handlers, ...) are forwarded
+// to the underlying button so components like ContextMenu can drive it.
 interface Props extends Omit<ComponentPropsWithoutRef<'button'>, 'onClick'> {
   icon: IconMapIcon
   colorScheme: 'blue' | 'red' | 'transparent'

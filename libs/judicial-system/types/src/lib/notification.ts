@@ -117,7 +117,8 @@ export enum DefendantNotificationType {
   DEFENDANT_DELEGATED_DEFENDER_CHOICE = TrackedNotificationType.DEFENDANT_DELEGATED_DEFENDER_CHOICE,
   DEFENDANT_SELECTED_DEFENDER = TrackedNotificationType.DEFENDANT_SELECTED_DEFENDER,
   DEFENDER_ASSIGNED = TrackedNotificationType.DEFENDER_ASSIGNED,
-  // court date is sometimes scheduled before defender is assigned, thus we send them notification to follow-up with court date session
+  // court date is sometimes scheduled before defender is assigned, thus we send
+  // them notification to follow-up with court date session
   DEFENDER_COURT_DATE_FOLLOW_UP = TrackedNotificationType.DEFENDER_COURT_DATE_FOLLOW_UP,
   INDICTMENT_COMPLETED_FOR_SOME = TrackedNotificationType.INDICTMENT_COMPLETED_FOR_SOME,
   INDICTMENT_SENT_TO_PRISON_ADMIN = TrackedNotificationType.INDICTMENT_SENT_TO_PRISON_ADMIN,

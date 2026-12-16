@@ -83,8 +83,8 @@ export const HearingArrangements = () => {
 
     setAndSendCaseToServer(
       [
-        // validToDate, isolationToDate and isCustodyIsolation are autofilled here
-        // so they are ready for conclusion autofill later
+        // validToDate, isolationToDate and isCustodyIsolation are autofilled
+        // here so they are ready for conclusion autofill later
         {
           validToDate: workingCase.requestedValidToDate,
           isolationToDate:
@@ -253,7 +253,8 @@ export const HearingArrangements = () => {
               onClick: async () => {
                 setModalButtonLoading(ModalButtonLoading.PRIMARY)
 
-                // Saving the arraignment date triggers the court date notifications
+                // Saving the arraignment date triggers the court date
+                // notifications
                 const courtDateSaved = await sendCourtDateToServer()
 
                 if (!courtDateSaved) {

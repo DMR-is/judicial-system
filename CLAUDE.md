@@ -117,6 +117,11 @@ Do not push or open a PR while lint reports anything.
 happy with can still fail linting. CI notices and pushes a `chore: lintfix`
 commit onto the branch, which then has to be merged back before the next push.
 
+Comment lines are limited to 80 columns by `@stylistic/max-len`. It checks
+lines that are only a comment; lines with a URL and directive comments are
+exempt. Prettier does not rewrap comments and the rule has no autofix, so the
+author wraps them by hand.
+
 ## Derive view data with a function, not `useMemo`
 
 For the handful of strings, flags or rows a component derives from the working

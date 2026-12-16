@@ -20,7 +20,8 @@ import { Case } from './case.model'
 })
 export class Victim extends Model {
   static getVictimWithLawyer(lawyerNationalId: string, victims?: Victim[]) {
-    // NOTE: victims per case can have the same lawyer but we intentionally return the first victim
+    // NOTE: victims per case can have the same lawyer but we intentionally
+    // return the first victim
     return victims?.find(
       (victim) =>
         victim.lawyerNationalId === lawyerNationalId &&

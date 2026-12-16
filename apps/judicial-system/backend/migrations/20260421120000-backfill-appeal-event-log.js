@@ -1,11 +1,12 @@
 'use strict'
 
 // Backfill the appeal_event_log table from the legacy
-// appeal_case.prosecutor_statement_date and appeal_case.defendant_statement_date
-// columns. Historical per-party identity cannot be reconstructed — the legacy
-// columns aggregate across all parties — so backfilled rows have no
-// defendant_id / civil_claimant_id. New statement sends (Phase 2 dual-write)
-// carry those ids and are unaffected by this migration.
+// appeal_case.prosecutor_statement_date and
+// appeal_case.defendant_statement_date columns. Historical per-party identity
+// cannot be reconstructed — the legacy columns aggregate across all parties —
+// so backfilled rows have no defendant_id / civil_claimant_id. New statement
+// sends (Phase 2 dual-write) carry those ids and are unaffected by this
+// migration.
 module.exports = {
   up: (queryInterface) => {
     return queryInterface.sequelize.transaction((transaction) =>

@@ -9,11 +9,12 @@
 //   - indictment case-level (dismissal) appeals: out of court, never stored in
 //     appeal_decision;
 //   - ruling-order in-court decisions: none exist yet;
-//   - "who appealed" out of court: tracked in appeal_event_log (APPEALED), whose
-//     historical backfill is deferred until read-switch.
+//   - "who appealed" out of court: tracked in appeal_event_log (APPEALED),
+//     whose historical backfill is deferred until read-switch.
 //
-// Idempotent: ON CONFLICT DO NOTHING against appeal_decision_case_ruling_party_uq
-// leaves rows already created by dual-write untouched.
+// Idempotent: ON CONFLICT DO NOTHING against
+// appeal_decision_case_ruling_party_uq leaves rows already created by
+// dual-write untouched.
 //
 // down() deletes all appeal_decision rows. Safe in Phase 1: the legacy case
 // columns remain the source of truth and re-running up() rebuilds the table.

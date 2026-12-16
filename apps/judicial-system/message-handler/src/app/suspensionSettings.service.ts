@@ -31,7 +31,8 @@ export class SuspensionSettingsService
   implements OnModuleInit, OnModuleDestroy
 {
   // Last known suspension settings, keyed by category. Empty until the first
-  // successful refresh, which means we fail open (handle everything) on startup.
+  // successful refresh, which means we fail open (handle everything) on
+  // startup.
   private settings = new Map<
     MessageSuspensionCategory,
     MessageSuspensionSetting

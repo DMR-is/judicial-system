@@ -223,7 +223,8 @@ const Stackable: FC<Props> = ({
         {/*
          * Pointer users can click anywhere on the collapsed pile to expand it.
          * Keyboard and assistive-technology users get the toggle button below,
-         * so this overlay stays out of the tab order and the accessibility tree.
+         * so this overlay stays out of the tab order and the accessibility
+         * tree.
          */}
         {!expanded && (
           <button

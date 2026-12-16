@@ -10,9 +10,9 @@ import { InstitutionType, UserRole } from '@judicial/judicial-system/types'
 import { Institution } from '../models/institution.model'
 import { User } from '../models/user.model'
 
-// Declared here rather than imported from the user module: the repository must not
-// depend on a consumer's DTOs. The user module's CreateUserDto is structurally
-// assignable to this type.
+// Declared here rather than imported from the user module: the repository must
+// not depend on a consumer's DTOs. The user module's CreateUserDto is
+// structurally assignable to this type.
 export type CreateUser = {
   nationalId: string
   name: string
@@ -38,8 +38,8 @@ export type UpdateUser = {
   canManageServiceInterruptionBanner?: boolean
 }
 
-// The institution is always loaded with a user: it is a repository detail, never the
-// caller's choice.
+// The institution is always loaded with a user: it is a repository detail,
+// never the caller's choice.
 const includeInstitution = [{ model: Institution, as: 'institution' }]
 
 @Injectable()

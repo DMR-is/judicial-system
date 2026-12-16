@@ -13,7 +13,8 @@ export class DefendantAppealVerdictExistsGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest()
 
-    // The defendant is populated by an earlier guard to access the appeal verdict
+    // The defendant is populated by an earlier guard to access the appeal
+    // verdict
     const defendant = request.defendant
     if (!defendant) {
       throw new BadRequestException('Missing defendant')

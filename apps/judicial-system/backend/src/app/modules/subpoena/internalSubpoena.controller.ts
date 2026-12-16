@@ -130,7 +130,8 @@ export class InternalSubpoenaController {
     const transaction = await this.sequelize.transaction()
 
     try {
-      // callback function to fetch the updated subpoena fields after delivering subpoena to police
+      // callback function to fetch the updated subpoena fields after delivering
+      // subpoena to police
       const getDeliveredSubpoenaNationalCommissionersOfficeLogDetails = async (
         results: DeliverResponse,
       ) => {

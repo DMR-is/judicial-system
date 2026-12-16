@@ -464,8 +464,8 @@ describe('CourtSessionController - Reconcile ruling link change', () => {
   // A party's own appeal is not the court record's to take away. Removing the
   // ruling would leave it pointing at a ruling the record no longer says was
   // pronounced, with its decisions deleted - so the correction is rejected
-  // instead. (A swap is fine: the appeal moves onto the new file with everything
-  // else - covered above, and asserted for this case below.)
+  // instead. (A swap is fine: the appeal moves onto the new file with
+  // everything else - covered above, and asserted for this case below.)
   describe('removing the ruling (ORDER -> NONE) of an out-of-court appeal', () => {
     let then: Then
 

@@ -11,10 +11,10 @@ import { StatisticsController } from '../../statistics.controller'
 // Both routes' guards, executed rather than merely declared.
 //
 // The *Guards and *RolesRules specs pin what is declared; this table runs it,
-// with a real Reflector so RolesGuard resolves each route's own rules. Passport's
-// jwt strategy is not registered in a unit test, so authentication stands in as
-// a subclass - the chain still refuses to run if the controller gains a guard
-// this spec does not account for.
+// with a real Reflector so RolesGuard resolves each route's own rules.
+// Passport's jwt strategy is not registered in a unit test, so authentication
+// stands in as a subclass - the chain still refuses to run if the controller
+// gains a guard this spec does not account for.
 class AuthenticatedGuard extends JwtAuthUserGuard {
   canActivate = () => true
 }

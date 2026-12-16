@@ -1813,9 +1813,9 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     // Every party is notified except the one that just withdrew the appeal. The
     // exclusion is the acting user alone - not every party that appealed: when
     // several parties appealed a ruling in court, the appeal stands until the
-    // last of them withdraws, so a party that withdrew earlier has heard nothing
-    // yet and this is the first word it gets that the appeal is over.
-    // A court user can also end the appeal, by correcting the court record so
+    // last of them withdraws, so a party that withdrew earlier has heard
+    // nothing yet and this is the first word it gets that the appeal is over. A
+    // court user can also end the appeal, by correcting the court record so
     // that no standing appeal remains (see
     // CourtSessionService.reconcileInCourtRulingOrderAppeal). Nobody withdrew
     // just now, so every party is notified.

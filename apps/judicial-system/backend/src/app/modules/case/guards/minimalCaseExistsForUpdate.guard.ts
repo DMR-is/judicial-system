@@ -9,13 +9,13 @@ import { MinimalCase } from '../models/case.types'
 import { BaseMinimalCaseExistsGuard } from './baseMinimalCaseExists.guard'
 
 /**
- * The locking sibling of `MinimalCaseExistsGuard`, as `CaseExistsForUpdateGuard`
- * is of `CaseExistsGuard`: it opens the request's transaction and reads the
- * case row under `FOR UPDATE`, so that the handler decides its mutation
- * against a case no one else can change. The transaction is committed by
- * `TransactionCommitInterceptor` before the response is serialized, and
- * rolled back by `TransactionContextMiddleware` if the request ends without
- * committing.
+ * The locking sibling of `MinimalCaseExistsGuard`, as
+ * `CaseExistsForUpdateGuard` is of `CaseExistsGuard`: it opens the request's
+ * transaction and reads the case row under `FOR UPDATE`, so that the handler
+ * decides its mutation against a case no one else can change. The transaction
+ * is committed by `TransactionCommitInterceptor` before the response is
+ * serialized, and rolled back by `TransactionContextMiddleware` if the request
+ * ends without committing.
  *
  * The rules `CaseExistsForUpdateGuard` states apply here unchanged: the
  * handler must not open a transaction of its own, and `RolesGuard` goes first

@@ -22,8 +22,8 @@ export const getChangedReviewDecisions = (
       defendant.indictmentReviewDecision !== originalDecisions[defendant.id],
   )
 
-// The decision as the confirmation spells it out, in the same words as the radio
-// the reviewer picked.
+// The decision as the confirmation spells it out, in the same words as the
+// radio the reviewer picked.
 export const getReviewDecisionLabel = (
   decision: IndictmentCaseReviewDecision | null | undefined,
   isFine: boolean,

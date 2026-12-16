@@ -171,7 +171,8 @@ export class PoliceDigitalCaseFileService {
         this.policeDigitalCaseFileRepositoryService.findByCaseId(caseId),
       ])
 
-    // Only consider files from the police system whose policeCaseNumber is among the stored ones on the case
+    // Only consider files from the police system whose policeCaseNumber is
+    // among the stored ones on the case
     const relevantDigitalCaseFiles = policeSystemDigitalCaseFiles.filter((f) =>
       policeCaseNumbers.includes(f.policeCaseNumber),
     )
@@ -180,7 +181,8 @@ export class PoliceDigitalCaseFileService {
       relevantDigitalCaseFiles.map((f) => f.id),
     )
 
-    // Auto-create DB entries for relevant police digital case files not yet stored from the police system
+    // Auto-create DB entries for relevant police digital case files not yet
+    // stored from the police system
     const filesToCreate = getFilesToCreate(
       policeSystemDigitalCaseFiles,
       currentPoliceDigitalCaseFiles,
@@ -190,7 +192,8 @@ export class PoliceDigitalCaseFileService {
       filesToCreate.map((f) => f.id),
     )
 
-    // Only create metadata case files for cases that have a court case number and have been submitted to court
+    // Only create metadata case files for cases that have a court case number
+    // and have been submitted to court
     const shouldCreateMetadataCaseFiles =
       caseType === CaseType.INDICTMENT &&
       Boolean(courtCaseNumber) &&

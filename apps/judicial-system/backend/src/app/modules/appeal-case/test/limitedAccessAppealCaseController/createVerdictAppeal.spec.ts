@@ -244,9 +244,9 @@ describe('LimitedAccessAppealCaseController - Create verdict appeal', () => {
       )
     })
 
-    // The notification to the public prosecution office is its own story, and none of the
-    // ruling appeal notifications apply to a verdict appeal.
-    // The public prosecution is told when a defender files through the portal.
+    // The notification to the public prosecution office is its own story, and
+    // none of the ruling appeal notifications apply to a verdict appeal. The
+    // public prosecution is told when a defender files through the portal.
     // Nothing else is queued: the court of appeals learns of the appeal when it
     // receives it, which is the court of appeals process, not this one.
     it('should queue the verdict appealed notification and nothing else', () => {

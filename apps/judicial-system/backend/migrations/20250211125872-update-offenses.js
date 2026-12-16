@@ -114,7 +114,8 @@ module.exports = {
                 availableSubstances: offenseSubstancesMap[offense] || [],
               }))
 
-              // Logic from getRelevantSubstances in apps/judicial-system/web/src/routes/Prosecutor/Indictments/Indictment/IndictmentCount.tsx
+              // Logic from getRelevantSubstances in
+              // apps/judicial-system/web/src/routes/Prosecutor/Indictments/Indictment/IndictmentCount.tsx
               const offensesToMigrate = offenseSubstances.map((os) => {
                 const selectedSubstances = Object.entries(substances)
                   .filter((substance) =>

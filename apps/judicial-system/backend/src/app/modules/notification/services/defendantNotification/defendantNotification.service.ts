@@ -435,8 +435,8 @@ export class DefendantNotificationService extends BaseNotificationService {
     defendant: Defendant,
   ): Promise<DeliverResponse> {
     // The indictment was concluded for this defendant while the case continues
-    // for the rest. The decision is read directly from the defendant's own event
-    // log so only this defendant's conclusion is notified.
+    // for the rest. The decision is read directly from the defendant's own
+    // event log so only this defendant's conclusion is notified.
     const eventLog = DefendantEventLog.getEventLogByEventType(
       [
         DefendantEventType.INDICTMENT_CANCELLED,

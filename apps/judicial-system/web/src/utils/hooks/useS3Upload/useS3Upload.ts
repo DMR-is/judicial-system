@@ -552,8 +552,8 @@ const useS3Upload = (
         }
 
         try {
-          // TEMP: this is a temp step while we incorporate required token handling
-          // for criminal record endpoint asa middleware
+          // TEMP: this is a temp step while we incorporate required token
+          // handling for criminal record endpoint asa middleware
           const { success } = await api.prepareRequest()
           if (!success) {
             throw Error('Failed to prepare upload criminal record request')
