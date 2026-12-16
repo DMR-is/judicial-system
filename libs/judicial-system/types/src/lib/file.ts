@@ -120,19 +120,12 @@ const isVerdictAppealStatementCategory = (category?: string | null): boolean =>
 
 // The files the district court sends the public prosecution office in a
 // verdict appeal, such as the court record with transcribed depositions. They
-// are for the office alone, so they are deliberately not part of
+// are for the office alone, so the category is deliberately not part of
 // verdictAppealFileCategories, which the parties and the court of appeals see.
-export const districtCourtVerdictAppealCaseFileCategories = [
-  CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
-]
-
 export const isDistrictCourtVerdictAppealCaseFileCategory = (
   category?: string | null,
 ): boolean =>
-  Boolean(category) &&
-  districtCourtVerdictAppealCaseFileCategories.includes(
-    category as CaseFileCategory,
-  )
+  category === CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE
 
 // The files the public prosecution office sends in a verdict appeal. They
 // belong to the appeal as a whole, not to any one party, so they name no party.
