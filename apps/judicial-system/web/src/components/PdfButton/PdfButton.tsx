@@ -32,6 +32,7 @@ interface Props {
     | 'verdictServiceCertificate'
     | 'appealVerdictServiceCertificate'
     | 'rulingSentToPrisonAdmin'
+    | 'appealVerdictSentToPrisonAdmin'
     | 'appealSummons'
     | 'appealAppointmentLetter'
 

@@ -3,7 +3,13 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { Accordion, AccordionItem, Box, Text } from '@judicial/island-ui/core'
+import {
+  Accordion,
+  AccordionItem,
+  Box,
+  Tag,
+  Text,
+} from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
@@ -77,6 +83,7 @@ import {
   getAppealVerdictReviewCards,
   getAppealVerdictReviewDeadlineText,
   getAppealVerdictReviewDecisions,
+  getAppealVerdictTitle,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsRequiringAppealVerdictReview,
   isAppealVerdictReader,
@@ -237,6 +244,10 @@ const IndictmentOverview: FC = () => {
     ? getAppealSummonsServiceBanners(workingCase, lawyers)
     : []
 
+  const appealVerdictTitle = getAppealVerdictTitle(
+    workingCase.verdictAppealCase?.appealRulingType,
+  )
+
   const appealVerdictReviewDeadlineText = getAppealVerdictReviewDeadlineText(
     prosecutionSupremeCourtAppealDeadline,
   )
@@ -322,9 +333,25 @@ const IndictmentOverview: FC = () => {
           }
         />
         <FormContentContainer>
-          <PageTitle>
-            {caseIsClosed ? strings.completedTitle : strings.inProgressTitle}
-          </PageTitle>
+          {isShowingAppealVerdict ? (
+            // The page is about the court of appeals verdict, and says so
+            // twice: in the heading and in the tag beside it.
+            <Box
+              display="flex"
+              justifyContent="spaceBetween"
+              alignItems="flexStart"
+              columnGap={2}
+            >
+              <PageTitle>{appealVerdictTitle}</PageTitle>
+              <Tag variant="darkerBlue" outlined disabled>
+                {appealVerdictTitle}
+              </Tag>
+            </Box>
+          ) : (
+            <PageTitle>
+              {caseIsClosed ? strings.completedTitle : strings.inProgressTitle}
+            </PageTitle>
+          )}
           <CourtCaseInfo
             workingCase={workingCase}
             // The page is about the court of appeals verdict once that court
@@ -475,7 +502,7 @@ const IndictmentOverview: FC = () => {
               <>
                 <VerdictAppealFiles />
                 <AppealCaseFilesOverview />
-                <Accordion dividerOnBottom={false} dividerOnTop={false}>
+                <Accordion dividerOnTop={false}>
                   <AccordionItem
                     id="districtCourtCaseFiles"
                     labelVariant="h3"

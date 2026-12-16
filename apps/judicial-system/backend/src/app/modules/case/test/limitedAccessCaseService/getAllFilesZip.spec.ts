@@ -19,6 +19,7 @@ import { FileService } from '../../../file'
 import {
   Case,
   CaseFile,
+  CivilClaimant,
   Defendant,
   DefendantEventLog,
   Subpoena,
@@ -769,6 +770,46 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
       expect(
         mockAppealAppointmentLetterService.getPdf,
       ).not.toHaveBeenCalledWith(theCase, { defendant: otherDefendant })
+    })
+
+    // The defence answers every civil claim on the case, so every
+    // spokesperson's letter goes in a defender's zip - but only a defender
+    // the court has confirmed.
+    it("should request every spokesperson's letter for a defender on the case", async () => {
+      const claimOnClient = {
+        id: 'claimant-1',
+        defendantIds: ['defendant-1'],
+      } as CivilClaimant
+      const claimOnOther = {
+        id: 'claimant-2',
+        defendantIds: ['defendant-2'],
+      } as CivilClaimant
+      const theCase = makeIndictmentCase({
+        defendants: [makeDefendant({ id: 'defendant-1' })],
+        civilClaimants: [claimOnClient, claimOnOther],
+      })
+
+      await limitedAccessCaseService.getAllFilesZip(theCase, user, transaction)
+
+      expect(mockAppealAppointmentLetterService.getPdf).toHaveBeenCalledWith(
+        theCase,
+        { civilClaimant: claimOnClient },
+      )
+      expect(mockAppealAppointmentLetterService.getPdf).toHaveBeenCalledWith(
+        theCase,
+        { civilClaimant: claimOnOther },
+      )
+    })
+
+    it("should not request a spokesperson's letter for a defender the court has not confirmed", async () => {
+      const theCase = makeIndictmentCase({
+        defendants: [makeDefendant({ isDefenderChoiceConfirmed: false })],
+        civilClaimants: [{ id: 'claimant-1' } as CivilClaimant],
+      })
+
+      await limitedAccessCaseService.getAllFilesZip(theCase, user, transaction)
+
+      expect(mockAppealAppointmentLetterService.getPdf).not.toHaveBeenCalled()
     })
   })
 })
