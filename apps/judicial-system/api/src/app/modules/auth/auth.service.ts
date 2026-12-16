@@ -171,8 +171,9 @@ export class AuthService {
 
     // Lawyers must be on the lawyer registry to get access, regardless of
     // whether they are assigned as defenders, spokespersons or victim lawyers.
-    // Request-case defenders no longer require a case-level (or defendant-level)
-    // lookup at login — case assignment only gates which cases appear later.
+    // Request-case defenders no longer require a case-level (or
+    // defendant-level) lookup at login — case assignment only gates which cases
+    // appear later.
     let lawyerRegistryInfo: Lawyer | null = null
 
     try {
@@ -195,9 +196,10 @@ export class AuthService {
     // for login — defenders without active cases still get an empty case list.
     return [
       {
-        // Reason for this is so we trust the nationalId from the authentication provider
-        // just in case the lawyer registry does something strange, we don't want to create
-        // a user with a nationalId that is not the same as the one from the authentication provider
+        // Reason for this is so we trust the nationalId from the authentication
+        // provider just in case the lawyer registry does something strange, we
+        // don't want to create a user with a nationalId that is not the same as
+        // the one from the authentication provider
         nationalId: nationalId,
         name: lawyerRegistryInfo.name,
         role: UserRole.DEFENDER,

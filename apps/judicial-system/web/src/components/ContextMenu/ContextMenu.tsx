@@ -29,7 +29,10 @@ export interface ContextMenuItem {
 
 export type MenuItems = ContextMenuItem[]
 
-/** Placement of the menu relative to the trigger (Ariakit popover placement). Default: bottom-start */
+/**
+ * Placement of the menu relative to the trigger (Ariakit popover placement).
+ * Default: bottom-start
+ */
 export type ContextMenuPlacement =
   | 'top'
   | 'top-start'
@@ -54,13 +57,16 @@ interface ContextMenuProps {
   // Custom element to be used as the menu button
   render?: ReactElement
 
-  // Where the menu is positioned relative to the trigger (default: bottom-start)
+  // Where the menu is positioned relative to the trigger (default:
+  // bottom-start)
   placement?: ContextMenuPlacement
 
-  // Gap between the menu and the trigger in px (default: 8). Use 0 for flush alignment.
+  // Gap between the menu and the trigger in px (default: 8). Use 0 for flush
+  // alignment.
   gutter?: number
 
-  // Skidding along the anchor (e.g. for left placement: negative = up, positive = down)
+  // Skidding along the anchor (e.g. for left placement: negative = up,
+  // positive = down)
   shift?: number
 }
 

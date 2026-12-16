@@ -20,6 +20,7 @@ import {
 } from '@judicial/judicial-system/types'
 
 import {
+  Case,
   CivilClaimant,
   CourtSession,
   Defendant,
@@ -35,6 +36,30 @@ export const canUserModifyCaseFileCategory = (
 ): boolean =>
   category !== CaseFileCategory.VERDICT_APPEAL_RULING ||
   isCourtOfAppealsUser(user)
+
+// The prosecution's verdict-appeal statement belongs to the appeal
+// prosecutor: sending it accepts any such file on the case, so only they may
+// add or remove one. The Court of Appeals may act on the prosecution's behalf.
+const prosecutionVerdictAppealStatementCategories = [
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+]
+
+export const canUploadProsecutionVerdictAppealStatement = (
+  theCase: Pick<Case, 'appealProsecutorId'>,
+  user: User | undefined,
+): boolean =>
+  isCourtOfAppealsUser(user) ||
+  Boolean(user?.id && user.id === theCase.appealProsecutorId)
+
+export const canChangeProsecutionVerdictAppealStatementFile = (
+  theCase: Pick<Case, 'appealProsecutorId'>,
+  user: User | undefined,
+  category?: CaseFileCategory | null,
+): boolean =>
+  !category ||
+  !prosecutionVerdictAppealStatementCategories.includes(category) ||
+  canUploadProsecutionVerdictAppealStatement(theCase, user)
 
 // Until the verdict appeal is completed, the court of appeals' judgment or
 // ruling is a draft the court can still replace, and only the court sees it.
@@ -189,7 +214,8 @@ const getDefenceUserIndictmentCaseFileCategories = (
   civilClaimants?: CivilClaimant[],
 ) => {
   // Confirmed appeal advocates see the same indictment file set as a district
-  // defender with case-file access — whether or not they were the héraðsverjandi.
+  // defender with case-file access — whether or not they were the
+  // héraðsverjandi.
   if (
     Defendant.isConfirmedDefenderOfDefendantWithCaseFileAccess(
       nationalId,
@@ -384,9 +410,11 @@ const canDefenceUserViewCaseFile = ({
       }
     }
 
-    // TODO: This is not optimal as we can have multiple users that have identical names.
-    // It is unlikely that a defenders with identical user names have been assigned to the same case but we should remove that possibility for sure.
-    // Since defenders aren't registered in the system we should rather rely on the user's national id when submitting a file
+    // TODO: This is not optimal as we can have multiple users that have
+    // identical names. It is unlikely that a defenders with identical user
+    // names have been assigned to the same case but we should remove that
+    // possibility for sure. Since defenders aren't registered in the system we
+    // should rather rely on the user's national id when submitting a file
     const hasUserSubmittedCaseFile =
       (submittedBy || fileRepresentative) &&
       (userName === submittedBy || userName === fileRepresentative)

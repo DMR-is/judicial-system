@@ -320,8 +320,8 @@ export const PdfDocument = async (title?: string): Promise<PdfDocument> => {
         filePdfDoc.getPageIndices(),
       )
 
-      // Always scale to A4 so all merged pages have consistent size (small pages
-      // were previously added as-is and appeared tiny next to A4 pages).
+      // Always scale to A4 so all merged pages have consistent size (small
+      // pages were previously added as-is and appeared tiny next to A4 pages).
       // Every page is scaled before any of them is added, so a page that cannot
       // be scaled leaves the document untouched instead of half merged.
       const scaledPages = pages.map((page) => {

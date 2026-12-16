@@ -1,9 +1,10 @@
 import eslintPluginSimpleImportSort from 'eslint-plugin-simple-import-sort'
 
-import baseConfig from '../../../eslint.config.mjs'
+import baseConfig, { commentMaxLen } from '../../../eslint.config.mjs'
 
 export default [
   ...baseConfig,
+  ...commentMaxLen,
   { plugins: { 'simple-import-sort': eslintPluginSimpleImportSort } },
   {
     rules: {

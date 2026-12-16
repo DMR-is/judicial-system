@@ -26,8 +26,8 @@ export type UpdateVictim = {
   lawyerAccessToRequest?: RequestSharedWhen
 }
 
-// Sequelize returns [affectedRows, rows] from update; naming the two halves keeps
-// the tuple from leaking to callers.
+// Sequelize returns [affectedRows, rows] from update; naming the two halves
+// keeps the tuple from leaking to callers.
 export type UpdatedVictims = {
   numberOfAffectedRows: number
   victims: Victim[]

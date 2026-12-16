@@ -258,8 +258,8 @@ describe('AppealDecisionRepositoryService', () => {
         { transaction },
       )
 
-      // conflictFields are emitted verbatim into ON CONFLICT (...), so they must
-      // be the DB column names. camelCase would fail at runtime.
+      // conflictFields are emitted verbatim into ON CONFLICT (...), so they
+      // must be the DB column names. camelCase would fail at runtime.
       expect(model.upsert).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({

@@ -5,7 +5,8 @@ import type { LawyerRegistryData } from '../repository'
 // every night, so these are seeded locally by seeders/seed_lawyer_registry.js
 // and re-added on every replacement in test environments (see populate in
 // lawyerRegistry.service.ts). The national id is the one the e2e defender
-// logs in with (apps/system-e2e/src/support/urls.ts). Keep the two lists in sync.
+// logs in with (apps/system-e2e/src/support/urls.ts). Keep the two lists in
+// sync.
 export const testLawyers: LawyerRegistryData[] = [
   {
     name: 'Test Verjandi',

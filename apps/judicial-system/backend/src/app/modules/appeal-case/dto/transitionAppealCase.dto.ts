@@ -12,8 +12,8 @@ export class TransitionAppealCaseDto {
 
   /**********
    * The defendant the transition applies to. Required when withdrawing a
-   * verdict appeal, which is withdrawn for one defendant at a time; meaningless for
-   * every other transition.
+   * verdict appeal, which is withdrawn for one defendant at a time; meaningless
+   * for every other transition.
    **********/
   @IsOptional()
   @IsUUID()

@@ -57,9 +57,9 @@ interface PoliceUploadListMenuProps {
   defendants?: Pick<Defendant, 'name' | 'policeCaseNumbers' | 'gender'>[] | null
 }
 
-/* We need to make sure this list is not rerenderd unless the props are changing.
- * Since we passing `setAllUploaded` to the children and they are calling it within a useEffect
- * causing a endless rendering loop.
+/* We need to make sure this list is not rerenderd unless the props are
+ * changing. Since we passing `setAllUploaded` to the children and they are
+ * calling it within a useEffect causing a endless rendering loop.
  */
 const PoliceUploadListMemo: FC<PoliceUploadListMenuProps> = memo(
   ({

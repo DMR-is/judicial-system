@@ -7,7 +7,7 @@ import { FlatCompat } from '@eslint/eslintrc'
 import js from '@eslint/js'
 import nx from '@nx/eslint-plugin'
 
-import baseConfig from '../../../eslint.config.mjs'
+import baseConfig, { commentMaxLen } from '../../../eslint.config.mjs'
 
 const compat = new FlatCompat({
   baseDirectory: dirname(fileURLToPath(import.meta.url)),
@@ -42,6 +42,7 @@ const caseSchemaTypeImport = {
 
 export default [
   ...baseConfig,
+  ...commentMaxLen,
   ...nx.configs['flat/react'],
   ...compat.extends('plugin:jsx-a11y/strict'),
   {

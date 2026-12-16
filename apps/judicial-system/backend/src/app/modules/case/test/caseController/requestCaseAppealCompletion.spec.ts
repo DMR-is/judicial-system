@@ -640,10 +640,10 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
     })
   })
 
-  // The appeal was filed by a party, not recorded in the court record, so it has
-  // no decision = APPEAL row. Re-completing after a correction must not read that
-  // absence as "nobody appealed" - doing so used to delete the appeal along with
-  // the briefs and statements filed for it.
+  // The appeal was filed by a party, not recorded in the court record, so it
+  // has no decision = APPEAL row. Re-completing after a correction must not
+  // read that absence as "nobody appealed" - doing so used to delete the appeal
+  // along with the briefs and statements filed for it.
   describe('re-completing a request case whose appeal was made out of court', () => {
     const outOfCourtEventId = uuid()
     const theCase = {

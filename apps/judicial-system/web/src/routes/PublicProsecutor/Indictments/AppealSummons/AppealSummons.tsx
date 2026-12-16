@@ -78,7 +78,8 @@ const AppealSummons = () => {
       user,
     )
   // Issue still needs a standing appeal (via mayIssue). Edit is allowed on an
-  // existing draft/confirmed summons even when every appeal was later withdrawn.
+  // existing draft/confirmed summons even when every appeal was later
+  // withdrawn.
   const mayAccess = isEdit ? mayEdit : mayIssue
 
   const [sections, setSections] = useState<AppealSummonsFormSection[]>([])

@@ -110,8 +110,8 @@ describe('AppealSections', () => {
     expect(screen.queryByText(progressedMessage)).not.toBeInTheDocument()
   })
 
-  // The court record did not create this appeal, so correcting it cannot take the
-  // appeal away - editing the decisions would only put the two out of step.
+  // The court record did not create this appeal, so correcting it cannot take
+  // the appeal away - editing the decisions would only put the two out of step.
   it('is disabled when a party appealed out of court', () => {
     renderComponent({
       ...baseCase,

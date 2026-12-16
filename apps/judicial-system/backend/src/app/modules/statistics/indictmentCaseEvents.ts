@@ -189,7 +189,8 @@ const caseSentToCourt = (c: Case): IndictmentCaseEvent | undefined => {
 }
 
 // used to aggregate case subtypes without creating complicated post-processing
-// where we assume the the case subtypes are confirmed when a case is sent to court
+// where we assume the the case subtypes are confirmed when a case is sent to
+// court
 const caseSubtypesConfirmed = (c: Case): IndictmentCaseEvent[] | undefined => {
   const date = EventLog.getEventLogDateByEventType(
     EventType.INDICTMENT_CONFIRMED,

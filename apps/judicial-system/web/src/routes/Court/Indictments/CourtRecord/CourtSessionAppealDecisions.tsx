@@ -59,12 +59,12 @@ const CourtSessionAppealDecisions: FC<Props> = ({
     return null
   }
 
-  // Correcting the court record re-opens the session, so isConfirmed alone stops
-  // guarding the decisions from that point on. Once the appeal they produced has
-  // left the court record's reach - a party filed its own appeal, or Landsréttur
-  // has the case - they stay locked through the correction (see
-  // appealCorrectionLock). courtSession.service.upsertAppealDecision rejects the
-  // same cases server-side.
+  // Correcting the court record re-opens the session, so isConfirmed alone
+  // stops guarding the decisions from that point on. Once the appeal they
+  // produced has left the court record's reach - a party filed its own appeal,
+  // or Landsréttur has the case - they stay locked through the correction (see
+  // appealCorrectionLock). courtSession.service.upsertAppealDecision rejects
+  // the same cases server-side.
   const lock = appealCorrectionLock(
     rulingOrderAppealCase(workingCase, rulingFileId),
   )
@@ -119,7 +119,8 @@ const CourtSessionAppealDecisions: FC<Props> = ({
       name?: string | null
       // Nominative form for the radio labels (Ákærði / Kröfuhafi / Sækjandi)
       nominative: string
-      // Genitive form for the title and announcement (ákærða / kröfuhafa / sækjanda)
+      // Genitive form for the title and announcement (ákærða / kröfuhafa /
+      // sækjanda)
       genitive: string
     },
   ) => {
@@ -151,11 +152,11 @@ const CourtSessionAppealDecisions: FC<Props> = ({
       { value: CaseAppealDecision.NOT_APPLICABLE, label: 'Á ekki við' },
     ]
 
-    // The announcement (yfirlýsing) becomes part of the court record, so picking
-    // a decision must never silently discard text the judge typed. Only the
-    // auto-filled default is managed: fill it in when appealing into an empty
-    // field, clear it when moving off APPEAL if the field still holds that
-    // default, and otherwise keep whatever is there.
+    // The announcement (yfirlýsing) becomes part of the court record, so
+    // picking a decision must never silently discard text the judge typed. Only
+    // the auto-filled default is managed: fill it in when appealing into an
+    // empty field, clear it when moving off APPEAL if the field still holds
+    // that default, and otherwise keep whatever is there.
     const appealAnnouncement = `${nominative} kærir úrskurðinn til Landsréttar.`
     const currentAnnouncement = decision?.announcement ?? ''
     const announcementFor = (value: CaseAppealDecision) => {

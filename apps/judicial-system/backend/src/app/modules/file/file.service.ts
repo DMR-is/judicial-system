@@ -73,7 +73,10 @@ import { AttachRulingOrderDocumentDto } from './dto/attachRulingOrderDocument.dt
 import { CreateFileDto } from './dto/createFile.dto'
 import { CreatePresignedPostDto } from './dto/createPresignedPost.dto'
 import { UpdateFileDto } from './dto/updateFile.dto'
-import { canUserModifyCaseFileCategory } from './guards/caseFileCategory'
+import {
+  canUploadProsecutionVerdictAppealStatement,
+  canUserModifyCaseFileCategory,
+} from './guards/caseFileCategory'
 import { DeleteFileResponse } from './models/deleteFile.response'
 import { DeliverResponse } from './models/deliver.response'
 import { PresignedPost } from './models/presignedPost.model'
@@ -695,6 +698,19 @@ export class FileService {
         )
       }
 
+      // The prosecution's statement is the appeal prosecutor's to file, and
+      // sending it accepts whatever prosecution statement file is on the case,
+      // so nobody else may put one there. The Court of Appeals may still
+      // upload it on the prosecution's behalf.
+      if (
+        !isDefenceStatementCategory &&
+        !canUploadProsecutionVerdictAppealStatement(theCase, user)
+      ) {
+        throw new ForbiddenException(
+          `Only the appeal prosecutor can upload the prosecution verdict appeal statement for case ${theCase.id}`,
+        )
+      }
+
       const party = {
         defendantId: createFile.defendantId,
         civilClaimantId: createFile.civilClaimantId,
@@ -712,7 +728,8 @@ export class FileService {
       )
 
       // An expired deadline still allows upload — late filing is accepted; only
-      // a missing deadline blocks (the court has not opened the statement window).
+      // a missing deadline blocks (the court has not opened the statement
+      // window).
       if (!statementDeadline?.deadline) {
         throw new BadRequestException(
           `Cannot upload a verdict appeal statement when the statement deadline for case ${theCase.id} is missing`,
@@ -867,9 +884,9 @@ export class FileService {
 
   // A ruling order pronounced orally in a court session gets its case file when
   // it is pronounced, before there is anything to store: the court record links
-  // to it, and the parties' appeal decisions and any appeal are keyed on it. The
-  // district court writes the ruling up and fills the document in later, and
-  // only if the ruling is appealed - until then the key is empty.
+  // to it, and the parties' appeal decisions and any appeal are keyed on it.
+  // The district court writes the ruling up and fills the document in later,
+  // and only if the ruling is appealed - until then the key is empty.
   //
   // Deliberately not routed through createCaseFile, which expects a key for an
   // object already uploaded to S3 and would queue the file for delivery to the
@@ -1216,11 +1233,11 @@ export class FileService {
   }
 
   // The district court writes up a ruling order that was pronounced orally and
-  // uploads the document. It fills in the ruling that already exists rather than
-  // creating a new file: the court record points at that one, and the parties'
-  // appeal decisions and any appeal are keyed on it, so a new file would strand
-  // all of it - and the ruling would lose the name it was given when it was
-  // pronounced.
+  // uploads the document. It fills in the ruling that already exists rather
+  // than creating a new file: the court record points at that one, and the
+  // parties' appeal decisions and any appeal are keyed on it, so a new file
+  // would strand all of it - and the ruling would lose the name it was given
+  // when it was pronounced.
   async attachRulingOrderDocument(
     theCase: Case,
     caseFile: CaseFile,
@@ -1240,9 +1257,9 @@ export class FileService {
 
     // Two uploads racing each other both pass the check above, each holding its
     // own copy of a ruling that had no document when it was read. The update is
-    // therefore the only thing that can decide between them: it matches a ruling
-    // that still has no document, so the loser affects no rows and is rejected
-    // instead of replacing the document the winner just wrote up.
+    // therefore the only thing that can decide between them: it matches a
+    // ruling that still has no document, so the loser affects no rows and is
+    // rejected instead of replacing the document the winner just wrote up.
     const { numberOfAffectedRows: affectedRows, caseFiles: updatedCaseFiles } =
       await this.caseFileRepositoryService.updateByIdAndCaseWithoutDocument(
         caseFile.id,
@@ -1265,10 +1282,10 @@ export class FileService {
 
     const updatedCaseFile = updatedCaseFiles[0]
 
-    // The ruling finally has a document to deliver to the court (police delivery
-    // waits for case completion when the ruling is linked in a confirmed court
-    // session), which is what createCaseFile would have queued had the ruling
-    // arrived as an upload in the first place.
+    // The ruling finally has a document to deliver to the court (police
+    // delivery waits for case completion when the ruling is linked in a
+    // confirmed court session), which is what createCaseFile would have queued
+    // had the ruling arrived as an upload in the first place.
     this.addMessagesForIndictmentCaseFileDeliveryToQueue(
       theCase,
       updatedCaseFile,

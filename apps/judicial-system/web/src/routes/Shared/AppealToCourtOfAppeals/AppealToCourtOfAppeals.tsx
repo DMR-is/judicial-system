@@ -67,7 +67,7 @@ const AppealToCourtOfAppeals = () => {
     someFilesError,
     addUploadFiles,
     removeUploadFile,
-    updateUploadFile,
+    uploadPendingFiles,
   } = useUploadFiles(workingCase.caseFiles)
 
   const appealBriefType = !isDefenceUser(user)
@@ -100,10 +100,7 @@ const AppealToCourtOfAppeals = () => {
   }/${workingCase.id}`
 
   const handleNextButtonClick = useCallback(async () => {
-    const uploadResult = await handleUpload(
-      uploadFiles.filter((file) => file.percent === 0),
-      updateUploadFile,
-    )
+    const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (uploadResult !== 'ALL_SUCCEEDED') {
       return
@@ -116,8 +113,7 @@ const AppealToCourtOfAppeals = () => {
     }
   }, [
     handleUpload,
-    uploadFiles,
-    updateUploadFile,
+    uploadPendingFiles,
     createAppealCase,
     workingCase.id,
     rulingFileId,

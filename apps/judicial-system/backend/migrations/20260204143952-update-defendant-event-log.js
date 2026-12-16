@@ -34,7 +34,8 @@ module.exports = {
         },
       )
 
-      // Insert INDICTMENT_REVIEWED events as defendant events (one per defendant)
+      // Insert INDICTMENT_REVIEWED events as defendant events (one per
+      // defendant)
       await queryInterface.sequelize.query(
         `
         INSERT INTO "defendant_event_log" (

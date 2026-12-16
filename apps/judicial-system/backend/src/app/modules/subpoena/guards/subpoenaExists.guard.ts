@@ -54,7 +54,8 @@ export class SubpoenaExistsGuard implements CanActivate {
       }
 
       if (subpoena.created > splitCase.created) {
-        // Subpoena was created after the split case was created, so it cannot be accessed from the parent case
+        // Subpoena was created after the split case was created, so it cannot
+        // be accessed from the parent case
         return false
       }
     }

@@ -25,6 +25,7 @@ import {
   PunishmentType,
   RequestSharedWithDefender,
   restrictionCases,
+  ServiceRequirement,
   stringTypes,
   SubpoenaType,
   trackedNotificationTypes,
@@ -878,6 +879,46 @@ export const verdictAppealDeadlineCaseInclude: Includeable[] = [
   },
 ]
 
+// The cases whose court of appeals verdict service certificates may be due
+// for LÖKE: the verdict appeal case with its bench, which the certificate
+// names, and the defendants whose court of appeals verdict was served on them,
+// with their event logs, which tell whether the certificate was already sent.
+export const appealVerdictServiceCertificateCaseInclude: Includeable[] = [
+  {
+    model: User,
+    as: 'judge',
+    required: false,
+    include: [{ model: Institution, as: 'institution' }],
+  },
+  {
+    model: AppealCase,
+    as: 'verdictAppealCase',
+    required: true,
+    include: [appealJudgesInclude],
+  },
+  {
+    model: Defendant,
+    as: 'defendants',
+    required: true,
+    include: [
+      {
+        model: DefendantEventLog,
+        as: 'eventLogs',
+        required: false,
+      },
+      {
+        model: AppealVerdict,
+        as: 'appealVerdicts',
+        required: true,
+        where: {
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          serviceDate: { [Op.ne]: null },
+        },
+      },
+    ],
+  },
+]
+
 // The digital mailbox lists a defendant's indictment cases by their
 // arraignment, so the date log is joined required and filtered down to it.
 // A case under verdict appeal is listed as in progress once the appeal
@@ -1301,9 +1342,9 @@ const linkedCaseCivilClaimantAccessAttributes: (keyof CivilClaimant)[] = [
 const normalizeNationalId = (nationalId: string): string =>
   nationalId.replace(/-/g, '')
 
-// District or court of appeals confirmation for the defence user on a linked case.
-// Waived appeal appointments and removed appeal spokespersons stay out, matching
-// Defendant.isConfirmedAppealDefenderOfDefendant /
+// District or court of appeals confirmation for the defence user on a linked
+// case. Waived appeal appointments and removed appeal spokespersons stay out,
+// matching Defendant.isConfirmedAppealDefenderOfDefendant /
 // CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant.
 const linkedCaseDefendantWhereForDefenceUser = (
   defenderNationalId: string,
@@ -1412,8 +1453,8 @@ const getLinkedCaseCivilClaimantsInclude = (
 
 // The case graph a limited access user is served. A defence user only ever
 // sees the parties they act for on the cases linked to this one (district or
-// court of appeals confirmation), so their national id - stored without a separator -
-// narrows those joins; any other caller reads the links unfiltered.
+// court of appeals confirmation), so their national id - stored without a
+// separator - narrows those joins; any other caller reads the links unfiltered.
 export const getLimitedAccessCaseInclude = (
   defenceUserNationalId?: string,
 ): Includeable[] => {
@@ -1818,10 +1859,10 @@ export const getLimitedAccessCaseInclude = (
           ],
         },
         {
-          // A split case takes the civil claimants that applied to the defendant
-          // who left with it, so a spokesperson can be a confirmed party here.
-          // The attributes are the ones that decide whether they may open it
-          // (district or court of appeals confirmation).
+          // A split case takes the civil claimants that applied to the
+          // defendant who left with it, so a spokesperson can be a confirmed
+          // party here. The attributes are the ones that decide whether they
+          // may open it (district or court of appeals confirmation).
           model: CivilClaimant,
           as: 'civilClaimants',
           attributes: linkedCaseCivilClaimantAccessAttributes,

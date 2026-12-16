@@ -264,9 +264,9 @@ export class AppealDecisionRepositoryService {
     }
   }
 
-  // Removes every party's decision for a ruling. Used when a court session stops
-  // being a ruling order (its ruling type moves away from ORDER): there is no
-  // file to carry the decisions onto, so they must not be left orphaned.
+  // Removes every party's decision for a ruling. Used when a court session
+  // stops being a ruling order (its ruling type moves away from ORDER): there
+  // is no file to carry the decisions onto, so they must not be left orphaned.
   async deleteAllForRuling(
     caseId: string,
     rulingFileId: string,

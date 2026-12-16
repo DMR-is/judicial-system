@@ -23,7 +23,8 @@ import {
   FormContentContainer,
   FormContext,
   FormFooter,
-  // IndictmentsLawsBrokenAccordionItem, NOTE: Temporarily hidden while list of laws broken is not complete
+  // IndictmentsLawsBrokenAccordionItem, NOTE: Temporarily hidden while list of
+  // laws broken is not complete
   InfoCardClosedIndictment,
   Modal,
   PageHeader,

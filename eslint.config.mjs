@@ -1,5 +1,30 @@
 import nx from '@nx/eslint-plugin'
+import stylistic from '@stylistic/eslint-plugin'
 import eslintPluginLocalRules from 'eslint-plugin-local-rules'
+
+// Prettier never rewraps comments, so their width is checked here. `comments`
+// applies to lines that are only a comment. `code` has no off value (0 fires
+// on every line), so it is set high: Prettier owns the width of code.
+export const commentMaxLen = [
+  { plugins: { '@stylistic': stylistic } },
+  {
+    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
+    rules: {
+      '@stylistic/max-len': [
+        'error',
+        {
+          code: 100000,
+          comments: 80,
+          ignoreUrls: true,
+          // directive comments, and a comment line holding a single token
+          // (a path, a qualified name), which cannot be wrapped
+          ignorePattern:
+            '(eslint-(disable|enable)|@ts-(expect-error|ignore|nocheck)|prettier-ignore|^\\s*(//+|/?\\*+)\\s*\\S+$)',
+        },
+      ],
+    },
+  },
+]
 
 export default [
   ...nx.configs['flat/base'],

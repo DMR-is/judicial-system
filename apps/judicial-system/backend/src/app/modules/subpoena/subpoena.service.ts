@@ -168,7 +168,8 @@ export class SubpoenaService {
 
     this.queueSubpoenaRevocationMessages(theCase, defendantsToProcess, user)
 
-    // Queue messages for delivering subpoenas to court and national commissioners office
+    // Queue messages for delivering subpoenas to court and national
+    // commissioners office
     await this.queueSubpoenaDeliveryMessages(
       theCase,
       defendantsToProcess,
@@ -270,7 +271,8 @@ export class SubpoenaService {
     hashAlgorithm: HashAlgorithm,
     transaction: Transaction,
   ): Promise<Subpoena> {
-    // The subpoena may belong to a split case, so we do not pass in the current case id here
+    // The subpoena may belong to a split case, so we do not pass in the current
+    // case id here
     return this.subpoenaRepositoryService.update(
       subpoena.caseId,
       subpoena.defendantId,

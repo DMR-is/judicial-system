@@ -413,7 +413,8 @@ describe('CaseController - Transition', () => {
             state: CaseFileState.STORED_IN_COURT,
             category: CaseFileCategory.RULING,
           },
-          // Linked in a confirmed court session — delivered to LÖKE on complete.
+          // Linked in a confirmed court session — delivered to LÖKE on
+          // complete.
           {
             id: caseFileId3,
             key: uuid(),
@@ -430,7 +431,8 @@ describe('CaseController - Transition', () => {
             category: CaseFileCategory.COURT_INDICTMENT_RULING_ORDER,
             isPronouncedOrally: true,
           },
-          // Written up but not linked in a confirmed court session — not to LÖKE.
+          // Written up but not linked in a confirmed court session — not to
+          // LÖKE.
           {
             id: caseFileId5,
             key: uuid(),

@@ -43,7 +43,8 @@ export class MessageSuspension extends Model {
   delaySeconds!: number
 
   // National id of the user who last toggled this category. Stored without a
-  // foreign key because the super admin role is not persisted in the user table.
+  // foreign key because the super admin role is not persisted in the user
+  // table.
   @Column({ type: DataType.STRING, allowNull: true })
   @ApiPropertyOptional({ type: String })
   modifiedBy?: string

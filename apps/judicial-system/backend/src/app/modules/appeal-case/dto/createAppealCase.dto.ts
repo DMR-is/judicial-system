@@ -27,7 +27,8 @@ export class CreateAppealCaseDto {
 
   /**********
    * The defendant whose verdict is being appealed. Required for - and only
-   * meaningful to - a verdict appeal, which is filed for one specific defendant.
+   * meaningful to - a verdict appeal, which is filed for one specific
+   * defendant.
    **********/
   @IsOptional()
   @IsUUID()
@@ -50,7 +51,8 @@ export class CreateAppealCaseDto {
    * The defender who filed the verdict appeal, when the public prosecution
    * office registers it - typically a new defender with rights before the court
    * of appeals, who is not the defender of record. Recorded on the defendant as
-   * information only; no access follows until the court of appeals confirms them.
+   * information only; no access follows until the court of appeals confirms
+   * them.
    **********/
   @IsOptional()
   @IsString()

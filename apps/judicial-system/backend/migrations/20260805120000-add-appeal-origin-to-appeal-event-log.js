@@ -4,21 +4,21 @@
 // party filing directly within the appeal deadline (OUT_OF_COURT).
 //
 // Why this cannot be derived. An in-court appeal is identified by a
-// decision = APPEAL row on appeal_decision, but an out-of-court appellant has no
-// such row - they appealed precisely because they postponed in court. So "this
-// side has no APPEAL row" cannot distinguish an out-of-court appellant from an
-// in-court one whose decision was corrected away, and correction reconciliation
-// has to treat those opposites: preserve the first, discard the second. Without
-// a recorded origin it discarded both, deleting real out-of-court appeals (and
-// the briefs and statements filed for them) when a completed case was reopened,
-// corrected and re-completed.
+// decision = APPEAL row on appeal_decision, but an out-of-court appellant has
+// no such row - they appealed precisely because they postponed in court. So
+// "this side has no APPEAL row" cannot distinguish an out-of-court appellant
+// from an in-court one whose decision was corrected away, and correction
+// reconciliation has to treat those opposites: preserve the first, discard the
+// second. Without a recorded origin it discarded both, deleting real
+// out-of-court appeals (and the briefs and statements filed for them) when a
+// completed case was reopened, corrected and re-completed.
 //
 // Backfill derives the origin from the decision rows, which is correct for
 // history because a correction that would have made the derivation wrong is the
 // very thing that used to delete the appeal - so no surviving appeal can be in
 // that state. It reads only appeal_decision / appeal_case / appeal_event_log,
-// never the legacy case columns, so it is unaffected by whether the columns have
-// been dropped yet and imposes no ordering against those drops.
+// never the legacy case columns, so it is unaffected by whether the columns
+// have been dropped yet and imposes no ordering against those drops.
 //
 // The second backfill statement classifies every APPEALED event the first one
 // did not, so none are left unset and the check constraint added at the end can
@@ -71,8 +71,8 @@ module.exports = {
         { transaction },
       )
 
-      // Every remaining APPEALED event was filed out of court. Other event types
-      // keep a null origin - it means nothing for them.
+      // Every remaining APPEALED event was filed out of court. Other event
+      // types keep a null origin - it means nothing for them.
       await queryInterface.sequelize.query(
         `
         UPDATE appeal_event_log
@@ -85,12 +85,12 @@ module.exports = {
 
       // Pin the invariant now that every row satisfies it: an origin is present
       // exactly on APPEALED events. This is the reason the column is nullable
-      // rather than NOT NULL - the other event types must have no origin - and it
-      // is stronger than NOT NULL would be, because it constrains both
+      // rather than NOT NULL - the other event types must have no origin - and
+      // it is stronger than NOT NULL would be, because it constrains both
       // directions. It also means the null-is-out-of-court fallback in the
       // service code can never be reached by a new row, so a future
-      // appeal-creation path cannot quietly omit the origin and have its appeals
-      // silently treated as out-of-court.
+      // appeal-creation path cannot quietly omit the origin and have its
+      // appeals silently treated as out-of-court.
       await queryInterface.sequelize.query(
         `
         ALTER TABLE appeal_event_log

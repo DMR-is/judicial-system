@@ -186,7 +186,8 @@ describe('useAppealEndOfSessionBookings', () => {
     const { result } = renderBookings()
     const accusedAnnouncement = 'Varnaraðili íhugar'
 
-    // Typing writes the announcement to the working case as well as reporting it
+    // Typing writes the announcement to the working case as well as reporting
+    // it
     act(() =>
       setWorkingCase((prev) => ({
         ...prev,

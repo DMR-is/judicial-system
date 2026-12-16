@@ -17,7 +17,8 @@ export enum EventType {
   INDICTMENT_SPLIT_COMPLETED = 'INDICTMENT_SPLIT_COMPLETED',
   INDICTMENT_REOPENED = 'INDICTMENT_REOPENED',
   // An in-court ruling-order appeal was deleted because a confirmed court
-  // session was corrected to remove the appeal before it left the district court.
+  // session was corrected to remove the appeal before it left the district
+  // court.
   APPEAL_DELETED = 'APPEAL_DELETED',
 }
 
@@ -27,6 +28,8 @@ export enum DefendantEventType {
   SENT_TO_PRISON_ADMIN = 'SENT_TO_PRISON_ADMIN',
   OPENED_BY_PRISON_ADMIN = 'OPENED_BY_PRISON_ADMIN',
   VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE = 'VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE',
+  // The service certificate of the court of appeals verdict was sent to LÖKE
+  APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE = 'APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE',
   VERDICT_DELIVERED_TO_NATIONAL_COMMISSIONERS_OFFICE = 'VERDICT_DELIVERED_TO_NATIONAL_COMMISSIONERS_OFFICE',
   INDICTMENT_REVIEWED = 'INDICTMENT_REVIEWED',
   // The public prosecution decided on the court of appeals verdict
@@ -41,7 +44,8 @@ export const defendantEventTypes = Object.values(DefendantEventType)
 export enum AppealEventType {
   APPEAL_STATEMENT_SENT = 'APPEAL_STATEMENT_SENT',
   // A party's appeal was registered - in court (recorded by the judge at
-  // court session confirmation) or directly by the party within the appeal deadline
+  // court session confirmation) or directly by the party within the appeal
+  // deadline
   APPEALED = 'APPEALED',
   APPEAL_WITHDRAWN = 'APPEAL_WITHDRAWN',
   APPEAL_SUMMONS_ISSUED = 'APPEAL_SUMMONS_ISSUED',
@@ -77,8 +81,8 @@ export const appealEventTypes = Object.values(AppealEventType)
 // discarded.
 //
 // Set on every APPEALED event - enforced by the
-// appeal_event_log_appeal_origin_check constraint, which also requires the other
-// event types to leave it null.
+// appeal_event_log_appeal_origin_check constraint, which also requires the
+// other event types to leave it null.
 export enum AppealOrigin {
   IN_COURT = 'IN_COURT',
   OUT_OF_COURT = 'OUT_OF_COURT',

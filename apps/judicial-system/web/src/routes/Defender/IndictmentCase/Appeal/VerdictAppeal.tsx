@@ -93,7 +93,7 @@ const VerdictAppeal = () => {
     someFilesError,
     addUploadFiles,
     removeUploadFile,
-    updateUploadFile,
+    uploadPendingFiles,
   } = useUploadFiles(workingCase.caseFiles)
   const { handleUpload, handleRemove } = useS3Upload(
     workingCase.id,
@@ -140,10 +140,7 @@ const VerdictAppeal = () => {
       return
     }
 
-    const uploadResult = await handleUpload(
-      uploadFiles.filter((file) => file.percent === 0),
-      updateUploadFile,
-    )
+    const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (uploadResult !== 'ALL_SUCCEEDED') {
       return
@@ -162,8 +159,7 @@ const VerdictAppeal = () => {
   }, [
     defendantId,
     handleUpload,
-    uploadFiles,
-    updateUploadFile,
+    uploadPendingFiles,
     createVerdictAppeal,
     workingCase.id,
     refreshCase,
