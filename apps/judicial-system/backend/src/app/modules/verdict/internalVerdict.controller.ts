@@ -26,10 +26,7 @@ import {
   formatDate,
   getVerdictServiceStatusText,
 } from '@judicial/judicial-system/formatters'
-import {
-  messageEndpoint,
-  MessageType,
-} from '@judicial/judicial-system/message'
+import { messageEndpoint, MessageType } from '@judicial/judicial-system/message'
 import {
   IndictmentCaseNotificationType,
   indictmentCases,
@@ -312,7 +309,7 @@ export class InternalVerdictController {
 
   @ApiOkResponse({
     description:
-      'Delivers a service certificate to the police for all defendants where appeal deadline is expired',
+      'Delivers a service certificate to the police for all defendants where the appeal deadline of the district court or court of appeals verdict is expired',
   })
   @Post('verdict/deliverVerdictServiceCertificates')
   async deliverVerdictServiceCertificatesToPolice(): Promise<
@@ -322,13 +319,33 @@ export class InternalVerdictController {
       `Delivering verdict service certificates pdf to police for all verdicts where appeal decision deadline has passed`,
     )
 
-    const delivered = await this.sequelize.transaction((transaction) =>
-      this.verdictService.deliverVerdictServiceCertificatesToPolice(
-        transaction,
-      ),
-    )
+    // The two runs are independent: each records its deliveries as it goes,
+    // so one failing must neither stop the other nor keep what was delivered
+    // out of the daily report. The first error is raised once both have run.
+    const runs = [
+      () => this.verdictService.deliverVerdictServiceCertificatesToPolice(),
+      () =>
+        this.verdictService.deliverAppealVerdictServiceCertificatesToPolice(),
+    ]
+    const delivered: VerdictServiceCertificateDelivery[] = []
+    const errors: unknown[] = []
+
+    for (const run of runs) {
+      try {
+        delivered.push(...(await run()))
+      } catch (error) {
+        this.logger.error('Failed to deliver verdict service certificates', {
+          error,
+        })
+        errors.push(error)
+      }
+    }
 
     await this.eventService.postDailyVerdictServiceDeliveryEvent(delivered)
+
+    if (errors.length > 0) {
+      throw errors[0]
+    }
 
     return delivered
   }

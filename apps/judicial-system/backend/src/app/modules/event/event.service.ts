@@ -258,6 +258,7 @@ export class EventService {
       delivered: boolean
       caseId: string
       defendantId: string
+      isAppealVerdict: boolean
     }[],
   ) {
     const [success, failure] = partition(
@@ -267,16 +268,19 @@ export class EventService {
     const title = ':outbox_tray: Birtingarvottorð dóma'
     const hasFailedDeliveries = failure.length > 0
 
-    const successList = success.map((result) => {
-      return `>Dómfelldi: ${result.defendantId}, Mál: ${result.caseId}`
-    })
+    // A defendant may have both certificates delivered on the same day, so
+    // the court of appeals ones are marked to tell the lines apart.
+    const formatResult = (result: typeof delivered[number]) =>
+      `>Dómfelldi: ${result.defendantId}, Mál: ${result.caseId}${
+        result.isAppealVerdict ? ' (Landsréttur)' : ''
+      }`
+
+    const successList = success.map(formatResult)
     const successText = `Alls ${
       success.length
     } birtingarvottorð send í LÖKE: \n${successList.join('\n')}`
 
-    const failureList = failure.map((result) => {
-      return `>Dómfelldi: ${result.defendantId}, Mál: ${result.caseId}`
-    })
+    const failureList = failure.map(formatResult)
     const failureText = hasFailedDeliveries
       ? `Tókst ekki að senda ${
           failure.length

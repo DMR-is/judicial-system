@@ -25,6 +25,7 @@ import {
   PunishmentType,
   RequestSharedWithDefender,
   restrictionCases,
+  ServiceRequirement,
   stringTypes,
   SubpoenaType,
   trackedNotificationTypes,
@@ -873,6 +874,46 @@ export const verdictAppealDeadlineCaseInclude: Includeable[] = [
         required: true,
         separate: true,
         order: [['created', 'DESC']],
+      },
+    ],
+  },
+]
+
+// The cases whose court of appeals verdict service certificates may be due
+// for LÖKE: the verdict appeal case with its bench, which the certificate
+// names, and the defendants whose court of appeals verdict was served on them,
+// with their event logs, which tell whether the certificate was already sent.
+export const appealVerdictServiceCertificateCaseInclude: Includeable[] = [
+  {
+    model: User,
+    as: 'judge',
+    required: false,
+    include: [{ model: Institution, as: 'institution' }],
+  },
+  {
+    model: AppealCase,
+    as: 'verdictAppealCase',
+    required: true,
+    include: [appealJudgesInclude],
+  },
+  {
+    model: Defendant,
+    as: 'defendants',
+    required: true,
+    include: [
+      {
+        model: DefendantEventLog,
+        as: 'eventLogs',
+        required: false,
+      },
+      {
+        model: AppealVerdict,
+        as: 'appealVerdicts',
+        required: true,
+        where: {
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          serviceDate: { [Op.ne]: null },
+        },
       },
     ],
   },
