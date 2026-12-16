@@ -7,6 +7,7 @@ import {
 } from '@judicial/judicial-system/formatters'
 import { hasTimestamp } from '@judicial/judicial-system/types'
 import {
+  PUBLIC_PROSECUTORS_OFFICE_NAME,
   UserRole,
   VerdictAppealDecision,
   VerdictServiceStatus,
@@ -38,10 +39,6 @@ const getRole = (userRole?: UserRole) => {
     }
   }
 }
-
-// The court of appeals verdict is appealed on behalf of the public
-// prosecution office, which therefore prosecutes the case at that stage
-const COURT_OF_APPEALS_PROSECUTOR = 'Ríkissaksóknari'
 
 const COURT_OF_APPEALS_NAME = 'Landsréttur'
 
@@ -275,7 +272,7 @@ export const createAppealVerdictServiceCertificate = ({
     service: appealVerdict,
     deliveredToDefenderName,
     defendant,
-    prosecutorName: COURT_OF_APPEALS_PROSECUTOR,
+    prosecutorName: PUBLIC_PROSECUTORS_OFFICE_NAME,
     judgesLine: getAppealJudgesLine(
       (theCase.verdictAppealCase?.appealJudges ?? [])
         .slice()
