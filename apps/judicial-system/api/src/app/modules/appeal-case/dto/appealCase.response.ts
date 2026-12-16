@@ -100,9 +100,6 @@ export class AppealCase {
   @Field(() => String, { nullable: true })
   readonly prosecutorStatementDate?: string
 
-  @Field(() => String, { nullable: true })
-  readonly defendantStatementDate?: string
-
   @Field(() => [AppealDefendantStatementDate], { nullable: true })
   readonly defendantStatementDates?: AppealDefendantStatementDate[]
 

@@ -48,11 +48,11 @@ export class LimitedAccessCreateCaseFileGuard implements CanActivate {
     }
 
     if (isRequestCase(theCase.type)) {
-      // The defence appeal files of a request case can be created by a
-      // defender of a defendant on the case, once the case is completed - an
-      // appeal brief is uploaded before the appeal itself is filed. The
-      // defence appeals collectively, so the files are shared among the
-      // defenders on the case. No civil claimants in request cases.
+      // The defence appeal files of a request case are filed per defendant,
+      // through the defendant's file route. This route, for files that name
+      // no defendant, stays open to any defender on the completed case only
+      // until every client files per defendant. No civil claimants in request
+      // cases.
       return (
         isCompletedCase(theCase.state) &&
         isDefenderOfRequestCaseDefendant(user.nationalId, theCase.defendants) &&

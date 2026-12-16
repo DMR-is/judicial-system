@@ -24,6 +24,7 @@ import type { User } from '@judicial/judicial-system/types'
 import {
   ALL_FILES_ENDPOINTS,
   APPEAL_APPOINTMENT_LETTER_ENDPOINTS,
+  APPEAL_VERDICT_SENT_TO_PRISON_ADMIN_ENDPOINTS,
   APPEAL_VERDICT_SERVICE_CERTIFICATE_ENDPOINTS,
   CASE_FILES_RECORD_ENDPOINTS,
   COURT_RECORD_ENDPOINTS,
@@ -233,6 +234,29 @@ export class LimitedAccessFileController {
       AuditedAction.GET_INDICTMENT_RULING_SENT_TO_PRISON_ADMIN_PDF,
       id,
       `limitedAccess/rulingSentToPrisonAdmin`,
+      req,
+      res,
+      'pdf',
+    )
+  }
+
+  @Get(APPEAL_VERDICT_SENT_TO_PRISON_ADMIN_ENDPOINTS)
+  @Header('Content-Type', 'application/pdf')
+  getAppealVerdictSentToPrisonAdminPdf(
+    @Param('id') id: string,
+    @CurrentHttpUser() user: User,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<Response> {
+    this.logger.debug(
+      `Getting the court of appeals verdict sent to prison admin for case ${id} as a pdf document`,
+    )
+
+    return this.fileService.tryGetFile(
+      user.id,
+      AuditedAction.GET_APPEAL_VERDICT_SENT_TO_PRISON_ADMIN_PDF,
+      id,
+      `limitedAccess/appealVerdictSentToPrisonAdmin`,
       req,
       res,
       'pdf',

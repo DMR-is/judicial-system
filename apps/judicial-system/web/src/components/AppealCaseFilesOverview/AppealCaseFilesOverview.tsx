@@ -79,8 +79,8 @@ const getFileSubmittedByText = (
     )
   }
 
-  // For indictment cases, try to resolve the defender/spokesperson name
-  if (isIndictmentCase(workingCase.type) && file.defendantId) {
+  // A file filed for a defendant names that defendant's defender
+  if (file.defendantId) {
     const defendant = workingCase.defendants?.find(
       (d) => d.id === file.defendantId,
     )

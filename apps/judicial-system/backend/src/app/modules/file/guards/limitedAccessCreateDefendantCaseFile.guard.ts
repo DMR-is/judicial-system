@@ -6,9 +6,25 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common'
 
-import { CaseFileCategory, User } from '@judicial/judicial-system/types'
+import {
+  CaseFileCategory,
+  getRequestCaseDefenderDefendants,
+  isCompletedCase,
+  isRequestCase,
+  User,
+} from '@judicial/judicial-system/types'
 
-import { Defendant } from '../../repository'
+import { Case, Defendant } from '../../repository'
+
+// The defence appeal files of a request case, each filed for a defendant by
+// that defendant's defender.
+const requestCaseCaseFileCategories = [
+  CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
+  CaseFileCategory.DEFENDANT_APPEAL_BRIEF_CASE_FILE,
+  CaseFileCategory.DEFENDANT_APPEAL_STATEMENT,
+  CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE,
+  CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE,
+]
 
 const districtConfirmedCaseFileCategories = [
   CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
@@ -49,6 +65,24 @@ export class LimitedAccessCreateDefendantCaseFileGuard implements CanActivate {
 
     if (!caseFileCategory) {
       throw new BadRequestException('Missing case file category')
+    }
+
+    const theCase: Case = request.case
+
+    if (!theCase) {
+      throw new InternalServerErrorException('Missing case')
+    }
+
+    if (isRequestCase(theCase.type)) {
+      // Request cases have no defender confirmation: the defendant's registered
+      // defender files for them, once the case is completed - an appeal brief
+      // is uploaded before the appeal itself is filed.
+      return (
+        isCompletedCase(theCase.state) &&
+        getRequestCaseDefenderDefendants(user.nationalId, [defendant]).length >
+          0 &&
+        requestCaseCaseFileCategories.includes(caseFileCategory)
+      )
     }
 
     const isDistrictConfirmed = Defendant.isConfirmedDefenderOfDefendant(
