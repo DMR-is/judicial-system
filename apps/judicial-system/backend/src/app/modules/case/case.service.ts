@@ -2455,6 +2455,18 @@ export class CaseService {
             ),
           ),
         )
+      } else if (
+        someoneAppealedInCourt &&
+        existingAppealCase &&
+        existingAppealCase.appealState !== AppealCaseState.APPEALED
+      ) {
+        // The appeal has left the district court. Its in-court decisions are
+        // locked from then on, so the appellants cannot have changed - leave
+        // the events of the record Landsréttur received as they are, including
+        // a defence event from before appeals were recorded per defendant.
+        this.logger.debug(
+          `Kept the appellants of the progressed appeal of case ${theCase.id} while re-completing`,
+        )
       } else if (someoneAppealedInCourt && existingAppealCase) {
         // Re-completion after a correction that changed who appeals - converge
         // the appeal case's APPEALED events with the current appellants (a newly

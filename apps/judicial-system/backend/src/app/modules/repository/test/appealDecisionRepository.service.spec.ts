@@ -21,6 +21,7 @@ describe('AppealDecisionRepositoryService', () => {
     findOne: jest.Mock
     upsert: jest.Mock
     bulkCreate: jest.Mock
+    destroy: jest.Mock
   }
 
   beforeEach(async () => {
@@ -29,6 +30,7 @@ describe('AppealDecisionRepositoryService', () => {
       findOne: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue([{ id: 'some-decision-id' }, true]),
       bulkCreate: jest.fn().mockResolvedValue([]),
+      destroy: jest.fn().mockResolvedValue(1),
     }
 
     const moduleRef = await Test.createTestingModule({
@@ -270,6 +272,24 @@ describe('AppealDecisionRepositoryService', () => {
           ],
         }),
       )
+    })
+  })
+
+  describe('deleteAllForDefendant', () => {
+    // The rows reference the defendant without a cascade, so they are cleared
+    // by case and defendant before the defendant is deleted.
+    it("deletes the defendant's decisions in the transaction", async () => {
+      const result = await service.deleteAllForDefendant(
+        'some-case-id',
+        'some-defendant-id',
+        { transaction },
+      )
+
+      expect(model.destroy).toHaveBeenCalledWith({
+        where: { caseId: 'some-case-id', defendantId: 'some-defendant-id' },
+        transaction,
+      })
+      expect(result).toBe(1)
     })
   })
 

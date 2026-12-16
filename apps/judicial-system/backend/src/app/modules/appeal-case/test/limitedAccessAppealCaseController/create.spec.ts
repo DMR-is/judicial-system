@@ -412,6 +412,62 @@ describe('LimitedAccessAppealCaseController - Create', () => {
     })
   })
 
+  // A collective defence decision of APPEAL, recorded before decisions were
+  // kept per defendant, no longer says anything once every defendant has a
+  // row of its own. Read as an in-court appeal it would silence the
+  // notification of a real out-of-court one.
+  describe('defence user appeals a request case whose collective in-court appeal every defendant has since replaced', () => {
+    const ownDefendantId = uuid()
+    const otherDefendantId = uuid()
+    let then: Then
+
+    beforeEach(async () => {
+      then = await givenWhenThen(
+        appealableRequestCase({
+          defendants: [
+            { id: ownDefendantId, defenderNationalId },
+            { id: otherDefendantId, defenderNationalId: '2222222222' },
+          ],
+          appealDecisions: [
+            caseLevelDecision(
+              AppealDecisionPartyRole.PROSECUTOR,
+              CaseAppealDecision.ACCEPT,
+            ),
+            caseLevelDecision(
+              AppealDecisionPartyRole.DEFENDANT,
+              CaseAppealDecision.APPEAL,
+            ),
+            {
+              ...caseLevelDecision(
+                AppealDecisionPartyRole.DEFENDANT,
+                CaseAppealDecision.POSTPONE,
+              ),
+              defendantId: ownDefendantId,
+            },
+            {
+              ...caseLevelDecision(
+                AppealDecisionPartyRole.DEFENDANT,
+                CaseAppealDecision.ACCEPT,
+              ),
+              defendantId: otherDefendantId,
+            },
+          ],
+        }),
+      )
+    })
+
+    it('should queue the appeal to court of appeals notification', () => {
+      expect(then.error).toBeUndefined()
+      expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: MessageType.APPEAL_CASE_NOTIFICATION,
+          caseId,
+          body: { type: AppealCaseNotificationType.APPEAL_TO_COURT_OF_APPEALS },
+        }),
+      )
+    })
+  })
+
   describe("defence user appeals a request case whose own defendant accepted the ruling while another defendant's did not", () => {
     const ownDefendantId = uuid()
     const otherDefendantId = uuid()

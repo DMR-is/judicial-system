@@ -91,6 +91,7 @@ import {
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
   requestCaseAppealableDefendantIds,
+  requestCaseInCourtAppellants,
   resolveDefenceParties,
   standingVerdictAppellants,
   userRulingOrderAppealDecisions,
@@ -290,13 +291,10 @@ export class AppealCaseService {
     fileCategories: CaseFileCategory[],
   ): void {
     // If case was appealed in court we don't need to send these messages. The
-    // in-court stance is on the case-level appeal_decision rows (ruling_file_id
-    // null) now that the accused/prosecutor appeal decision columns are gone.
-    const appealedInCourt = theCase.appealDecisions?.some(
-      (decision) =>
-        !decision.rulingFileId &&
-        decision.decision === CaseAppealDecision.APPEAL,
-    )
+    // in-court stance is read per party from the case-level appeal_decision
+    // rows, so a collective defence row that every defendant's own row has
+    // since replaced does not count as an appeal.
+    const appealedInCourt = requestCaseInCourtAppellants(theCase).length > 0
     if (appealedInCourt) {
       return
     }

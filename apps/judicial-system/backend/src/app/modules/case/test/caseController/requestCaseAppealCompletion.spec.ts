@@ -553,6 +553,55 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
     })
   })
 
+  // Once the appeal has left the district court its in-court decisions are
+  // locked, so the appellants cannot have changed. The events are part of the
+  // record Landsréttur received - a defence event from before appeals were
+  // recorded per defendant must not be rewritten with the judge as actor.
+  describe('re-completing a request case on a legacy defence appeal that has progressed', () => {
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      state: CaseState.RECEIVED,
+      courtEndTime: randomDate(),
+      appealCase: { id: appealCaseId, appealState: AppealCaseState.RECEIVED },
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          // The collective decision, standing for both defendants
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+      defendants: [{ id: defendantId1 }, { id: defendantId2 }],
+    } as Case
+
+    beforeEach(async () => {
+      ;(
+        mockAppealEventLogRepositoryService.findAppealedEventsForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          id: uuid(),
+          eventType: AppealEventType.APPEALED,
+          appealOrigin: AppealOrigin.IN_COURT,
+          userRole: UserRole.DEFENDER,
+        },
+      ])
+
+      await accept(theCase)
+    })
+
+    it('should leave the appellant events as they are', () => {
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+      expect(
+        mockAppealEventLogRepositoryService.deleteByIds,
+      ).not.toHaveBeenCalled()
+      expect(mockAppealCaseRepositoryService.delete).not.toHaveBeenCalled()
+    })
+  })
+
   describe('re-completing a request case whose appeal has progressed past the district court', () => {
     const theCase = {
       id: caseId,

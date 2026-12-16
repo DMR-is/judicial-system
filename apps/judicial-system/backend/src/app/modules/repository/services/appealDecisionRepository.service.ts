@@ -237,6 +237,33 @@ export class AppealDecisionRepositoryService {
     }
   }
 
+  // The rows reference the defendant without a cascade, so the service
+  // deleting the defendant has to clear them first: a ruling order's, and a
+  // request case's in-court decision recorded for that defendant.
+  async deleteAllForDefendant(
+    caseId: string,
+    defendantId: string,
+    options: { transaction: Transaction },
+  ): Promise<number> {
+    try {
+      this.logger.debug(
+        `Deleting the appeal decisions of defendant ${defendantId} of case ${caseId}`,
+      )
+
+      return await this.appealDecisionModel.destroy({
+        where: { caseId, defendantId },
+        transaction: options.transaction,
+      })
+    } catch (error) {
+      this.logger.error(
+        `Error deleting the appeal decisions of defendant ${defendantId} of case ${caseId}:`,
+        { error },
+      )
+
+      throw error
+    }
+  }
+
   // Removes every party's decision for a ruling. Used when a court session stops
   // being a ruling order (its ruling type moves away from ORDER): there is no
   // file to carry the decisions onto, so they must not be left orphaned.
