@@ -710,7 +710,7 @@ export class VerdictService {
               await this.internalCaseService.deliverCaseToPoliceWithFiles(
                 theCase,
                 {
-                  ...user,
+                  ...user.toJSON(),
                   created: user.created.toISOString(),
                   modified: user.modified.toISOString(),
                 } as TUser,
@@ -791,7 +791,7 @@ export class VerdictService {
           await this.internalCaseService.deliverCaseToPoliceWithFiles(
             theCase,
             {
-              ...user,
+              ...user.toJSON(),
               created: user.created.toISOString(),
               modified: user.modified.toISOString(),
             } as TUser,

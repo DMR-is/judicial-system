@@ -18,6 +18,7 @@ import {
   User,
 } from '../../../repository'
 import { VerdictService } from '../../verdict.service'
+import { modelInstance } from '../modelInstance'
 
 describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () => {
   const transaction = {} as Transaction
@@ -26,12 +27,12 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
   const appealVerdict = { id: uuid() } as AppealVerdict
 
   const user = (name: string) =>
-    ({
+    modelInstance<User>({
       id: uuid(),
       name,
       created: new Date(),
       modified: new Date(),
-    } as User)
+    })
   const districtJudge = user('District Judge')
   const presidingJudge = user('Presiding Judge')
   const otherJudge = user('Other Judge')
@@ -41,6 +42,7 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
   let mockPdfService: PdfService
   let mockDefendantService: DefendantService
   let mockAppealVerdictService: AppealVerdictService
+  let mockTransaction: jest.Mock
 
   beforeEach(async () => {
     jest.resetAllMocks()
@@ -54,7 +56,7 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
       sequelize,
     } = await createTestingVerdictModule()
 
-    const mockTransaction = (sequelize as Sequelize).transaction as jest.Mock
+    mockTransaction = (sequelize as Sequelize).transaction as jest.Mock
     mockTransaction.mockImplementation((fn) => fn(transaction))
 
     verdictService = service
@@ -64,7 +66,15 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
     mockAppealVerdictService = appealVerdictService
   })
 
-  const deliver = async (verdictAppealCase?: AppealCase) => {
+  const deliver = async ({
+    verdictAppealCase,
+    defendants = [defendant],
+    isSuccess = true,
+  }: {
+    verdictAppealCase?: AppealCase
+    defendants?: Defendant[]
+    isSuccess?: boolean
+  } = {}) => {
     const theCase = {
       id: caseId,
       judge: districtJudge,
@@ -73,7 +83,9 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
 
     ;(
       mockInternalCaseService.getIndictmentCaseDefendantsWithExpiredAppealVerdictAppealDeadline as jest.Mock
-    ).mockResolvedValue([{ theCase, defendant, appealVerdict }])
+    ).mockResolvedValue(
+      defendants.map((d) => ({ theCase, defendant: d, appealVerdict })),
+    )
     ;(
       mockAppealVerdictService.getDeliveredToDefenderName as jest.Mock
     ).mockResolvedValue('Defender Name')
@@ -82,7 +94,7 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
     ).mockResolvedValue(Buffer.from('pdf'))
     const mockDeliver =
       mockInternalCaseService.deliverCaseToPoliceWithFiles as jest.Mock
-    mockDeliver.mockResolvedValue(true)
+    mockDeliver.mockResolvedValue(isSuccess)
 
     const result =
       await verdictService.deliverAppealVerdictServiceCertificatesToPolice()
@@ -92,18 +104,23 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
 
   it('sends the certificate naming the defender to LÖKE as the presiding judge and records it', async () => {
     const { theCase, mockDeliver, result } = await deliver({
-      appealJudges: [
-        { displayOrder: 1, user: otherJudge },
-        { displayOrder: 0, user: presidingJudge },
-      ],
-    } as AppealCase)
+      verdictAppealCase: {
+        appealJudges: [
+          { displayOrder: 1, user: otherJudge },
+          { displayOrder: 0, user: presidingJudge },
+        ],
+      } as AppealCase,
+    })
 
     expect(
       mockPdfService.getAppealVerdictServiceCertificatePdf,
     ).toHaveBeenCalledWith(theCase, defendant, appealVerdict, 'Defender Name')
     expect(mockDeliver).toHaveBeenCalledWith(
       theCase,
-      expect.objectContaining({ id: presidingJudge.id }),
+      expect.objectContaining({
+        id: presidingJudge.id,
+        name: 'Presiding Judge',
+      }),
       [
         {
           type: PoliceDocumentType.BRTNG_RVBD_LANDRETTAR,
@@ -132,13 +149,42 @@ describe('VerdictService - deliverAppealVerdictServiceCertificatesToPolice', () 
 
   it('sends as the district court judge when the bench is not known', async () => {
     const { mockDeliver } = await deliver({
-      appealJudges: [],
-    } as unknown as AppealCase)
+      verdictAppealCase: { appealJudges: [] } as unknown as AppealCase,
+    })
 
     expect(mockDeliver).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ id: districtJudge.id }),
+      expect.objectContaining({ id: districtJudge.id, name: 'District Judge' }),
       expect.anything(),
     )
+  })
+
+  it('records each delivery on its own, so one failed record does not stop the others', async () => {
+    const first = { id: uuid() } as Defendant
+    const second = { id: uuid() } as Defendant
+    ;(mockDefendantService.createDefendantEvent as jest.Mock)
+      .mockRejectedValueOnce(new Error('insert failed'))
+      .mockResolvedValueOnce(undefined)
+
+    const { result } = await deliver({ defendants: [first, second] })
+
+    expect(mockTransaction).toHaveBeenCalledTimes(2)
+    expect(mockDefendantService.createDefendantEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({ defendantId: second.id }),
+      transaction,
+    )
+    expect(result).toEqual([
+      expect.objectContaining({ defendantId: first.id, delivered: false }),
+      expect.objectContaining({ defendantId: second.id, delivered: true }),
+    ])
+  })
+
+  it('records nothing when LÖKE does not take the certificate', async () => {
+    const { result } = await deliver({ isSuccess: false })
+
+    expect(mockDefendantService.createDefendantEvent).not.toHaveBeenCalled()
+    expect(result).toEqual([
+      expect.objectContaining({ defendantId: defendant.id, delivered: false }),
+    ])
   })
 })
