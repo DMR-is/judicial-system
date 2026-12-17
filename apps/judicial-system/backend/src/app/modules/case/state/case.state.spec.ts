@@ -21,10 +21,13 @@ import { transitionCase } from './case.state'
 
 describe('Transition Case', () => {
   // A request case can only be concluded against a complete court record: the
-  // court end time and both parties' in-court appeal decisions.
+  // court end time and the in-court appeal decisions of the prosecutor and of
+  // every defendant. A collective defence row with no defendant is the legacy
+  // shape and still stands for every defendant.
   const courtEndTime = new Date()
   const completeCourtRecord = {
     courtEndTime,
+    defendants: [{ id: uuid() }],
     appealDecisions: [
       {
         partyRole: AppealDecisionPartyRole.PROSECUTOR,
@@ -1197,6 +1200,64 @@ describe('Transition Case', () => {
               ],
             }),
           ).toThrow(ForbiddenException)
+        })
+
+        describe('with several defendants', () => {
+          const defendantId1 = uuid()
+          const defendantId2 = uuid()
+          const prosecutorDecision = {
+            partyRole: AppealDecisionPartyRole.PROSECUTOR,
+            decision: CaseAppealDecision.ACCEPT,
+          }
+          const defendantDecision = (defendantId: string) => ({
+            partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId,
+            decision: CaseAppealDecision.POSTPONE,
+          })
+          const defendants = [{ id: defendantId1 }, { id: defendantId2 }]
+
+          it('should complete when every defendant has a decision', () => {
+            expect(
+              act({
+                ...completeCourtRecord,
+                defendants,
+                appealDecisions: [
+                  prosecutorDecision,
+                  defendantDecision(defendantId1),
+                  defendantDecision(defendantId2),
+                ],
+              }),
+            ).not.toThrow()
+          })
+
+          it('should not complete when a defendant has no decision', () => {
+            expect(
+              act({
+                ...completeCourtRecord,
+                defendants,
+                appealDecisions: [
+                  prosecutorDecision,
+                  defendantDecision(defendantId1),
+                ],
+              }),
+            ).toThrow(ForbiddenException)
+          })
+
+          it('should complete on a legacy collective defence decision', () => {
+            expect(
+              act({
+                ...completeCourtRecord,
+                defendants,
+                appealDecisions: [
+                  prosecutorDecision,
+                  {
+                    partyRole: AppealDecisionPartyRole.DEFENDANT,
+                    decision: CaseAppealDecision.ACCEPT,
+                  },
+                ],
+              }),
+            ).not.toThrow()
+          })
         })
 
         it('should not count ruling-order appeal decisions', () => {
