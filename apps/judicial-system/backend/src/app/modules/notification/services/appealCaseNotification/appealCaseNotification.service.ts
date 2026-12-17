@@ -55,6 +55,7 @@ import {
   AppealCase,
   type AppealCourtSession,
   type Case,
+  InstitutionContactRepositoryService,
   NotificationRepositoryService,
   Recipient,
 } from '../../../repository'
@@ -94,6 +95,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     courtService: CourtService,
     private readonly smsService: SmsService,
     private readonly defendantService: DefendantService,
+    private readonly institutionContactRepositoryService: InstitutionContactRepositoryService,
   ) {
     super(
       notificationRepositoryService,
@@ -2528,6 +2530,72 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     )
   }
 
+  //#region VERDICT_APPEAL_FILES_REQUESTED notifications
+  // Each appeal summons sent to the court of appeals asks the district court
+  // for the files of the verdict appeal, which it sends the public prosecution
+  // office from the case overview.
+  private async sendVerdictAppealFilesRequestedNotifications(
+    theCase: Case,
+  ): Promise<DeliverResponse> {
+    const courtEmail = this.getCourtEmail(theCase.courtId)
+
+    if (!courtEmail) {
+      return { delivered: false }
+    }
+
+    const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
+    const caseUrl = `${this.config.clientUrl}${ROUTE_HANDLER_ROUTE}/${theCase.id}`
+
+    const recipient = await this.sendEmail({
+      subject: `Áfrýjun í máli ${courtCaseNumber} - beiðni um gögn`,
+      html: `Dómi í máli ${courtCaseNumber} hefur verið áfrýjað.<br/><br/>Hægt er að senda gögn til ríkissaksóknara á <a href="${caseUrl}">yfirliti málsins í Réttarvörslugátt</a>.`,
+      recipientName: theCase.court?.name ?? undefined,
+      recipientEmail: courtEmail,
+    })
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.VERDICT_APPEAL_FILES_REQUESTED,
+      [recipient],
+    )
+  }
+  //#endregion
+
+  //#region DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT notifications
+  // The public prosecution office is told each time the district court sends
+  // it files in a verdict appeal.
+  private async sendDistrictCourtVerdictAppealFilesSentNotifications(
+    theCase: Case,
+  ): Promise<DeliverResponse> {
+    const publicProsecutorEmail =
+      await this.institutionContactRepositoryService.getInstitutionContact(
+        this.config.publicProsecutorId,
+        AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      )
+
+    if (!publicProsecutorEmail) {
+      return { delivered: false }
+    }
+
+    const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
+    const courtName = theCase.court?.name || 'Héraðsdómur'
+    const caseUrl = `${this.config.clientUrl}${ROUTE_HANDLER_ROUTE}/${theCase.id}`
+
+    const recipient = await this.sendEmail({
+      subject: `Gögn vegna áfrýjunar í máli ${courtCaseNumber}`,
+      html: `${courtName} hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}.<br/><br/>Hægt er að nálgast gögnin á <a href="${caseUrl}">yfirliti málsins í Réttarvörslugátt</a>.`,
+      recipientName: 'Ríkissaksóknari',
+      recipientEmail: publicProsecutorEmail,
+    })
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      [recipient],
+    )
+  }
+  //#endregion
+
   //#region API
   private sendNotification(
     type: AppealCaseNotificationType,
@@ -2600,6 +2668,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
           appealCase,
           type,
           party ?? {},
+        )
+      case AppealCaseNotificationType.VERDICT_APPEAL_FILES_REQUESTED:
+        return this.sendVerdictAppealFilesRequestedNotifications(theCase)
+      case AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT:
+        return this.sendDistrictCourtVerdictAppealFilesSentNotifications(
+          theCase,
         )
       default:
         throw new InternalServerErrorException(
