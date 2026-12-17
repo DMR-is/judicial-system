@@ -54,7 +54,7 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
       )
     ) {
       throw new ForbiddenException(
-        'Only court of appeals users can delete this file',
+        'Forbidden to delete a file of this category',
       )
     }
 
