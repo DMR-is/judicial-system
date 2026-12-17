@@ -23,9 +23,11 @@ import { Defendant } from './defendant.model'
 
 // An appeal decision made IN COURT (Ákvörðun um kæru), one row per party: the
 // party's stance toward the ruling and its announcement. For request cases
-// (rulingFileId null) there is one prosecution row and one collective defence
-// row (no defendantId); for ruling orders (rulingFileId set) there is one
-// prosecution row and one row per defendant / civil claimant. Indictment
+// (rulingFileId null) there is one prosecution row and one row per defendant -
+// or, recorded before decisions were kept per defendant, one collective
+// defence row (no defendantId) that stands for every defendant without a row
+// of its own; for ruling orders (rulingFileId set) there is one prosecution
+// row and one row per defendant / civil claimant. Indictment
 // case-level (dismissal) appeals are out of court and are not stored here.
 //
 // "Who appealed" out of court is tracked in appeal_event_log, not here - so a
@@ -102,8 +104,8 @@ export class AppealDecision extends Model {
   partyRole!: AppealDecisionPartyRole
 
   /**********
-   * The surrogate key of the defendant - set for ruling-order DEFENDANT rows
-   * (request-case defence rows carry none)
+   * The surrogate key of the defendant - set for DEFENDANT rows, except the
+   * collective request-case defence row from before decisions per defendant
    **********/
   @ForeignKey(() => Defendant)
   @Column({ type: DataType.UUID, allowNull: true })

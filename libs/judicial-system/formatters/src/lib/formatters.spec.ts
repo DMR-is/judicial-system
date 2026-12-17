@@ -227,6 +227,12 @@ describe('formatGender', () => {
 })
 
 describe('formatAppeal', () => {
+  test('should keep a named stakeholder singular when told so', () => {
+    expect(
+      formatAppeal(CaseAppealDecision.ACCEPT, 'Varnaraðili Gunnar', false),
+    ).toBe('Varnaraðili Gunnar unir úrskurðinum.')
+  })
+
   test('should format appeal', () => {
     // Arrange
     const appealDecision = CaseAppealDecision.APPEAL

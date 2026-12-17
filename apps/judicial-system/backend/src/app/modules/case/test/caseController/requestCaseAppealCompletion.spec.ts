@@ -160,8 +160,7 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
           eventType: AppealEventType.APPEALED,
           // The appellant's side, not the recording judge's role.
           userRole: UserRole.PROSECUTOR,
-          // No party - request-case defence is collective, and this is the
-          // prosecutor anyway.
+          // The prosecution names no party.
           defendantId: undefined,
           civilClaimantId: undefined,
           // Actor snapshot = the confirming judge.
@@ -179,6 +178,210 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
         expect.objectContaining({ userRole: UserRole.DEFENDER }),
         expect.anything(),
       )
+    })
+  })
+
+  describe('completing a request case where one of two defendants appealed in court', () => {
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      state: CaseState.RECEIVED,
+      courtEndTime: randomDate(),
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId1,
+          decision: CaseAppealDecision.APPEAL,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId2,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+      ],
+      defendants: [{ id: defendantId1 }, { id: defendantId2 }],
+    } as Case
+
+    beforeEach(async () => {
+      await accept(theCase)
+    })
+
+    it('should register one APPEALED event, for the defendant that appealed', () => {
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
+        1,
+      )
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          appealCaseId,
+          eventType: AppealEventType.APPEALED,
+          appealOrigin: AppealOrigin.IN_COURT,
+          userRole: UserRole.DEFENDER,
+          defendantId: defendantId1,
+        }),
+        { transaction },
+      )
+    })
+  })
+
+  describe('completing a request case on a legacy collective defence appeal', () => {
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      state: CaseState.RECEIVED,
+      courtEndTime: randomDate(),
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+      defendants: [{ id: defendantId1 }, { id: defendantId2 }],
+    } as Case
+
+    beforeEach(async () => {
+      await accept(theCase)
+    })
+
+    it('should register an APPEALED event for every defendant', () => {
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
+        2,
+      )
+      for (const defendantId of [defendantId1, defendantId2]) {
+        expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            userRole: UserRole.DEFENDER,
+            defendantId,
+          }),
+          { transaction },
+        )
+      }
+    })
+  })
+
+  describe('re-completing a request case recorded before decisions were kept per defendant', () => {
+    const legacyDefenceEventId = uuid()
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      state: CaseState.RECEIVED,
+      courtEndTime: randomDate(),
+      appealCase: { id: appealCaseId, appealState: AppealCaseState.APPEALED },
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId1,
+          decision: CaseAppealDecision.APPEAL,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId2,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+      ],
+      defendants: [{ id: defendantId1 }, { id: defendantId2 }],
+    } as Case
+
+    beforeEach(async () => {
+      ;(
+        mockAppealEventLogRepositoryService.findAppealedEventsForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          // The in-court defence appeal recorded collectively, naming no one
+          id: legacyDefenceEventId,
+          eventType: AppealEventType.APPEALED,
+          appealOrigin: AppealOrigin.IN_COURT,
+          userRole: UserRole.DEFENDER,
+        },
+      ])
+
+      await accept(theCase)
+    })
+
+    it('should replace the collective defence event with one per appealing defendant', () => {
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
+        1,
+      )
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userRole: UserRole.DEFENDER,
+          defendantId: defendantId1,
+        }),
+        { transaction },
+      )
+      expect(
+        mockAppealEventLogRepositoryService.deleteByIds,
+      ).toHaveBeenCalledWith([legacyDefenceEventId], { transaction })
+    })
+  })
+
+  describe('re-completing a request case where one defendant was corrected away', () => {
+    const eventId1 = uuid()
+    const eventId2 = uuid()
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      state: CaseState.RECEIVED,
+      courtEndTime: randomDate(),
+      appealCase: { id: appealCaseId, appealState: AppealCaseState.APPEALED },
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId1,
+          decision: CaseAppealDecision.APPEAL,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId2,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+      ],
+      defendants: [{ id: defendantId1 }, { id: defendantId2 }],
+    } as Case
+
+    beforeEach(async () => {
+      ;(
+        mockAppealEventLogRepositoryService.findAppealedEventsForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          id: eventId1,
+          eventType: AppealEventType.APPEALED,
+          appealOrigin: AppealOrigin.IN_COURT,
+          userRole: UserRole.DEFENDER,
+          defendantId: defendantId1,
+        },
+        {
+          id: eventId2,
+          eventType: AppealEventType.APPEALED,
+          appealOrigin: AppealOrigin.IN_COURT,
+          userRole: UserRole.DEFENDER,
+          defendantId: defendantId2,
+        },
+      ])
+
+      await accept(theCase)
+    })
+
+    it("should remove only that defendant's event", () => {
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+      expect(
+        mockAppealEventLogRepositoryService.deleteByIds,
+      ).toHaveBeenCalledWith([eventId2], { transaction })
     })
   })
 
@@ -278,12 +481,15 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
       await accept(theCase)
     })
 
-    it('should register an APPEALED event for the newly appealing defence', () => {
+    // A legacy collective defence decision stands for every defendant, so the
+    // event names the defendant it covers.
+    it('should register an APPEALED event for the newly appealing defendant', () => {
       expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
         expect.objectContaining({
           appealCaseId,
           eventType: AppealEventType.APPEALED,
           userRole: UserRole.DEFENDER,
+          defendantId: defendantId1,
         }),
         { transaction },
       )
@@ -344,6 +550,55 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
         appealCaseId,
         { transaction },
       )
+    })
+  })
+
+  // Once the appeal has left the district court its in-court decisions are
+  // locked, so the appellants cannot have changed. The events are part of the
+  // record Landsréttur received - a defence event from before appeals were
+  // recorded per defendant must not be rewritten with the judge as actor.
+  describe('re-completing a request case on a legacy defence appeal that has progressed', () => {
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      state: CaseState.RECEIVED,
+      courtEndTime: randomDate(),
+      appealCase: { id: appealCaseId, appealState: AppealCaseState.RECEIVED },
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          // The collective decision, standing for both defendants
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+      defendants: [{ id: defendantId1 }, { id: defendantId2 }],
+    } as Case
+
+    beforeEach(async () => {
+      ;(
+        mockAppealEventLogRepositoryService.findAppealedEventsForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          id: uuid(),
+          eventType: AppealEventType.APPEALED,
+          appealOrigin: AppealOrigin.IN_COURT,
+          userRole: UserRole.DEFENDER,
+        },
+      ])
+
+      await accept(theCase)
+    })
+
+    it('should leave the appellant events as they are', () => {
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+      expect(
+        mockAppealEventLogRepositoryService.deleteByIds,
+      ).not.toHaveBeenCalled()
+      expect(mockAppealCaseRepositoryService.delete).not.toHaveBeenCalled()
     })
   })
 

@@ -41,6 +41,7 @@ import {
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
+  isRequestCase,
   isSameAppealBench,
   isSameAppealStatementParty,
   isStoredVerdictAppealRulingPdf,
@@ -90,6 +91,8 @@ import {
   hasStandingVerdictAppeal,
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
+  requestCaseAppealableDefendantIds,
+  requestCaseInCourtAppellants,
   resolveDefenceParties,
   standingVerdictAppellants,
   userRulingOrderAppealDecisions,
@@ -224,12 +227,41 @@ export class AppealCaseService {
   // here. Unlike createEventLog it dispatches no notification - the appeal
   // notification is queued separately by the caller
   // (addMessagesFor[RulingOrder]AppealedCaseToQueue).
-  private registerAppellant(
+  private async registerAppellant(
     theCase: Case,
     appealCase: AppealCase,
     user: User,
     transaction: Transaction,
   ): Promise<void> {
+    // A defender of a request case appeals for the defendants they defend that
+    // still have a right to appeal - not for one that accepted the ruling, or
+    // appealed it, in court.
+    if (isRequestCase(theCase.type) && isDefenceUser(user)) {
+      const appealableDefendantIds = requestCaseAppealableDefendantIds(theCase)
+      const appellants = resolveDefenceParties(theCase, user.nationalId).filter(
+        (party) =>
+          party.defendantId &&
+          appealableDefendantIds.includes(party.defendantId),
+      )
+
+      // verifyRequestCaseAppeal has already refused a defender with no such
+      // defendant; an appeal must never be created without an appellant.
+      if (appellants.length === 0) {
+        throw new ForbiddenException(
+          `None of the defendants the user defends can appeal the ruling of case ${theCase.id}`,
+        )
+      }
+
+      return this.writeEventLogRows(
+        theCase,
+        appealCase,
+        AppealEventType.APPEALED,
+        user,
+        appellants,
+        transaction,
+      )
+    }
+
     return this.writeEventLog(
       theCase,
       appealCase,
@@ -260,13 +292,10 @@ export class AppealCaseService {
     fileCategories: CaseFileCategory[],
   ): void {
     // If case was appealed in court we don't need to send these messages. The
-    // in-court stance is on the case-level appeal_decision rows (ruling_file_id
-    // null) now that the accused/prosecutor appeal decision columns are gone.
-    const appealedInCourt = theCase.appealDecisions?.some(
-      (decision) =>
-        !decision.rulingFileId &&
-        decision.decision === CaseAppealDecision.APPEAL,
-    )
+    // in-court stance is read per party from the case-level appeal_decision
+    // rows, so a collective defence row that every defendant's own row has
+    // since replaced does not count as an appeal.
+    const appealedInCourt = requestCaseInCourtAppellants(theCase).length > 0
     if (appealedInCourt) {
       return
     }
@@ -791,7 +820,7 @@ export class AppealCaseService {
     }
 
     const { canProsecutorAppeal, canDefenderAppeal } =
-      getRequestCaseLevelAppealInfo(theCase)
+      getRequestCaseLevelAppealInfo(theCase, user)
 
     if (!(isProsecutionAppeal ? canProsecutorAppeal : canDefenderAppeal)) {
       throw new ForbiddenException(

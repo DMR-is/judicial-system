@@ -13,7 +13,9 @@ import {
   findFiledAppealStatementEvent,
   getAppealDeadlineDate,
   getAppealJudgeUserIds,
+  getRequestCaseDefendantAppealDecision,
   getRequestCaseDefenderDefendants,
+  getRequestCaseInCourtAppellantDefendantIds,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   hasFiledAppealStatement,
@@ -1270,10 +1272,8 @@ export interface CaseLevelAppealInfo {
   isAppealDeadlineExpired?: boolean
 }
 
-// A case-level party's in-court appeal decision + announcement (the prosecution
-// or the collective defence) now lives on the appeal_decision rows
-// (ruling_file_id NULL) - the accused/prosecutor appeal decision and
-// announcement case columns have been dropped, so read them from there.
+// The prosecution's in-court appeal decision + announcement on a request case:
+// the case-level appeal_decision row (ruling_file_id NULL) of the prosecutor.
 export const caseLevelAppealDecisionRow = (
   theCase: Case,
   partyRole: AppealDecisionPartyRole,
@@ -1282,18 +1282,72 @@ export const caseLevelAppealDecisionRow = (
     (decision) => !decision.rulingFileId && decision.partyRole === partyRole,
   )
 
+// The in-court appeal decision of each defendant of a request case, keyed by
+// defendant. A legacy collective decision stands for every defendant without a
+// row of its own (see getRequestCaseDefendantAppealDecision).
+export const requestCaseDefendantAppealDecisions = (
+  theCase: Pick<Case, 'defendants' | 'appealDecisions'>,
+): { defendantId: string; decision?: CaseAppealDecision | null }[] =>
+  (theCase.defendants ?? []).map((defendant) => ({
+    defendantId: defendant.id,
+    decision: getRequestCaseDefendantAppealDecision(
+      theCase.appealDecisions,
+      defendant.id,
+    )?.decision,
+  }))
+
+// The defendants of a request case whose in-court decision leaves them a right
+// to appeal outside the court record (they took the statutory time, or no
+// decision applied).
+export const requestCaseAppealableDefendantIds = (
+  theCase: Pick<Case, 'defendants' | 'appealDecisions'>,
+): string[] =>
+  requestCaseDefendantAppealDecisions(theCase)
+    .filter(({ decision }) => isAppealableDecision(decision))
+    .map(({ defendantId }) => defendantId)
+
+// The parties that appealed a request case's ruling in court: the prosecution
+// when its decision is APPEAL, and each defendant whose decision is APPEAL -
+// one appellant per defendant, as the defence appeals per defendant.
+export const requestCaseInCourtAppellants = (
+  theCase: Pick<Case, 'defendants' | 'appealDecisions'>,
+): InCourtAppellant[] => {
+  const appellants: InCourtAppellant[] = []
+
+  if (
+    theCase.appealDecisions?.find(
+      (decision) =>
+        !decision.rulingFileId &&
+        decision.partyRole === AppealDecisionPartyRole.PROSECUTOR,
+    )?.decision === CaseAppealDecision.APPEAL
+  ) {
+    appellants.push({ appellantRole: UserRole.PROSECUTOR })
+  }
+
+  for (const defendantId of getRequestCaseInCourtAppellantDefendantIds(
+    theCase.appealDecisions,
+    theCase.defendants,
+  )) {
+    appellants.push({ appellantRole: UserRole.DEFENDER, defendantId })
+  }
+
+  return appellants
+}
+
+// Who may still appeal a request case's ruling outside the court record. The
+// defence decides per defendant: a defender may appeal when a defendant they
+// defend may. Without a defence user - the court, the prosecution, the case
+// tables' summary - the defence may appeal when any defendant may.
 export const getRequestCaseLevelAppealInfo = (
   theCase: Case,
+  user?: User,
 ): CaseLevelAppealInfo => {
   const { rulingDate, isCompletedWithoutRuling } = theCase
-  const accusedAppealDecision = caseLevelAppealDecisionRow(
-    theCase,
-    AppealDecisionPartyRole.DEFENDANT,
-  )?.decision
   const prosecutorAppealDecision = caseLevelAppealDecisionRow(
     theCase,
     AppealDecisionPartyRole.PROSECUTOR,
   )?.decision
+  const defendantDecisions = requestCaseDefendantAppealDecisions(theCase)
   const { appealState } = theCase.appealCase ?? {}
 
   if (!rulingDate) {
@@ -1302,22 +1356,38 @@ export const getRequestCaseLevelAppealInfo = (
 
   const didProsecutorAcceptInCourt =
     prosecutorAppealDecision === CaseAppealDecision.ACCEPT
-  const didAccusedAcceptInCourt =
-    accusedAppealDecision === CaseAppealDecision.ACCEPT
+  const didAllDefendantsAcceptInCourt =
+    defendantDecisions.length > 0 &&
+    defendantDecisions.every(
+      ({ decision }) => decision === CaseAppealDecision.ACCEPT,
+    )
   const didAllAcceptInCourt =
-    didProsecutorAcceptInCourt && didAccusedAcceptInCourt
+    didProsecutorAcceptInCourt && didAllDefendantsAcceptInCourt
+
+  const userDefendantIds =
+    user && isDefenceUser(user)
+      ? getRequestCaseDefenderDefendants(
+          user.nationalId,
+          theCase.defendants,
+        ).map((defendant) => defendant.id)
+      : undefined
+  const appealableDefendantIds = requestCaseAppealableDefendantIds(theCase)
 
   const hasBeenAppealed = Boolean(appealState) && !didAllAcceptInCourt
   const canBeAppealed = Boolean(
     !hasBeenAppealed &&
       !isCompletedWithoutRuling &&
-      (isAppealableDecision(accusedAppealDecision) ||
+      (appealableDefendantIds.length > 0 ||
         isAppealableDecision(prosecutorAppealDecision)),
   )
   const canProsecutorAppeal =
     canBeAppealed && isAppealableDecision(prosecutorAppealDecision)
   const canDefenderAppeal =
-    canBeAppealed && isAppealableDecision(accusedAppealDecision)
+    canBeAppealed &&
+    appealableDefendantIds.some(
+      (defendantId) =>
+        !userDefendantIds || userDefendantIds.includes(defendantId),
+    )
   const appealDeadline = getAppealDeadlineDate(rulingDate)
   const isAppealDeadlineExpired = Date.now() >= appealDeadline.getTime()
 
@@ -1358,9 +1428,12 @@ export const getIndictmentCaseLevelAppealInfo = (
   }
 }
 
-export const getCaseLevelAppealInfo = (theCase: Case): CaseLevelAppealInfo => {
+export const getCaseLevelAppealInfo = (
+  theCase: Case,
+  user?: User,
+): CaseLevelAppealInfo => {
   return isRequestCase(theCase.type)
-    ? getRequestCaseLevelAppealInfo(theCase)
+    ? getRequestCaseLevelAppealInfo(theCase, user)
     : getIndictmentCaseLevelAppealInfo(theCase)
 }
 
