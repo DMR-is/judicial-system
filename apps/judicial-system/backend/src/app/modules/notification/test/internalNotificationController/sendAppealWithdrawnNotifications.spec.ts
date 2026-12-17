@@ -168,6 +168,13 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
       )
       expect(then.result).toEqual({ delivered: true })
     })
+    it('should not notify the prosecutor who withdrew', () => {
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: prosecutor.name, address: prosecutor.email }],
+        }),
+      )
+    })
     it('should send notification to court of appeals', () => {
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
