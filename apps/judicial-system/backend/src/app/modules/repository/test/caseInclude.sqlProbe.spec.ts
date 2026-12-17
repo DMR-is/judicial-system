@@ -1,8 +1,13 @@
+import { Includeable, IncludeOptions, WhereOptions } from 'sequelize'
+
+import { CaseFileCategory } from '@judicial/judicial-system/types'
+
 import {
   captureSql,
   initCaseTableModels,
 } from '../../case-table/caseTable.sqlProbe'
 import { Case } from '../models/case.model'
+import { CaseFile } from '../models/caseFile.model'
 import {
   caseInclude,
   getLimitedAccessCaseInclude,
@@ -37,4 +42,42 @@ describe('case includes - appeal assistant joins', () => {
       expect(sql).not.toContain('"rulingOrderAppealCases->')
     },
   )
+})
+
+// The files the district court sends the public prosecution office in a
+// verdict appeal reach nobody with limited access. Each case file list in the
+// limited access include is loaded by a query of its own, so the SQL is built
+// from each list's where options rather than from the case query.
+describe('limited access case include - district court verdict appeal case files', () => {
+  const findCaseFileWheres = (includes: Includeable[]): WhereOptions[] =>
+    includes.flatMap((include) => {
+      const options = include as IncludeOptions
+      const own =
+        options.as === 'caseFiles' && options.where ? [options.where] : []
+
+      return [...own, ...findCaseFileWheres(options.include ?? [])]
+    })
+
+  beforeAll(() => {
+    initCaseTableModels()
+  })
+
+  it('names the category in none of the case file lists', async () => {
+    const wheres = findCaseFileWheres(getLimitedAccessCaseInclude())
+    const sqls: string[] = []
+
+    // One at a time: each capture swaps the connection's query method.
+    for (const where of wheres) {
+      sqls.push(await captureSql(() => CaseFile.findAll({ where })))
+    }
+
+    expect(sqls).toHaveLength(3)
+
+    for (const sql of sqls) {
+      expect(sql).toContain('"category" IN (')
+      expect(sql).not.toContain(
+        CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+      )
+    }
+  })
 })

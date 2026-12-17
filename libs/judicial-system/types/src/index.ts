@@ -92,6 +92,7 @@ export type {
   AppealSummonsStatusFields,
 } from './lib/appealSummons'
 
+export { canSendDistrictCourtVerdictAppealCaseFiles } from './lib/districtCourtVerdictAppealCaseFiles'
 export { canSendVerdictAppealCaseFiles } from './lib/verdictAppealCaseFiles'
 
 export {

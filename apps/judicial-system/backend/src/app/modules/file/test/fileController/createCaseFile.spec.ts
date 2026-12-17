@@ -1187,6 +1187,107 @@ describe('FileController - Create case file', () => {
     })
   })
 
+  describe('district court verdict appeal case file', () => {
+    const caseId = uuid()
+    const openVerdictAppeal = {
+      id: uuid(),
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.RECEIVED,
+      sentAppealSummonses: [{ id: uuid() }],
+    }
+    const createCaseFile: CreateFileDto = {
+      type: 'application/pdf',
+      key: `${caseId}/${uuid()}/thingbok.pdf`,
+      size: 99,
+      category: CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+    }
+    const districtCourtJudge = {
+      id: uuid(),
+      role: UserRole.DISTRICT_COURT_JUDGE,
+      institution: { type: InstitutionType.DISTRICT_COURT },
+    } as User
+    const caseWith = (verdictAppealCase?: object) =>
+      ({ id: caseId, type: indictmentCases[0], verdictAppealCase } as Case)
+
+    describe('created on a case with a withdrawn verdict appeal', () => {
+      let then: Then
+
+      beforeEach(async () => {
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          caseWith({
+            ...openVerdictAppeal,
+            appealState: AppealCaseState.WITHDRAWN,
+          }),
+          districtCourtJudge,
+        )
+      })
+
+      it('should refuse creation', () => {
+        expect(then.error).toBeInstanceOf(BadRequestException)
+        expect(then.error.message).toBe(
+          `Cannot upload a district court verdict appeal case file when the verdict appeal of case ${caseId} is missing, completed or withdrawn, or no appeal summons has been sent to the court of appeals`,
+        )
+        expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+      })
+    })
+
+    describe.each([
+      ['a ruling order', { rulingFileId: uuid() }],
+      ['a defendant', { defendantId: uuid() }],
+      ['a civil claimant', { civilClaimantId: uuid() }],
+    ])('created naming %s', (_, party) => {
+      let then: Then
+
+      beforeEach(async () => {
+        then = await createCaseFileAs(
+          caseId,
+          { ...createCaseFile, ...party },
+          caseWith(openVerdictAppeal),
+          districtCourtJudge,
+        )
+      })
+
+      it('should refuse creation', () => {
+        expect(then.error).toBeInstanceOf(BadRequestException)
+        expect(then.error.message).toBe(
+          `District court verdict appeal case files for case ${caseId} must not name a defendant, civil claimant or ruling order`,
+        )
+        expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('created by the district court on an open appeal with a sent summons', () => {
+      const caseFile = {
+        ...createCaseFile,
+        id: uuid(),
+        name: 'thingbok.pdf',
+        state: CaseFileState.STORED_IN_RVG,
+      }
+      let then: Then
+
+      beforeEach(async () => {
+        ;(
+          mockCaseFileRepositoryService.create as jest.Mock
+        ).mockResolvedValueOnce(caseFile)
+
+        then = await createCaseFileAs(
+          caseId,
+          createCaseFile,
+          caseWith(openVerdictAppeal),
+          districtCourtJudge,
+        )
+      })
+
+      it('should create the file and deliver it nowhere', () => {
+        expect(then.error).toBeUndefined()
+        expect(then.result).toBe(caseFile)
+        expect(mockQueuedMessages).toEqual([])
+      })
+    })
+  })
+
   describe('prosecution verdict appeal statement upload', () => {
     const caseId = uuid()
     const appealProsecutorId = uuid()
