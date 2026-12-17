@@ -7,7 +7,6 @@ import type {
   Offense,
   UpdateIndictmentCountInput,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import { describeError } from '@judicial/judicial-system-web/src/utils/describeError'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { normalizeBlankStrings } from '../../formatters'
@@ -25,19 +24,6 @@ export type UpdateIndictmentCountState = UpdateIndictmentCount & {
   offenses?: Offense[] | null
 }
 
-// Both are forwarded to Datadog by the browser-logs SDK. The toast alone
-// only says that the user saw an error, not why. Never pass case content,
-// only ids.
-const logNoData = (action: string, target: string) => {
-  console.error(`Indictment count ${action} returned no data for ${target}`)
-}
-
-const logThrown = (action: string, target: string, error: unknown) => {
-  console.error(
-    `Indictment count ${action} threw for ${target}: ${describeError(error)}`,
-  )
-}
-
 const useIndictmentCounts = () => {
   const [createIndictmentCountMutation] = useCreateIndictmentCountMutation()
   const [updateIndictmentCountMutation] = useUpdateIndictmentCountMutation()
@@ -52,14 +38,18 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
-          logNoData('create', `case ${caseId}`)
-          toast.error(errors.createIndictmentCount)
+          toast.error(errors.createIndictmentCount, {
+            context: `case ${caseId}`,
+            reason: 'no data',
+          })
         }
 
         return data?.createIndictmentCount
       } catch (error) {
-        logThrown('create', `case ${caseId}`, error)
-        toast.error(errors.createIndictmentCount)
+        toast.error(errors.createIndictmentCount, {
+          context: `case ${caseId}`,
+          error,
+        })
       }
     },
     [createIndictmentCountMutation],
@@ -75,17 +65,19 @@ const useIndictmentCounts = () => {
         const deleted = data?.deleteIndictmentCount?.deleted
 
         if (!deleted) {
-          logNoData('delete', `count ${indictmentCountId} of case ${caseId}`)
+          // Nothing is shown to the user here, so the toast does not log it.
+          // Forwarded to Datadog by the browser-logs SDK.
+          console.error(
+            `Indictment count was not deleted (count ${indictmentCountId} of case ${caseId}): no data`,
+          )
         }
 
         return deleted
       } catch (error) {
-        logThrown(
-          'delete',
-          `count ${indictmentCountId} of case ${caseId}`,
+        toast.error(errors.deleteIndictmentCount, {
+          context: `count ${indictmentCountId} of case ${caseId}`,
           error,
-        )
-        toast.error(errors.deleteIndictmentCount)
+        })
       }
     },
     [deleteIndictmentCountMutation],
@@ -109,18 +101,18 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
-          logNoData('update', `count ${indictmentCountId} of case ${caseId}`)
-          toast.error(errors.updateIndictmentCount)
+          toast.error(errors.updateIndictmentCount, {
+            context: `count ${indictmentCountId} of case ${caseId}`,
+            reason: 'no data',
+          })
         }
 
         return data?.updateIndictmentCount
       } catch (error) {
-        logThrown(
-          'update',
-          `count ${indictmentCountId} of case ${caseId}`,
+        toast.error(errors.updateIndictmentCount, {
+          context: `count ${indictmentCountId} of case ${caseId}`,
           error,
-        )
-        toast.error(errors.updateIndictmentCount)
+        })
       }
     },
     [updateIndictmentCountMutation],
@@ -134,15 +126,19 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
-          logNoData('reorder', `case ${caseId}`)
-          toast.error('Upp kom villa við að endurraða ákæruliðum')
+          toast.error('Upp kom villa við að endurraða ákæruliðum', {
+            context: `case ${caseId}`,
+            reason: 'no data',
+          })
           return
         }
 
         return data?.reorderIndictmentCounts
       } catch (error) {
-        logThrown('reorder', `case ${caseId}`, error)
-        toast.error('Upp kom villa við að endurraða ákæruliðum')
+        toast.error('Upp kom villa við að endurraða ákæruliðum', {
+          context: `case ${caseId}`,
+          error,
+        })
       }
     },
     [reorderIndictmentCountsMutation],

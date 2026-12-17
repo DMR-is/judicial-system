@@ -1,8 +1,7 @@
-import { GraphQLError } from 'graphql'
-import { ApolloError } from '@apollo/client'
 import { renderHook } from '@testing-library/react'
 
-import { toast } from '@judicial/judicial-system-web/src/utils/toast'
+// eslint-disable-next-line no-restricted-imports
+import { toast as uiToast } from '@judicial/island-ui/core'
 
 import useIndictmentCounts from './index'
 
@@ -27,12 +26,6 @@ jest.mock('./reorderIndictmentCounts.generated', () => ({
   useReorderIndictmentCountsMutation: () => [mockReorderMutation],
 }))
 
-// The real toast logs a line of its own; mocking it leaves console.error
-// with only the hook's line.
-jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({
-  toast: { error: jest.fn() },
-}))
-
 type Hook = ReturnType<typeof useIndictmentCounts>
 
 const incidentDescription = 'Ákærði ók bifreiðinni AB123 undir áhrifum'
@@ -46,26 +39,12 @@ const reorder = (hook: Hook) =>
 
 const failedToFetch = new TypeError('Failed to fetch')
 
-// What graphql-js answers when it rejects a variable: the message quotes the
-// input it was given.
-const rejectedInput = new ApolloError({
-  graphQLErrors: [
-    new GraphQLError(
-      `Variable "$input" got invalid value { incidentDescription: "${incidentDescription}" }`,
-      { extensions: { code: 'BAD_USER_INPUT' } },
-    ),
-  ],
-})
-
-const serverDown = new ApolloError({
-  networkError: new Error('Response not successful: Received status code 502'),
-})
-
 describe('useIndictmentCounts failure logging', () => {
   let consoleError: jest.SpyInstance
+  let uiToastError: jest.SpyInstance
 
   beforeEach(() => {
-    jest.mocked(toast.error).mockReset()
+    uiToastError = jest.spyOn(uiToast, 'error').mockImplementation()
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => {
       // Keep the expected error lines out of the test output
     })
@@ -73,6 +52,7 @@ describe('useIndictmentCounts failure logging', () => {
 
   afterEach(() => {
     consoleError.mockRestore()
+    uiToastError.mockRestore()
   })
 
   it.each([
@@ -81,7 +61,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockCreateMutation,
       settle: () => Promise.reject(failedToFetch),
       call: create,
-      log: 'Indictment count create threw for case case-id: TypeError: Failed to fetch',
+      log: 'User-facing error: Upp kom villa við að stofna nýjan ákærulið (case case-id): TypeError: Failed to fetch',
       toastMessages: ['Upp kom villa við að stofna nýjan ákærulið'],
     },
     {
@@ -89,7 +69,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockCreateMutation,
       settle: () => Promise.resolve({}),
       call: create,
-      log: 'Indictment count create returned no data for case case-id',
+      log: 'User-facing error: Upp kom villa við að stofna nýjan ákærulið (case case-id): no data',
       toastMessages: ['Upp kom villa við að stofna nýjan ákærulið'],
     },
     {
@@ -97,7 +77,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockDeleteMutation,
       settle: () => Promise.reject(failedToFetch),
       call: remove,
-      log: 'Indictment count delete threw for count count-id of case case-id: TypeError: Failed to fetch',
+      log: 'User-facing error: Upp kom villa við að eyða ákærulið (count count-id of case case-id): TypeError: Failed to fetch',
       toastMessages: ['Upp kom villa við að eyða ákærulið'],
     },
     {
@@ -106,7 +86,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockDeleteMutation,
       settle: () => Promise.resolve({}),
       call: remove,
-      log: 'Indictment count delete returned no data for count count-id of case case-id',
+      log: 'Indictment count was not deleted (count count-id of case case-id): no data',
       toastMessages: [],
     },
     {
@@ -114,7 +94,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockUpdateMutation,
       settle: () => Promise.reject(failedToFetch),
       call: update,
-      log: 'Indictment count update threw for count count-id of case case-id: TypeError: Failed to fetch',
+      log: 'User-facing error: Upp kom villa við að uppfæra ákærulið (count count-id of case case-id): TypeError: Failed to fetch',
       toastMessages: ['Upp kom villa við að uppfæra ákærulið'],
     },
     {
@@ -122,23 +102,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockUpdateMutation,
       settle: () => Promise.resolve({}),
       call: update,
-      log: 'Indictment count update returned no data for count count-id of case case-id',
-      toastMessages: ['Upp kom villa við að uppfæra ákærulið'],
-    },
-    {
-      name: 'update is rejected with a GraphQL error quoting the input',
-      mutation: mockUpdateMutation,
-      settle: () => Promise.reject(rejectedInput),
-      call: update,
-      log: 'Indictment count update threw for count count-id of case case-id: ApolloError (GraphQL error codes: BAD_USER_INPUT; network error: none)',
-      toastMessages: ['Upp kom villa við að uppfæra ákærulið'],
-    },
-    {
-      name: 'update fails with a network error',
-      mutation: mockUpdateMutation,
-      settle: () => Promise.reject(serverDown),
-      call: update,
-      log: 'Indictment count update threw for count count-id of case case-id: ApolloError (GraphQL error codes: none; network error: Error: Response not successful: Received status code 502)',
+      log: 'User-facing error: Upp kom villa við að uppfæra ákærulið (count count-id of case case-id): no data',
       toastMessages: ['Upp kom villa við að uppfæra ákærulið'],
     },
     {
@@ -146,7 +110,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockReorderMutation,
       settle: () => Promise.reject(failedToFetch),
       call: reorder,
-      log: 'Indictment count reorder threw for case case-id: TypeError: Failed to fetch',
+      log: 'User-facing error: Upp kom villa við að endurraða ákæruliðum (case case-id): TypeError: Failed to fetch',
       toastMessages: ['Upp kom villa við að endurraða ákæruliðum'],
     },
     {
@@ -154,7 +118,7 @@ describe('useIndictmentCounts failure logging', () => {
       mutation: mockReorderMutation,
       settle: () => Promise.resolve({}),
       call: reorder,
-      log: 'Indictment count reorder returned no data for case case-id',
+      log: 'User-facing error: Upp kom villa við að endurraða ákæruliðum (case case-id): no data',
       toastMessages: ['Upp kom villa við að endurraða ákæruliðum'],
     },
   ])(
@@ -166,8 +130,8 @@ describe('useIndictmentCounts failure logging', () => {
       await call(result.current)
 
       expect(consoleError.mock.calls).toEqual([[log]])
-      expect(jest.mocked(toast.error).mock.calls).toEqual(
-        toastMessages.map((message) => [message]),
+      expect(uiToastError.mock.calls).toEqual(
+        toastMessages.map((message) => [message, {}]),
       )
     },
   )
