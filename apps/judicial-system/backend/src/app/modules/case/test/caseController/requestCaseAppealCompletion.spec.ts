@@ -403,6 +403,20 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
           defendantId: defendantId2,
         },
       ])
+      // After the correction only the first defendant's appeal is left: no
+      // other appellant keeps the appeal case standing.
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        {
+          id: eventId1,
+          eventType: AppealEventType.APPEALED,
+          appealOrigin: AppealOrigin.IN_COURT,
+          userRole: UserRole.DEFENDER,
+          defendantId: defendantId1,
+          created: date,
+        },
+      ])
 
       await accept(theCase)
     })
