@@ -8,6 +8,7 @@ import {
 
 import {
   AppealCaseState,
+  canSendDistrictCourtVerdictAppealCaseFiles,
   CaseFileCategory,
   getAppealFileDeletionLockReason,
   isProsecutionVerdictAppealCaseFileCategory,
@@ -102,6 +103,22 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     ) {
       throw new ForbiddenException(
         'Forbidden when the verdict appeal has been completed',
+      )
+    }
+
+    // The files the district court sends in a verdict appeal follow the
+    // appeal: once it is completed or withdrawn the public prosecution office
+    // keeps what it was sent.
+    if (
+      caseFile.category ===
+        CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE &&
+      !canSendDistrictCourtVerdictAppealCaseFiles(
+        request.user?.currentUser,
+        theCase.verdictAppealCase,
+      )
+    ) {
+      throw new ForbiddenException(
+        'Forbidden when the verdict appeal is completed or withdrawn',
       )
     }
 

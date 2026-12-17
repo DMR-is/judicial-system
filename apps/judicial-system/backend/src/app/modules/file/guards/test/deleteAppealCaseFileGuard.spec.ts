@@ -11,6 +11,7 @@ import {
   AppealEventType,
   CaseFileCategory,
   courtOfAppealsRoles,
+  districtCourtRoles,
   InstitutionType,
   partyAppealFileCategories,
   prosecutionAppealFileCategories,
@@ -121,6 +122,75 @@ describe('Delete Appeal Case File Guard', () => {
 
     it('should activate', () => {
       expect(then.result).toBe(true)
+    })
+  })
+
+  describe('district court verdict appeal case file', () => {
+    const request = (
+      role: UserRole,
+      type: InstitutionType,
+      verdictAppealCase: unknown,
+    ) => ({
+      user: { currentUser: { role, institution: { type } } },
+      case: { verdictAppealCase },
+      caseFile: {
+        category: CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+      },
+    })
+    const openAppeal = {
+      id: uuid(),
+      appealState: AppealCaseState.RECEIVED,
+      appealCaseNumber: '1/2025',
+      sentAppealSummonses: [{ id: uuid() }],
+    }
+
+    describe.each(districtCourtRoles)('role %s', (role) => {
+      it('should activate while the verdict appeal is open', () => {
+        mockRequest.mockImplementationOnce(() =>
+          request(role, InstitutionType.DISTRICT_COURT, openAppeal),
+        )
+
+        const then = givenWhenThen()
+
+        expect(then.result).toBe(true)
+      })
+
+      it.each([AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN])(
+        'should throw ForbiddenException when the verdict appeal is %s',
+        (appealState) => {
+          mockRequest.mockImplementationOnce(() =>
+            request(role, InstitutionType.DISTRICT_COURT, {
+              ...openAppeal,
+              appealState,
+            }),
+          )
+
+          const then = givenWhenThen()
+
+          expect(then.error).toBeInstanceOf(ForbiddenException)
+          expect(then.error.message).toBe(
+            'Forbidden when the verdict appeal is completed or withdrawn',
+          )
+        },
+      )
+    })
+
+    it.each([
+      [
+        UserRole.PUBLIC_PROSECUTOR_STAFF,
+        InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      ],
+      [UserRole.COURT_OF_APPEALS_JUDGE, InstitutionType.COURT_OF_APPEALS],
+      [UserRole.PROSECUTOR, InstitutionType.POLICE_PROSECUTORS_OFFICE],
+    ])('should throw ForbiddenException for role %s', (role, type) => {
+      mockRequest.mockImplementationOnce(() => request(role, type, openAppeal))
+
+      const then = givenWhenThen()
+
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(then.error.message).toBe(
+        'Forbidden to delete a file of this category',
+      )
     })
   })
 
