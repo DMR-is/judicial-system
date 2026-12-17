@@ -5,10 +5,7 @@ import { AlertMessage, Box } from '@judicial/island-ui/core'
 import { appealCorrectionLock } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { SectionHeading } from '@judicial/judicial-system-web/src/components'
-import {
-  AppealDecisionPartyRole,
-  SessionArrangements,
-} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealDecisionPartyRole } from '@judicial/judicial-system-web/src/graphql/schema'
 import useCaseAppealDecision from '@judicial/judicial-system-web/src/utils/hooks/useCaseAppealDecision'
 import useSerializedSave from '@judicial/judicial-system-web/src/utils/hooks/useSerializedSave'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
@@ -22,6 +19,7 @@ import {
 
 import type { AppealChange } from '../../shared/useAppealEndOfSessionBookings'
 import AppealDecisionCard from './AppealDecisionCard'
+import { getDefendantAppealAnnouncement } from './AppealSections.logic'
 import { appealSections as m } from './AppealSections.strings'
 
 type AppealDecisionRow = NonNullable<WorkingCase['appealDecisions']>[number]
@@ -140,18 +138,6 @@ const AppealSections: FC<Props> = ({
     return saved
   }
 
-  const defendantAppealAnnouncement =
-    workingCase.sessionArrangements ===
-    SessionArrangements.ALL_PRESENT_SPOKESPERSON
-      ? m.defendantAnnouncementAutofillSpokespersonAppealV2
-      : formatMessage(
-          {
-            id: m.defendantAnnouncementAutofillAppealV2,
-            defaultMessage: m.defendantAnnouncementAutofillAppealV2,
-          },
-          { caseType: workingCase.type },
-        )
-
   const defendants = workingCase.defendants ?? []
 
   return (
@@ -196,7 +182,11 @@ const AppealSections: FC<Props> = ({
                 notApplicable: m.defendantNotApplicableV2,
                 announcementLabel: m.defendantAnnouncementLabelV2,
                 announcementPlaceholder: m.defendantAnnouncementPlaceholderV2,
-                appealAnnouncement: defendantAppealAnnouncement,
+                appealAnnouncement: getDefendantAppealAnnouncement(
+                  formatMessage,
+                  workingCase,
+                  defendant.name,
+                ),
               }}
               decision={caseLevelAppealDecision(
                 workingCase.appealDecisions,

@@ -581,18 +581,30 @@ export const formatDefenceAppealDecisions = (
       announcement === decisions[0].announcement,
   )
 
+  // An appealing defendant's announcement is filled in as the whole sentence
+  // ("Varnaraðili X lýsir því yfir að hann kæri ..."), so it stands alone: a
+  // decision text in front of it would say the same thing twice.
+  const standsAlone = (decision?: string, announcement?: string) =>
+    decision === CaseAppealDecision.APPEAL && Boolean(announcement?.trim())
+
   const lines = decidedAlike
     ? [
-        joinAppealText(
-          formatAppeal(
-            decisions[0].decision,
-            decisions.length > 1 ? 'Varnaraðilar' : 'Varnaraðili',
-            decisions.length > 1,
-          ),
-          decisions[0].announcement,
-        ),
+        standsAlone(decisions[0].decision, decisions[0].announcement)
+          ? decisions[0].announcement
+          : joinAppealText(
+              formatAppeal(
+                decisions[0].decision,
+                decisions.length > 1 ? 'Varnaraðilar' : 'Varnaraðili',
+                decisions.length > 1,
+              ),
+              decisions[0].announcement,
+            ),
       ]
     : decisions.map(({ name, decision, announcement }) => {
+        if (standsAlone(decision, announcement)) {
+          return announcement
+        }
+
         const stakeholder = name ? `Varnaraðili ${name}` : 'Varnaraðili'
         const decisionText = formatAppeal(decision, stakeholder, false)
 

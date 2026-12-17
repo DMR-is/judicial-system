@@ -2273,6 +2273,50 @@ describe('formatDefenceAppealDecisions', () => {
     ])
   })
 
+  // The announcement of an appealing defendant is the whole sentence, so no
+  // decision text is put in front of it.
+  it('shows only the announcement of a defendant that appeals', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.APPEAL, 'Varnaraðili Jón kærir.'),
+          row('d2', CaseAppealDecision.ACCEPT),
+        ],
+      }),
+    ).toEqual([
+      'Varnaraðili Jón kærir.',
+      'Varnaraðili Gunnar unir úrskurðinum.',
+    ])
+  })
+
+  it('shows one announcement line for each appealing defendant', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.APPEAL, 'Varnaraðili Jón kærir.'),
+          row('d2', CaseAppealDecision.APPEAL, 'Varnaraðili Gunnar kærir.'),
+        ],
+      }),
+    ).toEqual(['Varnaraðili Jón kærir.', 'Varnaraðili Gunnar kærir.'])
+  })
+
+  it('still says that a defendant appeals when the announcement is empty', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.APPEAL, ''),
+          row('d2', CaseAppealDecision.ACCEPT),
+        ],
+      }),
+    ).toEqual([
+      'Varnaraðili Jón Jónsson lýsir því yfir að hann kæri úrskurðinn til Landsréttar.',
+      'Varnaraðili Gunnar unir úrskurðinum.',
+    ])
+  })
+
   it("reads a legacy collective decision as every defendant's", () => {
     expect(
       formatDefenceAppealDecisions({
