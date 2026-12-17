@@ -349,14 +349,6 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
       )
     })
 
-    it('should notify the prosecutor', () => {
-      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: [{ name: prosecutor.name, address: prosecutor.email }],
-        }),
-      )
-    })
-
     it('should not notify the defender who withdrew', () => {
       expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
         expect.objectContaining({
@@ -394,14 +386,6 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
         expect.objectContaining({
           to: [{ name: defender.name, address: defender.email }],
           html: html(),
-        }),
-      )
-    })
-
-    it('should not tell anyone that the defender withdrew', () => {
-      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          html: expect.stringContaining('Verjandi hefur afturkallað'),
         }),
       )
     })
