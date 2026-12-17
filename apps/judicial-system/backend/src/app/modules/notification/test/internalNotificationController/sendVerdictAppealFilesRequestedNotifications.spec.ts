@@ -94,10 +94,9 @@ describe('InternalNotificationController - Send verdict appeal files requested n
     expect(mail.to).toEqual([
       { name: 'Héraðsdómur Reykjavíkur', address: courtEmail },
     ])
-    expect(mail.subject).toEqual(expect.stringContaining('S-390/2026'))
-    expect(mail.html).toEqual(expect.stringContaining('S-390/2026'))
-    expect(mail.html).toEqual(
-      expect.stringContaining(`${mockConfig.clientUrl}/beinir/${caseId}`),
+    expect(mail.subject).toBe('Áfrýjun í máli S-390/2026 - beiðni um gögn')
+    expect(mail.html).toBe(
+      `Dómi í máli S-390/2026 hefur verið áfrýjað.<br/><br/>Hægt er að senda gögn til ríkissaksóknara á <a href="${mockConfig.clientUrl}/beinir/${caseId}">yfirliti málsins í Réttarvörslugátt</a>.`,
     )
     expect(mockNotificationRepositoryService.create).toHaveBeenCalledTimes(1)
     expect(mockNotificationRepositoryService.create).toHaveBeenCalledWith(
