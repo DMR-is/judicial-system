@@ -67,8 +67,7 @@ export const populateEndOfCourtSessionBookingsIntro = (
     endOfSessionBookings.push(prosecutorAppeal, '\n\n')
   }
 
-  // the defence's appeal decisions, one line for them all when every
-  // defendant decided alike, otherwise one per defendant
+  // the defence's appeal decisions, one line per defendant
   for (const defenceAppeal of formatDefenceAppealDecisions(workingCase)) {
     endOfSessionBookings.push(defenceAppeal, '\n\n')
   }

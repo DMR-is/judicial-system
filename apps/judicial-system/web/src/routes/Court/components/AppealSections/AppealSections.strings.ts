@@ -7,7 +7,7 @@ export const appealSections = {
   defendantAnnouncementAutofillSpokespersonAppealV2:
     'Talsmaður varnaraðila kærir úrskurðinn í því skyni að úrskurðurinn verði felldur úr gildi.',
   defendantAnnouncementAutofillAppealV2:
-    '{name, select, NONE {Varnaraðili} other {Varnaraðili {name}}} lýsir því yfir að hann kæri úrskurðinn í því skyni að úrskurðurinn verði felldur úr gildi{caseType, select, CUSTODY {, en til vara að gæsluvarðhaldi verði markaður skemmri tími/ honum verði gert að sæta farbanni í stað gæsluvarðahalds} other {}}.',
+    'Varnaraðili kærir úrskurðinn í því skyni að úrskurðurinn verði felldur úr gildi{caseType, select, CUSTODY {, en til vara að gæsluvarðhaldi verði markaður skemmri tími/ honum verði gert að sæta farbanni í stað gæsluvarðahalds} other {}}.',
   defendantAcceptV2: 'Varnaraðili unir úrskurðinum',
   defendantPostponeV2: 'Varnaraðili tekur sér lögboðinn frest',
   defendantNotApplicableV2: 'Á ekki við',

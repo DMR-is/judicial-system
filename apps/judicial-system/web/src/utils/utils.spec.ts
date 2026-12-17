@@ -2229,118 +2229,71 @@ describe('formatDefenceAppealDecisions', () => {
     { id: 'd2', name: 'Gunnar' },
   ] as WorkingCase['defendants']
 
-  it('speaks for every defendant in one line when they decided alike', () => {
+  const one = defendants?.slice(0, 1)
+
+  it('writes a line for each defendant, named, when there are several', () => {
     expect(
       formatDefenceAppealDecisions({
         defendants,
         appealDecisions: [
-          row('d1', CaseAppealDecision.ACCEPT),
-          row('d2', CaseAppealDecision.ACCEPT),
+          row('d1', CaseAppealDecision.APPEAL, 'Bókun A.'),
+          row('d2', CaseAppealDecision.POSTPONE),
         ],
       }),
-    ).toEqual(['Varnaraðilar una úrskurðinum.'])
+    ).toEqual([
+      'Varnaraðili Jón Jónsson lýsir því yfir að hann kæri úrskurðinn til Landsréttar. Bókun A.',
+      'Varnaraðili Gunnar lýsir því yfir að hann taki sér lögbundinn kærufrest.',
+    ])
   })
 
-  it('names each defendant when they decided differently', () => {
+  // Never one plural line for them all, even when they decided alike
+  it('keeps a line for each defendant when they decided alike', () => {
     expect(
       formatDefenceAppealDecisions({
         defendants,
         appealDecisions: [
           row('d1', CaseAppealDecision.ACCEPT),
-          row('d2', CaseAppealDecision.POSTPONE, 'Bókun.'),
+          row('d2', CaseAppealDecision.ACCEPT, 'Bókun.'),
         ],
       }),
     ).toEqual([
       'Varnaraðili Jón Jónsson unir úrskurðinum.',
-      'Varnaraðili Gunnar lýsir því yfir að hann taki sér lögbundinn kærufrest. Bókun.',
+      'Varnaraðili Gunnar unir úrskurðinum. Bókun.',
     ])
   })
 
-  // "Á ekki við" has no text of its own, so without the name the record
-  // would not say whose statement the line is.
+  it.each([
+    [
+      CaseAppealDecision.APPEAL,
+      'Varnaraðili lýsir því yfir að hann kæri úrskurðinn til Landsréttar. Bókun.',
+    ],
+    [CaseAppealDecision.ACCEPT, 'Varnaraðili unir úrskurðinum. Bókun.'],
+    [
+      CaseAppealDecision.POSTPONE,
+      'Varnaraðili lýsir því yfir að hann taki sér lögbundinn kærufrest. Bókun.',
+    ],
+    [CaseAppealDecision.NOT_APPLICABLE, 'Bókun.'],
+  ])('does not name a single defendant (%s)', (decision, line) => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants: one,
+        appealDecisions: [row('d1', decision, 'Bókun.')],
+      }),
+    ).toEqual([line])
+  })
+
+  // "Á ekki við" has no text of its own, so with several defendants the name
+  // says whose statement the line is.
   it('names the defendant of a statement that has no decision text', () => {
     expect(
       formatDefenceAppealDecisions({
         defendants,
         appealDecisions: [
-          row('d1', CaseAppealDecision.ACCEPT),
+          row('d1', CaseAppealDecision.NOT_APPLICABLE),
           row('d2', CaseAppealDecision.NOT_APPLICABLE, 'Var ekki viðstaddur.'),
         ],
       }),
-    ).toEqual([
-      'Varnaraðili Jón Jónsson unir úrskurðinum.',
-      'Varnaraðili Gunnar: Var ekki viðstaddur.',
-    ])
-  })
-
-  // The announcement of an appealing defendant is the whole sentence, so no
-  // decision text is put in front of it.
-  it('shows only the announcement of a defendant that appeals', () => {
-    expect(
-      formatDefenceAppealDecisions({
-        defendants,
-        appealDecisions: [
-          row('d1', CaseAppealDecision.APPEAL, 'Varnaraðili Jón kærir.'),
-          row('d2', CaseAppealDecision.ACCEPT),
-        ],
-      }),
-    ).toEqual([
-      'Varnaraðili Jón kærir.',
-      'Varnaraðili Gunnar unir úrskurðinum.',
-    ])
-  })
-
-  it('shows only the announcement of a single defendant that appeals', () => {
-    const announcement =
-      'Varnaraðili Jón Jónsson lýsir því yfir að hann kæri úrskurðinn.'
-
-    expect(
-      formatDefenceAppealDecisions({
-        defendants: defendants?.slice(0, 1),
-        appealDecisions: [row('d1', CaseAppealDecision.APPEAL, announcement)],
-      }),
-    ).toEqual([announcement])
-  })
-
-  // A spokesperson's announcement names no one, so every defendant can hold
-  // the same one: it is then shown once.
-  it('shows an announcement every appealing defendant shares once', () => {
-    expect(
-      formatDefenceAppealDecisions({
-        defendants,
-        appealDecisions: [
-          row('d1', CaseAppealDecision.APPEAL, 'Talsmaður kærir.'),
-          row('d2', CaseAppealDecision.APPEAL, 'Talsmaður kærir.'),
-        ],
-      }),
-    ).toEqual(['Talsmaður kærir.'])
-  })
-
-  it('shows one announcement line for each appealing defendant', () => {
-    expect(
-      formatDefenceAppealDecisions({
-        defendants,
-        appealDecisions: [
-          row('d1', CaseAppealDecision.APPEAL, 'Varnaraðili Jón kærir.'),
-          row('d2', CaseAppealDecision.APPEAL, 'Varnaraðili Gunnar kærir.'),
-        ],
-      }),
-    ).toEqual(['Varnaraðili Jón kærir.', 'Varnaraðili Gunnar kærir.'])
-  })
-
-  it('still says that a defendant appeals when the announcement is empty', () => {
-    expect(
-      formatDefenceAppealDecisions({
-        defendants,
-        appealDecisions: [
-          row('d1', CaseAppealDecision.APPEAL, ''),
-          row('d2', CaseAppealDecision.ACCEPT),
-        ],
-      }),
-    ).toEqual([
-      'Varnaraðili Jón Jónsson lýsir því yfir að hann kæri úrskurðinn til Landsréttar.',
-      'Varnaraðili Gunnar unir úrskurðinum.',
-    ])
+    ).toEqual(['Varnaraðili Gunnar: Var ekki viðstaddur.'])
   })
 
   it("reads a legacy collective decision as every defendant's", () => {
