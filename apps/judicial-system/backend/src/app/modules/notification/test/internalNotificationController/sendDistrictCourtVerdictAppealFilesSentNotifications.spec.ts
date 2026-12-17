@@ -5,6 +5,7 @@ import { ConfigType } from '@judicial/nest/config'
 
 import {
   AppealCaseNotificationType,
+  TrackedNotificationType,
   User,
 } from '@judicial/judicial-system/types'
 
@@ -100,13 +101,16 @@ describe('InternalNotificationController - Send district court verdict appeal fi
     expect(mail.to).toEqual([
       { name: 'Ríkissaksóknari', address: publicProsecutorEmail },
     ])
-    expect(mail.subject).toEqual(expect.stringContaining('S-390/2026'))
-    expect(mail.html).toEqual(expect.stringContaining('S-390/2026'))
-    expect(mail.html).toEqual(
-      expect.stringContaining('Héraðsdómur Reykjavíkur'),
+    expect(mail.subject).toBe('Gögn vegna áfrýjunar í máli S-390/2026')
+    expect(mail.html).toBe(
+      `Héraðsdómur Reykjavíkur hefur sent ný gögn vegna áfrýjunar í máli S-390/2026.<br/><br/>Hægt er að nálgast gögnin á <a href="${mockConfig.clientUrl}/beinir/${caseId}">yfirliti málsins í Réttarvörslugátt</a>.`,
     )
-    expect(mail.html).toEqual(
-      expect.stringContaining(`${mockConfig.clientUrl}/beinir/${caseId}`),
+    expect(mockNotificationRepositoryService.create).toHaveBeenCalledTimes(1)
+    expect(mockNotificationRepositoryService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        caseId,
+        type: TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      }),
     )
     expect(then.result).toEqual({ delivered: true })
   })
