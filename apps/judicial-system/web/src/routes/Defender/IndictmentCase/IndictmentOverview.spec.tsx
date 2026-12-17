@@ -368,24 +368,147 @@ describe('Defender IndictmentOverview', () => {
     expect(screen.getByRole('button', { name: 'Já, una dómi' })).toBeEnabled()
   })
 
-  it('offers to withdraw once the verdict has been appealed', async () => {
-    renderOverview(
+  // The appeal is the public prosecution office's to withdraw, so the defender
+  // asks rather than withdraws.
+  describe('an appealed verdict', () => {
+    const ownClientAppealed = {
+      id: 'appealed_id',
+      created: '2026-06-04T13:34:00.000Z',
+      eventType: AppealEventType.APPEALED,
+      defendantId: 'own_client_id',
+      userRole: UserRole.DEFENDER,
+    }
+
+    // The test user context does not mark the user as limited access, so the
+    // hook sends the event through the operation without that prefix. Which of
+    // the two routes carries it is useAppealCase's to decide, not this page's.
+    const requestOperation = 'CreateAppealEventLog'
+
+    const appealedCase = (appealEventLogs = [ownClientAppealed]): WorkingCase =>
       completedCase(CaseIndictmentRulingDecision.RULING, {
         defendersConfirmed: true,
         ownClientAppealDate: '2026-06-04T13:34:00.000Z',
-        verdictAppealCase: { id: 'verdict_appeal_case_id' },
-      }),
-      [Feature.INDICTMENT_APPEAL],
-    )
+        verdictAppealCase: {
+          id: 'verdict_appeal_case_id',
+          appealState: AppealCaseState.APPEALED,
+          appealEventLogs,
+        },
+      })
 
-    const timelineCards = await screen.findAllByTestId(
-      'defenderVerdictTimelineCard',
-    )
+    it('offers to ask for the appeal to be withdrawn, and nothing that withdraws it', async () => {
+      renderOverview(appealedCase(), [Feature.INDICTMENT_APPEAL])
 
-    expect(menuButtonOf(timelineCards[0])).toBeInTheDocument()
-    expect(
-      within(timelineCards[0]).getByText('• Dómfelldi áfrýjaði 04.06.2026'),
-    ).toBeInTheDocument()
+      const timelineCards = await screen.findAllByTestId(
+        'defenderVerdictTimelineCard',
+      )
+      const menuButton = menuButtonOf(timelineCards[0])
+
+      if (!menuButton) {
+        throw new Error('The card has no menu')
+      }
+
+      expect(
+        within(timelineCards[0]).getByText('• Dómfelldi áfrýjaði 04.06.2026'),
+      ).toBeInTheDocument()
+
+      await userEvent.click(menuButton)
+
+      expect(
+        await screen.findByText('Beiðni um afturköllun áfrýjunar'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Afturkalla áfrýjun')).not.toBeInTheDocument()
+    })
+
+    it('sends the request for that defendant once it is confirmed', async () => {
+      const { link, timesSent } = heldLink()
+
+      renderOverview(appealedCase(), [Feature.INDICTMENT_APPEAL], [], link)
+
+      const timelineCards = await screen.findAllByTestId(
+        'defenderVerdictTimelineCard',
+      )
+      const menuButton = menuButtonOf(timelineCards[0])
+
+      if (!menuButton) {
+        throw new Error('The card has no menu')
+      }
+
+      await userEvent.click(menuButton)
+      await userEvent.click(
+        await screen.findByText('Beiðni um afturköllun áfrýjunar'),
+      )
+
+      expect(
+        await screen.findByText('Viltu senda beiðni um afturköllun?'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          'Ríkissaksóknari fær tilkynningu um beiðni um afturköllun áfrýjunar.',
+        ),
+      ).toBeInTheDocument()
+      expect(timesSent(requestOperation)).toBe(0)
+
+      await userEvent.click(screen.getByRole('button', { name: 'Já, senda' }))
+
+      await waitFor(() => expect(timesSent(requestOperation)).toBe(1))
+    })
+
+    it('sends nothing when the confirmation is cancelled', async () => {
+      const { link, timesSent } = heldLink()
+
+      renderOverview(appealedCase(), [Feature.INDICTMENT_APPEAL], [], link)
+
+      const timelineCards = await screen.findAllByTestId(
+        'defenderVerdictTimelineCard',
+      )
+      const menuButton = menuButtonOf(timelineCards[0])
+
+      if (!menuButton) {
+        throw new Error('The card has no menu')
+      }
+
+      await userEvent.click(menuButton)
+      await userEvent.click(
+        await screen.findByText('Beiðni um afturköllun áfrýjunar'),
+      )
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Hætta við' }),
+      )
+
+      await waitFor(() =>
+        expect(
+          screen.queryByText('Viltu senda beiðni um afturköllun?'),
+        ).not.toBeInTheDocument(),
+      )
+      expect(timesSent(requestOperation)).toBe(0)
+    })
+
+    it('tells when the request was sent, and does not offer to send it again', async () => {
+      renderOverview(
+        appealedCase([
+          ownClientAppealed,
+          {
+            id: 'requested_id',
+            created: '2026-06-09T09:00:00.000Z',
+            eventType: AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+            defendantId: 'own_client_id',
+            userRole: UserRole.DEFENDER,
+          },
+        ]),
+        [Feature.INDICTMENT_APPEAL],
+      )
+
+      const timelineCards = await screen.findAllByTestId(
+        'defenderVerdictTimelineCard',
+      )
+
+      expect(
+        within(timelineCards[0]).getByText(
+          '• Beiðni um afturköllun send 09.06.2026',
+        ),
+      ).toBeInTheDocument()
+      expect(menuButtonOf(timelineCards[0])).not.toBeInTheDocument()
+    })
   })
 
   // The card would have nothing to say until the public prosecution office has

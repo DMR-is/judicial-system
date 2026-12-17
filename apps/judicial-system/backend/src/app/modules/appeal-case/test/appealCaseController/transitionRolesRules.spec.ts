@@ -586,8 +586,9 @@ describe('AppealCaseController - transition withdrawal rules', () => {
     })
   })
 
-  // Closing the route to the prosecution must not close it to the defence: a
-  // defender still withdraws the verdict appeal filed for their own client.
+  // A verdict appeal is the public prosecution office's to withdraw. The
+  // defender who filed it asks the office to, on the event log route, so the
+  // transition is closed to the defence whoever appealed.
   describe('defence on a verdict appeal', () => {
     const nationalId = '0101010101'
     const defender = { role: UserRole.DEFENDER, nationalId }
@@ -611,7 +612,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
       appealEventLogs: events,
     })
 
-    it('allows the defender to withdraw the appeal of their own client', () => {
+    it('denies the defender the appeal of their own client', () => {
       const request = buildRequest(
         theCase,
         verdictAppealCase([
@@ -621,10 +622,10 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         { defendantId: 'd1' },
       )
 
-      expect(defenderTransitionRule.canActivate?.(request)).toBe(true)
+      expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
     })
 
-    it('allows it when the prosecution appealed the same defendant too', () => {
+    it('denies it when the prosecution appealed the same defendant too', () => {
       const request = buildRequest(
         theCase,
         verdictAppealCase([
@@ -635,7 +636,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         { defendantId: 'd1' },
       )
 
-      expect(defenderTransitionRule.canActivate?.(request)).toBe(true)
+      expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
     })
 
     it('denies a defender when only another defendant appealed', () => {

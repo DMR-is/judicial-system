@@ -143,6 +143,7 @@ export type {
 
 export {
   getEnforcedVerdict,
+  getPendingVerdictAppealWithdrawalRequest,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,

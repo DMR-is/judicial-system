@@ -31,6 +31,7 @@ import {
   CaseOrigin,
   findAppealStatementDeadline,
   getAppealJudgeUserIds,
+  getPendingVerdictAppealWithdrawalRequest,
   hasAllAppealJudges,
   hasFiledAppealStatement,
   IndictmentCaseNotificationType,
@@ -450,6 +451,22 @@ export class AppealCaseService {
       caseId: theCase.id,
       elementId: appealCase.id,
       body: { type: AppealCaseNotificationType.APPEAL_STATEMENT },
+    })
+  }
+
+  private addMessagesForVerdictAppealWithdrawalRequestedToQueue(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): void {
+    queueMessagesAfterCommit({
+      type: MessageType.APPEAL_CASE_NOTIFICATION,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+      body: {
+        type: AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
+      },
     })
   }
 
@@ -1601,6 +1618,18 @@ export class AppealCaseService {
       `Recording appeal event ${eventType} for appeal case ${appealCase.id} of case ${theCase.id}`,
     )
 
+    // Asking for a verdict appeal to be withdrawn is an action of its own,
+    // with its own conditions and nothing in common with a statement.
+    if (eventType === AppealEventType.APPEAL_WITHDRAWAL_REQUESTED) {
+      return this.requestVerdictAppealWithdrawal(
+        theCase,
+        appealCase,
+        user,
+        transaction,
+        party,
+      )
+    }
+
     const requiresScopedParty =
       appealCase.appealType === AppealCaseType.VERDICT &&
       eventType === AppealEventType.APPEAL_STATEMENT_SENT
@@ -1745,6 +1774,128 @@ export class AppealCaseService {
     }
 
     this.dispatchEventNotifications(eventType, theCase, appealCase, user)
+
+    return appealCase
+  }
+
+  // A defender asks the public prosecution office to withdraw the verdict
+  // appeal of one of its defendants. Withdrawing is the office's to do, so
+  // nothing about the appeal changes here: the request is recorded on the
+  // appeal's event log, where the defender's and the office's cards read it,
+  // and the office is told. The request can be made for any standing appeal of
+  // the defendant's own, whether the defender filed it in the system or the
+  // office registered it on a letter, by the defender the district court
+  // confirmed or the one the court of appeals did.
+  private async requestVerdictAppealWithdrawal(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+    transaction: Transaction,
+    party?: { defendantId?: string; civilClaimantId?: string },
+  ): Promise<AppealCase> {
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      throw new BadRequestException(
+        'Only the withdrawal of a verdict appeal can be requested',
+      )
+    }
+
+    if (!isDefenceUser(user)) {
+      throw new ForbiddenException(
+        'Only a defender can request the withdrawal of a verdict appeal',
+      )
+    }
+
+    const defendantId = party?.defendantId
+
+    if (!defendantId || party?.civilClaimantId) {
+      throw new BadRequestException(
+        'A request to withdraw a verdict appeal must name the defendant it is made for, and no one else',
+      )
+    }
+
+    const defendant = theCase.defendants?.find((d) => d.id === defendantId)
+
+    if (!defendant) {
+      throw new NotFoundException(
+        `Defendant ${defendantId} of case ${theCase.id} does not exist`,
+      )
+    }
+
+    if (
+      !Defendant.isConfirmedDefenderOfDefendant(user.nationalId, [defendant]) &&
+      !Defendant.isConfirmedAppealDefenderOfDefendant(user.nationalId, [
+        defendant,
+      ])
+    ) {
+      throw new ForbiddenException(
+        `Current user is not the confirmed defender of defendant ${defendantId}`,
+      )
+    }
+
+    // Serialized with appeals and withdrawals on this case, so the appeal is
+    // known to stand when the request is recorded, and two requests sent at
+    // once leave one event and one notification.
+    await this.lockCaseForVerdictAppeal(theCase, user, 'DEFENDER', transaction)
+
+    // The guard loaded the appeal case before the lock was taken, so the state
+    // and the events are read again under it.
+    const lockedAppealCase = await this.appealCaseRepositoryService.findById(
+      appealCase.id,
+      { transaction },
+    )
+
+    // As for the withdrawal itself: an appeal the court of appeals has
+    // confirmed or completed has nothing left to withdraw, and the refusal
+    // does not say why.
+    if (
+      !lockedAppealCase ||
+      isVerdictAppealConfirmed(lockedAppealCase) ||
+      isVerdictAppealOver(lockedAppealCase)
+    ) {
+      throw new ForbiddenException('The verdict appeal cannot be withdrawn')
+    }
+
+    const appealEventLogs =
+      await this.appealEventLogRepositoryService.findAllForAppealCase(
+        appealCase.id,
+        { transaction },
+      )
+
+    const hasStandingAppeal = standingVerdictAppellants({
+      appealEventLogs,
+    }).some(
+      (appellant) =>
+        appellant.defendantId === defendantId && appellant.side === 'DEFENCE',
+    )
+
+    if (!hasStandingAppeal) {
+      throw new ForbiddenException(
+        `Defendant ${defendantId} has no standing appeal of the verdict to withdraw`,
+      )
+    }
+
+    // A request already waiting on the office is the same request: nothing
+    // more is recorded and the office is not told twice.
+    if (
+      getPendingVerdictAppealWithdrawalRequest(appealEventLogs, defendantId)
+    ) {
+      return appealCase
+    }
+
+    await this.writeEventLogRows(
+      theCase,
+      appealCase,
+      AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+      user,
+      [{ defendantId }],
+      transaction,
+    )
+
+    this.addMessagesForVerdictAppealWithdrawalRequestedToQueue(
+      theCase,
+      appealCase,
+      user,
+    )
 
     return appealCase
   }
@@ -2096,10 +2247,9 @@ export class AppealCaseService {
     return { caseUpdate: {}, appealCaseUpdate: {}, appealCase }
   }
 
-  // A defence user withdraws the verdict appeal it filed for one of its
-  // defendants. Only that defendant stops appealing: the appeal case stands
-  // until every appellant has withdrawn, at which point it is withdrawn itself
-  // and the notification goes out - the same shape as
+  // A verdict appeal is withdrawn for one defendant. Only that appeal ends:
+  // the appeal case stands until every appellant has withdrawn, at which point
+  // it is withdrawn itself and the notification goes out - the same shape as
   // withdrawInCourtRulingOrderAppeal, but keyed on the appeal event log rather
   // than on appeal_decision rows, since an out-of-court appellant has none.
   private async withdrawVerdictAppeal(
@@ -2109,10 +2259,18 @@ export class AppealCaseService {
     user: User,
     transaction: Transaction,
   ): Promise<AppealTransitionResult & { appealCase: AppealCase }> {
-    // The same three actors as filing, each withdrawing their own side's appeal
-    // for the defendant: the office on the defendant's behalf, so it is not
-    // held to being their defender; the reviewer the prosecution's.
+    // Two of the three actors that file withdraw: the office the defendant's
+    // appeal, on the defendant's behalf, so it is not held to being their
+    // defender; the reviewer the prosecution's.
     const { actor, side } = this.verdictAppealActor(user)
+
+    // The defence does not withdraw its own verdict appeal: it asks the office
+    // to (requestVerdictAppealWithdrawal), and the office decides.
+    if (actor === 'DEFENDER') {
+      throw new ForbiddenException(
+        'A defender requests the withdrawal of a verdict appeal from the public prosecution office',
+      )
+    }
 
     if (actor === 'REVIEWER' && theCase.indictmentReviewerId !== user.id) {
       throw new ForbiddenException(
@@ -2131,18 +2289,6 @@ export class AppealCaseService {
     if (!defendant) {
       throw new NotFoundException(
         `Defendant ${defendantId} of case ${theCase.id} does not exist`,
-      )
-    }
-
-    if (
-      actor === 'DEFENDER' &&
-      !Defendant.isConfirmedDefenderOfDefendant(user.nationalId, [defendant]) &&
-      !Defendant.isConfirmedAppealDefenderOfDefendant(user.nationalId, [
-        defendant,
-      ])
-    ) {
-      throw new ForbiddenException(
-        `Current user is not the confirmed defender of defendant ${defendantId}`,
       )
     }
 
