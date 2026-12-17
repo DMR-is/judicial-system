@@ -1,6 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback } from 'react'
-import { ApolloError } from '@apollo/client'
 
 import { errors } from '@judicial/judicial-system-web/messages'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
@@ -8,6 +7,7 @@ import type {
   Offense,
   UpdateIndictmentCountInput,
 } from '@judicial/judicial-system-web/src/graphql/schema'
+import { describeError } from '@judicial/judicial-system-web/src/utils/describeError'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { normalizeBlankStrings } from '../../formatters'
@@ -23,31 +23,6 @@ export type UpdateIndictmentCount = Omit<
 
 export type UpdateIndictmentCountState = UpdateIndictmentCount & {
   offenses?: Offense[] | null
-}
-
-// Describes a caught value for the log without any case content. An
-// ApolloError's own message repeats the server's GraphQL error messages, and
-// one that rejects a variable quotes the input it was given, so only the
-// error codes are named. A network error's message is the browser's or the
-// status code. A thrown value that is not an Error could be anything, so
-// only its type is named.
-const describeError = (error: unknown) => {
-  if (error instanceof ApolloError) {
-    const codes = error.graphQLErrors.map(
-      (graphQLError) => graphQLError.extensions?.code ?? 'no code',
-    )
-    const network = error.networkError
-      ? `${error.networkError.name}: ${error.networkError.message}`
-      : 'none'
-
-    return `ApolloError (GraphQL error codes: ${
-      codes.join(', ') || 'none'
-    }; network error: ${network})`
-  }
-
-  return error instanceof Error
-    ? `${error.name}: ${error.message}`
-    : `non-Error value of type ${typeof error}`
 }
 
 // Both are forwarded to Datadog by the browser-logs SDK. The toast alone
