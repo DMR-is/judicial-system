@@ -5,17 +5,7 @@ import {
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
-
-const latestTime = (dates: (string | null | undefined)[]): number | undefined =>
-  dates.reduce<number | undefined>((latest, date) => {
-    if (!date) {
-      return latest
-    }
-
-    const time = new Date(date).getTime()
-
-    return latest === undefined || time > latest ? time : latest
-  }, undefined)
+import { getLatestDate } from '@judicial/judicial-system-web/src/utils/dateHelpers'
 
 /**
  * Whether the district court is asked for the files of a verdict appeal.
@@ -38,7 +28,7 @@ export const showsVerdictAppealFilesRequestBanner = (
     return false
   }
 
-  const latestSummonsSent = latestTime(
+  const latestSummonsSent = getLatestDate(
     (verdictAppealCase?.sentAppealSummonses ?? []).map(
       (summons) => summons.sentToCourtOfAppealsDate,
     ),
@@ -48,7 +38,7 @@ export const showsVerdictAppealFilesRequestBanner = (
     return false
   }
 
-  const latestFileSent = latestTime(
+  const latestFileSent = getLatestDate(
     (workingCase.caseFiles ?? [])
       .filter(
         (file) =>
