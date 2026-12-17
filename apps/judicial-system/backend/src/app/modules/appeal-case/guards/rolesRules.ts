@@ -229,9 +229,9 @@ const userAppealedAppealCase = (request: {
 
   // Out-of-court and case-level appeals: the appellant is read from the
   // APPEALED event log, resolved to the current representative (survives a
-  // defender swap). For request cases the defence cannot withdraw a shared
-  // appeal the prosecution also made (prosecution precedence), so authorize
-  // through canWithdraw... rather than plain userIsAppellant.
+  // defender swap). On a request case each appellant withdraws only its own
+  // appeal, so the user must still have one standing: authorize through
+  // canWithdraw... rather than plain userIsAppellant.
   return canWithdrawCaseLevelAppeal(theCase, appealCase, user)
 }
 
