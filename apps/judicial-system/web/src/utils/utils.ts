@@ -548,62 +548,45 @@ const joinAppealText = (decisionText: string, announcement?: string | null) =>
   [decisionText, announcement].filter(Boolean).join(' ')
 
 /**
- * The defence's in-court appeal decisions as court-record text. When every
- * defendant decided alike, and announced alike, one line speaks for them all
- * ("Varnaraðilar una úrskurðinum."); otherwise each defendant gets a line of
- * its own, named. Empty lines are left out.
+ * The defence's lines in a request case's end-of-session bookings and court
+ * record: one for each defendant, in the order of the case. A defendant is
+ * named only when there are several to tell apart. Each line is the decision
+ * text followed by the defendant's announcement; "á ekki við" has no text of
+ * its own, so its line is the announcement alone, and nothing without one.
  */
 export const formatDefenceAppealDecisions = (
   workingCase: Pick<WorkingCase, 'appealDecisions' | 'defendants'>,
 ): string[] => {
   const defendants = workingCase.defendants ?? []
-  const decisions = defendants.map((defendant) => {
-    const row = caseLevelAppealDecisionRow(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-      defendant.id,
-    )
+  const severalDefendants = defendants.length > 1
 
-    return {
-      name: defendant.name,
-      decision: row?.decision ?? undefined,
-      announcement: row?.announcement ?? '',
-    }
-  })
+  return defendants
+    .map((defendant) => {
+      const row = caseLevelAppealDecisionRow(
+        workingCase.appealDecisions,
+        AppealDecisionPartyRole.DEFENDANT,
+        defendant.id,
+      )
+      const announcement = row?.announcement?.trim() ?? ''
+      const stakeholder =
+        severalDefendants && defendant.name
+          ? `Varnaraðili ${defendant.name}`
+          : 'Varnaraðili'
+      const decisionText = formatAppeal(
+        row?.decision ?? undefined,
+        stakeholder,
+        false,
+      )
 
-  if (decisions.length === 0) {
-    return []
-  }
+      if (decisionText) {
+        return joinAppealText(decisionText, announcement)
+      }
 
-  const decidedAlike = decisions.every(
-    ({ decision, announcement }) =>
-      decision === decisions[0].decision &&
-      announcement === decisions[0].announcement,
-  )
-
-  const lines = decidedAlike
-    ? [
-        joinAppealText(
-          formatAppeal(
-            decisions[0].decision,
-            decisions.length > 1 ? 'Varnaraðilar' : 'Varnaraðili',
-            decisions.length > 1,
-          ),
-          decisions[0].announcement,
-        ),
-      ]
-    : decisions.map(({ name, decision, announcement }) => {
-        const stakeholder = name ? `Varnaraðili ${name}` : 'Varnaraðili'
-        const decisionText = formatAppeal(decision, stakeholder, false)
-
-        // A decision with no text of its own ("á ekki við") leaves only the
-        // statement, so the line names the defendant whose statement it is.
-        return !decisionText && announcement
-          ? `${stakeholder}: ${announcement}`
-          : joinAppealText(decisionText, announcement)
-      })
-
-  return lines.filter(Boolean)
+      return announcement && severalDefendants
+        ? `${stakeholder}: ${announcement}`
+        : announcement
+    })
+    .filter(Boolean)
 }
 
 /**

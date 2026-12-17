@@ -2229,48 +2229,71 @@ describe('formatDefenceAppealDecisions', () => {
     { id: 'd2', name: 'Gunnar' },
   ] as WorkingCase['defendants']
 
-  it('speaks for every defendant in one line when they decided alike', () => {
+  const one = defendants?.slice(0, 1)
+
+  it('writes a line for each defendant, named, when there are several', () => {
     expect(
       formatDefenceAppealDecisions({
         defendants,
         appealDecisions: [
-          row('d1', CaseAppealDecision.ACCEPT),
-          row('d2', CaseAppealDecision.ACCEPT),
+          row('d1', CaseAppealDecision.APPEAL, 'Bókun A.'),
+          row('d2', CaseAppealDecision.POSTPONE),
         ],
       }),
-    ).toEqual(['Varnaraðilar una úrskurðinum.'])
+    ).toEqual([
+      'Varnaraðili Jón Jónsson lýsir því yfir að hann kæri úrskurðinn til Landsréttar. Bókun A.',
+      'Varnaraðili Gunnar lýsir því yfir að hann taki sér lögbundinn kærufrest.',
+    ])
   })
 
-  it('names each defendant when they decided differently', () => {
+  // Never one plural line for them all, even when they decided alike
+  it('keeps a line for each defendant when they decided alike', () => {
     expect(
       formatDefenceAppealDecisions({
         defendants,
         appealDecisions: [
           row('d1', CaseAppealDecision.ACCEPT),
-          row('d2', CaseAppealDecision.POSTPONE, 'Bókun.'),
+          row('d2', CaseAppealDecision.ACCEPT, 'Bókun.'),
         ],
       }),
     ).toEqual([
       'Varnaraðili Jón Jónsson unir úrskurðinum.',
-      'Varnaraðili Gunnar lýsir því yfir að hann taki sér lögbundinn kærufrest. Bókun.',
+      'Varnaraðili Gunnar unir úrskurðinum. Bókun.',
     ])
   })
 
-  // "Á ekki við" has no text of its own, so without the name the record
-  // would not say whose statement the line is.
+  it.each([
+    [
+      CaseAppealDecision.APPEAL,
+      'Varnaraðili lýsir því yfir að hann kæri úrskurðinn til Landsréttar. Bókun.',
+    ],
+    [CaseAppealDecision.ACCEPT, 'Varnaraðili unir úrskurðinum. Bókun.'],
+    [
+      CaseAppealDecision.POSTPONE,
+      'Varnaraðili lýsir því yfir að hann taki sér lögbundinn kærufrest. Bókun.',
+    ],
+    [CaseAppealDecision.NOT_APPLICABLE, 'Bókun.'],
+  ])('does not name a single defendant (%s)', (decision, line) => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants: one,
+        appealDecisions: [row('d1', decision, 'Bókun.')],
+      }),
+    ).toEqual([line])
+  })
+
+  // "Á ekki við" has no text of its own, so with several defendants the name
+  // says whose statement the line is.
   it('names the defendant of a statement that has no decision text', () => {
     expect(
       formatDefenceAppealDecisions({
         defendants,
         appealDecisions: [
-          row('d1', CaseAppealDecision.ACCEPT),
+          row('d1', CaseAppealDecision.NOT_APPLICABLE),
           row('d2', CaseAppealDecision.NOT_APPLICABLE, 'Var ekki viðstaddur.'),
         ],
       }),
-    ).toEqual([
-      'Varnaraðili Jón Jónsson unir úrskurðinum.',
-      'Varnaraðili Gunnar: Var ekki viðstaddur.',
-    ])
+    ).toEqual(['Varnaraðili Gunnar: Var ekki viðstaddur.'])
   })
 
   it("reads a legacy collective decision as every defendant's", () => {
