@@ -5,6 +5,7 @@ import { ConfigType } from '@judicial/nest/config'
 
 import {
   AppealCaseNotificationType,
+  TrackedNotificationType,
   User,
 } from '@judicial/judicial-system/types'
 
@@ -107,6 +108,13 @@ describe('InternalNotificationController - Send district court verdict appeal fi
     )
     expect(mail.html).toEqual(
       expect.stringContaining(`${mockConfig.clientUrl}/beinir/${caseId}`),
+    )
+    expect(mockNotificationRepositoryService.create).toHaveBeenCalledTimes(1)
+    expect(mockNotificationRepositoryService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        caseId,
+        type: TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      }),
     )
     expect(then.result).toEqual({ delivered: true })
   })
