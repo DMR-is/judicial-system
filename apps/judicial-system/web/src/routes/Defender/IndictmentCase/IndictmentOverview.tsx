@@ -63,7 +63,7 @@ import type {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
-  AppealCaseTransition,
+  AppealEventType,
   CaseIndictmentRulingDecision,
   CaseState,
   IndictmentDecision,
@@ -145,10 +145,11 @@ const IndictmentOverview: FC = () => {
   const { formatMessage } = useIntl()
   const router = useRouter()
   const { appealBanner, appealModals } = useAppealCaseBanner()
-  const { transitionAppealCase, isTransitioningAppealCase } = useAppealCase()
-  // The defendant whose verdict appeal the user is about to withdraw, while the
-  // confirmation is open.
-  const [withdrawingAppealFor, setWithdrawingAppealFor] = useState<Defendant>()
+  const { createAppealEventLog, isCreatingAppealEventLog } = useAppealCase()
+  // The defendant whose verdict appeal the user is about to ask the public
+  // prosecution office to withdraw, while the confirmation is open.
+  const [requestingWithdrawalFor, setRequestingWithdrawalFor] =
+    useState<Defendant>()
   const { acceptVerdict, isAcceptingVerdict } = useVerdict()
   // The defendant whose verdict the user is about to accept, while the
   // confirmation is open.
@@ -350,9 +351,9 @@ const IndictmentOverview: FC = () => {
         ),
       )
 
-  // Appeal / withdraw / accept stay behind the service-decision gate. The card
-  // can mount earlier for greinargerð, but widening those actions was not in
-  // scope. Statement filing is separate.
+  // Appeal / accept / the withdrawal request stay behind the service-decision
+  // gate. The card can mount earlier for greinargerð, but widening those
+  // actions was not in scope. Statement filing is separate.
   const getVerdictTimelineMenuItems = (
     defendant: Defendant,
   ): ContextMenuItem[] => {
@@ -368,9 +369,9 @@ const IndictmentOverview: FC = () => {
         title: 'Una dómi',
         onClick: () => setAcceptingVerdictFor(defendant),
       },
-      WITHDRAW: {
-        title: 'Afturkalla áfrýjun',
-        onClick: () => setWithdrawingAppealFor(defendant),
+      REQUEST_WITHDRAWAL: {
+        title: 'Beiðni um afturköllun áfrýjunar',
+        onClick: () => setRequestingWithdrawalFor(defendant),
       },
     }
 
@@ -430,28 +431,27 @@ const IndictmentOverview: FC = () => {
     refreshCase()
   }
 
-  const handleWithdrawVerdictAppeal = async () => {
+  const handleRequestVerdictAppealWithdrawal = async () => {
     const appealCaseId = workingCase.verdictAppealCase?.id
 
-    if (!withdrawingAppealFor || !appealCaseId) {
+    if (!requestingWithdrawalFor || !appealCaseId) {
       return
     }
 
-    const withdrawn = await transitionAppealCase(
+    const requested = await createAppealEventLog(
       workingCase.id,
       appealCaseId,
-      AppealCaseTransition.WITHDRAW_APPEAL,
-      undefined,
-      withdrawingAppealFor.id,
+      AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+      { defendantId: requestingWithdrawalFor.id },
     )
 
-    if (!withdrawn) {
+    if (!requested) {
       return
     }
 
-    setWithdrawingAppealFor(undefined)
-    // The card reads the per-defendant appeal date off the verdict, which the
-    // backend clears on withdrawal, so the whole case is reloaded.
+    setRequestingWithdrawalFor(undefined)
+    // The card reads the request off the appeal's event log, so the whole case
+    // is reloaded.
     refreshCase()
   }
 
@@ -692,26 +692,23 @@ const IndictmentOverview: FC = () => {
           )}
         </AnimatePresence>
         <AnimatePresence>
-          {withdrawingAppealFor && (
+          {requestingWithdrawalFor && (
             <Modal
-              title="Afturkalla áfrýjun"
-              text={`Ertu viss um að þú viljir afturkalla áfrýjun dóms fyrir ${
-                withdrawingAppealFor.name ?? 'dómfellda'
-              }?`}
+              title="Viltu senda beiðni um afturköllun?"
+              text="Ríkissaksóknari fær tilkynningu um beiðni um afturköllun áfrýjunar."
               buttons={[
                 {
                   text: 'Hætta við',
-                  onClick: () => setWithdrawingAppealFor(undefined),
+                  onClick: () => setRequestingWithdrawalFor(undefined),
                   variant: 'ghost',
                 },
                 {
-                  text: 'Afturkalla',
-                  onClick: handleWithdrawVerdictAppeal,
-                  colorScheme: 'destructive',
+                  text: 'Já, senda',
+                  onClick: handleRequestVerdictAppealWithdrawal,
                 },
               ]}
-              onClose={() => setWithdrawingAppealFor(undefined)}
-              loading={isTransitioningAppealCase}
+              onClose={() => setRequestingWithdrawalFor(undefined)}
+              loading={isCreatingAppealEventLog}
             />
           )}
         </AnimatePresence>

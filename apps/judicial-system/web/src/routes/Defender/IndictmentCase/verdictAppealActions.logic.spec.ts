@@ -18,7 +18,7 @@ import {
   canDefenderAcceptVerdictOf,
   canDefenderAppealVerdictOf,
   canDefenderFileVerdictStatementOf,
-  canDefenderWithdrawVerdictAppealOf,
+  canDefenderRequestVerdictAppealWithdrawalOf,
   canSpokespersonFileVerdictStatementOf,
   getAppealSpokespersonCivilClaimants,
   getVerdictAppealActions,
@@ -207,7 +207,7 @@ describe('verdictAppealActions', () => {
     })
   })
 
-  describe('canDefenderWithdrawVerdictAppealOf', () => {
+  describe('canDefenderRequestVerdictAppealWithdrawalOf', () => {
     const appealed = defendant({
       verdict: {
         id: 'verdict_id',
@@ -216,37 +216,140 @@ describe('verdictAppealActions', () => {
         appealDate: '2026-06-04T13:34:00.000Z',
       },
     })
+    const appealedEvent = {
+      id: 'appealed_id',
+      defendantId: 'defendant_id',
+      eventType: AppealEventType.APPEALED,
+      userRole: UserRole.DEFENDER,
+      created: '2026-06-04T13:34:00.000Z',
+    }
+    const requestedEvent = {
+      id: 'requested_id',
+      defendantId: 'defendant_id',
+      eventType: AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+      userRole: UserRole.DEFENDER,
+      created: '2026-06-09T09:00:00.000Z',
+    }
     const appealedCase = theCase({
-      verdictAppealCase: { id: 'appeal_case_id' },
+      verdictAppealCase: {
+        id: 'appeal_case_id',
+        appealState: AppealCaseState.APPEALED,
+        appealEventLogs: [appealedEvent],
+      },
     })
 
     it('should allow the confirmed defender of an appealed verdict', () => {
       expect(
-        canDefenderWithdrawVerdictAppealOf(appealedCase, appealed, user),
+        canDefenderRequestVerdictAppealWithdrawalOf(
+          appealedCase,
+          appealed,
+          user,
+        ),
+      ).toBe(true)
+    })
+
+    it('should allow the defender the court of appeals confirmed', () => {
+      expect(
+        canDefenderRequestVerdictAppealWithdrawalOf(
+          appealedCase,
+          {
+            ...appealed,
+            defenderNationalId: '2222222222',
+            isAppealDefenderConfirmed: true,
+            appealDefenderNationalId: defenderNationalId,
+          },
+          user,
+        ),
       ).toBe(true)
     })
 
     it('should refuse when the verdict has not been appealed', () => {
       expect(
-        canDefenderWithdrawVerdictAppealOf(appealedCase, defendant(), user),
+        canDefenderRequestVerdictAppealWithdrawalOf(
+          appealedCase,
+          defendant(),
+          user,
+        ),
       ).toBe(false)
     })
 
-    it('should refuse without an appeal case to withdraw from', () => {
+    it('should refuse without an appeal case to record the request on', () => {
       expect(
-        canDefenderWithdrawVerdictAppealOf(theCase(), appealed, user),
+        canDefenderRequestVerdictAppealWithdrawalOf(theCase(), appealed, user),
       ).toBe(false)
     })
 
     it('should refuse another defendant of the case', () => {
       expect(
-        canDefenderWithdrawVerdictAppealOf(
+        canDefenderRequestVerdictAppealWithdrawalOf(
           appealedCase,
           { ...appealed, defenderNationalId: '2222222222' },
           user,
         ),
       ).toBe(false)
     })
+
+    it('should refuse while a request waits on the office', () => {
+      expect(
+        canDefenderRequestVerdictAppealWithdrawalOf(
+          theCase({
+            verdictAppealCase: {
+              id: 'appeal_case_id',
+              appealState: AppealCaseState.APPEALED,
+              appealEventLogs: [appealedEvent, requestedEvent],
+            },
+          }),
+          appealed,
+          user,
+        ),
+      ).toBe(false)
+    })
+
+    it('should allow a request on an appeal filed after an earlier one was withdrawn', () => {
+      expect(
+        canDefenderRequestVerdictAppealWithdrawalOf(
+          theCase({
+            verdictAppealCase: {
+              id: 'appeal_case_id',
+              appealState: AppealCaseState.APPEALED,
+              appealEventLogs: [
+                { ...appealedEvent, created: '2026-06-02T09:00:00.000Z' },
+                { ...requestedEvent, created: '2026-06-02T10:00:00.000Z' },
+                {
+                  id: 'withdrawn_id',
+                  defendantId: 'defendant_id',
+                  eventType: AppealEventType.APPEAL_WITHDRAWN,
+                  userRole: UserRole.PUBLIC_PROSECUTOR_STAFF,
+                  created: '2026-06-03T09:00:00.000Z',
+                },
+                appealedEvent,
+              ],
+            },
+          }),
+          appealed,
+          user,
+        ),
+      ).toBe(true)
+    })
+
+    it.each([AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN])(
+      'should refuse once the appeal is %s',
+      (appealState) => {
+        expect(
+          canDefenderRequestVerdictAppealWithdrawalOf(
+            theCase({
+              verdictAppealCase: {
+                id: 'appeal_case_id',
+                appealState,
+                appealEventLogs: [appealedEvent],
+              },
+            }),
+            appealed,
+            user,
+          ),
+        ).toBe(false)
+      },
+    )
   })
 
   describe('canDefenderAcceptVerdictOf', () => {
@@ -398,17 +501,56 @@ describe('verdictAppealActions', () => {
       ).toEqual(['APPEAL'])
     })
 
-    it('should offer only to withdraw an appealed verdict', () => {
+    it('should offer only to ask that an appealed verdict be withdrawn', () => {
       expect(
         getVerdictAppealActions(
-          theCase({ verdictAppealCase: { id: 'appeal_case_id' } }),
+          theCase({
+            verdictAppealCase: {
+              id: 'appeal_case_id',
+              appealState: AppealCaseState.APPEALED,
+            },
+          }),
           defendant({
             verdict: { ...verdict, appealDate: '2026-06-04T13:34:00.000Z' },
           }),
           user,
           true,
         ),
-      ).toEqual(['WITHDRAW'])
+      ).toEqual(['REQUEST_WITHDRAWAL'])
+    })
+
+    it('should offer nothing more once the withdrawal has been requested', () => {
+      expect(
+        getVerdictAppealActions(
+          theCase({
+            verdictAppealCase: {
+              id: 'appeal_case_id',
+              appealState: AppealCaseState.APPEALED,
+              appealEventLogs: [
+                {
+                  id: 'appealed_id',
+                  defendantId: 'defendant_id',
+                  eventType: AppealEventType.APPEALED,
+                  userRole: UserRole.DEFENDER,
+                  created: '2026-06-04T13:34:00.000Z',
+                },
+                {
+                  id: 'requested_id',
+                  defendantId: 'defendant_id',
+                  eventType: AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+                  userRole: UserRole.DEFENDER,
+                  created: '2026-06-09T09:00:00.000Z',
+                },
+              ],
+            },
+          }),
+          defendant({
+            verdict: { ...verdict, appealDate: '2026-06-04T13:34:00.000Z' },
+          }),
+          user,
+          true,
+        ),
+      ).toEqual([])
     })
 
     it('should offer nothing for a defendant this defender does not represent', () => {
