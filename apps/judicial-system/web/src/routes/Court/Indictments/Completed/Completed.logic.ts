@@ -3,8 +3,8 @@ import {
   Feature,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
-import { getDistrictCourtVerdictAppealCaseFiles } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
+import { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
 
 const latestTime = (dates: (string | null | undefined)[]): number | undefined =>
   dates.reduce<number | undefined>((latest, date) => {
@@ -49,9 +49,13 @@ export const showsVerdictAppealFilesRequestBanner = (
   }
 
   const latestFileSent = latestTime(
-    getDistrictCourtVerdictAppealCaseFiles(workingCase, user).map(
-      (file) => file.created,
-    ),
+    (workingCase.caseFiles ?? [])
+      .filter(
+        (file) =>
+          file.category ===
+          CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+      )
+      .map((file) => file.created),
   )
 
   return latestFileSent === undefined || latestSummonsSent > latestFileSent
