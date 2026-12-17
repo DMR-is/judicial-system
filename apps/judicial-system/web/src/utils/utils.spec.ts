@@ -2290,6 +2290,32 @@ describe('formatDefenceAppealDecisions', () => {
     ])
   })
 
+  it('shows only the announcement of a single defendant that appeals', () => {
+    const announcement =
+      'Varnaraðili Jón Jónsson lýsir því yfir að hann kæri úrskurðinn.'
+
+    expect(
+      formatDefenceAppealDecisions({
+        defendants: defendants?.slice(0, 1),
+        appealDecisions: [row('d1', CaseAppealDecision.APPEAL, announcement)],
+      }),
+    ).toEqual([announcement])
+  })
+
+  // A spokesperson's announcement names no one, so every defendant can hold
+  // the same one: it is then shown once.
+  it('shows an announcement every appealing defendant shares once', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.APPEAL, 'Talsmaður kærir.'),
+          row('d2', CaseAppealDecision.APPEAL, 'Talsmaður kærir.'),
+        ],
+      }),
+    ).toEqual(['Talsmaður kærir.'])
+  })
+
   it('shows one announcement line for each appealing defendant', () => {
     expect(
       formatDefenceAppealDecisions({
