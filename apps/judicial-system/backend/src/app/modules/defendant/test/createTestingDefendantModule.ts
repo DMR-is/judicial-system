@@ -18,6 +18,7 @@ import { CourtService } from '../../court'
 import { EventLogService } from '../../event-log'
 import { LawyerRegistryService } from '../../lawyer-registry'
 import {
+  AppealDecisionRepositoryService,
   AppealEventLogRepositoryService,
   AppealStatementDeadlineRepositoryService,
   AppealVerdictRepositoryService,
@@ -121,6 +122,12 @@ export const createTestingDefendantModule = async () => {
           deleteAllForDefendant: jest.fn(),
         },
       },
+      {
+        provide: AppealDecisionRepositoryService,
+        useValue: {
+          deleteAllForDefendant: jest.fn(),
+        },
+      },
       DefendantService,
       CivilClaimantService,
     ],
@@ -197,6 +204,11 @@ export const createTestingDefendantModule = async () => {
       AppealVerdictRepositoryService,
     )
 
+  const appealDecisionRepositoryService =
+    defendantModule.get<AppealDecisionRepositoryService>(
+      AppealDecisionRepositoryService,
+    )
+
   const civilClaimantService =
     defendantModule.get<CivilClaimantService>(CivilClaimantService)
 
@@ -243,5 +255,6 @@ export const createTestingDefendantModule = async () => {
     caseFileRepositoryService,
     appealStatementDeadlineRepositoryService,
     appealVerdictRepositoryService,
+    appealDecisionRepositoryService,
   }
 }
