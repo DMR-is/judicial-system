@@ -19,6 +19,7 @@ import {
 import {
   AppealCase,
   Case,
+  Defendant,
   Notification,
   NotificationRepositoryService,
 } from '../../../repository'
@@ -34,6 +35,7 @@ type GivenWhenThen = (
   userRole: UserRole,
   appealReceivedByCourtDate?: Date,
   notifications?: Notification[],
+  options?: { defendants?: Partial<Defendant>[]; nationalId?: string },
 ) => Promise<Then>
 
 describe('InternalNotificationController - Send appeal withdrawn notifications', () => {
@@ -90,6 +92,7 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
       userRole,
       appealReceivedByCourtDate,
       notifications,
+      options,
     ) => {
       const then = {} as Then
 
@@ -120,7 +123,7 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
               mobileNumber: prosecutor.mobile,
             },
             court: { name: 'Héraðsdómur Reykjavíkur', id: courtId },
-            defendants: [
+            defendants: options?.defendants ?? [
               {
                 defenderName: defender.name,
                 defenderEmail: defender.email,
@@ -137,6 +140,7 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
             user: {
               id: userId,
               role: userRole,
+              nationalId: options?.nationalId,
               institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
             } as User,
             type: AppealCaseNotificationType.APPEAL_WITHDRAWN,
@@ -163,6 +167,13 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
         }),
       )
       expect(then.result).toEqual({ delivered: true })
+    })
+    it('should not notify the prosecutor who withdrew', () => {
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: prosecutor.name, address: prosecutor.email }],
+        }),
+      )
     })
     it('should send notification to court of appeals', () => {
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
@@ -307,6 +318,81 @@ describe('InternalNotificationController - Send appeal withdrawn notifications',
               address: courtOfAppealsEmail,
             },
           ],
+        }),
+      )
+    })
+  })
+
+  // Each appellant withdraws only its own appeal, and nobody is told until
+  // the last one has: a defender that withdrew earlier, or never appealed,
+  // first hears that the appeal is over from this notification.
+  describe('the last appellant to withdraw is one of two defenders', () => {
+    const otherDefender = { name: 'Annar Verjandi', email: 'annar@omnitrix.is' }
+    const defendants = [
+      {
+        defenderName: defender.name,
+        defenderEmail: defender.email,
+        defenderNationalId: '1111111111',
+      },
+      {
+        defenderName: otherDefender.name,
+        defenderEmail: otherDefender.email,
+        defenderNationalId: '2222222222',
+      },
+    ]
+    beforeEach(async () => {
+      await givenWhenThen(UserRole.DEFENDER, undefined, undefined, {
+        defendants,
+        nationalId: '1111111111',
+      })
+    })
+
+    it('should notify the other defender', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: otherDefender.name, address: otherDefender.email }],
+          html: `Verjandi hefur afturkallað kæru í máli ${courtCaseNumber}. Hægt er að nálgast yfirlitssíðu málsins í <a href="${mockConfig.clientUrl}">Réttarvörslugátt</a>.`,
+        }),
+      )
+    })
+
+    it('should not notify the defender who withdrew', () => {
+      expect(mockEmailService.sendEmail).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: defender.name, address: defender.email }],
+        }),
+      )
+    })
+  })
+
+  // A court user ends the appeal by correcting the court record so that the
+  // only appellants left on it had already withdrawn. Nobody withdrew just
+  // now, so no party is named and every party is told.
+  describe('the appeal is withdrawn by a correction of the court record', () => {
+    const html = () =>
+      expect.stringContaining(
+        `Kæra í máli ${courtCaseNumber} hefur verið afturkölluð.`,
+      )
+
+    beforeEach(async () => {
+      await givenWhenThen(UserRole.DISTRICT_COURT_JUDGE)
+    })
+
+    it('should notify the prosecutor without naming who withdrew', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: prosecutor.name, address: prosecutor.email }],
+          subject: `Afturköllun kæru í máli ${courtCaseNumber}`,
+          html: html(),
+        }),
+      )
+    })
+
+    it('should notify the defender', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [{ name: defender.name, address: defender.email }],
+          html: html(),
         }),
       )
     })

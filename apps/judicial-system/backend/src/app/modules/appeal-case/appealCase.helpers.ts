@@ -1220,37 +1220,142 @@ export const appellantRepresentativeNationalIds = (
   return nationalIds
 }
 
+// An appellant of a request case's appeal: the prosecution, or one defendant.
+export interface RequestCaseAppellant {
+  side: 'PROSECUTION' | 'DEFENCE'
+  defendantId?: string
+}
+
+type RequestCaseAppealEvent = Pick<
+  AppealEventLog,
+  'eventType' | 'userRole' | 'defendantId' | 'created'
+>
+
+// Whether the latest of a party's APPEALED / APPEAL_WITHDRAWN events is the
+// appeal. Where the two carry the same timestamp the withdrawal decides, so
+// the answer does not depend on the order the events arrive in.
+const isLatestEventAnAppeal = (eventLogs: RequestCaseAppealEvent[]) => {
+  let latest: RequestCaseAppealEvent | undefined
+
+  for (const eventLog of eventLogs) {
+    if (
+      eventLog.eventType !== AppealEventType.APPEALED &&
+      eventLog.eventType !== AppealEventType.APPEAL_WITHDRAWN
+    ) {
+      continue
+    }
+
+    const time = eventLog.created?.getTime() ?? 0
+    const latestTime = latest?.created?.getTime() ?? 0
+
+    if (
+      !latest ||
+      time > latestTime ||
+      (time === latestTime &&
+        eventLog.eventType === AppealEventType.APPEAL_WITHDRAWN)
+    ) {
+      latest = eventLog
+    }
+  }
+
+  return latest?.eventType === AppealEventType.APPEALED
+}
+
+// Whether the prosecution's appeal of a request case's ruling stands: it
+// appealed and has not withdrawn since.
+export const isRequestCaseProsecutionAppealStanding = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+): boolean =>
+  isLatestEventAnAppeal(
+    (appealCase.appealEventLogs ?? []).filter((eventLog) =>
+      prosecutionRoles.includes(eventLog.userRole),
+    ),
+  )
+
+// The defendants of a request case whose appeal of its ruling stands: the
+// defence appealed for them and has not withdrawn for them since. A defence
+// event that names no defendant was recorded before appeals were kept per
+// defendant and stands for every defendant.
+export const standingRequestCaseAppellantDefendantIds = (
+  theCase: Pick<Case, 'defendants'>,
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+): string[] => {
+  const defenceEvents = (appealCase.appealEventLogs ?? []).filter(
+    (eventLog) => !prosecutionRoles.includes(eventLog.userRole),
+  )
+
+  return (theCase.defendants ?? [])
+    .filter((defendant) =>
+      isLatestEventAnAppeal(
+        defenceEvents.filter(
+          (eventLog) =>
+            !eventLog.defendantId || eventLog.defendantId === defendant.id,
+        ),
+      ),
+    )
+    .map((defendant) => defendant.id)
+}
+
+// Every appellant of a request case's appeal that still stands. The appeal
+// case stands while any of them does.
+export const standingRequestCaseAppellants = (
+  theCase: Pick<Case, 'defendants'>,
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+): RequestCaseAppellant[] => [
+  ...(isRequestCaseProsecutionAppealStanding(appealCase)
+    ? [{ side: 'PROSECUTION' as const }]
+    : []),
+  ...standingRequestCaseAppellantDefendantIds(theCase, appealCase).map(
+    (defendantId) => ({ side: 'DEFENCE' as const, defendantId }),
+  ),
+]
+
+// The standing appeals of a request case that the user may withdraw: the
+// prosecution's for a prosecution user, and for a defender those of the
+// defendants they defend. As with a ruling order appealed in court, each side
+// withdraws only its own appeal, and a defender all of theirs at once.
+export const userStandingRequestCaseAppeals = (
+  theCase: Pick<Case, 'defendants'>,
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+  user: User,
+): RequestCaseAppellant[] => {
+  if (isProsecutionUser(user)) {
+    return isRequestCaseProsecutionAppealStanding(appealCase)
+      ? [{ side: 'PROSECUTION' }]
+      : []
+  }
+
+  if (!isDefenceUser(user)) {
+    return []
+  }
+
+  const ownDefendantIds = getRequestCaseDefenderDefendants(
+    user.nationalId,
+    theCase.defendants,
+  ).map((defendant) => defendant.id)
+
+  return standingRequestCaseAppellantDefendantIds(theCase, appealCase)
+    .filter((defendantId) => ownDefendantIds.includes(defendantId))
+    .map((defendantId) => ({ side: 'DEFENCE', defendantId }))
+}
+
 // Whether the user may withdraw a case-level appeal (request case or dismissed
-// indictment). Being an appellant (userIsAppellant) is necessary but not
-// sufficient for the defence on a request case: a request case has a single
-// collective appeal, and the prosecution's appeal takes precedence, so the
-// defence cannot withdraw a shared appeal the prosecution also made - only the
-// prosecution can. This precedence is specific to withdrawal (the defence is
-// still a full appellant for everything else, e.g. file access), so it lives
-// here rather than in userIsAppellant, and is used by both the withdrawal guard
-// and the case tables' cancel-appeal action so they stay in sync.
+// indictment). On a request case each appellant withdraws its own appeal - the
+// prosecution the prosecution's, a defender those of the defendants they
+// defend - so the user must have a standing appeal of their own, which a party
+// that already withdrew does not. On a dismissed indictment the user must be
+// an appellant (userIsAppellant). Used by both the withdrawal guard and the
+// case tables' cancel-appeal action so they stay in sync.
 export const canWithdrawCaseLevelAppeal = (
   theCase: Pick<Case, 'type' | 'defendants' | 'civilClaimants'>,
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
   user: User,
 ): boolean => {
-  if (!userIsAppellant(theCase, appealCase, user)) {
-    return false
+  if (isRequestCase(theCase.type)) {
+    return userStandingRequestCaseAppeals(theCase, appealCase, user).length > 0
   }
 
-  if (isRequestCase(theCase.type) && isDefenceUser(user)) {
-    const prosecutionAppealed = (appealCase.appealEventLogs ?? []).some(
-      (eventLog) =>
-        eventLog.eventType === AppealEventType.APPEALED &&
-        prosecutionRoles.includes(eventLog.userRole),
-    )
-
-    if (prosecutionAppealed) {
-      return false
-    }
-  }
-
-  return true
+  return userIsAppellant(theCase, appealCase, user)
 }
 
 const isAppealableDecision = (decision?: CaseAppealDecision | null) => {

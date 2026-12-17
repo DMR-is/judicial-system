@@ -19,6 +19,7 @@ export {
   nextAppealCourtSession,
   requestCaseInCourtAppellants,
   resolveDefenceParties,
+  standingRequestCaseAppellants,
   standingVerdictAppealEvents,
   standingVerdictAppellants,
   verdictAppealProgress,

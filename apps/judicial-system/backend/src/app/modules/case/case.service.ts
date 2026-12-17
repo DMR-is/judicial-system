@@ -31,7 +31,9 @@ import {
 import { MessageType } from '@judicial/judicial-system/message'
 import type { User as TUser } from '@judicial/judicial-system/types'
 import {
+  AppealCaseNotificationType,
   AppealCaseState,
+  AppealCaseTransition,
   AppealCaseType,
   appealCorrectionLock,
   AppealDecisionPartyRole,
@@ -77,6 +79,8 @@ import {
   InCourtAppellant,
   isOutOfCourtAppealEvent,
   requestCaseInCourtAppellants,
+  standingRequestCaseAppellants,
+  transitionAppealCase,
 } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import { CourtService } from '../court'
@@ -1790,7 +1794,9 @@ export class CaseService {
   // it appeals, and loses it when its decision is corrected away. An in-court
   // defence event that names no defendant was recorded before decisions were
   // kept per defendant; it matches no appellant, so it gives way to the
-  // per-defendant events.
+  // per-defendant events. Those take its place and its time: a defendant that
+  // withdrew its appeal after the event was recorded has not appealed again
+  // because the event was replaced.
   private async reconcileCaseLevelAppealedEvents(
     theCase: Case,
     appealCase: AppealCase,
@@ -1830,10 +1836,24 @@ export class CaseService {
         !appellants.some((appellant) => matches(event, appellant)),
     )
 
+    const replacedCollectiveEvent = eventsToRemove.find(
+      (event) => !isProsecution(event.userRole) && !event.defendantId,
+    )
+
     await Promise.all(
       appellantsToAdd.map((appellant) =>
         this.appealEventLogRepositoryService.create(
-          buildInCourtAppealedEvent({ theCase, appealCase, appellant, actor }),
+          {
+            ...buildInCourtAppealedEvent({
+              theCase,
+              appealCase,
+              appellant,
+              actor,
+            }),
+            ...(replacedCollectiveEvent && appellant.defendantId
+              ? { created: replacedCollectiveEvent.created }
+              : {}),
+          },
           { transaction },
         ),
       ),
@@ -1843,6 +1863,51 @@ export class CaseService {
       eventsToRemove.map((event) => event.id),
       { transaction },
     )
+  }
+
+  // Withdraws a request-case appeal case that a court-record correction has
+  // left without a standing appellant: the appellants that remain on the record
+  // had all withdrawn already, and the one whose appeal kept the case standing
+  // was corrected away. They did appeal, so the appeal is withdrawn rather
+  // than deleted, mirroring the ruling-order reconciliation
+  // (courtSession.service.reconcileInCourtRulingOrderAppeal).
+  private async withdrawCaseLevelAppealWithoutAppellants(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: TUser,
+    transaction: Transaction,
+  ): Promise<void> {
+    const appealEventLogs =
+      await this.appealEventLogRepositoryService.findAllForAppealCase(
+        appealCase.id,
+        { transaction },
+      )
+
+    if (
+      standingRequestCaseAppellants(theCase, { appealEventLogs }).length > 0
+    ) {
+      return
+    }
+
+    const { appealCaseUpdate } = transitionAppealCase(
+      AppealCaseTransition.WITHDRAW_APPEAL,
+      theCase,
+      appealCase,
+    )
+
+    await this.appealCaseRepositoryService.update(
+      appealCase.id,
+      appealCaseUpdate,
+      { transaction },
+    )
+
+    queueMessagesAfterCommit({
+      type: MessageType.APPEAL_CASE_NOTIFICATION,
+      user,
+      caseId: theCase.id,
+      elementId: appealCase.id,
+      body: { type: AppealCaseNotificationType.APPEAL_WITHDRAWN },
+    })
   }
 
   // Hard-deletes a request-case (case-level) appeal case whose in-court appeal
@@ -2489,6 +2554,15 @@ export class CaseService {
           theCase,
           existingAppealCase,
           inCourtAppellants,
+          user,
+          transaction,
+        )
+
+        // The correction may have taken away the last appeal that had not
+        // been withdrawn.
+        await this.withdrawCaseLevelAppealWithoutAppellants(
+          theCase,
+          existingAppealCase,
           user,
           transaction,
         )

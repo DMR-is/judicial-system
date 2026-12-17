@@ -92,10 +92,13 @@ import {
   isInCourtRulingOrderAppeal,
   isVerdictAppealOver,
   requestCaseAppealableDefendantIds,
+  type RequestCaseAppellant,
   requestCaseInCourtAppellants,
   resolveDefenceParties,
+  standingRequestCaseAppellants,
   standingVerdictAppellants,
   userRulingOrderAppealDecisions,
+  userStandingRequestCaseAppeals,
   verdictAppealConcernedDefendantIds,
   type VerdictAppellantSide,
 } from './appealCase.helpers'
@@ -1872,6 +1875,21 @@ export class AppealCaseService {
       return this.releaseVerdictAppeal(theCase, appealCase, user, transaction)
     }
 
+    // Withdrawing a request case's appeal is per appellant: the prosecution
+    // withdraws its own appeal and a defender those of their defendants, and
+    // the appeal case is not withdrawn until every appellant has withdrawn.
+    if (
+      transition === AppealCaseTransition.WITHDRAW_APPEAL &&
+      isRequestCase(theCase.type)
+    ) {
+      return this.withdrawRequestCaseAppeal(
+        theCase,
+        appealCase,
+        user,
+        transaction,
+      )
+    }
+
     // Withdrawing an in-court ruling-order appeal is per party: only the
     // withdrawing party's decision is marked, and the appeal case is not
     // withdrawn until every appealing party has withdrawn.
@@ -1984,6 +2002,87 @@ export class AppealCaseService {
       .every((d) => d.withdrawnDate)
 
     if (allWithdrawn) {
+      return this.applyTransition(
+        theCase,
+        appealCase,
+        AppealCaseTransition.WITHDRAW_APPEAL,
+        user,
+        transaction,
+      )
+    }
+
+    // No state change and no notification - the appeal still stands.
+    return { caseUpdate: {}, appealCaseUpdate: {}, appealCase }
+  }
+
+  // A party withdraws its appeal of a request case's ruling, the way an
+  // in-court ruling-order appeal is withdrawn: the prosecution withdraws the
+  // prosecution's appeal, and a defender the standing appeal of every
+  // defendant they defend, all at once. An APPEAL_WITHDRAWN event records each
+  // withdrawn party. The appeal stands - and no party is notified - until
+  // every appellant has withdrawn, at which point the appeal case itself is
+  // withdrawn (the existing WITHDRAW_APPEAL transition).
+  //
+  // Who still appeals is read from the appeal event log and not from the
+  // in-court decisions: a party that appealed outside the court record has no
+  // decision = APPEAL row to mark.
+  private async withdrawRequestCaseAppeal(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+    transaction: Transaction,
+  ): Promise<AppealTransitionResult & { appealCase: AppealCase }> {
+    // Refuses an appeal that is past withdrawing, also when other appellants
+    // would keep it standing and the transition itself would never run.
+    transitionAppealCase(
+      AppealCaseTransition.WITHDRAW_APPEAL,
+      theCase,
+      appealCase,
+    )
+
+    // Both transition routes lock the case row before reading it, so two
+    // parties withdrawing at once are serialized: the second reads the events
+    // the first committed, and the last one to withdraw withdraws the appeal
+    // case. The events are read again here rather than taken from the guard's
+    // snapshot, so that holds however the case was loaded.
+    const appealEventLogs =
+      await this.appealEventLogRepositoryService.findAllForAppealCase(
+        appealCase.id,
+        { transaction },
+      )
+
+    const withdrawn = userStandingRequestCaseAppeals(
+      theCase,
+      { appealEventLogs },
+      user,
+    )
+
+    if (withdrawn.length === 0) {
+      throw new ForbiddenException(
+        'Only a party with a standing appeal of this ruling can withdraw it',
+      )
+    }
+
+    await this.writeEventLogRows(
+      theCase,
+      appealCase,
+      AppealEventType.APPEAL_WITHDRAWN,
+      user,
+      withdrawn.map(({ defendantId }) => ({ defendantId })),
+      transaction,
+    )
+
+    const isWithdrawn = (appellant: RequestCaseAppellant) =>
+      withdrawn.some(
+        (party) =>
+          party.side === appellant.side &&
+          party.defendantId === appellant.defendantId,
+      )
+    const remainingAppellants = standingRequestCaseAppellants(theCase, {
+      appealEventLogs,
+    }).filter((appellant) => !isWithdrawn(appellant))
+
+    if (remainingAppellants.length === 0) {
       return this.applyTransition(
         theCase,
         appealCase,

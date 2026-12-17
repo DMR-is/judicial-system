@@ -1770,6 +1770,27 @@ export class AppealCaseNotificationService extends BaseNotificationService {
   //#endregion
 
   //#region APPEAL_WITHDRAWN notifications
+  // Names the side that withdrew the appeal. A court user ends the appeal by
+  // correcting the court record, not by withdrawing on its own behalf, so
+  // then no party is named as the appellant.
+  private formatAppealWithdrawnBody(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): string {
+    const courtCaseNumber = this.getCourtCaseNumber(theCase, appealCase)
+    const wasWithdrawnByProsecution = isProsecutionUser(user)
+
+    return wasWithdrawnByProsecution || isDefenceUser(user)
+      ? formatIcuMessage(strings.caseAppealWithdrawn.body, {
+          withdrawnByProsecution: wasWithdrawnByProsecution,
+          courtCaseNumber,
+        })
+      : formatIcuMessage(strings.caseAppealWithdrawn.bodyWithoutParty, {
+          courtCaseNumber,
+        })
+  }
+
   private async sendIndictmentAppealWithdrawnNotifications(
     theCase: Case,
     appealCase: AppealCase,
@@ -1782,18 +1803,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const subject = formatIcuMessage(strings.caseAppealWithdrawn.subject, {
       courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
     })
-    // A court user ends the appeal by correcting the court record, not by
-    // withdrawing on its own behalf, so no party is named as the appellant.
-    const html =
-      wasWithdrawnByProsecution || wasWithdrawnByDefence
-        ? formatIcuMessage(strings.caseAppealWithdrawn.body, {
-            withdrawnByProsecution: wasWithdrawnByProsecution,
-            courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
-          })
-        : `Kæra í máli ${this.getCourtCaseNumber(
-            theCase,
-            appealCase,
-          )} hefur verið afturkölluð.`
+    const html = this.formatAppealWithdrawnBody(theCase, appealCase, user)
 
     // Notify district court judge
     promises.push(
@@ -1941,10 +1951,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const subject = formatIcuMessage(strings.caseAppealWithdrawn.subject, {
       courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
     })
-    const html = formatIcuMessage(strings.caseAppealWithdrawn.body, {
-      withdrawnByProsecution: wasWithdrawnByProsecution ?? false,
-      courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
-    })
+    const html = this.formatAppealWithdrawnBody(theCase, appealCase, user)
 
     const sendTo = this.getWithdrawnNotificationRecipients(
       theCase,
@@ -1991,17 +1998,33 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       } as RecipientInfo,
     ]
 
-    if (wasWithdrawnByProsecution) {
-      for (const recipient of getRequestCaseDefenderRecipients(theCase)) {
-        recipients.push({
-          name: recipient.name,
-          email: recipient.email,
-        })
-      }
-    } else if (isDefenceUser(user)) {
+    // Every party is notified except the one that just withdrew. Each
+    // appellant withdraws only its own appeal and the appeal stands until the
+    // last of them has, so a party that withdrew earlier has heard nothing yet
+    // and this is the first word it gets that the appeal is over. A court user
+    // can also end the appeal, by correcting the court record so that no
+    // standing appeal remains (see
+    // CaseService.withdrawCaseLevelAppealWithoutAppellants). Nobody withdrew
+    // just now, so every party is notified.
+    if (!wasWithdrawnByProsecution) {
       recipients.push({
         name: theCase.prosecutor?.name,
         email: theCase.prosecutor?.email,
+      })
+    }
+
+    for (const recipient of getRequestCaseDefenderRecipients(theCase)) {
+      if (
+        isDefenceUser(user) &&
+        recipient.nationalId &&
+        recipient.nationalId === user.nationalId
+      ) {
+        continue
+      }
+
+      recipients.push({
+        name: recipient.name,
+        email: recipient.email,
       })
     }
 
