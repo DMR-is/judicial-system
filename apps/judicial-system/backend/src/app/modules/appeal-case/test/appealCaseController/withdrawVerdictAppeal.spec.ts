@@ -6,6 +6,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common'
 
 import { MessageType } from '@judicial/judicial-system/message'
 import {
+  AppealCaseNotificationType,
   AppealCaseState,
   AppealCaseTransition,
   AppealCaseType,
@@ -38,8 +39,6 @@ import {
   VerdictRepositoryService,
 } from '../../../repository'
 import { TransitionAppealCaseDto } from '../../dto/transitionAppealCase.dto'
-
-jest.mock('../../../../middleware/queueMessagesAfterCommit')
 
 jest.mock('../../../../middleware/queueMessagesAfterCommit')
 
@@ -173,6 +172,12 @@ describe('AppealCaseController - Withdraw verdict appeal', () => {
       ...appealCase,
       appealState: AppealCaseState.WITHDRAWN,
     })
+
+    // The repository mocks are shared between tests and keep what a test
+    // tells them to return, so the appeal case read under the lock is set
+    // back to the unnumbered one before each.
+    const mockFindById = mockAppealCaseRepositoryService.findById as jest.Mock
+    mockFindById.mockResolvedValue(appealCase)
 
     givenWhenThen = async (transitionDto) => {
       const then = {} as Then
@@ -325,6 +330,7 @@ describe('AppealCaseController - Withdraw verdict appeal', () => {
           type: MessageType.APPEAL_CASE_NOTIFICATION,
           caseId,
           elementId: appealCaseId,
+          body: { type: AppealCaseNotificationType.APPEAL_WITHDRAWN },
         }),
       )
     })
