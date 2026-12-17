@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback } from 'react'
+import { ApolloError } from '@apollo/client'
 
 import { errors } from '@judicial/judicial-system-web/messages'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
@@ -24,6 +25,44 @@ export type UpdateIndictmentCountState = UpdateIndictmentCount & {
   offenses?: Offense[] | null
 }
 
+// Describes a caught value for the log without any case content. An
+// ApolloError's own message repeats the server's GraphQL error messages, and
+// one that rejects a variable quotes the input it was given, so only the
+// error codes are named. A network error's message is the browser's or the
+// status code. A thrown value that is not an Error could be anything, so
+// only its type is named.
+const describeError = (error: unknown) => {
+  if (error instanceof ApolloError) {
+    const codes = error.graphQLErrors.map(
+      (graphQLError) => graphQLError.extensions?.code ?? 'no code',
+    )
+    const network = error.networkError
+      ? `${error.networkError.name}: ${error.networkError.message}`
+      : 'none'
+
+    return `ApolloError (GraphQL error codes: ${
+      codes.join(', ') || 'none'
+    }; network error: ${network})`
+  }
+
+  return error instanceof Error
+    ? `${error.name}: ${error.message}`
+    : `non-Error value of type ${typeof error}`
+}
+
+// Both are forwarded to Datadog by the browser-logs SDK. The toast alone
+// only says that the user saw an error, not why. Never pass case content,
+// only ids.
+const logNoData = (action: string, target: string) => {
+  console.error(`Indictment count ${action} returned no data for ${target}`)
+}
+
+const logThrown = (action: string, target: string, error: unknown) => {
+  console.error(
+    `Indictment count ${action} threw for ${target}: ${describeError(error)}`,
+  )
+}
+
 const useIndictmentCounts = () => {
   const [createIndictmentCountMutation] = useCreateIndictmentCountMutation()
   const [updateIndictmentCountMutation] = useUpdateIndictmentCountMutation()
@@ -38,11 +77,13 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
+          logNoData('create', `case ${caseId}`)
           toast.error(errors.createIndictmentCount)
         }
 
         return data?.createIndictmentCount
-      } catch {
+      } catch (error) {
+        logThrown('create', `case ${caseId}`, error)
         toast.error(errors.createIndictmentCount)
       }
     },
@@ -56,8 +97,19 @@ const useIndictmentCounts = () => {
           variables: { input: { caseId, indictmentCountId } },
         })
 
-        return data?.deleteIndictmentCount?.deleted
-      } catch {
+        const deleted = data?.deleteIndictmentCount?.deleted
+
+        if (!deleted) {
+          logNoData('delete', `count ${indictmentCountId} of case ${caseId}`)
+        }
+
+        return deleted
+      } catch (error) {
+        logThrown(
+          'delete',
+          `count ${indictmentCountId} of case ${caseId}`,
+          error,
+        )
         toast.error(errors.deleteIndictmentCount)
       }
     },
@@ -82,11 +134,17 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
+          logNoData('update', `count ${indictmentCountId} of case ${caseId}`)
           toast.error(errors.updateIndictmentCount)
         }
 
         return data?.updateIndictmentCount
-      } catch {
+      } catch (error) {
+        logThrown(
+          'update',
+          `count ${indictmentCountId} of case ${caseId}`,
+          error,
+        )
         toast.error(errors.updateIndictmentCount)
       }
     },
@@ -101,12 +159,14 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
+          logNoData('reorder', `case ${caseId}`)
           toast.error('Upp kom villa við að endurraða ákæruliðum')
           return
         }
 
         return data?.reorderIndictmentCounts
-      } catch {
+      } catch (error) {
+        logThrown('reorder', `case ${caseId}`, error)
         toast.error('Upp kom villa við að endurraða ákæruliðum')
       }
     },
