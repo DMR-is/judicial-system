@@ -2293,11 +2293,11 @@ export class AppealCaseService {
     }
 
     // Serialize concurrent withdrawals on this case, for the same reason the
-    // in-court withdrawal serializes them: two defenders withdrawing at once
-    // would each write only their own event and then read a set that still
-    // shows the other as standing, so neither would withdraw the appeal case
-    // and it would stand with no appellants left. The second transaction blocks
-    // here and re-reads the freshly committed events.
+    // in-court withdrawal serializes them: the office and the reviewer
+    // withdrawing at once would each write only their own event and then read a
+    // set that still shows the other as standing, so neither would withdraw
+    // the appeal case and it would stand with no appellants left. The second
+    // transaction blocks here and re-reads the freshly committed events.
     await this.lockCaseForVerdictAppeal(theCase, user, actor, transaction)
 
     // The guard loaded the appeal case before the transaction, so the state is
