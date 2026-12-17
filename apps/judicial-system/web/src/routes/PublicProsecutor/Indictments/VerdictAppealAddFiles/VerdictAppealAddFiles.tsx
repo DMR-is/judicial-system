@@ -1,8 +1,13 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
-import { Box, InputFileUpload, Text } from '@judicial/island-ui/core'
+import {
+  Box,
+  FileUploadStatus,
+  InputFileUpload,
+  Text,
+} from '@judicial/island-ui/core'
 import { PUBLIC_PROSECUTOR_STAFF_INDICTMENT_CASE_OVERVIEW_ROUTE } from '@judicial/judicial-system/consts'
 import {
   canSendVerdictAppealCaseFiles,
@@ -23,14 +28,22 @@ import {
 } from '@judicial/judicial-system-web/src/components'
 import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
 import {
+  getSubmitButtonState,
+  submitVerdictAppealFiles,
+} from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFilesSubmit.logic'
+import {
   CaseFileCategory,
   TrackedNotificationType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
+  useCase,
   useFileList,
-  useVerdictAppealFilesSubmit,
+  useS3Upload,
+  useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
+import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import { getVerdictAppealAddFilesCaseNumber } from './VerdictAppealAddFiles.logic'
 
@@ -51,6 +64,15 @@ const VerdictAppealAddFiles = () => {
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
   const { formatMessage } = useIntl()
   const router = useRouter()
+  // Covers the upload and the notification together: the staged rows read as
+  // done throughout, so the box's own state cannot tell the button to wait.
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  // The state above drives the page; this is what stops a second click that
+  // lands before the page has rendered the first one's state.
+  const isSubmittingRef = useRef(false)
+  // Files went onto the case but the court and the parties were not told, so
+  // the next submit tells them without uploading anything again.
+  const [isNotificationOwed, setIsNotificationOwed] = useState(false)
   const [visibleModal, setVisibleModal] = useState(false)
 
   const verdictAppealCase = workingCase.verdictAppealCase
@@ -77,25 +99,72 @@ const VerdictAppealAddFiles = () => {
     overviewUrl,
   ])
 
-  const { onOpenFile } = useFileList({ caseId: workingCase.id })
   const {
     uploadFiles,
     allFilesDoneOrError,
-    isSubmitting,
-    submitButton,
-    stageFiles,
+    addUploadFiles,
     removeUploadFile,
-    submit,
-  } = useVerdictAppealFilesSubmit({
-    caseId: workingCase.id,
-    verdictAppealCaseId: verdictAppealCase?.id,
-    category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
-    notificationType: TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
-    onComplete: () => {
-      refreshCase()
-      setVisibleModal(true)
-    },
-  })
+    updateUploadFile,
+  } = useUploadFiles()
+  const { handleUpload } = useS3Upload(workingCase.id)
+  const { onOpenFile } = useFileList({ caseId: workingCase.id })
+  const { sendAppealNotification } = useCase()
+
+  // Staged as done so the box shows them as ready and the office can take one
+  // out again before anything has been sent; the upload itself is what the
+  // submit does, and it picks them out by their untouched progress.
+  const handleChange = (files: File[]) => {
+    addUploadFiles(files, {
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+      status: FileUploadStatus.done,
+    })
+  }
+
+  const submitButton = getSubmitButtonState(uploadFiles, isNotificationOwed)
+
+  const submit = async () => {
+    if (
+      !verdictAppealCase ||
+      isSubmittingRef.current ||
+      !submitButton.hasSomethingToSend
+    ) {
+      return
+    }
+
+    isSubmittingRef.current = true
+    setIsSubmitting(true)
+
+    try {
+      const pendingFiles = getPendingUploadFiles(uploadFiles)
+      const result = await submitVerdictAppealFiles({
+        upload: () =>
+          pendingFiles.length > 0
+            ? handleUpload(pendingFiles, updateUploadFile)
+            : undefined,
+        notify: () =>
+          sendAppealNotification(
+            workingCase.id,
+            TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
+            verdictAppealCase.id,
+          ),
+        isNotificationOwed,
+      })
+
+      setIsNotificationOwed(result.isNotificationOwed)
+
+      if (result.hasNotificationFailed) {
+        toast.error('Ekki tókst að senda tilkynningu um gögnin')
+      }
+
+      if (result.isComplete) {
+        refreshCase()
+        setVisibleModal(true)
+      }
+    } finally {
+      isSubmittingRef.current = false
+      setIsSubmitting(false)
+    }
+  }
 
   const isReady = !isLoadingWorkingCase && !isLoadingFeatures
   const caseNumber = getVerdictAppealAddFilesCaseNumber(workingCase)
@@ -146,7 +215,7 @@ const VerdictAppealAddFiles = () => {
                     { fileEndings: '.pdf' },
                   )}
                   buttonLabel="Velja gögn til að hlaða upp"
-                  onChange={stageFiles}
+                  onChange={handleChange}
                   // Only the row goes. A file a partly failed submit already
                   // put on the case has been announced to the court and the
                   // parties, so it stays there.

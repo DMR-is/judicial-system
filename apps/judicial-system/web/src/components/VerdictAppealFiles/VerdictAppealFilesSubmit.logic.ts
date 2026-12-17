@@ -1,6 +1,5 @@
 import { FileUploadStatus } from '@judicial/island-ui/core'
-
-import { getPendingUploadFiles } from '../useS3Upload/useS3Upload.logic'
+import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
 
 // The result of useS3Upload's handleUpload ('ALL_SUCCEEDED', 'SOME_SUCCEEDED'
 // or 'NONE_SUCCEEDED'), or undefined when the submit had nothing to upload.
@@ -38,3 +37,42 @@ export const isSubmitComplete = (
 ): boolean =>
   (uploadResult === undefined || uploadResult === 'ALL_SUCCEEDED') &&
   !isNotificationOwed
+
+// One press of the send button on a page that sends files in a verdict
+// appeal. The files that did get in are on the case, so the recipients are
+// told about them even when others failed. Those stay in the list for another
+// try, which tells them again.
+//
+// The page gives the upload, which resolves to undefined when it has nothing
+// to upload, and the notification, which resolves to whether it was sent.
+export const submitVerdictAppealFiles = async ({
+  upload,
+  notify,
+  isNotificationOwed,
+}: {
+  upload: () => Promise<UploadResult> | undefined
+  notify: () => Promise<boolean>
+  isNotificationOwed: boolean
+}): Promise<{
+  isComplete: boolean
+  isNotificationOwed: boolean
+  hasNotificationFailed: boolean
+}> => {
+  const uploadResult = await upload()
+
+  let owed = isNotificationOwed
+  let hasNotificationFailed = false
+
+  if (shouldSendNotification(uploadResult, isNotificationOwed)) {
+    const sent = await notify()
+
+    owed = !sent
+    hasNotificationFailed = !sent
+  }
+
+  return {
+    isComplete: isSubmitComplete(uploadResult, owed),
+    isNotificationOwed: owed,
+    hasNotificationFailed,
+  }
+}
