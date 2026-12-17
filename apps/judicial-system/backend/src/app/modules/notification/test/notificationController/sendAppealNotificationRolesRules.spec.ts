@@ -27,7 +27,7 @@ describe('NotificationController - Send appeal notification rules', () => {
   })
 
   it('should give permission to roles', () => {
-    expect(rules).toHaveLength(3)
+    expect(rules).toHaveLength(6)
     expect(rules).toContain(prosecutorAppealNotificationRule)
     expect(rules).toContain(defenderAppealNotificationRule)
     expect(rules).toContain(publicProsecutorStaffAppealNotificationRule)
@@ -41,6 +41,18 @@ describe('NotificationController - Send appeal notification rules', () => {
     [
       UserRole.PUBLIC_PROSECUTOR_STAFF,
       AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+    ],
+    [
+      UserRole.DISTRICT_COURT_JUDGE,
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+    ],
+    [
+      UserRole.DISTRICT_COURT_REGISTRAR,
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+    ],
+    [
+      UserRole.DISTRICT_COURT_ASSISTANT,
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
     ],
   ])('%s', (role, allowedType) => {
     const canSend = (type: AppealCaseNotificationType) =>
@@ -63,6 +75,7 @@ describe('NotificationController - Send appeal notification rules', () => {
       [
         AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
         AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+        AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
       ].filter((type) => type !== allowedType),
     )('may not send %s', (type) => {
       expect(canSend(type)).toBe(false)
