@@ -2352,111 +2352,66 @@ describe("a request case's standing appellants", () => {
   ]
 
   describe('standingRequestCaseAppellants', () => {
-    it('lists the prosecution and each defendant that appealed', () => {
-      expect(
-        standingRequestCaseAppellants(
-          theCase,
-          appealCaseWith([
-            appealedThen({ userRole: UserRole.PROSECUTOR }),
-            appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'c' }),
-          ]),
-        ),
-      ).toEqual([
-        { side: 'PROSECUTION' },
-        { side: 'DEFENCE', defendantId: 'c' },
-      ])
+    const prosecution = { side: 'PROSECUTION' }
+    const defendant = (defendantId: string) => ({
+      side: 'DEFENCE',
+      defendantId,
     })
+    const defenceAppealed = (defendantId?: string, created = appealedAt) =>
+      appealed({ userRole: UserRole.DEFENDER, defendantId, created })
+    const defenceWithdrew = (defendantId: string, created = withdrawnAt) =>
+      withdrawn({ userRole: UserRole.DEFENDER, defendantId, created })
 
-    it('leaves out a defendant whose appeal was withdrawn', () => {
+    it.each([
+      {
+        name: 'lists the prosecution and each defendant that appealed',
+        events: [
+          appealedThen({ userRole: UserRole.PROSECUTOR }),
+          defenceAppealed('c'),
+        ],
+        expected: [prosecution, defendant('c')],
+      },
+      {
+        name: 'leaves out a defendant whose appeal was withdrawn',
+        events: [...everyoneAppealed, defenceWithdrew('a')],
+        expected: [prosecution, defendant('b'), defendant('c')],
+      },
+      {
+        name: 'leaves out the prosecution once it has withdrawn, and no defendant with it',
+        events: [
+          ...everyoneAppealed,
+          withdrawn({ userRole: UserRole.PROSECUTOR }),
+        ],
+        expected: [defendant('a'), defendant('b'), defendant('c')],
+      },
+      {
+        name: 'reads a defence appeal naming no defendant as every defendant, less those withdrawn since',
+        events: [defenceAppealed(), defenceWithdrew('c')],
+        expected: [defendant('a'), defendant('b')],
+      },
+      {
+        name: 'counts a party that appealed again after withdrawing',
+        events: [
+          defenceAppealed('a'),
+          defenceWithdrew('a'),
+          defenceAppealed('a', appealedAgainAt),
+        ],
+        expected: [defendant('a')],
+      },
+      {
+        name: 'does not depend on the order the events arrive in',
+        events: [defenceWithdrew('a'), defenceAppealed('a')],
+        expected: [],
+      },
+      {
+        name: 'lets the withdrawal decide where it carries the time of the appeal',
+        events: [defenceWithdrew('a', appealedAt), defenceAppealed('a')],
+        expected: [],
+      },
+    ])('$name', ({ events, expected }) => {
       expect(
-        standingRequestCaseAppellants(
-          theCase,
-          appealCaseWith([
-            ...everyoneAppealed,
-            withdrawn({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
-          ]),
-        ),
-      ).toEqual([
-        { side: 'PROSECUTION' },
-        { side: 'DEFENCE', defendantId: 'b' },
-        { side: 'DEFENCE', defendantId: 'c' },
-      ])
-    })
-
-    it('leaves out the prosecution once it has withdrawn, and no defendant with it', () => {
-      expect(
-        standingRequestCaseAppellants(
-          theCase,
-          appealCaseWith([
-            ...everyoneAppealed,
-            withdrawn({ userRole: UserRole.PROSECUTOR }),
-          ]),
-        ),
-      ).toEqual([
-        { side: 'DEFENCE', defendantId: 'a' },
-        { side: 'DEFENCE', defendantId: 'b' },
-        { side: 'DEFENCE', defendantId: 'c' },
-      ])
-    })
-
-    it('reads a defence appeal naming no defendant as every defendant, less those withdrawn since', () => {
-      expect(
-        standingRequestCaseAppellants(
-          theCase,
-          appealCaseWith([
-            appealedThen({ userRole: UserRole.DEFENDER }),
-            withdrawn({ userRole: UserRole.DEFENDER, defendantId: 'c' }),
-          ]),
-        ),
-      ).toEqual([
-        { side: 'DEFENCE', defendantId: 'a' },
-        { side: 'DEFENCE', defendantId: 'b' },
-      ])
-    })
-
-    it('counts a party that appealed again after withdrawing', () => {
-      expect(
-        standingRequestCaseAppellants(
-          theCase,
-          appealCaseWith([
-            appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
-            withdrawn({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
-            appealed({
-              userRole: UserRole.DEFENDER,
-              defendantId: 'a',
-              created: appealedAgainAt,
-            }),
-          ]),
-        ),
-      ).toEqual([{ side: 'DEFENCE', defendantId: 'a' }])
-    })
-
-    it('does not depend on the order the events arrive in', () => {
-      expect(
-        standingRequestCaseAppellants(
-          theCase,
-          appealCaseWith([
-            withdrawn({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
-            appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
-          ]),
-        ),
-      ).toEqual([])
-    })
-
-    it('lets the withdrawal decide where it carries the time of the appeal', () => {
-      expect(
-        standingRequestCaseAppellants(
-          theCase,
-          appealCaseWith([
-            withdrawn({
-              userRole: UserRole.DEFENDER,
-              defendantId: 'a',
-              created: appealedAt,
-            }),
-            appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
-          ]),
-        ),
-      ).toEqual([])
+        standingRequestCaseAppellants(theCase, appealCaseWith(events)),
+      ).toEqual(expected)
     })
   })
 
@@ -2498,52 +2453,43 @@ describe("a request case's standing appellants", () => {
   })
 
   describe('canWithdrawCaseLevelAppeal', () => {
-    it('lets a defender withdraw while the prosecution also appeals', () => {
+    it.each([
+      {
+        name: 'lets a defender withdraw while the prosecution also appeals',
+        events: everyoneAppealed,
+        user: defender('2222222222'),
+        expected: true,
+      },
+      {
+        name: 'refuses a defender whose own defendants have all withdrawn, while another still appeals',
+        events: [
+          ...everyoneAppealed,
+          withdrawn({ userRole: UserRole.DEFENDER, defendantId: 'c' }),
+        ],
+        user: defender('2222222222'),
+        expected: false,
+      },
+      {
+        name: 'refuses the prosecution once it has withdrawn, while a defendant still appeals',
+        events: [
+          ...everyoneAppealed,
+          withdrawn({ userRole: UserRole.PROSECUTOR }),
+        ],
+        user: prosecutor,
+        expected: false,
+      },
+      {
+        name: 'refuses the prosecution when only the defence appealed',
+        events: [
+          appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
+        ],
+        user: prosecutor,
+        expected: false,
+      },
+    ])('$name', ({ events, user, expected }) => {
       expect(
-        canWithdrawCaseLevelAppeal(
-          theCase,
-          appealCaseWith(everyoneAppealed),
-          defender('2222222222'),
-        ),
-      ).toBe(true)
-    })
-
-    it('refuses a defender whose own defendants have all withdrawn, while another still appeals', () => {
-      expect(
-        canWithdrawCaseLevelAppeal(
-          theCase,
-          appealCaseWith([
-            ...everyoneAppealed,
-            withdrawn({ userRole: UserRole.DEFENDER, defendantId: 'c' }),
-          ]),
-          defender('2222222222'),
-        ),
-      ).toBe(false)
-    })
-
-    it('refuses the prosecution once it has withdrawn, while a defendant still appeals', () => {
-      expect(
-        canWithdrawCaseLevelAppeal(
-          theCase,
-          appealCaseWith([
-            ...everyoneAppealed,
-            withdrawn({ userRole: UserRole.PROSECUTOR }),
-          ]),
-          prosecutor,
-        ),
-      ).toBe(false)
-    })
-
-    it('refuses the prosecution when only the defence appealed', () => {
-      expect(
-        canWithdrawCaseLevelAppeal(
-          theCase,
-          appealCaseWith([
-            appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
-          ]),
-          prosecutor,
-        ),
-      ).toBe(false)
+        canWithdrawCaseLevelAppeal(theCase, appealCaseWith(events), user),
+      ).toBe(expected)
     })
   })
 })
