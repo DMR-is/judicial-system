@@ -2,22 +2,118 @@ version: 2
 
 updates:
   # Monorepo npm dependencies
+  #
+  # A Dependabot job is cancelled after 55 minutes, and Yarn takes about half
+  # a minute per bumped package. One group holding every package never
+  # finished, so the packages are split into small groups. Each group gets its
+  # own PR as soon as it is done, and groups are processed in the order they
+  # are written. A package lands in the first group whose patterns match it,
+  # so the catch-all groups 'production' and 'development' come last.
+  #
+  # Major versions are bumped by hand. Packages with a Yarn patch (next,
+  # dd-trace, @nestjs/terminus, agentkeepalive) are skipped by Dependabot and
+  # are also bumped by hand.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-      time: '02:00'
-      day: saturday
-      timezone: Etc/UTC
+      day: monday
+      time: '06:00'
+      timezone: Atlantic/Reykjavik
     labels:
-      - automerge
       - dependencies
     commit-message:
       prefix: chore(deps)
       prefix-development: chore(deps-dev)
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 7
     groups:
-      minor-patch-dependencies:
+      nestjs:
+        patterns:
+          - '@nestjs/*'
+        update-types:
+          - minor
+          - patch
+      nx:
+        patterns:
+          - nx
+          - '@nx/*'
+          - '@swc/*'
+          - '@swc-node/*'
+          - '@gperdomor/nx-docker'
+        update-types:
+          - minor
+          - patch
+      aws-sdk:
+        patterns:
+          - '@aws-sdk/*'
+          - aws-sdk
+        update-types:
+          - minor
+          - patch
+      graphql:
+        patterns:
+          - '@apollo/*'
+          - '@as-integrations/*'
+          - graphql
+          - graphql-*
+          - '@graphql-codegen/*'
+        update-types:
+          - minor
+          - patch
+      react-ui:
+        patterns:
+          - react
+          - react-*
+          - next
+          - '@tiptap/*'
+          - '@vanilla-extract/*'
+          - '@formatjs/*'
+        update-types:
+          - minor
+          - patch
+      testing:
+        patterns:
+          - jest
+          - jest-*
+          - babel-jest
+          - ts-jest
+          - '@testing-library/*'
+          - '@playwright/*'
+          - fetch-mock
+          - msw
+          - supertest
+        update-types:
+          - minor
+          - patch
+      lint-format:
+        patterns:
+          - eslint
+          - eslint-*
+          - '@eslint/*'
+          - '@typescript-eslint/*'
+          - typescript-eslint
+          - '@stylistic/*'
+          - prettier
+        update-types:
+          - minor
+          - patch
+      types:
+        patterns:
+          - '@types/*'
+        update-types:
+          - minor
+          - patch
+      production:
+        dependency-type: production
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+      development:
+        dependency-type: development
         patterns:
           - '*'
         update-types:
@@ -28,26 +124,37 @@ updates:
         update-types: ['version-update:semver-major']
 
   # GitHub Actions
+  #
+  # Actions are pinned to major tags such as actions/checkout@v4, so a new
+  # major is the only update there can be. Majors are therefore allowed here.
+  #
+  # The composite actions in .github/actions are listed as a directory of
+  # their own, because the root directory only covers .github/workflows.
+  #
+  # The pull request pipeline runs the actions/* actions, so a bad bump of
+  # those fails its PR. The other actions only run in the docker, deploy,
+  # release and terraform jobs, which a PR skips, so they get a PR of their
+  # own that needs a manual workflow run before it is merged.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
-      day: saturday
-      time: '04:00'
-      timezone: Etc/UTC
+      day: monday
+      time: '06:00'
+      timezone: Atlantic/Reykjavik
     labels:
-      - automerge
       - dependencies
     commit-message:
       prefix: chore(ci)
     open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
     groups:
-      minor-patch-dependencies:
+      actions-ci:
+        patterns:
+          - actions/*
+      actions-deploy:
         patterns:
           - '*'
-        update-types:
-          - minor
-          - patch
-    ignore:
-      - dependency-name: '*'
-        update-types: ['version-update:semver-major']
