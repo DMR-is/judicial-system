@@ -1,5 +1,8 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
-import { prosecutionRoles } from '@judicial/judicial-system/types'
+import {
+  isStandingVerdictAppellant,
+  prosecutionRoles,
+} from '@judicial/judicial-system/types'
 import type {
   AppealCase,
   AppealEventLog,
@@ -145,3 +148,25 @@ export const isVerdictAppealPastReview = (
       verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
       verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN,
   )
+
+/**
+ * Whether one defendant's review decision is locked by that.
+ *
+ * The appeal moving on settles the decision for the defendants it concerns -
+ * those who appealed, and those the prosecution appealed regarding. A
+ * co-defendant it does not concern is still the reviewer's to decide on;
+ * locked with the others they would be left undecided for good. What is
+ * closed for them is only the choice to appeal - see
+ * isVerdictAppealPastReview, which the page asks for that.
+ *
+ * Mirrors the backend rule in defendant.service.
+ */
+export const isReviewDecisionLocked = (
+  verdictAppealCase:
+    | Pick<AppealCase, 'appealState' | 'appealEventLogs'>
+    | null
+    | undefined,
+  defendantId: string,
+): boolean =>
+  isVerdictAppealPastReview(verdictAppealCase) &&
+  isStandingVerdictAppellant(verdictAppealCase?.appealEventLogs, defendantId)
