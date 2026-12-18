@@ -1,4 +1,5 @@
 import { FileUploadStatus } from '@judicial/island-ui/core'
+import type { UploadResult } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload'
 
 import {
   getSubmitButtonState,
@@ -50,7 +51,7 @@ describe('getSubmitButtonState', () => {
 })
 
 describe('shouldSendNotification', () => {
-  it.each([
+  it.each<[UploadResult | undefined, boolean, boolean]>([
     ['ALL_SUCCEEDED', false, true],
     ['SOME_SUCCEEDED', false, true],
     ['NONE_SUCCEEDED', false, false],
@@ -68,7 +69,7 @@ describe('shouldSendNotification', () => {
 })
 
 describe('isSubmitComplete', () => {
-  it.each([
+  it.each<[UploadResult | undefined, boolean, boolean]>([
     ['ALL_SUCCEEDED', false, true],
     [undefined, false, true],
     ['SOME_SUCCEEDED', false, false],
@@ -89,7 +90,7 @@ describe('submitVerdictAppealFiles', () => {
     isSent = true,
     isNotificationOwed = false,
   }: {
-    uploadResult?: string
+    uploadResult?: UploadResult
     isSent?: boolean
     isNotificationOwed?: boolean
   }) => {

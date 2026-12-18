@@ -1,9 +1,9 @@
 import { FileUploadStatus } from '@judicial/island-ui/core'
+import type { UploadResult } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload'
 import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
 
-// The result of useS3Upload's handleUpload ('ALL_SUCCEEDED', 'SOME_SUCCEEDED'
-// or 'NONE_SUCCEEDED'), or undefined when the submit had nothing to upload.
-type UploadResult = string | undefined
+// What a submit's upload came to, or undefined when it had nothing to upload.
+type SubmitUploadResult = UploadResult | undefined
 
 // What the submit button has to do: whether there is anything to send at all,
 // and whether it is a second try at something that failed.
@@ -22,7 +22,7 @@ export const getSubmitButtonState = (
 // telling them about earlier files failed. A submit that uploaded nothing new
 // tells nobody anything new.
 export const shouldSendNotification = (
-  uploadResult: UploadResult,
+  uploadResult: SubmitUploadResult,
   isNotificationOwed: boolean,
 ): boolean =>
   isNotificationOwed ||
@@ -32,7 +32,7 @@ export const shouldSendNotification = (
 // Done when every listed row is on the case, which is so when this submit had
 // nothing to upload or uploaded all of it, and nobody is still owed a mail.
 export const isSubmitComplete = (
-  uploadResult: UploadResult,
+  uploadResult: SubmitUploadResult,
   isNotificationOwed: boolean,
 ): boolean =>
   (uploadResult === undefined || uploadResult === 'ALL_SUCCEEDED') &&
