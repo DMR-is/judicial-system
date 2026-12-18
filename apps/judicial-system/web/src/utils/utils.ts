@@ -782,12 +782,15 @@ export const getAppealActorText = (
 
       // Counted among those the court record says appealed: an appeal
       // recorded before appeals were kept per defendant stands for every
-      // defendant, whatever each of them decided in court.
-      const defenceAppellantCount = isAnyAppealStanding
-        ? inCourtAppellantDefendantIds.filter((defendantId) =>
-            standingDefendantIds.includes(defendantId),
-          ).length
-        : inCourtAppellantDefendantIds.length
+      // defendant, whatever each of them decided in court. When none of
+      // those the court record names still appeals, the count is of the
+      // defendants whose appeal stands.
+      const standingInCourtAppellantCount = inCourtAppellantDefendantIds.filter(
+        (defendantId) => standingDefendantIds.includes(defendantId),
+      ).length
+      const defenceAppellantCount = !isAnyAppealStanding
+        ? inCourtAppellantDefendantIds.length
+        : standingInCourtAppellantCount || standingDefendantIds.length
 
       return defenceAppellantCount > 1
         ? 'Varnaraðilar kærðu í þinghaldi'

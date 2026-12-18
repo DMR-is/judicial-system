@@ -737,6 +737,40 @@ describe('Utils', () => {
           )
         })
 
+        // An appeal recorded before appeals were kept per defendant stands
+        // for the defendants who accepted in court too, so the one the court
+        // record names can withdraw and leave only them.
+        test.each`
+          standing        | expected
+          ${['d2']}       | ${'Varnaraðili kærði í þinghaldi'}
+          ${['d2', 'd3']} | ${'Varnaraðilar kærðu í þinghaldi'}
+        `(
+          'counts the standing defendants $standing when none of those the court record names still appeals',
+          ({ standing, expected }) => {
+            const workingCase = {
+              type: CaseType.CUSTODY,
+              defendants: [{ id: 'd1' }, { id: 'd2' }, { id: 'd3' }],
+              appealDecisions: [
+                inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd1'),
+                ...['d2', 'd3'].map((defendantId) => ({
+                  ...inCourtDecision(
+                    AppealDecisionPartyRole.DEFENDANT,
+                    defendantId,
+                  ),
+                  decision: CaseAppealDecision.ACCEPT,
+                })),
+              ],
+              appealCase: {
+                appealedByRole: UserRole.DEFENDER,
+                isProsecutionAppealStanding: false,
+                standingAppellantDefendantIds: standing,
+              } as AppealCase,
+            } as unknown as WorkingCase
+
+            expect(getAppealActorText(workingCase)).toBe(expected)
+          },
+        )
+
         test('names those who appealed once every appellant has withdrawn', () => {
           const workingCase = {
             ...everyoneAppealedInCourt,
