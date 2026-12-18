@@ -223,8 +223,7 @@ module "judicial_backend" {
     XROAD_COURTS_CREDENTIALS = module.infra_outputs.parameter_names["backend/XROAD_COURTS_CREDENTIALS"]
     XROAD_POLICE_API_KEY     = module.infra_outputs.parameter_names["backend/XROAD_POLICE_API_KEY"]
 
-    # Courts' published data service (GoPro) login. Created by hand in
-    # Parameter Store, not by the infra repo, so referenced by name.
+    # Courts' published data service (GoPro) login
     COURT_PUBLICATIONS_USERNAME = "/judicial/backend/COURT_PUBLICATIONS_USERNAME"
     COURT_PUBLICATIONS_PASSWORD = "/judicial/backend/COURT_PUBLICATIONS_PASSWORD"
   }
