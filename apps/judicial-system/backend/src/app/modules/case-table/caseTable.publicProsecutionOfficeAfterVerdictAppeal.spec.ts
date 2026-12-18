@@ -646,15 +646,20 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // never made. The completed verdict appeal is an alternative to it, so a
     // defendant sent after the appeal is still on a list of the office - the
     // reviewed list lets go of anyone sent. Being sent stays outside the
-    // choice. A co-defendant the appeal did not concern is sent on the
-    // district court verdict, and needs it accepted like anyone else.
-    it('lists a sent defendant the completed verdict appeal concerned, beside the district court rule', async () => {
+    // choice.
+    //
+    // The completed appeal is asked of the case, not of the defendant: a
+    // co-defendant the appeal did not concern who has been sent - the office
+    // can send a served verdict the reviewer has not decided on - stays on
+    // this list, as on the prison admin's, and is not handed back to review
+    // alone.
+    it('lists every sent defendant of a completed verdict appeal, beside the district court rule', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SENT_TO_PRISON_ADMIN,
       )
 
       expect(sql).toContain(
-        `("defendants"."is_sent_to_prison_admin" = true AND ("defendants"."indictment_review_decision" = 'ACCEPT' OR ${appealVerdictInEffect} ))`,
+        `("defendants"."is_sent_to_prison_admin" = true AND ("defendants"."indictment_review_decision" = 'ACCEPT' OR ${completedVerdictAppeal} ))`,
       )
       expect(sql.split('"appeal_case"')).toHaveLength(2)
     })

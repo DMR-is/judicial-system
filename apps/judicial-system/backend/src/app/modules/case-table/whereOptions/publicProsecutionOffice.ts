@@ -426,9 +426,16 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
 // went to the court of appeals may have been to appeal, or never made - the
 // defence can appeal before the reviewer decides. The completed verdict appeal
 // stands in for it, so that a defendant sent after it does not drop off every
-// list of the office - the reviewed list lets go of anyone sent. It stands in
-// for the defendants the appeal concerned only: a co-defendant is sent on the
-// district court verdict, and needs it accepted like anyone else.
+// list of the office - the reviewed list lets go of anyone sent.
+//
+// The completed appeal is asked of the case here, not of the defendant, unlike
+// on the lists a completed appeal brings a defendant back to. This list brings
+// nobody anywhere: a defendant is on it because they were sent, and a
+// co-defendant the appeal did not concern who has been sent belongs here as
+// much as the others - the office can send a served verdict before the
+// reviewer has decided on it. It is also the rule of the prison admin's lists
+// (see ./prisonAdmin), so that a defendant the prison admin has is one the
+// office lists as sent.
 export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -444,7 +451,7 @@ export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
                   indictment_review_decision:
                     IndictmentCaseReviewDecision.ACCEPT,
                 },
-                buildAppealVerdictInEffectCondition(true),
+                buildHasCompletedVerdictAppealCondition(true),
               ],
             },
           ],
