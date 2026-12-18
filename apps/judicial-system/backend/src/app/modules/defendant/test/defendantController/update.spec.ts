@@ -501,6 +501,14 @@ describe('DefendantController - Update', () => {
         {
           verdictAppealCase: {
             appealState: AppealCaseState.RECEIVED,
+            appealEventLogs: [
+              {
+                eventType: AppealEventType.APPEALED,
+                defendantId,
+                userRole: UserRole.PROSECUTOR,
+                created: new Date(),
+              },
+            ],
           } as AppealCase,
         },
       )
@@ -511,6 +519,100 @@ describe('DefendantController - Update', () => {
       expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
     })
   })
+
+  // The decision is made for the defendants the appeal concerns. A
+  // co-defendant who neither appealed nor was appealed against is still the
+  // reviewer's to decide on, whatever state the appeal of the others is in -
+  // locked, they would be left undecided for good.
+  describe.each([
+    AppealCaseState.RECEIVED,
+    AppealCaseState.READY_TO_COMPLETE,
+    AppealCaseState.COMPLETED,
+  ])(
+    'review decision of a co-defendant the verdict appeal does not concern, while the appeal is %s',
+    (appealState) => {
+      const updatedDefendant = {
+        ...defendant,
+        indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+      }
+      const verdictAppealOf = (appealEventLogs: unknown[]) =>
+        ({ appealState, appealEventLogs } as AppealCase)
+      const decide = (verdictAppealCase: AppealCase) => {
+        const mockUpdate = mockDefendantRepositoryService.update as jest.Mock
+        mockUpdate.mockResolvedValueOnce(updatedDefendant)
+
+        return givenWhenThen(
+          { indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT },
+          CaseType.INDICTMENT,
+          caseId,
+          defendant,
+          { verdictAppealCase },
+        )
+      }
+
+      it('should update the defendant when another defendant appealed', async () => {
+        const then = await decide(
+          verdictAppealOf([
+            {
+              eventType: AppealEventType.APPEALED,
+              defendantId: uuid(),
+              userRole: UserRole.DEFENDER,
+              created: new Date(),
+            },
+          ]),
+        )
+
+        expect(then.error).toBeUndefined()
+        expect(then.result).toBe(updatedDefendant)
+      })
+
+      // A withdrawn appeal is no appeal, for now: the defendant is back with
+      // the district court verdict.
+      it('should update the defendant when their own appeal was withdrawn', async () => {
+        const then = await decide(
+          verdictAppealOf([
+            {
+              eventType: AppealEventType.APPEALED,
+              defendantId,
+              userRole: UserRole.DEFENDER,
+              created: new Date('2026-01-01T10:00:00Z'),
+            },
+            {
+              eventType: AppealEventType.APPEAL_WITHDRAWN,
+              defendantId,
+              userRole: UserRole.DEFENDER,
+              created: new Date('2026-01-02T10:00:00Z'),
+            },
+          ]),
+        )
+
+        expect(then.error).toBeUndefined()
+        expect(then.result).toBe(updatedDefendant)
+      })
+
+      it('should reject the update when the defendant appealed themselves', async () => {
+        const then = await givenWhenThen(
+          { indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT },
+          CaseType.INDICTMENT,
+          caseId,
+          defendant,
+          {
+            verdictAppealCase: verdictAppealOf([
+              {
+                eventType: AppealEventType.APPEALED,
+                defendantId,
+                userRole: UserRole.DEFENDER,
+                created: new Date(),
+              },
+            ]),
+          },
+        )
+
+        expect(then.error).toBeInstanceOf(BadRequestException)
+        expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
+      })
+    },
+  )
 
   describe('review decision changed while the verdict appeal is still with the district court', () => {
     const updatedDefendant = {

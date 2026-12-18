@@ -23,8 +23,10 @@ import {
   DefendantNotificationType,
   DefenderChoice,
   IndictmentCaseReviewDecision,
+  isAppealVerdictInEffect,
   isIndictmentCase,
   isPrisonAdminUser,
+  isStandingVerdictAppellant,
   RequestCaseNotificationType,
   RequestSharedWithDefender,
 } from '@judicial/judicial-system/types'
@@ -702,12 +704,22 @@ export class DefendantService {
     // appeal or its absence. Once the court of appeals has received the verdict
     // appeal the decision is made; the web creates and withdraws the appeal
     // from the decision, and this keeps the two from drifting apart.
+    //
+    // Made for the defendants the appeal concerns, that is. A co-defendant who
+    // neither appealed nor was appealed against is still the reviewer's to
+    // decide on, and would otherwise be left undecided for good. Deciding to
+    // appeal regarding them is refused further down all the same, where the
+    // appeal would be filed: the court of appeals has the case as it stands.
     if (
       update.indictmentReviewDecision !== undefined &&
       update.indictmentReviewDecision !== defendant.indictmentReviewDecision &&
       theCase.verdictAppealCase &&
       theCase.verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
-      theCase.verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN
+      theCase.verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN &&
+      isStandingVerdictAppellant(
+        theCase.verdictAppealCase.appealEventLogs,
+        defendant.id,
+      )
     ) {
       throw new BadRequestException(
         'The review decision cannot change once the court of appeals has received the verdict appeal',
@@ -736,6 +748,15 @@ export class DefendantService {
       ) {
         throw new BadRequestException(
           'The court of appeals verdict cannot be reviewed before the court has completed the verdict appeal',
+        )
+      }
+
+      // A co-defendant the appeal did not concern has no court of appeals
+      // verdict: the district court verdict still counts for them, and that
+      // is the one reviewed.
+      if (!isAppealVerdictInEffect(theCase.verdictAppealCase, defendant.id)) {
+        throw new BadRequestException(
+          `The court of appeals verdict does not concern defendant ${defendant.id}`,
         )
       }
     }

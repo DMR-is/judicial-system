@@ -25,8 +25,11 @@ import { caseTableWhereOptions } from './caseTable.whereOptions'
  * A case comes back to the public prosecution office once the court of appeals
  * has completed the verdict appeal.
  *
- * It goes straight to the review list, for every defendant of the case, and is
- * told apart there by the court of appeals' case number. A defendant leaves the
+ * It goes straight to the review list, for the defendants the appeal concerned
+ * and no others, and is told apart there by the court of appeals' case number.
+ * A co-defendant who neither appealed nor was appealed against stays where the
+ * district court verdict puts them, on rows that say nothing of the appeal. A
+ * defendant the appeal concerned leaves the
  * review list when the prosecutor who argued the appeal has decided on the
  * court of appeals verdict: for the reviewed list if the public prosecution
  * accepts it, for the leave to appeal list if it does not. An accepted verdict
@@ -122,11 +125,22 @@ describe('public prosecution office lists after a verdict appeal', () => {
     } as unknown as repository.Case
   }
 
+  // The first defendant appealed; the second neither appealed nor was
+  // appealed against.
+  const firstDefendantAppealed = [
+    {
+      defendantId: 'defendant_1',
+      eventType: AppealEventType.APPEALED,
+      userRole: UserRole.DEFENDER,
+    },
+  ]
+
   const completedCase = () =>
     caseWith({
       id: 'verdict_appeal_id',
       appealCaseNumber: '555/2026',
       appealState: AppealCaseState.COMPLETED,
+      appealEventLogs: firstDefendantAppealed,
     })
 
   const rowsOf = (tableType: CaseTableType, theCase: repository.Case) =>
@@ -136,6 +150,11 @@ describe('public prosecution office lists after a verdict appeal', () => {
     )
 
   const completedVerdictAppeal = `EXISTS ( SELECT 1 FROM "appeal_case" ac WHERE ac."case_id" = "Case"."id" AND ac."appeal_type" = 'VERDICT' AND ac."appeal_state" = 'COMPLETED' )`
+
+  // The court of appeals verdict is the one that counts for the defendant: the
+  // verdict appeal is completed and the defendant stands as an appellant of
+  // it, on either side.
+  const appealVerdictInEffect = `EXISTS ( SELECT 1 FROM "appeal_case" ac JOIN "appeal_event_log" appealed ON appealed."appeal_case_id" = ac."id" WHERE ac."case_id" = "defendants"."case_id" AND ac."appeal_type" = 'VERDICT' AND ac."appeal_state" = 'COMPLETED' AND appealed."defendant_id" = "defendants"."id" AND appealed."event_type" = 'APPEALED' AND NOT EXISTS ( SELECT 1 FROM "appeal_event_log" later WHERE later."appeal_case_id" = ac."id" AND later."defendant_id" = appealed."defendant_id" AND later."event_type" IN ('APPEALED', 'APPEAL_WITHDRAWN') AND (later."user_role" IN ('PROSECUTOR', 'PROSECUTOR_REPRESENTATIVE')) = (appealed."user_role" IN ('PROSECUTOR', 'PROSECUTOR_REPRESENTATIVE')) AND ( later."created" > appealed."created" OR ( later."created" = appealed."created" AND later."event_type" = 'APPEAL_WITHDRAWN' ) ) ) )`
 
   describe('the review list', () => {
     // A case has a reviewer before it can go to the court of appeals, so the
@@ -152,19 +171,23 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
     // The defendants join decides which rows the case gets. A defendant
     // awaiting the district court review qualifies as before; a completed
-    // verdict appeal qualifies every defendant the public prosecution has not
-    // yet decided on, whatever the district court review said of them. It
-    // also ends the district court round: a defendant it left undecided - the
-    // defence can appeal before the reviewer decides, and the decision is
-    // locked from then on - must leave the list once the court of appeals
-    // verdict is decided on.
+    // verdict appeal qualifies each defendant it concerned that the public
+    // prosecution has not yet decided on, whatever the district court review
+    // said of them. For those it also ends the district court round: a
+    // defendant it left undecided - the defence can appeal before the
+    // reviewer decides, and the decision is locked from then on - must leave
+    // the list once the court of appeals verdict is decided on.
+    //
+    // Both halves ask the same question of the defendant, one negated, so a
+    // defendant is in exactly one round: a co-defendant the appeal did not
+    // concern is not brought back by it, and is not dropped by it either.
     it('lists the defendants awaiting a decision on the court of appeals verdict', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_IN_REVIEW,
       )
 
       expect(sql).toContain(
-        `((("defendants"."indictment_review_decision" IS NULL AND "defendants"."is_closed_without_enforcement" IS NOT true) AND NOT ${completedVerdictAppeal} ) OR ( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" IS NULL))`,
+        `((("defendants"."indictment_review_decision" IS NULL AND "defendants"."is_closed_without_enforcement" IS NOT true) AND NOT ${appealVerdictInEffect} ) OR ( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" IS NULL))`,
       )
     })
 
@@ -286,13 +309,11 @@ describe('public prosecution office lists after a verdict appeal', () => {
     })
   })
 
-  const appealVerdictInEffect = `EXISTS ( SELECT 1 FROM "appeal_case" ac JOIN "appeal_event_log" appealed ON appealed."appeal_case_id" = ac."id" WHERE ac."case_id" = "defendants"."case_id" AND ac."appeal_type" = 'VERDICT' AND ac."appeal_state" = 'COMPLETED' AND appealed."defendant_id" = "defendants"."id" AND appealed."event_type" = 'APPEALED' AND NOT EXISTS ( SELECT 1 FROM "appeal_event_log" later WHERE later."appeal_case_id" = ac."id" AND later."defendant_id" = appealed."defendant_id" AND later."event_type" IN ('APPEALED', 'APPEAL_WITHDRAWN') AND (later."user_role" IN ('PROSECUTOR', 'PROSECUTOR_REPRESENTATIVE')) = (appealed."user_role" IN ('PROSECUTOR', 'PROSECUTOR_REPRESENTATIVE')) AND ( later."created" > appealed."created" OR ( later."created" = appealed."created" AND later."event_type" = 'APPEAL_WITHDRAWN' ) ) ) )`
-
   const appealAcquittal = `EXISTS ( SELECT 1 FROM appeal_verdict WHERE appeal_verdict.defendant_id = defendants.id AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE )`
 
   // Accepted by the public prosecution, and not an acquittal: a court of
   // appeals verdict that waits for its appeal window to close.
-  const awaitsEnforcement = `(( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND NOT (( ${appealVerdictInEffect} AND ${appealAcquittal})))`
+  const awaitsEnforcement = `(( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND NOT (( ${appealVerdictInEffect} AND ${appealAcquittal})))`
 
   const cutoff = `((date_trunc('day', NOW() AT TIME ZONE 'UTC') - INTERVAL '28 days') AT TIME ZONE 'UTC')`
 
@@ -346,7 +367,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // the same decision and the same acquittal, to the letter, so that an
     // accepted court of appeals acquittal is in exactly one of the two.
     it('hands an accepted court of appeals acquittal over to the list of acquittals', async () => {
-      const accepted = `( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT')`
+      const accepted = `( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT')`
       const acquittal = `( ${appealVerdictInEffect} AND ${appealAcquittal})`
 
       expect(
@@ -390,7 +411,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
           CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
           completedCase(),
         ).map((row) => row.completedVerdictAppeal?.appealCaseNumber),
-      ).toEqual(['555/2026', '555/2026'])
+      ).toEqual(['555/2026', undefined])
     })
   })
 
@@ -510,14 +531,15 @@ describe('public prosecution office lists after a verdict appeal', () => {
       )?.text,
     ]
 
-    it('answers number and type from a completed verdict appeal for every defendant of the case', () => {
+    it('answers number and type from a completed verdict appeal for the defendant it concerned only', () => {
       const rows = rowsOf(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
         caseWith({
           id: 'verdict_appeal_id',
           appealCaseNumber: '555/2026',
           appealState: AppealCaseState.COMPLETED,
-          appealRulingType: AppealRulingType.VERDICT,
+          appealRulingType: AppealRulingType.RULING,
+          appealEventLogs: firstDefendantAppealed,
         }),
       )
 
@@ -526,11 +548,17 @@ describe('public prosecution office lists after a verdict appeal', () => {
         ['defendant_2'],
       ])
 
+      expect(cells(rows[0])).toEqual([
+        ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
+        'Úrskurður',
+      ])
+      // The co-defendant is here on the district court verdict, a judgment.
+      expect(cells(rows[1])).toEqual([
+        ['', 'HDR: S-222/2021', '007-2020-56798'],
+        'Dómur',
+      ])
+
       for (const row of rows) {
-        expect(cells(row)).toEqual([
-          ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
-          'Dómur',
-        ])
         // The row is about the case, not the appeal - see the rows below.
         expect(row.appeal).toBeUndefined()
       }
@@ -592,7 +620,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
         `("defendants"."is_closed_without_enforcement" IS NOT true AND (EXISTS ( SELECT 1 FROM verdict WHERE verdict.defendant_id = defendants.id AND verdict.defendant_has_requested_appeal = TRUE`,
       )
       expect(sql).toContain(
-        `) OR ( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'REQUEST_LEAVE_TO_APPEAL')))`,
+        `) OR ( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'REQUEST_LEAVE_TO_APPEAL')))`,
       )
       expect(sql.split('"appeal_case"')).toHaveLength(2)
     })
@@ -608,7 +636,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
           CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REQUESTED_APPEAL,
           completedCase(),
         ).map((row) => row.completedVerdictAppeal?.appealCaseNumber),
-      ).toEqual(['555/2026', '555/2026'])
+      ).toEqual(['555/2026', undefined])
     })
   })
 
@@ -618,14 +646,15 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // never made. The completed verdict appeal is an alternative to it, so a
     // defendant sent after the appeal is still on a list of the office - the
     // reviewed list lets go of anyone sent. Being sent stays outside the
-    // choice.
-    it('lists a sent defendant of a completed verdict appeal, beside the district court rule', async () => {
+    // choice. A co-defendant the appeal did not concern is sent on the
+    // district court verdict, and needs it accepted like anyone else.
+    it('lists a sent defendant the completed verdict appeal concerned, beside the district court rule', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SENT_TO_PRISON_ADMIN,
       )
 
       expect(sql).toContain(
-        `("defendants"."is_sent_to_prison_admin" = true AND ("defendants"."indictment_review_decision" = 'ACCEPT' OR ${completedVerdictAppeal} ))`,
+        `("defendants"."is_sent_to_prison_admin" = true AND ("defendants"."indictment_review_decision" = 'ACCEPT' OR ${appealVerdictInEffect} ))`,
       )
       expect(sql.split('"appeal_case"')).toHaveLength(2)
     })
@@ -651,23 +680,25 @@ describe('public prosecution office lists after a verdict appeal', () => {
     })
   })
 
-  // A decision is only ever asked about beside the completed verdict appeal.
-  // It cannot be taken before the court completes the appeal, but a completed
-  // appeal can be reopened, and the decision then describes a verdict that is
-  // no longer out.
+  // A decision is only ever asked about beside the court of appeals verdict
+  // being the one in effect for the defendant, which takes a completed verdict
+  // appeal. It cannot be taken before the court completes the appeal, but a
+  // completed appeal can be reopened, and the decision then describes a
+  // verdict that is no longer out. Nor does a decision left on a co-defendant
+  // the appeal did not concern put them on a list.
   it.each([
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_IN_REVIEW,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REVIEWED,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_APPEAL_PERIOD_EXPIRED,
     CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REQUESTED_APPEAL,
   ])(
-    'asks %s for the decision only of a completed verdict appeal',
+    'asks %s for the decision only of a defendant the court of appeals verdict counts for',
     async (tableType) => {
       const sql = await membershipSql(tableType)
 
       expect(sql.split('"appeal_verdict_review_decision"')).toHaveLength(2)
       expect(sql).toContain(
-        `( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision"`,
+        `( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision"`,
       )
     },
   )
@@ -701,30 +732,97 @@ describe('public prosecution office lists after a verdict appeal', () => {
         officeUser,
       ).value
 
-    it('gives every defendant a row that carries the completed verdict appeal', () => {
-      const rows = inReviewRows(
-        caseWith({
-          id: 'verdict_appeal_id',
-          appealCaseNumber: '555/2026',
-          appealState: AppealCaseState.COMPLETED,
-        }),
-      )
+    // The membership query decides which defendants are listed; a row then
+    // has to say which round it is there for. Both defendants of a case can be
+    // on the list at once - one back from the court of appeals, one whose
+    // district court verdict the reviewer has yet to decide on - and only the
+    // first is told apart by the court of appeals' number.
+    it('carries the completed verdict appeal on the row of a defendant it concerned, and on no other', () => {
+      const rows = inReviewRows(completedCase())
 
       expect(rows.map((row) => row.defendants?.map((d) => d.id))).toEqual([
         ['defendant_1'],
         ['defendant_2'],
       ])
 
+      expect(caseNumberCell(rows[0])).toEqual(
+        expect.objectContaining({
+          strList: ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
+        }),
+      )
+      expect(rows[1].completedVerdictAppeal).toBeUndefined()
+      expect(caseNumberCell(rows[1])).toEqual(
+        expect.objectContaining({
+          strList: ['', 'HDR: S-222/2021', '007-2020-56798'],
+        }),
+      )
+
       for (const row of rows) {
-        expect(caseNumberCell(row)).toEqual(
-          expect.objectContaining({
-            strList: ['555/2026', 'HDR: S-222/2021', '007-2020-56798'],
-          }),
-        )
         // The row is about the case, not the appeal: it must open the case and
         // offer no appeal action, which is what an appeal id on the row means.
         expect(row.appeal).toBeUndefined()
       }
+    })
+
+    // Withdrawn before the court ruled, the appeal no longer concerns the
+    // defendant: they are back with the district court verdict, for now.
+    it.each([
+      ['nobody appealed', []],
+      [
+        'the defendant withdrew their appeal',
+        [
+          {
+            ...firstDefendantAppealed[0],
+            created: new Date('2026-05-01T10:00:00Z'),
+          },
+          {
+            ...firstDefendantAppealed[0],
+            eventType: AppealEventType.APPEAL_WITHDRAWN,
+            created: new Date('2026-05-02T10:00:00Z'),
+          },
+        ],
+      ],
+    ])(
+      'carries the completed verdict appeal on no row when %s',
+      (_, appealEventLogs) => {
+        const rows = inReviewRows(
+          caseWith({
+            id: 'verdict_appeal_id',
+            appealCaseNumber: '555/2026',
+            appealState: AppealCaseState.COMPLETED,
+            appealEventLogs,
+          }),
+        )
+
+        expect(rows).toHaveLength(2)
+
+        for (const row of rows) {
+          expect(row.completedVerdictAppeal).toBeUndefined()
+        }
+      },
+    )
+
+    // The prosecution appealing regarding a defendant concerns them as much
+    // as their own appeal does.
+    it('carries the completed verdict appeal on the row of a defendant the prosecution appealed against', () => {
+      const rows = inReviewRows(
+        caseWith({
+          id: 'verdict_appeal_id',
+          appealCaseNumber: '555/2026',
+          appealState: AppealCaseState.COMPLETED,
+          appealEventLogs: [
+            {
+              defendantId: 'defendant_2',
+              eventType: AppealEventType.APPEALED,
+              userRole: UserRole.PROSECUTOR,
+            },
+          ],
+        }),
+      )
+
+      expect(
+        rows.map((row) => row.completedVerdictAppeal?.appealCaseNumber),
+      ).toEqual([undefined, '555/2026'])
     })
 
     // A defendant still in review while a co-defendant's appeal is before the
@@ -815,14 +913,15 @@ describe('public prosecution office lists after a verdict appeal', () => {
           'Appeal Prosecutor',
           '30.11.2026',
         ])
-        // A co-defendant who is not party to the appeal keeps the type and
-        // the service state of their own district court verdict, which was
-        // ruled on long ago.
+        // A co-defendant who is not party to the appeal keeps everything of
+        // their own district court verdict, which was ruled on long ago: its
+        // type and service state, the reviewer who read it over and the
+        // deadline counted from it.
         expect(appealAwareCells(rows[1])).toEqual([
           'Dómur',
           'Frestur liðinn',
-          'Appeal Prosecutor',
-          '30.11.2026',
+          'District Reviewer',
+          '30.3.2026',
         ])
       },
     )
@@ -833,6 +932,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
           id: 'verdict_appeal_id',
           appealState: AppealCaseState.COMPLETED,
           appealRulingType: AppealRulingType.VERDICT,
+          appealEventLogs: firstDefendantAppealed,
         }),
       )
 
@@ -848,6 +948,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
             id: 'verdict_appeal_id',
             appealState: AppealCaseState.COMPLETED,
             appealRulingType: AppealRulingType.VERDICT,
+            appealEventLogs: firstDefendantAppealed,
           },
           { appealProsecutor: undefined },
         ),
@@ -855,9 +956,9 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
       expect(rows).toHaveLength(2)
 
-      for (const row of rows) {
-        expect(appealAwareCells(row)[2]).toBeUndefined()
-      }
+      expect(appealAwareCells(rows[0])[2]).toBeUndefined()
+      // The co-defendant's row is still the district court reviewer's.
+      expect(appealAwareCells(rows[1])[2]).toBe('District Reviewer')
     })
 
     // The appeal has everything a completed one has, bar the state: the
