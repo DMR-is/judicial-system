@@ -88,6 +88,17 @@ describe('toast', () => {
       log: 'User-facing error: Upp kom villa: ApolloError (GraphQL error codes: none; network error: Error: Response not successful: Received status code 502)',
     },
     {
+      // Their messages are not known to be free of case content.
+      name: 'client and protocol errors by type and count',
+      options: {
+        error: new ApolloError({
+          clientErrors: [new TypeError(incidentDescription)],
+          protocolErrors: [{ message: incidentDescription, extensions: [] }],
+        }),
+      },
+      log: 'User-facing error: Upp kom villa: ApolloError (GraphQL error codes: none; network error: none; client errors: TypeError; protocol errors: 1)',
+    },
+    {
       name: 'a thrown value that is not an error by type only',
       options: { error: incidentDescription },
       log: 'User-facing error: Upp kom villa: non-Error value of type string',

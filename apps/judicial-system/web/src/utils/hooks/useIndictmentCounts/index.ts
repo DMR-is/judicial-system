@@ -66,9 +66,12 @@ const useIndictmentCounts = () => {
 
         if (!deleted) {
           // Nothing is shown to the user here, so the toast does not log it.
-          // Forwarded to Datadog by the browser-logs SDK.
+          // An answer that says the count was not deleted is told apart from
+          // no answer at all. Forwarded to Datadog by the browser-logs SDK.
           console.error(
-            `Indictment count was not deleted (count ${indictmentCountId} of case ${caseId}): no data`,
+            `Indictment count was not deleted (count ${indictmentCountId} of case ${caseId}): ${
+              data?.deleteIndictmentCount ? 'deleted: false' : 'no data'
+            }`,
           )
         }
 

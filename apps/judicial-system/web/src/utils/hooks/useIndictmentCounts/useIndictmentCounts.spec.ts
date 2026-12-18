@@ -90,6 +90,17 @@ describe('useIndictmentCounts failure logging', () => {
       toastMessages: [],
     },
     {
+      name: 'delete is answered with deleted: false',
+      mutation: mockDeleteMutation,
+      settle: () =>
+        Promise.resolve({
+          data: { deleteIndictmentCount: { deleted: false } },
+        }),
+      call: remove,
+      log: 'Indictment count was not deleted (count count-id of case case-id): deleted: false',
+      toastMessages: [],
+    },
+    {
       name: 'update throws',
       mutation: mockUpdateMutation,
       settle: () => Promise.reject(failedToFetch),
