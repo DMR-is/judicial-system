@@ -158,7 +158,9 @@ const useDebouncedField = ({
      * along with its pending save, and follow `value` again until the next
      * keystroke. For when something other than typing replaces the persisted
      * value on purpose - a choice elsewhere on the page that rewrites this
-     * field - and the input has to show the replacement.
+     * field - and the input has to show the replacement. The pending save is
+     * dropped, not flushed: it would race the write that replaces the value,
+     * and a blur has normally flushed it already.
      */
     reset,
   }

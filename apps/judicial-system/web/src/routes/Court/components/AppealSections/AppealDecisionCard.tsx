@@ -75,11 +75,8 @@ const AppealDecisionCard: FC<Props> = ({
   const handleDecision = async (value: CaseAppealDecision) => {
     setCheckedRadio(value)
 
-    // A decision always replaces the announcement - the appeal prefill, or
-    // nothing - so the box lets go of what the judge typed and shows the
-    // announcement of the working case again, the one the end-of-session
-    // bookings are written from. A failed save puts the row back, and the box
-    // follows that too.
+    // A decision replaces the announcement, so the box drops the typed text
+    // and shows the working case's again - as the bookings do.
     announcementInput.reset()
 
     const saved = await onDecisionChange({
