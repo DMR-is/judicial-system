@@ -135,6 +135,23 @@ describe('NotificationController - Send district court verdict appeal files sent
       },
     ],
     [
+      'a completed verdict appeal',
+      {
+        verdictAppealCase: {
+          ...verdictAppealCase,
+          appealState: AppealCaseState.COMPLETED,
+        },
+        caseFiles: [districtCourtFile],
+      },
+    ],
+    [
+      'a verdict appeal without a sent appeal summons',
+      {
+        verdictAppealCase: { ...verdictAppealCase, sentAppealSummonses: [] },
+        caseFiles: [districtCourtFile],
+      },
+    ],
+    [
       'a case without a district court verdict appeal file',
       {
         verdictAppealCase,
@@ -153,6 +170,9 @@ describe('NotificationController - Send district court verdict appeal files sent
     )
 
     expect(then.error).toBeInstanceOf(BadRequestException)
+    expect(then.error.message).toBe(
+      `Cannot send district court files for verdict appeal ${verdictAppealCase.id} of case ${caseId}`,
+    )
     expect(mockQueuedMessages).toEqual([])
   })
 })
