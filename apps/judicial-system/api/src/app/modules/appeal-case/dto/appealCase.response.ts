@@ -159,6 +159,15 @@ export class AppealCase {
   @Field(() => Boolean, { nullable: true })
   readonly appealedOutOfCourt?: boolean
 
+  // Who still appeals a request case's ruling: each appellant withdraws its
+  // own appeal, and the appeal stands while any of them does. Not set on the
+  // appeals of an indictment case.
+  @Field(() => Boolean, { nullable: true })
+  readonly isProsecutionAppealStanding?: boolean
+
+  @Field(() => [ID], { nullable: true })
+  readonly standingAppellantDefendantIds?: string[]
+
   @Field(() => String, { nullable: true })
   readonly statementDeadline?: string
 
