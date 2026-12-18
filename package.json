@@ -159,7 +159,7 @@
     "nest-winston": "1.10.2",
     "next": "patch:next@npm%3A16.2.10#~/.yarn/patches/next-npm-16.2.10-b49a746f8d.patch",
     "node-fetch": "2.6.7",
-    "nodemailer": "6.10.0",
+    "nodemailer": "10.1.4",
     "oidc-client-ts": "2.4.0",
     "opentracing": "0.14.7",
     "opossum": "9.0.0",
