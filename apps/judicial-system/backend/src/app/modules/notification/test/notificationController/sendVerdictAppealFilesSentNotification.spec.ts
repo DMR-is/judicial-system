@@ -139,7 +139,7 @@ describe('NotificationController - Send verdict appeal files sent notifications'
       { appealSummonses: [{ id: uuid() } as AppealSummons] },
     ],
   ])('sent for a verdict appeal that %s', (_, appealFields) => {
-    const closedVerdictAppealCase = {
+    const refusedVerdictAppealCase = {
       ...verdictAppealCase,
       ...appealFields,
     } as AppealCase
@@ -147,8 +147,8 @@ describe('NotificationController - Send verdict appeal files sent notifications'
 
     beforeEach(async () => {
       then = await givenWhenThen(
-        { id: caseId, verdictAppealCase: closedVerdictAppealCase } as Case,
-        closedVerdictAppealCase,
+        { id: caseId, verdictAppealCase: refusedVerdictAppealCase } as Case,
+        refusedVerdictAppealCase,
       )
     })
 

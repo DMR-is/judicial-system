@@ -48,6 +48,7 @@ describe('canSendVerdictAppealCaseFiles', () => {
   it.each([
     ['has no appeal summons', []],
     ['has no list of appeal summonses', undefined],
+    ['has a null list of appeal summonses', null],
     ['only has appeal summonses that have not been sent', [unsentSummons, {}]],
   ])('is false while the appeal %s', (_, appealSummonses) => {
     expect(
@@ -56,6 +57,17 @@ describe('canSendVerdictAppealCaseFiles', () => {
         appealSummonses,
       }),
     ).toBe(false)
+  })
+
+  it('reads a sent date that arrives as text', () => {
+    expect(
+      canSendVerdictAppealCaseFiles(staff, {
+        appealState: AppealCaseState.RECEIVED,
+        appealSummonses: [
+          { sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z' },
+        ],
+      }),
+    ).toBe(true)
   })
 
   it('is false when there is no verdict appeal', () => {
