@@ -590,6 +590,39 @@ describe('DefendantController - Update', () => {
         expect(then.result).toBe(updatedDefendant)
       })
 
+      // Not even without the API asking for the appeal to be filed, which
+      // is where filing it would be refused: saved, the decision would say
+      // appealed with no appeal behind it.
+      it.each([true, undefined])(
+        'should reject a decision to appeal regarding them (registerVerdictAppeal: %s)',
+        async (registerVerdictAppeal) => {
+          const then = await givenWhenThen(
+            {
+              indictmentReviewDecision: IndictmentCaseReviewDecision.APPEAL,
+              registerVerdictAppeal,
+            },
+            CaseType.INDICTMENT,
+            caseId,
+            defendant,
+            {
+              indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+              verdictAppealCase: verdictAppealOf([
+                {
+                  eventType: AppealEventType.APPEALED,
+                  defendantId: uuid(),
+                  userRole: UserRole.DEFENDER,
+                  created: new Date(),
+                },
+              ]),
+            },
+          )
+
+          expect(then.error).toBeInstanceOf(BadRequestException)
+          expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
+          expect(mockAppealCaseService.create).not.toHaveBeenCalled()
+        },
+      )
+
       it('should reject the update when the defendant appealed themselves', async () => {
         const then = await givenWhenThen(
           { indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT },

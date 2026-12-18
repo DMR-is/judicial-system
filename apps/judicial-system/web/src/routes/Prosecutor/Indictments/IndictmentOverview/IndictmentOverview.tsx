@@ -119,7 +119,11 @@ const IndictmentOverview: FC = () => {
   // at the public prosecutor's office. The page is then about that court's
   // verdict: what it shows of the district court round - the service of its
   // verdict, the reviewer's card and decision, the penalties note - steps
-  // aside, also when this user reviewed the district court verdict.
+  // aside for the defendants the court of appeals verdict counts for, also
+  // when this user reviewed the district court verdict. For a co-defendant
+  // the appeal did not concern the district court round goes on, and its
+  // reviewer still has their card and decision - see
+  // defendantsRequiringReview.
   const isAppealVerdictReaderOfClosedCase =
     caseIsClosed && isAppealVerdictReader(workingCase, user)
 
@@ -167,8 +171,10 @@ const IndictmentOverview: FC = () => {
     workingCase.indictmentReviewer?.id === user?.id &&
     (!isShowingAppealVerdict || defendantsRequiringReview.length > 0)
 
-  // The verdict cards are read by everyone following the appeal; only the
-  // decision under them is the reviewer's.
+  // While the appeal is under way the verdict cards are read by everyone
+  // following it; only the decision under them is the reviewer's. Once the
+  // page is about the court of appeals verdict they are the reviewer's alone,
+  // for the co-defendants still in the district court round.
   const shouldDisplayVerdictTimelineCards =
     shouldDisplayReviewDecision || isFollowingVerdictAppeal
 

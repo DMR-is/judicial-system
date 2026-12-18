@@ -707,19 +707,24 @@ export class DefendantService {
     //
     // Made for the defendants the appeal concerns, that is. A co-defendant who
     // neither appealed nor was appealed against is still the reviewer's to
-    // decide on, and would otherwise be left undecided for good. Deciding to
-    // appeal regarding them is refused further down all the same, where the
-    // appeal would be filed: the court of appeals has the case as it stands.
+    // decide on, and would otherwise be left undecided for good. What is
+    // closed for them is the decision to appeal: the court of appeals has the
+    // case as it stands. Filing that appeal is refused where it is filed, but
+    // it is only filed when the API asks for it, and a decision saved as an
+    // appeal with none behind it would list the defendant as appealed for as
+    // long as the appeal of the others lasts, and nowhere after.
     if (
       update.indictmentReviewDecision !== undefined &&
       update.indictmentReviewDecision !== defendant.indictmentReviewDecision &&
       theCase.verdictAppealCase &&
       theCase.verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
       theCase.verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN &&
-      isStandingVerdictAppellant(
-        theCase.verdictAppealCase.appealEventLogs,
-        defendant.id,
-      )
+      (update.indictmentReviewDecision ===
+        IndictmentCaseReviewDecision.APPEAL ||
+        isStandingVerdictAppellant(
+          theCase.verdictAppealCase.appealEventLogs,
+          defendant.id,
+        ))
     ) {
       throw new BadRequestException(
         'The review decision cannot change once the court of appeals has received the verdict appeal',
