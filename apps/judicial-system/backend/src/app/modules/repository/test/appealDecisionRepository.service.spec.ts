@@ -5,7 +5,10 @@ import { Test } from '@nestjs/testing'
 
 import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import { AppealDecisionPartyRole } from '@judicial/judicial-system/types'
+import {
+  AppealDecisionPartyRole,
+  CaseAppealDecision,
+} from '@judicial/judicial-system/types'
 
 import { AppealDecision } from '../models/appealDecision.model'
 import { AppealDecisionRepositoryService } from '../services/appealDecisionRepository.service'
@@ -13,13 +16,21 @@ import { AppealDecisionRepositoryService } from '../services/appealDecisionRepos
 describe('AppealDecisionRepositoryService', () => {
   const transaction = {} as Transaction
   let service: AppealDecisionRepositoryService
-  let model: { findAll: jest.Mock; findOne: jest.Mock; upsert: jest.Mock }
+  let model: {
+    findAll: jest.Mock
+    findOne: jest.Mock
+    upsert: jest.Mock
+    bulkCreate: jest.Mock
+    destroy: jest.Mock
+  }
 
   beforeEach(async () => {
     model = {
       findAll: jest.fn().mockResolvedValue([]),
       findOne: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue([{ id: 'some-decision-id' }, true]),
+      bulkCreate: jest.fn().mockResolvedValue([]),
+      destroy: jest.fn().mockResolvedValue(1),
     }
 
     const moduleRef = await Test.createTestingModule({
@@ -247,8 +258,8 @@ describe('AppealDecisionRepositoryService', () => {
         { transaction },
       )
 
-      // conflictFields are emitted verbatim into ON CONFLICT (...), so they must
-      // be the DB column names. camelCase would fail at runtime.
+      // conflictFields are emitted verbatim into ON CONFLICT (...), so they
+      // must be the DB column names. camelCase would fail at runtime.
       expect(model.upsert).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
@@ -260,6 +271,55 @@ describe('AppealDecisionRepositoryService', () => {
             'civil_claimant_id',
           ],
         }),
+      )
+    })
+  })
+
+  describe('deleteAllForDefendant', () => {
+    // The rows reference the defendant without a cascade, so they are cleared
+    // by case and defendant before the defendant is deleted.
+    it("deletes the defendant's decisions in the transaction", async () => {
+      const result = await service.deleteAllForDefendant(
+        'some-case-id',
+        'some-defendant-id',
+        { transaction },
+      )
+
+      expect(model.destroy).toHaveBeenCalledWith({
+        where: { caseId: 'some-case-id', defendantId: 'some-defendant-id' },
+        transaction,
+      })
+      expect(result).toBe(1)
+    })
+  })
+
+  describe('createIfMissing', () => {
+    // ignoreDuplicates is what makes it ON CONFLICT DO NOTHING: an existing
+    // row must keep its values, not be overwritten by the seed.
+    it('inserts the party row and leaves an existing one alone', async () => {
+      await service.createIfMissing(
+        {
+          caseId: 'some-case-id',
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'some-defendant-id',
+        },
+        { decision: CaseAppealDecision.POSTPONE, announcement: 'Bókun' },
+        { transaction },
+      )
+
+      expect(model.bulkCreate).toHaveBeenCalledWith(
+        [
+          {
+            caseId: 'some-case-id',
+            rulingFileId: null,
+            partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId: 'some-defendant-id',
+            civilClaimantId: null,
+            decision: CaseAppealDecision.POSTPONE,
+            announcement: 'Bókun',
+          },
+        ],
+        { transaction, ignoreDuplicates: true },
       )
     })
   })

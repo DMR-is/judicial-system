@@ -373,7 +373,8 @@ export class PdfService {
       )
     }
 
-    // In case of splits, we use the reconstructed full parent case for generation
+    // In case of splits, we use the reconstructed full parent case for
+    // generation
     const generatedPdf = await createIndictment(fullOriginalCase, confirmation)
 
     if (
@@ -421,7 +422,8 @@ export class PdfService {
       }
     }
 
-    // In case of splits, we use the reconstructed full parent case for generation
+    // In case of splits, we use the reconstructed full parent case for
+    // generation
     const fullOriginalCase = await this.getFullOriginalCase(theCase)
 
     this.throttle = this.throttleGetCaseFilesRecordPdf(
@@ -470,8 +472,8 @@ export class PdfService {
     }
 
     // For subpoenas created before the split, use the reconstructed full parent
-    // case. For subpoenas created after the split, use the current case directly
-    // so the correct court case number appears in the PDF.
+    // case. For subpoenas created after the split, use the current case
+    // directly so the correct court case number appears in the PDF.
     const caseForPdf = isSplitSubpoena
       ? await this.getFullOriginalCase(theCase)
       : theCase
@@ -512,8 +514,8 @@ export class PdfService {
       theCase.splitCaseId && subpoena.created < theCase.created
 
     // For subpoenas created before the split, use the reconstructed full parent
-    // case. For subpoenas created after the split, use the current case directly
-    // so the correct court case number appears in the PDF.
+    // case. For subpoenas created after the split, use the current case
+    // directly so the correct court case number appears in the PDF.
     const caseForPdf = isSplitSubpoena
       ? await this.getFullOriginalCase(theCase)
       : theCase
@@ -668,7 +670,8 @@ export class PdfService {
         )
       }
 
-      // Bytes match the frozen hash — serve them even if re-caching in S3 fails.
+      // Bytes match the frozen hash — serve them even if re-caching in S3
+      // fails.
       this.tryUploadPdfToS3(theCase, key, generatedPdf)
 
       return generatedPdf

@@ -18,7 +18,6 @@ fragment AppealCaseFields on AppealCase {
   appealReceivedByCourtDate
   appealRulingDate
   prosecutorStatementDate
-  defendantStatementDate
   defendantStatementDates {
     defendantId
     statementDate

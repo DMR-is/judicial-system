@@ -27,6 +27,7 @@ import {
 } from '../../repository'
 import {
   appellantRepresentativeNationalIds,
+  canWithdrawCaseLevelAppeal,
   changesConfirmedVerdictAppealOutcome,
   currentAppealCourtSession,
   findAppealCaseOfCaseFile,
@@ -40,10 +41,13 @@ import {
   isVerdictAppealDefendantMailChanged,
   isVerdictAppealOver,
   nextAppealCourtSession,
+  resolveDefenceParties,
   shouldResendVerdictAppealDefendantMail,
+  standingRequestCaseAppellants,
   standingVerdictAppellantIds,
   standingVerdictAppellants,
   userIsAppellant,
+  userStandingRequestCaseAppeals,
   verdictAppealConcernedDefendantIds,
   verdictAppealProgress,
 } from '../appealCase.helpers'
@@ -137,7 +141,7 @@ describe('userIsAppellant', () => {
     })
   })
 
-  describe('request-case defence (collective)', () => {
+  describe('request-case defence: an appeal naming no defendant', () => {
     it('is true for the current registered defendant defender', () => {
       const theCase = {
         type: CaseType.CUSTODY,
@@ -181,6 +185,41 @@ describe('userIsAppellant', () => {
       expect(userIsAppellant(theCase, appealCase, defender('0101010101'))).toBe(
         true,
       )
+    })
+  })
+
+  describe('request-case defence: an appeal per defendant', () => {
+    const theCase = {
+      type: CaseType.CUSTODY,
+      defendants: [
+        { id: 'defendant-1', defenderNationalId: '1111111111' },
+        { id: 'defendant-2', defenderNationalId: '2222222222' },
+      ],
+    } as Case
+    const appealCase = appealCaseWith([
+      appealed({ userRole: UserRole.DEFENDER, defendantId: 'defendant-1' }),
+    ])
+
+    it('is true for the defender of the defendant the appeal was filed for', () => {
+      expect(userIsAppellant(theCase, appealCase, defender('1111111111'))).toBe(
+        true,
+      )
+    })
+
+    it('is false for the defender of another defendant', () => {
+      expect(userIsAppellant(theCase, appealCase, defender('2222222222'))).toBe(
+        false,
+      )
+    })
+
+    it("does not make a defendant's defender an appellant on a prosecution appeal", () => {
+      const prosecutionAppeal = appealCaseWith([
+        appealed({ userRole: UserRole.PROSECUTOR }),
+      ])
+
+      expect(
+        userIsAppellant(theCase, prosecutionAppeal, defender('1111111111')),
+      ).toBe(false)
     })
   })
 
@@ -366,7 +405,8 @@ describe('appellantRepresentativeNationalIds', () => {
   it('resolves to the current defender of the appellant defendant (survives a swap)', () => {
     const theCase = {
       type: CaseType.INDICTMENT,
-      // defendant appealed via an earlier defender, now represented by a new one
+      // defendant appealed via an earlier defender, now represented by a new
+      // one
       defendants: [{ id: 'defendant-id', defenderNationalId: 'new-defender' }],
     } as Case
     const appealCase = appealCaseWith([
@@ -2237,5 +2277,219 @@ describe('getVerdictAppealOutcomeOverride', () => {
         prosecutionUser,
       ),
     ).toEqual({})
+  })
+})
+
+describe('resolveDefenceParties', () => {
+  describe('request cases', () => {
+    const theCase = {
+      type: CaseType.CUSTODY,
+      defendants: [
+        { id: 'defendant-1', defenderNationalId: '1111111111' },
+        { id: 'defendant-2', defenderNationalId: '2222222222' },
+        { id: 'defendant-3', defenderNationalId: '1111111111' },
+      ],
+    } as Case
+
+    it('resolves every defendant whose registered defender the user is', () => {
+      expect(resolveDefenceParties(theCase, '1111111111')).toEqual([
+        { defendantId: 'defendant-1' },
+        { defendantId: 'defendant-3' },
+      ])
+    })
+
+    it('resolves no party for a defence user who defends no defendant', () => {
+      expect(resolveDefenceParties(theCase, '9999999999')).toEqual([])
+    })
+  })
+
+  it('requires confirmation on an indictment', () => {
+    const theCase = {
+      type: CaseType.INDICTMENT,
+      defendants: [
+        {
+          id: 'defendant-1',
+          defenderNationalId: '1111111111',
+          isDefenderChoiceConfirmed: false,
+        },
+      ],
+      civilClaimants: [],
+    } as unknown as Case
+
+    expect(resolveDefenceParties(theCase, '1111111111')).toEqual([])
+  })
+})
+
+describe("a request case's standing appellants", () => {
+  const appealedAt = new Date('2026-01-10T10:00:00Z')
+  const withdrawnAt = new Date('2026-01-11T10:00:00Z')
+  const appealedAgainAt = new Date('2026-01-12T10:00:00Z')
+
+  const withdrawn = (fields: Partial<AppealEventLog> = {}): AppealEventLog =>
+    ({
+      eventType: AppealEventType.APPEAL_WITHDRAWN,
+      created: withdrawnAt,
+      ...fields,
+    } as AppealEventLog)
+  const appealedThen = (fields: Partial<AppealEventLog> = {}) =>
+    appealed({ created: appealedAt, ...fields })
+
+  // Defendants A and B share a defender; C has a defender of its own.
+  const theCase = {
+    type: CaseType.CUSTODY,
+    defendants: [
+      { id: 'a', defenderNationalId: '1111111111' },
+      { id: 'b', defenderNationalId: '1111111111' },
+      { id: 'c', defenderNationalId: '2222222222' },
+    ],
+  } as Case
+
+  const everyoneAppealed = [
+    appealedThen({ userRole: UserRole.PROSECUTOR }),
+    appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
+    appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'b' }),
+    appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'c' }),
+  ]
+
+  describe('standingRequestCaseAppellants', () => {
+    const prosecution = { side: 'PROSECUTION' }
+    const defendant = (defendantId: string) => ({
+      side: 'DEFENCE',
+      defendantId,
+    })
+    const defenceAppealed = (defendantId?: string, created = appealedAt) =>
+      appealed({ userRole: UserRole.DEFENDER, defendantId, created })
+    const defenceWithdrew = (defendantId: string, created = withdrawnAt) =>
+      withdrawn({ userRole: UserRole.DEFENDER, defendantId, created })
+
+    it.each([
+      {
+        name: 'lists the prosecution and each defendant that appealed',
+        events: [
+          appealedThen({ userRole: UserRole.PROSECUTOR }),
+          defenceAppealed('c'),
+        ],
+        expected: [prosecution, defendant('c')],
+      },
+      {
+        name: 'leaves out a defendant whose appeal was withdrawn',
+        events: [...everyoneAppealed, defenceWithdrew('a')],
+        expected: [prosecution, defendant('b'), defendant('c')],
+      },
+      {
+        name: 'leaves out the prosecution once it has withdrawn, and no defendant with it',
+        events: [
+          ...everyoneAppealed,
+          withdrawn({ userRole: UserRole.PROSECUTOR }),
+        ],
+        expected: [defendant('a'), defendant('b'), defendant('c')],
+      },
+      {
+        name: 'reads a defence appeal naming no defendant as every defendant, less those withdrawn since',
+        events: [defenceAppealed(), defenceWithdrew('c')],
+        expected: [defendant('a'), defendant('b')],
+      },
+      {
+        name: 'counts a party that appealed again after withdrawing',
+        events: [
+          defenceAppealed('a'),
+          defenceWithdrew('a'),
+          defenceAppealed('a', appealedAgainAt),
+        ],
+        expected: [defendant('a')],
+      },
+      {
+        name: 'does not depend on the order the events arrive in',
+        events: [defenceWithdrew('a'), defenceAppealed('a')],
+        expected: [],
+      },
+      {
+        name: 'lets the withdrawal decide where it carries the time of the appeal',
+        events: [defenceWithdrew('a', appealedAt), defenceAppealed('a')],
+        expected: [],
+      },
+    ])('$name', ({ events, expected }) => {
+      expect(
+        standingRequestCaseAppellants(theCase, appealCaseWith(events)),
+      ).toEqual(expected)
+    })
+  })
+
+  describe('userStandingRequestCaseAppeals', () => {
+    it("gives a defender the standing appeals of the defendants they defend, and no one else's", () => {
+      expect(
+        userStandingRequestCaseAppeals(
+          theCase,
+          appealCaseWith(everyoneAppealed),
+          defender('1111111111'),
+        ),
+      ).toEqual([
+        { side: 'DEFENCE', defendantId: 'a' },
+        { side: 'DEFENCE', defendantId: 'b' },
+      ])
+    })
+
+    it("gives the prosecution its own appeal, and no defendant's", () => {
+      expect(
+        userStandingRequestCaseAppeals(
+          theCase,
+          appealCaseWith(everyoneAppealed),
+          prosecutor,
+        ),
+      ).toEqual([{ side: 'PROSECUTION' }])
+    })
+
+    it('gives a defender nothing when only another defendant appealed', () => {
+      expect(
+        userStandingRequestCaseAppeals(
+          theCase,
+          appealCaseWith([
+            appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'c' }),
+          ]),
+          defender('1111111111'),
+        ),
+      ).toEqual([])
+    })
+  })
+
+  describe('canWithdrawCaseLevelAppeal', () => {
+    it.each([
+      {
+        name: 'lets a defender withdraw while the prosecution also appeals',
+        events: everyoneAppealed,
+        user: defender('2222222222'),
+        expected: true,
+      },
+      {
+        name: 'refuses a defender whose own defendants have all withdrawn, while another still appeals',
+        events: [
+          ...everyoneAppealed,
+          withdrawn({ userRole: UserRole.DEFENDER, defendantId: 'c' }),
+        ],
+        user: defender('2222222222'),
+        expected: false,
+      },
+      {
+        name: 'refuses the prosecution once it has withdrawn, while a defendant still appeals',
+        events: [
+          ...everyoneAppealed,
+          withdrawn({ userRole: UserRole.PROSECUTOR }),
+        ],
+        user: prosecutor,
+        expected: false,
+      },
+      {
+        name: 'refuses the prosecution when only the defence appealed',
+        events: [
+          appealedThen({ userRole: UserRole.DEFENDER, defendantId: 'a' }),
+        ],
+        user: prosecutor,
+        expected: false,
+      },
+    ])('$name', ({ events, user, expected }) => {
+      expect(
+        canWithdrawCaseLevelAppeal(theCase, appealCaseWith(events), user),
+      ).toBe(expected)
+    })
   })
 })

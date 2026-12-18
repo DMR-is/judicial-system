@@ -832,37 +832,172 @@ describe('AppealCaseController - Transition', () => {
     })
   })
 
-  describe('withdraw appeal', () => {
-    const theCase = { id: caseId, type: CaseType.CUSTODY } as Case
+  // Each appellant of a request case withdraws only its own appeal: the
+  // prosecution the prosecution's, leaving the defendants' appeals standing.
+  describe('the prosecution withdraws its appeal of a request case', () => {
+    const defendantId = uuid()
+    const prosecutor = {
+      id: uuid(),
+      role: UserRole.PROSECUTOR,
+      nationalId: '0000000000',
+      institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+    } as User
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      defendants: [{ id: defendantId, defenderNationalId: '1111111111' }],
+    } as Case
     const appealCase = {
       id: appealCaseId,
       appealState: AppealCaseState.APPEALED,
     } as AppealCase
 
-    beforeEach(async () => {
-      await givenWhenThen(
-        theCase,
-        appealCase,
-        AppealCaseTransition.WITHDRAW_APPEAL,
-      )
+    const appealedAt = new Date('2024-01-10T10:00:00Z')
+    const prosecutionAppealed = {
+      eventType: AppealEventType.APPEALED,
+      userRole: UserRole.PROSECUTOR,
+      created: appealedAt,
+    }
+    const defendantAppealed = {
+      eventType: AppealEventType.APPEALED,
+      userRole: UserRole.DEFENDER,
+      defendantId,
+      created: appealedAt,
+    }
+
+    const givenEvents = (events: unknown[]) =>
+      (
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue(events)
+
+    describe('as the only appellant', () => {
+      beforeEach(async () => {
+        givenEvents([prosecutionAppealed])
+
+        await givenWhenThen(
+          theCase,
+          appealCase,
+          AppealCaseTransition.WITHDRAW_APPEAL,
+          prosecutor,
+        )
+      })
+
+      it('should record the withdrawal, naming no defendant', () => {
+        const create = mockAppealEventLogRepositoryService.create as jest.Mock
+
+        expect(create).toHaveBeenCalledTimes(1)
+        expect(create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            appealCaseId,
+            eventType: AppealEventType.APPEAL_WITHDRAWN,
+            userRole: UserRole.PROSECUTOR,
+          }),
+          { transaction },
+        )
+        expect(create.mock.calls[0][0].defendantId).toBeUndefined()
+      })
+
+      it('should move the appeal case to withdrawn', () => {
+        expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+          appealCaseId,
+          expect.objectContaining({ appealState: AppealCaseState.WITHDRAWN }),
+          { transaction },
+        )
+      })
+
+      it('should queue the appeal withdrawn notification', () => {
+        expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            type: MessageType.APPEAL_CASE_NOTIFICATION,
+            caseId,
+            body: { type: AppealCaseNotificationType.APPEAL_WITHDRAWN },
+          }),
+        )
+      })
     })
 
-    it('should move the appeal case to withdrawn', () => {
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
-        appealCaseId,
-        expect.objectContaining({ appealState: AppealCaseState.WITHDRAWN }),
-        { transaction },
-      )
+    describe('while a defendant still appeals', () => {
+      let then: Then
+
+      beforeEach(async () => {
+        givenEvents([prosecutionAppealed, defendantAppealed])
+
+        then = await givenWhenThen(
+          theCase,
+          appealCase,
+          AppealCaseTransition.WITHDRAW_APPEAL,
+          prosecutor,
+        )
+      })
+
+      it("should record the prosecution's withdrawal only", () => {
+        const create = mockAppealEventLogRepositoryService.create as jest.Mock
+
+        expect(create).toHaveBeenCalledTimes(1)
+        expect(create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            eventType: AppealEventType.APPEAL_WITHDRAWN,
+            userRole: UserRole.PROSECUTOR,
+          }),
+          { transaction },
+        )
+      })
+
+      it('should leave the appeal standing - no transition, no notification', () => {
+        expect(then.error).toBeUndefined()
+        expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+        expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
+      })
     })
 
-    it('should queue the appeal withdrawn notification', () => {
-      expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: MessageType.APPEAL_CASE_NOTIFICATION,
-          caseId,
-          body: { type: AppealCaseNotificationType.APPEAL_WITHDRAWN },
-        }),
-      )
+    describe('when only a defendant appealed', () => {
+      let then: Then
+
+      beforeEach(async () => {
+        givenEvents([defendantAppealed])
+
+        then = await givenWhenThen(
+          theCase,
+          appealCase,
+          AppealCaseTransition.WITHDRAW_APPEAL,
+          prosecutor,
+        )
+      })
+
+      it('should be refused and change nothing', () => {
+        expect(then.error).toBeInstanceOf(ForbiddenException)
+        expect(
+          mockAppealEventLogRepositoryService.create,
+        ).not.toHaveBeenCalled()
+        expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('on a received appeal, as the last appellant', () => {
+      beforeEach(async () => {
+        givenEvents([prosecutionAppealed])
+
+        await givenWhenThen(
+          theCase,
+          {
+            ...appealCase,
+            appealState: AppealCaseState.RECEIVED,
+          } as AppealCase,
+          AppealCaseTransition.WITHDRAW_APPEAL,
+          prosecutor,
+        )
+      })
+
+      it('should discontinue the appeal', () => {
+        expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
+          appealCaseId,
+          {
+            appealState: AppealCaseState.WITHDRAWN,
+            appealRulingDecision: AppealCaseRulingDecision.DISCONTINUED,
+          },
+          { transaction },
+        )
+      })
     })
   })
 
@@ -1075,8 +1210,8 @@ describe('AppealCaseController - Transition', () => {
         nationalId: '1111111111',
       } as User
 
-      // The defender is the confirmed representative of two defendants that both
-      // appealed this ruling in court.
+      // The defender is the confirmed representative of two defendants that
+      // both appealed this ruling in court.
       const caseWithTwoDefendants = {
         id: caseId,
         type: CaseType.INDICTMENT,

@@ -449,8 +449,9 @@ export class AppService {
       deliveryMethod: updatePoliceDocumentDelivery.deliveryMethod,
     })
 
-    // Ideally we would want to always get the service date from servedAt, but for legal paper
-    // deliveries, the service date is (for now) sent as a supplement, so we need to check there first
+    // Ideally we would want to always get the service date from servedAt, but
+    // for legal paper deliveries, the service date is (for now) sent as a
+    // supplement, so we need to check there first
     const legalPaperServiceDate =
       serviceStatus === VerdictServiceStatus.LEGAL_PAPER
         ? getServiceDateFromSupplements(

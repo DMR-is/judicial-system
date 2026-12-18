@@ -8,6 +8,7 @@ import {
 import {
   caseLevelAppealAnnouncement,
   caseLevelAppealDecision,
+  formatDefenceAppealDecisions,
 } from '@judicial/judicial-system-web/src/utils/utils'
 
 export const populateEndOfCourtSessionBookingsIntro = (
@@ -66,29 +67,8 @@ export const populateEndOfCourtSessionBookingsIntro = (
     endOfSessionBookings.push(prosecutorAppeal, '\n\n')
   }
 
-  // defendants appeal decision
-  const hasMultipleDefendants =
-    (workingCase.defendants && workingCase.defendants.length > 1) || false
-
-  const accusedAppealAnnouncement =
-    caseLevelAppealAnnouncement(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-    ) ?? ''
-  let accusedAppeal = formatAppeal(
-    caseLevelAppealDecision(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-    ),
-    hasMultipleDefendants ? 'Varnaraðilar' : 'Varnaraðili',
-  )
-
-  if (accusedAppeal) {
-    accusedAppeal = `${accusedAppeal} ${accusedAppealAnnouncement}`
-  } else {
-    accusedAppeal = accusedAppealAnnouncement
-  }
-  if (accusedAppeal) {
-    endOfSessionBookings.push(accusedAppeal, '\n\n')
+  // the defence's appeal decisions, one line per defendant
+  for (const defenceAppeal of formatDefenceAppealDecisions(workingCase)) {
+    endOfSessionBookings.push(defenceAppeal, '\n\n')
   }
 }

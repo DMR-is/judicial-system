@@ -18,6 +18,13 @@ export class UpdateCaseAppealDecisionInput {
   @Field(() => AppealDecisionPartyRole)
   readonly partyRole!: AppealDecisionPartyRole
 
+  // The defendant a DEFENDANT decision belongs to. Left out, the decision is
+  // the collective one recorded before decisions were kept per defendant.
+  @Allow()
+  @IsOptional()
+  @Field(() => ID, { nullable: true })
+  readonly defendantId?: string
+
   @Allow()
   @IsOptional()
   @IsEnum(CaseAppealDecision)

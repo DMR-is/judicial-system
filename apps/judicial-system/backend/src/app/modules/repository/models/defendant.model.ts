@@ -76,7 +76,8 @@ export class Defendant extends Model {
 
   // Court of appeals confirmation: the advocate recorded on the verdict appeal,
   // distinct from the district-court defender on the same defendant row.
-  // Waived appointments stay confirmed in the row but no longer act on the appeal.
+  // Waived appointments stay confirmed in the row but no longer act on the
+  // appeal.
   static isConfirmedAppealDefenderOfDefendant(
     appealDefenderNationalId: string,
     defendants?: Defendant[],
@@ -139,7 +140,8 @@ export class Defendant extends Model {
   @ApiPropertyOptional({ type: String })
   nationalId?: string
 
-  // ATTENTION: This will contain the DOB from **LOKE** but we can migrate later internal DOB currently stored as nationalId in the same schema
+  // ATTENTION: This will contain the DOB from **LOKE** but we can migrate later
+  // internal DOB currently stored as nationalId in the same schema
   @Column({ type: DataType.STRING, allowNull: true })
   @ApiPropertyOptional({ type: String })
   dateOfBirth?: string
@@ -335,7 +337,8 @@ export class Defendant extends Model {
   @ApiPropertyOptional({ type: () => DefendantEventLog, isArray: true })
   eventLogs?: DefendantEventLog[]
 
-  // Note: specific for subpoena service, if it was delivered via specific process like the legal paper
+  // Note: specific for subpoena service, if it was delivered via specific
+  // process like the legal paper
   @Column({ type: DataType.BOOLEAN, allowNull: true })
   @ApiPropertyOptional({ type: Boolean })
   isAlternativeService?: boolean

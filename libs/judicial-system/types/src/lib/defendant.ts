@@ -91,17 +91,26 @@ export const isFailedServiceStatus = (status?: ServiceStatus): boolean => {
 }
 
 // Request cases have no defender confirmation: the defender registered on a
-// defendant is that defendant's defender. The defence of a request case acts
-// collectively, so this is asked of the case's defendants as a whole. A
-// victim's lawyer also reaches the case as a defence user, without being one
-// of its defenders.
+// defendant is that defendant's defender. Each defendant may have a defender
+// of their own, and a defender acts - appeals, files a statement, uploads -
+// for the defendants they defend. A victim's lawyer also reaches the case as
+// a defence user, without being one of its defenders.
+export const getRequestCaseDefenderDefendants = <
+  T extends { defenderNationalId?: string | null },
+>(
+  nationalId: string | null | undefined,
+  defendants: T[] | null | undefined,
+): T[] =>
+  nationalId
+    ? defendants?.filter(
+        (defendant) => defendant.defenderNationalId === nationalId,
+      ) ?? []
+    : []
+
+// Whether the user is the defender of at least one defendant of a request
+// case - the bar for acting on the case's appeal at all.
 export const isDefenderOfRequestCaseDefendant = (
   nationalId: string | null | undefined,
   defendants: { defenderNationalId?: string | null }[] | null | undefined,
 ): boolean =>
-  Boolean(
-    nationalId &&
-      defendants?.some(
-        (defendant) => defendant.defenderNationalId === nationalId,
-      ),
-  )
+  getRequestCaseDefenderDefendants(nationalId, defendants).length > 0

@@ -191,6 +191,7 @@ describe('CaseController - Transition', () => {
           ]
           const courtEndTime = randomDate()
           // Completing a request case requires a complete court record
+          const defendantId = uuid()
           const appealDecisions = [
             {
               partyRole: AppealDecisionPartyRole.PROSECUTOR,
@@ -209,6 +210,7 @@ describe('CaseController - Transition', () => {
             state: oldState,
             caseFiles,
             courtEndTime,
+            defendants: [{ id: defendantId }],
             appealDecisions,
           } as Case
           const updatedCase = {
@@ -219,6 +221,7 @@ describe('CaseController - Transition', () => {
             state: newState,
             caseFiles,
             courtEndTime,
+            defendants: [{ id: defendantId }],
             appealDecisions,
           } as Case
           let then: Then
@@ -410,7 +413,8 @@ describe('CaseController - Transition', () => {
             state: CaseFileState.STORED_IN_COURT,
             category: CaseFileCategory.RULING,
           },
-          // Linked in a confirmed court session — delivered to LÖKE on complete.
+          // Linked in a confirmed court session — delivered to LÖKE on
+          // complete.
           {
             id: caseFileId3,
             key: uuid(),
@@ -427,7 +431,8 @@ describe('CaseController - Transition', () => {
             category: CaseFileCategory.COURT_INDICTMENT_RULING_ORDER,
             isPronouncedOrally: true,
           },
-          // Written up but not linked in a confirmed court session — not to LÖKE.
+          // Written up but not linked in a confirmed court session — not to
+          // LÖKE.
           {
             id: caseFileId5,
             key: uuid(),

@@ -189,13 +189,13 @@ const CourtSessionAccordionItem: FC<Props> = (props) => {
   // Moving the ruling type off ORDER removes the ruling, which discards its
   // decisions and deletes the appeal it produced - not allowed once the appeal
   // has left the court record's reach (a party filed it itself, or Landsréttur
-  // has the case). courtSession.service.validateRulingRemovalAllowed rejects the
-  // same change server-side. Swapping the ruling onto another file stays open at
-  // every appeal state: it means the same ruling is now a different document, and
-  // everything moves with it.
-  // The reason is kept, not just the boolean, so the section can say which of the
-  // two locks applies - the appeal decision cards next to it report the appeal's
-  // state, not why these controls are locked.
+  // has the case). courtSession.service.validateRulingRemovalAllowed rejects
+  // the same change server-side. Swapping the ruling onto another file stays
+  // open at every appeal state: it means the same ruling is now a different
+  // document, and everything moves with it. The reason is kept, not just the
+  // boolean, so the section can say which of the two locks applies - the appeal
+  // decision cards next to it report the appeal's state, not why these controls
+  // are locked.
   const rulingAppealCase = rulingOrderAppealCase(
     workingCase,
     courtSession.rulingFileId,
@@ -224,8 +224,8 @@ const CourtSessionAccordionItem: FC<Props> = (props) => {
   const [modalVisible, setModalVisible] = useState<'DELETE'>()
   // 'pronouncing' covers the request, 'refreshing' the wait for the case state
   // that follows it. Both have to keep the control disabled: refreshCase() only
-  // asks for new case state, and until it lands the radio is still unchecked, so
-  // releasing the guard when the request resolves would reopen the window it
+  // asks for new case state, and until it lands the radio is still unchecked,
+  // so releasing the guard when the request resolves would reopen the window it
   // exists to close.
   const [pronounceOrallyState, setPronounceOrallyState] = useState<
     'idle' | 'pronouncing' | 'refreshing'
@@ -526,14 +526,16 @@ const CourtSessionAccordionItem: FC<Props> = (props) => {
   const getFiledDocumentIndex = (fileIndex: number) =>
     countDocumentsBeforeSession(index) + fileIndex || 0
 
-  // NOTE: - Properties in newOrder documents will not contain the correct state when it comes to document order.
-  // In the court record, we always re-compute the file orders in the client file ordering component,
-  // and we additionally calculate it when posting the order changes for a given document to the server.
-  // Thus when updating the state, the main thing we are updating here is the new order of the docs and we technically disregard
-  // all the state related document properties that represent the document order.
+  // NOTE: - Properties in newOrder documents will not contain the correct state
+  // when it comes to document order. In the court record, we always re-compute
+  // the file orders in the client file ordering component, and we additionally
+  // calculate it when posting the order changes for a given document to the
+  // server. Thus when updating the state, the main thing we are updating here
+  // is the new order of the docs and we technically disregard all the state
+  // related document properties that represent the document order.
 
-  // - Updates the state for every reordered item where there will be a state change for every item
-  // that the target item is dragged over
+  // - Updates the state for every reordered item where there will be a state
+  //   change for every item that the target item is dragged over
   //
   // A section is dragged within itself: the copies of a merged case are that
   // case's part of the record and stay together, and the case's own documents
@@ -1384,7 +1386,8 @@ const CourtSessionAccordionItem: FC<Props> = (props) => {
                     )
                   }
                   onBlur={(html) => {
-                    // RichTextEditor normalizes blank documents to '' on output.
+                    // RichTextEditor normalizes blank documents to '' on
+                    // output.
                     validateAndSetErrorMessage(
                       ['empty'],
                       html,

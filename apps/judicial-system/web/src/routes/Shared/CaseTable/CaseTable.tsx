@@ -200,7 +200,8 @@ const CaseTable: FC = () => {
           <Logo />
         )}
       </div>
-      {/* If we cannot get the user, then we cannot determine which table to show and only show an error message */}
+      {/* If we cannot get the user, then we cannot determine which table to
+          show and only show an error message */}
       {hasError && errorMessage}
       {user && // Wait until we have a user
         (table ? (
@@ -220,7 +221,8 @@ const CaseTable: FC = () => {
             {loading ? (
               <TableSkeleton />
             ) : error ? (
-              /* If we cannot get the table contents, then we show an error message after the table title */
+              /* If we cannot get the table contents, then we show an error
+                 message after the table title */
               errorMessage
             ) : rows.length > 0 ? (
               <GenericTable
@@ -249,7 +251,8 @@ const CaseTable: FC = () => {
             {WithdrawAppealModal}
           </>
         ) : (
-          /* If we cannot determine which table to show, then the user does not have access to the current route */
+          /* If we cannot determine which table to show, then the user does not
+             have access to the current route */
           <div className={styles.infoContainer}>
             <AlertMessage
               type="error"

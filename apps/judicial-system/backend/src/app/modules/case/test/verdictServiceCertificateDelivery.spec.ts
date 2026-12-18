@@ -1,7 +1,46 @@
-import { DefendantEventType } from '@judicial/judicial-system/types'
+import subDays from 'date-fns/subDays'
+
+import {
+  DefendantEventType,
+  ServiceRequirement,
+  VerdictServiceStatus,
+} from '@judicial/judicial-system/types'
 
 import { DefendantEventLog, Verdict } from '../repository'
-import { wasVerdictServiceCertificateDeliveredToPolice } from '../verdictServiceCertificateDelivery'
+import {
+  isServiceCertificateDue,
+  wasVerdictServiceCertificateDeliveredToPolice,
+} from '../verdictServiceCertificateDelivery'
+
+describe('isServiceCertificateDue', () => {
+  const served = {
+    serviceDate: subDays(new Date(), 60),
+    serviceRequirement: ServiceRequirement.REQUIRED,
+    serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
+  }
+
+  it.each([
+    ['served and past the appeal deadline', {}, true],
+    [
+      'still inside the appeal deadline',
+      { serviceDate: subDays(new Date(), 3) },
+      false,
+    ],
+    ['not served', { serviceDate: undefined }, false],
+    [
+      'service not required',
+      { serviceRequirement: ServiceRequirement.NOT_REQUIRED },
+      false,
+    ],
+    [
+      'service not applicable',
+      { serviceStatus: VerdictServiceStatus.NOT_APPLICABLE },
+      false,
+    ],
+  ])('is %s → %s', (_, overrides, expected) => {
+    expect(isServiceCertificateDue({ ...served, ...overrides })).toBe(expected)
+  })
+})
 
 describe('wasVerdictServiceCertificateDeliveredToPolice', () => {
   const verdict = {

@@ -3,11 +3,11 @@
 // The lawyers of the appeal proceeding, kept apart from the lawyers of the
 // district court proceeding.
 //
-// A defendant already carries appeal_defender_* and is_appeal_defender_confirmed,
-// written when the public prosecution office registers an appeal arriving by
-// letter. What was missing is the defendant declining counsel for the appeal,
-// and the whole of the civil claimant's side, which mirrors the district court
-// columns one for one.
+// A defendant already carries appeal_defender_* and
+// is_appeal_defender_confirmed, written when the public prosecution office
+// registers an appeal arriving by letter. What was missing is the defendant
+// declining counsel for the appeal, and the whole of the civil claimant's side,
+// which mirrors the district court columns one for one.
 const civilClaimantColumns = [
   ['has_appeal_spokesperson', 'BOOLEAN'],
   ['appeal_spokesperson_is_lawyer', 'BOOLEAN'],

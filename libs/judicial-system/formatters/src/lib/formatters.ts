@@ -1,6 +1,7 @@
 import { applyCase } from 'beygla/strict'
 import { format, isValid, parseISO } from 'date-fns' // eslint-disable-line no-restricted-imports
-// Importing 'is' directly from date-fns/locale/is has caused unexpected problems
+// Importing 'is' directly from date-fns/locale/is has caused unexpected
+// problems
 import { is } from 'date-fns/locale' // eslint-disable-line no-restricted-imports
 import { option } from 'fp-ts'
 import { filterMap } from 'fp-ts/lib/Array'
@@ -84,13 +85,15 @@ export const caseFileDownloadName = (
   return `${display}${extension}`
 }
 
-// Built without a regex-literal \x00-\x1F range so eslint no-control-regex passes.
+// Built without a regex-literal \x00-\x1F range so eslint no-control-regex
+// passes.
 const WINDOWS_ILLEGAL_FILENAME_CHARS = new RegExp(
   `[<>:"|?*${String.fromCharCode(0)}-${String.fromCharCode(31)}]`,
   'g',
 )
 
-// Windows reserves these basenames in every directory (with or without extension).
+// Windows reserves these basenames in every directory (with or without
+// extension).
 const WINDOWS_RESERVED_DEVICE_NAMES = new Set([
   'CON',
   'PRN',
@@ -427,7 +430,8 @@ export const indictmentSubtypes: IndictmentSubtypes = {
   TRAFFIC_VIOLATION: 'umferðarlagabrot',
   WEPONS_VIOLATION: 'vopnalagabrot',
   THEFT: 'þjófnaður',
-  // The following are no longer used but left here for historical data integrity
+  // The following are no longer used but left here for historical data
+  // integrity
   BODILY_INJURY: 'líkamsmeiðingar',
 }
 
@@ -550,11 +554,15 @@ export const formatGender = (gender?: Gender): string => {
   }
 }
 
+// The plural is read off the stakeholder ("Varnaraðilar") unless isPlural says
+// otherwise - a stakeholder that carries a name ("Varnaraðili Gunnar") can end
+// in "ar" without being plural.
 export const formatAppeal = (
   appealDecision: CaseAppealDecision | undefined | null,
   stakeholder: string,
+  isPlural?: boolean,
 ): string => {
-  const isMultipleDefendants = stakeholder.slice(-2) === 'ar'
+  const isMultipleDefendants = isPlural ?? stakeholder.slice(-2) === 'ar'
 
   switch (appealDecision) {
     case CaseAppealDecision.APPEAL:

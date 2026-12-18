@@ -248,9 +248,9 @@ const courtSessionEnded = (c: Case): RequestCaseEvent | undefined => {
   }
 }
 
-// One REQUEST_APPEALED per appealing side, read from the APPEALED event log (the
-// appellant source since the postponed-date columns were dropped). Each is dated
-// by the appeal case's appeal date; the prosecution side keeps its office
+// One REQUEST_APPEALED per appealing side, read from the APPEALED event log
+// (the appellant source since the postponed-date columns were dropped). Each is
+// dated by the appeal case's appeal date; the prosecution side keeps its office
 // attribution.
 const requestAppealed = (c: Case): RequestCaseEvent[] => {
   const appealDate = c.appealCase?.appealDate

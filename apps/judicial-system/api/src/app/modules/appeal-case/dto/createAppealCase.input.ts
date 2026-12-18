@@ -32,9 +32,9 @@ export class CreateAppealCaseInput {
   @Field(() => ID, { nullable: true })
   readonly defendantId?: string
 
-  // When the verdict appeal was filed. Only honoured when the public prosecution
-  // office registers an appeal that reached it outside the system - by letter or
-  // email; a defender appealing in the system appeals now.
+  // When the verdict appeal was filed. Only honoured when the public
+  // prosecution office registers an appeal that reached it outside the system -
+  // by letter or email; a defender appealing in the system appeals now.
   @Allow()
   @IsOptional()
   @IsString()

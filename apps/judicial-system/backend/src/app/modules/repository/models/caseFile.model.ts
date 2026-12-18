@@ -146,7 +146,8 @@ export class CaseFile extends Model {
   @ApiPropertyOptional({ type: String })
   submittedBy?: string
 
-  // custom case file submission for example when documents are submitted in person to court
+  // custom case file submission for example when documents are submitted in
+  // person to court
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
   submissionDate?: Date

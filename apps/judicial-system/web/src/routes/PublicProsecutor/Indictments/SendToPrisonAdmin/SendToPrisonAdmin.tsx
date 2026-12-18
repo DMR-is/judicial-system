@@ -48,7 +48,7 @@ const SendToPrisonAdmin: FC = () => {
     caseId: workingCase.id,
   })
   const { updateDefendant, isUpdatingDefendant } = useDefendants()
-  const { uploadFiles, removeUploadFile, addUploadFiles, updateUploadFile } =
+  const { uploadFiles, removeUploadFile, addUploadFiles, uploadPendingFiles } =
     useUploadFiles()
 
   const defendant = workingCase.defendants?.find(
@@ -74,10 +74,7 @@ const SendToPrisonAdmin: FC = () => {
       isSentToPrisonAdmin: true,
     })
 
-    const uploadResult = await handleUpload(
-      uploadFiles.filter((file) => file.percent === 0),
-      updateUploadFile,
-    )
+    const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (uploadResult !== 'ALL_SUCCEEDED') {
       setUploadFileError(errors.uploadFailed)

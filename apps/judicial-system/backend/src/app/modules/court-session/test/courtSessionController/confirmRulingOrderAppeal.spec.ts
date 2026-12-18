@@ -295,7 +295,8 @@ describe('CourtSessionController - Confirm ruling order appeal', () => {
       ).mockResolvedValue(events)
 
     it('adds an event only for a newly appealing party', async () => {
-      // Prosecutor already appealed (has an event); the defendant now appeals too.
+      // Prosecutor already appealed (has an event); the defendant now appeals
+      // too.
       decisions[0].decision = CaseAppealDecision.APPEAL
       decisions[1].decision = CaseAppealDecision.APPEAL
       withExistingEvents([prosecutorEvent])
@@ -316,8 +317,8 @@ describe('CourtSessionController - Confirm ruling order appeal', () => {
 
     it('removes the event of a party corrected away from APPEAL', async () => {
       // Prosecutor still appeals; the defendant's decision was corrected to
-      // ACCEPT (an erroneous entry), so its event - recording an appeal that did
-      // not happen - is removed.
+      // ACCEPT (an erroneous entry), so its event - recording an appeal that
+      // did not happen - is removed.
       decisions[0].decision = CaseAppealDecision.APPEAL
       decisions[1].decision = CaseAppealDecision.ACCEPT
       withExistingEvents([prosecutorEvent, defendantEvent])
@@ -332,8 +333,8 @@ describe('CourtSessionController - Confirm ruling order appeal', () => {
 
     it("keeps a withdrawn party's event (the party did appeal)", async () => {
       // Prosecutor still appeals; the defendant appealed then withdrew. The
-      // withdrawal is a new decision, not a correction, so the APPEALED event is
-      // kept.
+      // withdrawal is a new decision, not a correction, so the APPEALED event
+      // is kept.
       decisions[0].decision = CaseAppealDecision.APPEAL
       decisions[1].decision = CaseAppealDecision.APPEAL
       decisions[1].withdrawnDate = new Date('2026-03-04T09:00:00Z')

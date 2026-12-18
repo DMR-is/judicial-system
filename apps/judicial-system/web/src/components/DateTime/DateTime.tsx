@@ -162,7 +162,8 @@ const DateTime: FC<Props> = ({
 
       dateToSend.setHours(hours, minutes)
 
-      // Make sure the time component does not make the date larger than the max date.
+      // Make sure the time component does not make the date larger than the max
+      // date.
       if (maxDate && dateToSend > maxDate) {
         dateToSend = maxDate
         setCurrentTime(getTimeFromDate(maxDate))

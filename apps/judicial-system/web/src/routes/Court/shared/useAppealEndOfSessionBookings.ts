@@ -3,8 +3,8 @@ import { useContext, useRef } from 'react'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { FormContext } from '@judicial/judicial-system-web/src/components'
 import type { CaseAppealDecision } from '@judicial/judicial-system-web/src/graphql/schema'
-import { AppealDecisionPartyRole } from '@judicial/judicial-system-web/src/graphql/schema'
 import { useDebouncedInput } from '@judicial/judicial-system-web/src/utils/hooks'
+import type { CaseLevelAppealParty } from '@judicial/judicial-system-web/src/utils/utils'
 import {
   caseLevelAppealDecision,
   withCaseLevelAppealDecision,
@@ -13,11 +13,11 @@ import { isNullOrUndefined } from '@judicial/judicial-system-web/src/utils/valid
 
 import { populateEndOfCourtSessionBookingsIntro } from './populateEndOfCourtSessionBookingsIntro'
 
-interface AppealChange {
-  accusedAppealDecision?: CaseAppealDecision
-  accusedAppealAnnouncement?: string
-  prosecutorAppealDecision?: CaseAppealDecision
-  prosecutorAppealAnnouncement?: string
+// A change to one party's in-court appeal decision or announcement: the
+// prosecution's, or one defendant's.
+export interface AppealChange extends CaseLevelAppealParty {
+  decision?: CaseAppealDecision
+  announcement?: string
 }
 
 const toPatch = (decision?: CaseAppealDecision, announcement?: string) => ({
@@ -25,52 +25,38 @@ const toPatch = (decision?: CaseAppealDecision, announcement?: string) => ({
   ...(!isNullOrUndefined(announcement) ? { announcement } : {}),
 })
 
-const hasPatch = (decision?: CaseAppealDecision, announcement?: string) =>
-  !isNullOrUndefined(decision) || !isNullOrUndefined(announcement)
-
 // A decision change is reported once its save resolves, and carries the
 // announcement the decision autofilled at click time. The working case got
 // that announcement with the decision, optimistically, so when it already
 // holds the decision its announcement is at least as new: the autofill, or
 // what was typed while the save was pending. The reported one is then dropped.
-const withPartyAppealChange = (
-  appealDecisions: WorkingCase['appealDecisions'],
-  partyRole: AppealDecisionPartyRole,
-  decision?: CaseAppealDecision,
-  announcement?: string,
-): WorkingCase['appealDecisions'] => {
-  if (!hasPatch(decision, announcement)) {
-    return appealDecisions
+const withAppealChange = (
+  workingCase: WorkingCase,
+  change: AppealChange,
+): WorkingCase => {
+  const { partyRole, defendantId, decision, announcement } = change
+
+  if (isNullOrUndefined(decision) && isNullOrUndefined(announcement)) {
+    return workingCase
   }
 
   const isDecisionAlreadyApplied =
     !isNullOrUndefined(decision) &&
-    caseLevelAppealDecision(appealDecisions, partyRole) === decision
-
-  return withCaseLevelAppealDecision(
-    appealDecisions,
-    partyRole,
-    toPatch(decision, isDecisionAlreadyApplied ? undefined : announcement),
-  )
-}
-
-const withAppealChange = (
-  workingCase: WorkingCase,
-  change: AppealChange,
-): WorkingCase => ({
-  ...workingCase,
-  appealDecisions: withPartyAppealChange(
-    withPartyAppealChange(
+    caseLevelAppealDecision(
       workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-      change.accusedAppealDecision,
-      change.accusedAppealAnnouncement,
+      partyRole,
+      defendantId,
+    ) === decision
+
+  return {
+    ...workingCase,
+    appealDecisions: withCaseLevelAppealDecision(
+      workingCase.appealDecisions,
+      { partyRole, defendantId },
+      toPatch(decision, isDecisionAlreadyApplied ? undefined : announcement),
     ),
-    AppealDecisionPartyRole.PROSECUTOR,
-    change.prosecutorAppealDecision,
-    change.prosecutorAppealAnnouncement,
-  ),
-})
+  }
+}
 
 // Regenerates the end of session bookings text whenever an appeal decision or
 // announcement changes, and writes it through the same debounced input that
@@ -107,9 +93,7 @@ const useAppealEndOfSessionBookings = (
 
     endOfSessionBookingsInput.onChange(endOfSessionBookings.join(''))
 
-    const isDecisionChange =
-      !isNullOrUndefined(change.accusedAppealDecision) ||
-      !isNullOrUndefined(change.prosecutorAppealDecision)
+    const isDecisionChange = !isNullOrUndefined(change.decision)
 
     if (isDecisionChange) {
       endOfSessionBookingsInput.flush()

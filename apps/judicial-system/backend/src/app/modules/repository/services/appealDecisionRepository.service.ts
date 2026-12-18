@@ -17,9 +17,11 @@ import {
 import { AppealDecision } from '../models/appealDecision.model'
 
 // Identifies a party's decision row for a specific appealable ruling.
-// rulingFileId null targets the case-level ruling. defendantId is required
-// iff partyRole is DEFENDANT and rulingFileId is not null,
-// civilClaimantId iff CIVIL_CLAIMANT - enforced by a DB CHECK constraint.
+// rulingFileId null targets the case-level ruling. A DEFENDANT row of a ruling
+// order must name its defendant; a case-level (request case) one names the
+// defendant too, except the collective row recorded before decisions were kept
+// per defendant. civilClaimantId is required iff CIVIL_CLAIMANT. All of it is
+// enforced by a DB CHECK constraint.
 export interface AppealDecisionPartyKey {
   caseId: string
   rulingFileId?: string | null
@@ -235,9 +237,36 @@ export class AppealDecisionRepositoryService {
     }
   }
 
-  // Removes every party's decision for a ruling. Used when a court session stops
-  // being a ruling order (its ruling type moves away from ORDER): there is no
-  // file to carry the decisions onto, so they must not be left orphaned.
+  // The rows reference the defendant without a cascade, so the service
+  // deleting the defendant has to clear them first: a ruling order's, and a
+  // request case's in-court decision recorded for that defendant.
+  async deleteAllForDefendant(
+    caseId: string,
+    defendantId: string,
+    options: { transaction: Transaction },
+  ): Promise<number> {
+    try {
+      this.logger.debug(
+        `Deleting the appeal decisions of defendant ${defendantId} of case ${caseId}`,
+      )
+
+      return await this.appealDecisionModel.destroy({
+        where: { caseId, defendantId },
+        transaction: options.transaction,
+      })
+    } catch (error) {
+      this.logger.error(
+        `Error deleting the appeal decisions of defendant ${defendantId} of case ${caseId}:`,
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  // Removes every party's decision for a ruling. Used when a court session
+  // stops being a ruling order (its ruling type moves away from ORDER): there
+  // is no file to carry the decisions onto, so they must not be left orphaned.
   async deleteAllForRuling(
     caseId: string,
     rulingFileId: string,
@@ -261,6 +290,35 @@ export class AppealDecisionRepositoryService {
     } catch (error) {
       this.logger.error(
         `Error deleting appeal decisions of case ${caseId} for ruling ${rulingFileId}:`,
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  // Creates the party's row with the given values unless it already has one,
+  // in which case nothing is written. A single INSERT ... ON CONFLICT DO
+  // NOTHING on the party's unique index, so two requests racing to create
+  // the row cannot both seed it: whichever inserts first wins, and a follow-up
+  // upsert then applies each request's own change on top.
+  async createIfMissing(
+    party: AppealDecisionPartyKey,
+    data: UpdateAppealDecision,
+    options: { transaction: Transaction },
+  ): Promise<void> {
+    try {
+      this.logger.debug(
+        `Creating appeal decision for ${party.partyRole} in case ${party.caseId} if missing`,
+      )
+
+      await this.appealDecisionModel.bulkCreate(
+        [{ ...toPartyWhere(party), ...data }],
+        { transaction: options.transaction, ignoreDuplicates: true },
+      )
+    } catch (error) {
+      this.logger.error(
+        `Error creating appeal decision for ${party.partyRole} in case ${party.caseId}:`,
         { error },
       )
 

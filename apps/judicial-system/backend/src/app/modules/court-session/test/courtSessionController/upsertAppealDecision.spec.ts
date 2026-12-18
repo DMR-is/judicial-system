@@ -59,7 +59,8 @@ describe('CourtSessionController - Upsert appeal decision', () => {
 
   const appealCaseId = uuid()
 
-  // The same case, but its ruling has produced an appeal case in the given state.
+  // The same case, but its ruling has produced an appeal case in the given
+  // state.
   const caseWithAppeal = (appealState: AppealCaseState) =>
     ({
       ...theCase,

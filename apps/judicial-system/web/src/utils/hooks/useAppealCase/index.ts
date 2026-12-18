@@ -123,8 +123,8 @@ const useAppealCase = () => {
     ],
   )
 
-  // A defender files a verdict appeal - the appeal of an indictment verdict - for one
-  // specific defendant. Always limited access: only defence users can.
+  // A defender files a verdict appeal - the appeal of an indictment verdict -
+  // for one specific defendant. Always limited access: only defence users can.
   const createVerdictAppeal = useMemo(
     () =>
       async (

@@ -27,8 +27,8 @@ import useOffenses from '@judicial/judicial-system-web/src/utils/hooks/useOffens
 import { SpeedingOffenseFields } from './SpeedingOffenseFields'
 import { strings } from './Offenses.strings'
 
-// when migrating offenses to the new structure they will all have the same creation date, thus we fallback to compare
-// and sort by the offense type
+// when migrating offenses to the new structure they will all have the same
+// creation date, thus we fallback to compare and sort by the offense type
 const offensesCompare = (o1: Offense, o2: Offense) => {
   const offense1Index = Object.values(IndictmentCountOffense).indexOf(
     o1.offense,

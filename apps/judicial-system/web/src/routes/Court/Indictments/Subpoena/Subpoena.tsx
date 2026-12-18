@@ -158,7 +158,8 @@ const Subpoena: FC = () => {
   const scheduleArraignmentDate = useCallback(async () => {
     setIsCreatingSubpoena(true)
 
-    // When rescheduling, only update defendants we're issuing new subpoenas or alternative services for
+    // When rescheduling, only update defendants we're issuing new subpoenas or
+    // alternative services for
     const defendantsToUpdate = hasArraignmentBeenSettled
       ? updates?.defendants?.filter(
           (defendant) =>
@@ -238,8 +239,8 @@ const Subpoena: FC = () => {
       return
     }
 
-    // Create subpoenas for selected defendants (or all if first-time scheduling),
-    // never for defendants being served by alternative means
+    // Create subpoenas for selected defendants (or all if first-time
+    // scheduling), never for defendants being served by alternative means
     const defendantIdsToCreateSubpoenasFor =
       updates?.defendants
         ?.filter(

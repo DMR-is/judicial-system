@@ -40,7 +40,8 @@ const MultipleValueList: FC<PropsWithChildren<MultipleValueListProps>> = ({
   errorMessage,
   onBlur,
 }) => {
-  // State needed since InputMask dose not clear input if invalid value is entered
+  // State needed since InputMask dose not clear input if invalid value is
+  // entered
   const [value, setValue] = useState('')
   const valueRef = useRef<HTMLInputElement>(null)
 
