@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer'
+import nodemailer, { type SendMailOptions } from 'nodemailer'
 import * as aws from '@aws-sdk/client-ses'
 
 import { Inject } from '@nestjs/common'
@@ -8,7 +8,6 @@ import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
 import { type ConfigType } from '@judicial/nest/config'
 
-import { Message } from '../types'
 import { emailModuleConfig } from './email.config'
 
 export class EmailService {
@@ -62,7 +61,7 @@ export class EmailService {
     }
   }
 
-  async sendEmail(message: Message): Promise<string> {
+  async sendEmail(message: SendMailOptions): Promise<string> {
     let messageId = ''
 
     try {
