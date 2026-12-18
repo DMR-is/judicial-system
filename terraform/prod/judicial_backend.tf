@@ -167,6 +167,13 @@ module "judicial_backend" {
     XROAD_POLICE_API_PATH              = "/Logreglan-Private/rettarvarsla-v1"
     XROAD_DMR_CRIMINAL_RECORD_API_PATH = "/DMR-Protected/sakaskra"
 
+    # Courts' published data (GoPro: agenda, cases, verdicts), called as
+    # XROAD_CLIENT_ID under XROAD_COURT_MEMBER_CODE. The client stays unavailable
+    # (503) until COURT_PUBLICATIONS_USERNAME / COURT_PUBLICATIONS_PASSWORD are
+    # declared in the infra repo's SSM secrets and added to
+    # parameter_store_secret_names below.
+    XROAD_COURT_PUBLICATIONS_API_PATH = "/Domstolasyslan-Client/Island-is"
+
     # Redis EXCLUDED (JM-30, carried to prod per JUD-69); empty JSON array
     # satisfies requiredJSON loaders without a cluster (ioredis Cluster is lazy).
     # island.is prod ran a shared Redis cluster; DMR judicial does not.
