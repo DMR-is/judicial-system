@@ -667,7 +667,7 @@ export class FileService {
 
       if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
         throw new BadRequestException(
-          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn`,
+          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn, or has no appeal summons sent to the court of appeals`,
         )
       }
 
