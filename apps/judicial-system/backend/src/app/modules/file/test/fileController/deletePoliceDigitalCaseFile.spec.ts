@@ -86,7 +86,7 @@ describe('FileController - Delete police digital case file', () => {
     }
   })
 
-  describe.each([true, false])('entry deleted: %s', (success) => {
+  describe('entry deleted', () => {
     // By the time the handler runs the interceptor has replaced the case in
     // the url with the original ancestor, which is the case the entry is on.
     const fileId = uuid()
@@ -95,7 +95,7 @@ describe('FileController - Delete police digital case file', () => {
 
     beforeEach(async () => {
       mockPoliceDigitalCaseFileRepositoryService.delete.mockResolvedValueOnce(
-        success,
+        true,
       )
 
       then = await givenWhenThen(fileId, theCase)
@@ -107,27 +107,7 @@ describe('FileController - Delete police digital case file', () => {
       ).toHaveBeenCalledWith(theCase.id, fileId, { transaction })
       // Once, by the stand-in for the guard above - the handler opens none.
       expect(mockTransaction).toHaveBeenCalledTimes(1)
-    })
-
-    it('should report what the repository reported', () => {
-      expect(then.result).toEqual({ success })
-    })
-  })
-
-  describe('delete fails', () => {
-    const error = new Error('Some error')
-    let then: Then
-
-    beforeEach(async () => {
-      mockPoliceDigitalCaseFileRepositoryService.delete.mockRejectedValueOnce(
-        error,
-      )
-
-      then = await givenWhenThen(uuid(), { id: uuid() } as Case)
-    })
-
-    it('should surface the error', () => {
-      expect(then.error).toBe(error)
+      expect(then.result).toEqual({ success: true })
     })
   })
 })

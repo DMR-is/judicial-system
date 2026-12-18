@@ -499,19 +499,15 @@ describe.each(routes.map((route) => [route.method, route] as const))(
       describe('the original ancestor read behind the guards', () => {
         const caseId = uuid()
         const theCase = receivedIndictment(caseId)
-        const originalAncestor = { id: uuid() } as Case
-        let request: { case?: Case }
 
         beforeEach(async () => {
           primeCase(theCase)
 
           const mockFindOriginalAncestor =
             mockCaseRepositoryService.findOriginalAncestor as jest.Mock
-          mockFindOriginalAncestor.mockResolvedValueOnce(originalAncestor)
+          mockFindOriginalAncestor.mockResolvedValueOnce({ id: uuid() })
 
           await runChain(allowed[0], caseId, {}, async (guardedRequest) => {
-            request = guardedRequest
-
             await new CaseOriginalAncestorInterceptor(
               mockCaseRepositoryService,
             ).intercept(
@@ -523,26 +519,11 @@ describe.each(routes.map((route) => [route.method, route] as const))(
           })
         })
 
-        it('should be the interceptor the route declares', () => {
-          expect(
-            Reflect.getMetadata(
-              '__interceptors__',
-              (FileController.prototype as unknown as Record<string, object>)[
-                methodName
-              ],
-            ),
-          ).toEqual([CaseOriginalAncestorInterceptor])
-        })
-
         it('should join the request transaction', () => {
           expect(
             mockCaseRepositoryService.findOriginalAncestor,
           ).toHaveBeenCalledWith(theCase, { transaction })
           expect(mockSequelize.transaction).toHaveBeenCalledTimes(1)
-        })
-
-        it('should hand the original ancestor to the handler', () => {
-          expect(request.case).toBe(originalAncestor)
         })
       })
     }

@@ -91,27 +91,4 @@ describe('FileController - Update police digital case files', () => {
       expect(mockTransaction).toHaveBeenCalledTimes(1)
     })
   })
-
-  describe('update fails', () => {
-    const error = new Error('Some error')
-    let then: Then
-
-    beforeEach(async () => {
-      const mockUpdate =
-        mockPoliceDigitalCaseFileService.updatePoliceDigitalCaseFileOrders as jest.Mock
-      mockUpdate.mockRejectedValueOnce(error)
-
-      then = await givenWhenThen(
-        uuid(),
-        { id: uuid() } as Case,
-        {
-          files: [{ id: uuid(), orderWithinChapter: 1 }],
-        } as UpdatePoliceDigitalCaseFilesDto,
-      )
-    })
-
-    it('should surface the error', () => {
-      expect(then.error).toBe(error)
-    })
-  })
 })

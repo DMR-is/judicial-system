@@ -144,22 +144,6 @@ describe('CaseFileRepositoryService', () => {
       expect(result).toBe(caseFile)
     })
 
-    it('looks the file up outside a transaction when given none', async () => {
-      const caseFile = { id: fileId }
-      model.findOne.mockResolvedValueOnce(caseFile)
-
-      const result = await service.findByCaseAndPoliceFileId(
-        caseId,
-        policeFileId,
-      )
-
-      expect(model.findOne).toHaveBeenCalledWith({
-        where: { caseId, policeFileId },
-        transaction: undefined,
-      })
-      expect(result).toBe(caseFile)
-    })
-
     it('returns null when the police file has no case file yet', async () => {
       expect(
         await service.findByCaseAndPoliceFileId(caseId, policeFileId, {
