@@ -28,6 +28,9 @@ query LimitedAccessCase($input: CaseQueryInput!) {
       subpoenas {
         ...SubpoenaFields
       }
+      # caseId and defendantId are left out on purpose. With them the defender
+      # view would fetch the full verdict, and its service status, from the
+      # police.
       verdict {
         id
         created

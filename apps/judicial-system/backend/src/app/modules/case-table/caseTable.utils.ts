@@ -83,14 +83,15 @@ export const getAttributes = (
 }
 
 const getAvailableActionsIncludes = (user: User): CaseIncludes => {
-  // Withdrawal eligibility is read from the case-level appeal's APPEALED event
-  // log (userIsAppellant), matching the appeal-case withdrawal guard.
+  // Withdrawal eligibility is read from the case-level appeal's event log,
+  // matching the appeal-case withdrawal guard: who appealed, and on a request
+  // case who has withdrawn since, which takes the order of the events.
   if (isProsecutionUser(user)) {
     return {
       appealCase: {
         attributes: ['id', 'appealState'],
         includes: {
-          appealEventLogs: { attributes: ['eventType', 'userRole'] },
+          appealEventLogs: { attributes: ['eventType', 'userRole', 'created'] },
         },
       },
     }
@@ -107,6 +108,7 @@ const getAvailableActionsIncludes = (user: User): CaseIncludes => {
               'userRole',
               'defendantId',
               'civilClaimantId',
+              'created',
             ],
           },
         },
@@ -430,8 +432,9 @@ export const canDeleteCase = (
 // dismissed indictment appeals) is withdrawn from a list - ruling-order appeals
 // are withdrawn from the ruling order's context menu on the case screen
 // instead. So it shares the guard's case-level eligibility check
-// (canWithdrawCaseLevelAppeal): the appellant is read from the APPEALED event
-// log, with request-case prosecution precedence.
+// (canWithdrawCaseLevelAppeal): the appellant is read from the appeal event
+// log, and on a request case the user must still have an appeal of their own
+// standing - one they have not already withdrawn.
 //
 // A verdict appeal is never withdrawn from a list either: each side withdraws
 // per defendant, from that defendant's card on the case screen. The row says

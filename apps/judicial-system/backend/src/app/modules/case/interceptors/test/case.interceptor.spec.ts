@@ -7,9 +7,11 @@ import { CallHandler, ExecutionContext } from '@nestjs/common'
 import {
   AppealCaseRulingDecision,
   AppealCaseState,
+  AppealDecisionPartyRole,
   AppealEventType,
   AppealRulingType,
   AppealVerdictReviewDecision,
+  CaseAppealDecision,
   CaseFileCategory,
   CaseFileState,
   CaseIndictmentRulingDecision,
@@ -2674,5 +2676,97 @@ describe('CaseInterceptor - verdictAppealCase party filter', () => {
     ])
 
     jest.restoreAllMocks()
+  })
+})
+
+// A request case's defence decides per defendant in court, so whether a
+// defender may still appeal is read from the decisions of the defendants they
+// defend, not from the other defenders'.
+describe('CaseInterceptor - request-case canDefenderAppeal per defender', () => {
+  const mockRequest = jest.fn()
+  const mockHandle = jest.fn()
+
+  const ownDefendantId = 'own_defendant'
+  const otherDefendantId = 'other_defendant'
+
+  const requestCase = () => ({
+    ...makeCase(
+      [
+        { ...makeDefendant(nationalId), id: ownDefendantId },
+        { ...makeDefendant(otherNationalId), id: otherDefendantId },
+      ],
+      CaseType.CUSTODY,
+    ),
+    state: CaseState.ACCEPTED,
+    rulingDate: new Date(),
+    appealDecisions: [
+      {
+        rulingFileId: null,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        decision: CaseAppealDecision.ACCEPT,
+      },
+      {
+        rulingFileId: null,
+        partyRole: AppealDecisionPartyRole.DEFENDANT,
+        defendantId: ownDefendantId,
+        decision: CaseAppealDecision.ACCEPT,
+      },
+      {
+        rulingFileId: null,
+        partyRole: AppealDecisionPartyRole.DEFENDANT,
+        defendantId: otherDefendantId,
+        decision: CaseAppealDecision.POSTPONE,
+      },
+    ],
+  })
+
+  const canDefenderAppealFor = async (user: {
+    role: UserRole
+    nationalId: string
+  }) => {
+    const interceptor = new CaseInterceptor({
+      findOriginalAncestorId: (theCase: { id: string }) =>
+        Promise.resolve(theCase.id),
+    } as unknown as CaseRepositoryService)
+
+    mockRequest.mockImplementationOnce(() => ({
+      user: { currentUser: user },
+    }))
+    mockHandle.mockReturnValueOnce(of(requestCase()))
+
+    const result = (await firstValueFrom(
+      interceptor.intercept(
+        {
+          switchToHttp: () => ({ getRequest: mockRequest }),
+        } as unknown as ExecutionContext,
+        { handle: mockHandle } as unknown as CallHandler,
+      ),
+    )) as { canDefenderAppeal?: boolean }
+
+    return result.canDefenderAppeal
+  }
+
+  it('does not let a defender appeal when their own defendant accepted in court', async () => {
+    expect(
+      await canDefenderAppealFor({ role: UserRole.DEFENDER, nationalId }),
+    ).toBe(false)
+  })
+
+  it('lets the defender of a defendant that took the statutory time appeal', async () => {
+    expect(
+      await canDefenderAppealFor({
+        role: UserRole.DEFENDER,
+        nationalId: otherNationalId,
+      }),
+    ).toBe(true)
+  })
+
+  it('reports the defence as able to appeal to the court', async () => {
+    expect(
+      await canDefenderAppealFor({
+        role: UserRole.DISTRICT_COURT_JUDGE,
+        nationalId: '9999999999',
+      }),
+    ).toBe(true)
   })
 })

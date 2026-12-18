@@ -338,6 +338,72 @@ describe('AppealCaseController - transition withdrawal rules', () => {
       expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
     })
 
+    // On a request case each appellant withdraws only its own appeal.
+    describe('on a request case with several appellants', () => {
+      const appealedAt = new Date('2026-01-10T10:00:00Z')
+      const theCase = {
+        type: CaseType.CUSTODY,
+        defendants: [
+          { id: 'a', defenderNationalId: nationalId },
+          { id: 'c', defenderNationalId: '9999999999' },
+        ],
+      } as Partial<Case>
+      const defenceAppealed = (defendantId: string) =>
+        appealed({
+          userRole: UserRole.DEFENDER,
+          defendantId,
+          created: appealedAt,
+        })
+      const defenceWithdrew = (defendantId: string) =>
+        ({
+          eventType: AppealEventType.APPEAL_WITHDRAWN,
+          userRole: UserRole.DEFENDER,
+          defendantId,
+          created: new Date('2026-01-11T10:00:00Z'),
+        } as AppealEventLog)
+
+      it('allows a defender whose defendant appealed, also when the prosecution appealed too', () => {
+        const request = buildRequest(
+          theCase,
+          {
+            appealEventLogs: [
+              appealed({ userRole: UserRole.PROSECUTOR, created: appealedAt }),
+              defenceAppealed('a'),
+            ],
+          },
+          defender,
+        )
+
+        expect(defenderTransitionRule.canActivate?.(request)).toBe(true)
+      })
+
+      it("denies a defender when only another defender's defendant appealed", () => {
+        const request = buildRequest(
+          theCase,
+          { appealEventLogs: [defenceAppealed('c')] },
+          defender,
+        )
+
+        expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
+      })
+
+      it('denies a defender who has already withdrawn, while another defendant still appeals', () => {
+        const request = buildRequest(
+          theCase,
+          {
+            appealEventLogs: [
+              defenceAppealed('a'),
+              defenceAppealed('c'),
+              defenceWithdrew('a'),
+            ],
+          },
+          defender,
+        )
+
+        expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
+      })
+    })
+
     it('allows the current defender of the party that appealed a case-level indictment', () => {
       const request = buildRequest(
         { type: CaseType.INDICTMENT, defendants: [defendantOf(nationalId)] },

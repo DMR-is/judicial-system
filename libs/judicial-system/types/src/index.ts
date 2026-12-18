@@ -92,6 +92,7 @@ export type {
   AppealSummonsStatusFields,
 } from './lib/appealSummons'
 
+export { canSendDistrictCourtVerdictAppealCaseFiles } from './lib/districtCourtVerdictAppealCaseFiles'
 export { canSendVerdictAppealCaseFiles } from './lib/verdictAppealCaseFiles'
 
 export {
@@ -102,6 +103,9 @@ export {
   AppealRulingType,
   appealCorrectionLock,
   AppealDecisionPartyRole,
+  getRequestCaseDefendantAppealDecision,
+  getRequestCaseInCourtAppellantDefendantIds,
+  hasAllRequestCaseAppealDecisions,
   getStatementDeadline,
   CaseAppealDecision,
   VerdictAppealStatus,

@@ -55,6 +55,7 @@ import {
   AppealCase,
   type AppealCourtSession,
   type Case,
+  InstitutionContactRepositoryService,
   NotificationRepositoryService,
   Recipient,
 } from '../../../repository'
@@ -94,6 +95,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     courtService: CourtService,
     private readonly smsService: SmsService,
     private readonly defendantService: DefendantService,
+    private readonly institutionContactRepositoryService: InstitutionContactRepositoryService,
   ) {
     super(
       notificationRepositoryService,
@@ -1768,6 +1770,27 @@ export class AppealCaseNotificationService extends BaseNotificationService {
   //#endregion
 
   //#region APPEAL_WITHDRAWN notifications
+  // Names the side that withdrew the appeal. A court user ends the appeal by
+  // correcting the court record, not by withdrawing on its own behalf, so
+  // then no party is named as the appellant.
+  private formatAppealWithdrawnBody(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): string {
+    const courtCaseNumber = this.getCourtCaseNumber(theCase, appealCase)
+    const wasWithdrawnByProsecution = isProsecutionUser(user)
+
+    return wasWithdrawnByProsecution || isDefenceUser(user)
+      ? formatIcuMessage(strings.caseAppealWithdrawn.body, {
+          withdrawnByProsecution: wasWithdrawnByProsecution,
+          courtCaseNumber,
+        })
+      : formatIcuMessage(strings.caseAppealWithdrawn.bodyWithoutParty, {
+          courtCaseNumber,
+        })
+  }
+
   private async sendIndictmentAppealWithdrawnNotifications(
     theCase: Case,
     appealCase: AppealCase,
@@ -1780,18 +1803,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const subject = formatIcuMessage(strings.caseAppealWithdrawn.subject, {
       courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
     })
-    // A court user ends the appeal by correcting the court record, not by
-    // withdrawing on its own behalf, so no party is named as the appellant.
-    const html =
-      wasWithdrawnByProsecution || wasWithdrawnByDefence
-        ? formatIcuMessage(strings.caseAppealWithdrawn.body, {
-            withdrawnByProsecution: wasWithdrawnByProsecution,
-            courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
-          })
-        : `Kæra í máli ${this.getCourtCaseNumber(
-            theCase,
-            appealCase,
-          )} hefur verið afturkölluð.`
+    const html = this.formatAppealWithdrawnBody(theCase, appealCase, user)
 
     // Notify district court judge
     promises.push(
@@ -1939,10 +1951,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     const subject = formatIcuMessage(strings.caseAppealWithdrawn.subject, {
       courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
     })
-    const html = formatIcuMessage(strings.caseAppealWithdrawn.body, {
-      withdrawnByProsecution: wasWithdrawnByProsecution ?? false,
-      courtCaseNumber: this.getCourtCaseNumber(theCase, appealCase),
-    })
+    const html = this.formatAppealWithdrawnBody(theCase, appealCase, user)
 
     const sendTo = this.getWithdrawnNotificationRecipients(
       theCase,
@@ -1989,17 +1998,33 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       } as RecipientInfo,
     ]
 
-    if (wasWithdrawnByProsecution) {
-      for (const recipient of getRequestCaseDefenderRecipients(theCase)) {
-        recipients.push({
-          name: recipient.name,
-          email: recipient.email,
-        })
-      }
-    } else if (isDefenceUser(user)) {
+    // Every party is notified except the one that just withdrew. Each
+    // appellant withdraws only its own appeal and the appeal stands until the
+    // last of them has, so a party that withdrew earlier has heard nothing yet
+    // and this is the first word it gets that the appeal is over. A court user
+    // can also end the appeal, by correcting the court record so that no
+    // standing appeal remains (see
+    // CaseService.withdrawCaseLevelAppealWithoutAppellants). Nobody withdrew
+    // just now, so every party is notified.
+    if (!wasWithdrawnByProsecution) {
       recipients.push({
         name: theCase.prosecutor?.name,
         email: theCase.prosecutor?.email,
+      })
+    }
+
+    for (const recipient of getRequestCaseDefenderRecipients(theCase)) {
+      if (
+        isDefenceUser(user) &&
+        recipient.nationalId &&
+        recipient.nationalId === user.nationalId
+      ) {
+        continue
+      }
+
+      recipients.push({
+        name: recipient.name,
+        email: recipient.email,
       })
     }
 
@@ -2505,6 +2530,72 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     )
   }
 
+  //#region VERDICT_APPEAL_FILES_REQUESTED notifications
+  // Each appeal summons sent to the court of appeals asks the district court
+  // for the files of the verdict appeal, which it sends the public prosecution
+  // office from the case overview.
+  private async sendVerdictAppealFilesRequestedNotifications(
+    theCase: Case,
+  ): Promise<DeliverResponse> {
+    const courtEmail = this.getCourtEmail(theCase.courtId)
+
+    if (!courtEmail) {
+      return { delivered: false }
+    }
+
+    const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
+    const caseUrl = `${this.config.clientUrl}${ROUTE_HANDLER_ROUTE}/${theCase.id}`
+
+    const recipient = await this.sendEmail({
+      subject: `Áfrýjun í máli ${courtCaseNumber} - beiðni um gögn`,
+      html: `Dómi í máli ${courtCaseNumber} hefur verið áfrýjað.<br/><br/>Hægt er að senda gögn til ríkissaksóknara á <a href="${caseUrl}">yfirliti málsins í Réttarvörslugátt</a>.`,
+      recipientName: theCase.court?.name ?? undefined,
+      recipientEmail: courtEmail,
+    })
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.VERDICT_APPEAL_FILES_REQUESTED,
+      [recipient],
+    )
+  }
+  //#endregion
+
+  //#region DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT notifications
+  // The public prosecution office is told each time the district court sends
+  // it files in a verdict appeal.
+  private async sendDistrictCourtVerdictAppealFilesSentNotifications(
+    theCase: Case,
+  ): Promise<DeliverResponse> {
+    const publicProsecutorEmail =
+      await this.institutionContactRepositoryService.getInstitutionContact(
+        this.config.publicProsecutorId,
+        AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      )
+
+    if (!publicProsecutorEmail) {
+      return { delivered: false }
+    }
+
+    const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
+    const courtName = theCase.court?.name || 'Héraðsdómur'
+    const caseUrl = `${this.config.clientUrl}${ROUTE_HANDLER_ROUTE}/${theCase.id}`
+
+    const recipient = await this.sendEmail({
+      subject: `Gögn vegna áfrýjunar í máli ${courtCaseNumber}`,
+      html: `${courtName} hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}.<br/><br/>Hægt er að nálgast gögnin á <a href="${caseUrl}">yfirliti málsins í Réttarvörslugátt</a>.`,
+      recipientName: 'Ríkissaksóknari',
+      recipientEmail: publicProsecutorEmail,
+    })
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      [recipient],
+    )
+  }
+  //#endregion
+
   //#region API
   private sendNotification(
     type: AppealCaseNotificationType,
@@ -2577,6 +2668,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
           appealCase,
           type,
           party ?? {},
+        )
+      case AppealCaseNotificationType.VERDICT_APPEAL_FILES_REQUESTED:
+        return this.sendVerdictAppealFilesRequestedNotifications(theCase)
+      case AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT:
+        return this.sendDistrictCourtVerdictAppealFilesSentNotifications(
+          theCase,
         )
       default:
         throw new InternalServerErrorException(

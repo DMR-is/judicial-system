@@ -39,6 +39,7 @@ export const strings = {
   caseAppealWithdrawn: {
     subject: 'Afturköllun kæru í máli {courtCaseNumber}',
     body: '{withdrawnByProsecution, select, true {Sækjandi} other {Verjandi}} hefur afturkallað kæru í máli {courtCaseNumber}.',
+    bodyWithoutParty: 'Kæra í máli {courtCaseNumber} hefur verið afturkölluð.',
   },
   appealSummonsConfirmedCriminalRecordEmail: {
     subject: 'Áfrýjun í máli {courtCaseNumber}',
