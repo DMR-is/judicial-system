@@ -1,0 +1,343 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "version": "v1",
+    "title": "GoPro Foris Custom Services",
+    "description": "GoPro published court data, trimmed to the endpoints the client implements"
+  },
+  "basePath": "/domssm/services",
+  "schemes": ["https"],
+  "paths": {
+    "/Token": {
+      "post": {
+        "tags": ["Authentication"],
+        "consumes": ["application/x-www-form-urlencoded"],
+        "parameters": [
+          {
+            "name": "grant_type",
+            "in": "formData",
+            "required": true,
+            "type": "string",
+            "default": "password"
+          },
+          {
+            "name": "username",
+            "in": "formData",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "password",
+            "in": "formData",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/v2/Booking/GetPublishedBookings": {
+      "get": {
+        "tags": ["Extension: PublishedBooking"],
+        "summary": "Get published bookings by court",
+        "operationId": "GetPublishedBookingsV2",
+        "consumes": [],
+        "produces": ["application/json", "text/json"],
+        "parameters": [
+          {
+            "name": "courts",
+            "in": "query",
+            "description": "Published bookings per court/s. If no values provided bookings for all courts will be returned.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "scheduleType",
+            "in": "query",
+            "description": "Published bookings per schedule type/s. If no values provided bookings for all schedule types will be returned.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "caseType",
+            "in": "query",
+            "description": "Published bookings per case type/s. If no values provided bookings for all case types will be returned.",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "lawyer",
+            "in": "query",
+            "description": "Optional parameter lawyer. If empty: Return all bookings (no filtering). \r\n            If lawyer is provided: Return only bookings where at least one lawyer matches provided name string.",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "description": "Number of pages (Default is 1)",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "itemsPerPage",
+            "in": "query",
+            "description": "Number of returned bookings per page(Default is 20)",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "dateFrom",
+            "in": "query",
+            "description": "Booking start date and time. Example(2025-07-01T14:00:00)",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "dateTo",
+            "in": "query",
+            "description": "Booking end date and time. Example(2025-07-01T14:30:00)",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "orderBy",
+            "in": "query",
+            "description": "Allowed: StartDateTime, EndDateTime or PublishDate",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "orderDirection",
+            "in": "query",
+            "description": "Allowed: ASC or DESC",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "$ref": "#/definitions/GoPro.SM.Services.Responses.GetPublishedBookingsResponse"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "GoPro.SM.Data.Entities.CourtModel": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "GoPro.SM.Data.Entities.DetailedBookingData": {
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "format": "uuid",
+          "type": "string",
+          "example": "00000000-0000-0000-0000-000000000000"
+        },
+        "caseId": {
+          "format": "uuid",
+          "type": "string",
+          "example": "00000000-0000-0000-0000-000000000000"
+        },
+        "caseNumber": {
+          "$ref": "#/definitions/GoPro.SM.Data.Entities.DetailedCaseNumber"
+        },
+        "caseNumberRaw": {
+          "type": "string"
+        },
+        "caseTitle": {
+          "$ref": "#/definitions/GoPro.SM.Data.Entities.DetailedCaseTitle"
+        },
+        "caseSubType": {
+          "type": "string"
+        },
+        "court": {
+          "$ref": "#/definitions/GoPro.SM.Data.Entities.CourtModel"
+        },
+        "scheduleDate": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "scheduleToDate": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "courtRoom": {
+          "type": "string"
+        },
+        "bookingType": {
+          "type": "string"
+        },
+        "closedHearing": {
+          "type": "boolean"
+        },
+        "length": {
+          "type": "string"
+        },
+        "judges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GoPro.SM.Data.Entities.JudgeModel"
+          }
+        },
+        "lawyers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GoPro.SM.Data.Entities.LawyerModel"
+          }
+        }
+      }
+    },
+    "GoPro.SM.Data.Entities.DetailedCaseNumber": {
+      "type": "object",
+      "properties": {
+        "caseTypeLetter": {
+          "type": "string"
+        },
+        "number": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "year": {
+          "format": "int32",
+          "type": "integer"
+        }
+      }
+    },
+    "GoPro.SM.Data.Entities.DetailedCaseTitle": {
+      "type": "object",
+      "properties": {
+        "html": {
+          "type": "string"
+        },
+        "raw": {
+          "type": "string"
+        }
+      }
+    },
+    "GoPro.SM.Data.Entities.JudgeModel": {
+      "required": ["name"],
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "isPresident": {
+          "type": "boolean"
+        },
+        "placement": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "idNumber": {
+          "type": "string"
+        }
+      }
+    },
+    "GoPro.SM.Data.Entities.LawyerModel": {
+      "required": ["name"],
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "placement": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "side": {
+          "type": "string"
+        },
+        "idNumber": {
+          "type": "string"
+        }
+      }
+    },
+    "GoPro.SM.Services.Responses.GetPublishedBookingsResponse": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/GoPro.SM.Data.Entities.DetailedBookingData"
+          }
+        },
+        "total": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "currentPage": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "itemsPerPage": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "succeeded": {
+          "description": "General success indicator",
+          "type": "boolean"
+        },
+        "returnCode": {
+          "format": "int32",
+          "description": "HTTP response status code",
+          "type": "integer"
+        },
+        "message": {
+          "description": "Additional message containing information or error message",
+          "type": "string"
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "Authorization": {
+      "type": "apiKey",
+      "description": "Filling bearer token here",
+      "name": "Bearer",
+      "in": "header"
+    }
+  }
+}
