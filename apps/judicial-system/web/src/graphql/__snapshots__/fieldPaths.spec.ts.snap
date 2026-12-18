@@ -493,8 +493,6 @@ Array [
   "case.mergedCases.defendants.subpoenas.serviceStatus",
   "case.mergedCases.defendants.verdict.appealDate",
   "case.mergedCases.defendants.verdict.appealDecision",
-  "case.mergedCases.defendants.verdict.caseId",
-  "case.mergedCases.defendants.verdict.defendantId",
   "case.mergedCases.defendants.verdict.externalPoliceDocumentId",
   "case.mergedCases.defendants.verdict.id",
   "case.mergedCases.defendants.verdict.serviceDate",
