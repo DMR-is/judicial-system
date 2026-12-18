@@ -44,6 +44,7 @@ import { CourtService } from '../court'
 import { LawyerRegistryService } from '../lawyer-registry'
 import {
   AppealCase,
+  AppealDecisionRepositoryService,
   AppealEventLogRepositoryService,
   AppealStatementDeadlineRepositoryService,
   AppealVerdictRepositoryService,
@@ -66,6 +67,7 @@ export class DefendantService {
   constructor(
     private readonly defendantRepositoryService: DefendantRepositoryService,
     private readonly defendantEventLogRepositoryService: DefendantEventLogRepositoryService,
+    private readonly appealDecisionRepositoryService: AppealDecisionRepositoryService,
     private readonly appealEventLogRepositoryService: AppealEventLogRepositoryService,
     private readonly appealStatementDeadlineRepositoryService: AppealStatementDeadlineRepositoryService,
     private readonly appealVerdictRepositoryService: AppealVerdictRepositoryService,
@@ -925,6 +927,15 @@ export class DefendantService {
     )
 
     await this.appealVerdictRepositoryService.deleteAllForDefendant(
+      theCase.id,
+      defendantId,
+      { transaction },
+    )
+
+    // So do the in-court appeal decisions recorded for the defendant - a
+    // request case's court record can hold one while the prosecutor may still
+    // remove the defendant.
+    await this.appealDecisionRepositoryService.deleteAllForDefendant(
       theCase.id,
       defendantId,
       { transaction },

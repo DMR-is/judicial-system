@@ -11,6 +11,7 @@ import { createTestingDefendantModule } from '../createTestingDefendantModule'
 
 import { runInRequestContext } from '../../../../test'
 import {
+  AppealDecisionRepositoryService,
   AppealStatementDeadlineRepositoryService,
   AppealVerdictRepositoryService,
   Case,
@@ -36,6 +37,7 @@ describe('DefendantController - Delete', () => {
   let mockCaseFileRepositoryService: CaseFileRepositoryService
   let mockAppealStatementDeadlineRepositoryService: AppealStatementDeadlineRepositoryService
   let mockAppealVerdictRepositoryService: AppealVerdictRepositoryService
+  let mockAppealDecisionRepositoryService: AppealDecisionRepositoryService
   let transaction: Transaction
   let givenWhenThen: GivenWhenThen
 
@@ -47,6 +49,7 @@ describe('DefendantController - Delete', () => {
       caseFileRepositoryService,
       appealStatementDeadlineRepositoryService,
       appealVerdictRepositoryService,
+      appealDecisionRepositoryService,
       defendantController,
     } = await createTestingDefendantModule()
 
@@ -56,6 +59,7 @@ describe('DefendantController - Delete', () => {
     mockAppealStatementDeadlineRepositoryService =
       appealStatementDeadlineRepositoryService
     mockAppealVerdictRepositoryService = appealVerdictRepositoryService
+    mockAppealDecisionRepositoryService = appealDecisionRepositoryService
 
     const mockTransaction = sequelize.transaction as jest.Mock
     transaction = {} as Transaction
@@ -150,6 +154,38 @@ describe('DefendantController - Delete', () => {
       expect(mockDeleteVerdicts.mock.invocationCallOrder[0]).toBeLessThan(
         mockDelete.mock.invocationCallOrder[0],
       )
+    })
+
+    // A request case's court record can hold an in-court appeal decision for
+    // the defendant, and the row references the defendant without a cascade.
+    it("should delete the defendant's appeal decisions before the defendant", () => {
+      const mockDeleteDecisions =
+        mockAppealDecisionRepositoryService.deleteAllForDefendant as jest.Mock
+      const mockDelete = mockDefendantRepositoryService.delete as jest.Mock
+
+      expect(mockDeleteDecisions).toHaveBeenCalledWith(caseId, defendantId, {
+        transaction,
+      })
+      expect(mockDeleteDecisions.mock.invocationCallOrder[0]).toBeLessThan(
+        mockDelete.mock.invocationCallOrder[0],
+      )
+    })
+  })
+
+  describe('appeal decision deletion fails', () => {
+    let then: Then
+
+    beforeEach(async () => {
+      const mockDeleteDecisions =
+        mockAppealDecisionRepositoryService.deleteAllForDefendant as jest.Mock
+      mockDeleteDecisions.mockRejectedValue(new Error('Appeal decision error'))
+
+      then = await givenWhenThen()
+    })
+
+    it('should not delete the defendant', () => {
+      expect(mockDefendantRepositoryService.delete).not.toHaveBeenCalled()
+      expect(then.error.message).toBe('Appeal decision error')
     })
   })
 

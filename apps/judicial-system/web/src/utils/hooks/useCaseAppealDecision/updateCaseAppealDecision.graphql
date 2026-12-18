@@ -4,6 +4,7 @@ mutation UpdateCaseAppealDecision($input: UpdateCaseAppealDecisionInput!) {
     caseId
     rulingFileId
     partyRole
+    defendantId
     decision
     announcement
   }

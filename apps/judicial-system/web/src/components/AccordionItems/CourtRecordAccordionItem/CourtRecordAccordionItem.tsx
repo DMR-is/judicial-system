@@ -11,7 +11,7 @@ import {
   formatRequestCaseType,
 } from '@judicial/judicial-system/formatters'
 import { isRestrictionCase } from '@judicial/judicial-system/types'
-import { closedCourt, core } from '@judicial/judicial-system-web/messages'
+import { closedCourt } from '@judicial/judicial-system-web/messages'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import AccordionListItem from '@judicial/judicial-system-web/src/components/AccordionListItem/AccordionListItem'
 import {
@@ -21,6 +21,7 @@ import {
 import {
   caseLevelAppealAnnouncement,
   caseLevelAppealDecision,
+  formatDefenceAppealDecisions,
 } from '@judicial/judicial-system-web/src/utils/utils'
 
 import { courtRecordAccordion as m } from './CourtRecordAccordion.strings'
@@ -36,11 +37,6 @@ const CourtRecordAccordionItem: FC<Props> = ({ workingCase }: Props) => {
     workingCase.appealDecisions,
     AppealDecisionPartyRole.PROSECUTOR,
   )
-  const accusedAppealAnnouncement = caseLevelAppealAnnouncement(
-    workingCase.appealDecisions,
-    AppealDecisionPartyRole.DEFENDANT,
-  )
-
   const prosecutorAppeal = formatAppeal(
     caseLevelAppealDecision(
       workingCase.appealDecisions,
@@ -48,24 +44,7 @@ const CourtRecordAccordionItem: FC<Props> = ({ workingCase }: Props) => {
     ),
     'Sækjandi',
   )
-
-  const accusedAppeal = formatAppeal(
-    caseLevelAppealDecision(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-    ),
-    capitalize(
-      formatMessage(
-        { id: core.defendant, defaultMessage: core.defendant },
-        {
-          suffix:
-            workingCase.defendants && workingCase.defendants?.length > 1
-              ? 'ar'
-              : 'i',
-        },
-      ),
-    ),
-  )
+  const defenceAppeals = formatDefenceAppealDecisions(workingCase)
 
   return (
     <AccordionItem
@@ -200,11 +179,14 @@ const CourtRecordAccordionItem: FC<Props> = ({ workingCase }: Props) => {
                 }`}
               </Text>
             </Box>
-            <Text>
-              {`${accusedAppeal}${
-                accusedAppealAnnouncement ? ` ${accusedAppealAnnouncement}` : ''
-              }`}
-            </Text>
+            {defenceAppeals.map((defenceAppeal, index) => (
+              <Box
+                key={index}
+                marginBottom={index < defenceAppeals.length - 1 ? 2 : 0}
+              >
+                <Text>{defenceAppeal}</Text>
+              </Box>
+            ))}
           </AccordionListItem>
         </Box>
       }
