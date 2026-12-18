@@ -8,7 +8,6 @@ import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
 import { type ConfigType } from '@judicial/nest/config'
 
-import { AdapterService } from '../tools/adapter.service'
 import { Message } from '../types'
 import { emailModuleConfig } from './email.config'
 
@@ -20,7 +19,6 @@ export class EmailService {
     private readonly config: ConfigType<typeof emailModuleConfig>,
     @Inject(LOGGER_PROVIDER)
     private logger: Logger,
-    private adapterService: AdapterService,
   ) {}
 
   private async getTransport() {
@@ -70,14 +68,6 @@ export class EmailService {
     try {
       const transport = await this.getTransport()
       const transporter = nodemailer.createTransport(transport)
-
-      if (message.template) {
-        const { html, attachments } =
-          await this.adapterService.buildCustomTemplate(message.template)
-
-        message.html = html
-        message.attachments = (message.attachments ?? []).concat(attachments)
-      }
 
       const info = await transporter.sendMail(message)
 
