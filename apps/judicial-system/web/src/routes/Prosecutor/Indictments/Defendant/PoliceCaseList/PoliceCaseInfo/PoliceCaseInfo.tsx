@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { useContext, useMemo } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 
 import { Box } from '@judicial/island-ui/core'
 import type { Item } from '@judicial/judicial-system-web/src/components'
@@ -29,14 +29,25 @@ export const PoliceCaseInfo: FC<Props> = ({
     skip: workingCase.origin !== CaseOrigin.LOKE,
     fetchPolicy: 'no-cache',
     errorPolicy: 'all',
-    onCompleted: (data) => {
-      if (!data.policeCaseInfo) {
-        return
-      }
-
-      onPoliceCaseInfoLoaded(data.policeCaseInfo)
-    },
   })
+
+  // The parent passes a new callback on every render, so the latest one is
+  // kept in a ref and only a new result calls it.
+  const onPoliceCaseInfoLoadedRef = useRef(onPoliceCaseInfoLoaded)
+
+  useEffect(() => {
+    onPoliceCaseInfoLoadedRef.current = onPoliceCaseInfoLoaded
+  })
+
+  // Runs for every result without an error, refetched ones included. `data`
+  // and `error` keep their identity until the query delivers a new result.
+  useEffect(() => {
+    if (error || !data?.policeCaseInfo) {
+      return
+    }
+
+    onPoliceCaseInfoLoadedRef.current(data.policeCaseInfo)
+  }, [data, error])
 
   const policeCaseInfo = useMemo(() => {
     if (!data || !data.policeCaseInfo) {

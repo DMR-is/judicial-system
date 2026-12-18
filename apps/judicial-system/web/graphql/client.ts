@@ -12,8 +12,10 @@ const cache = new InMemoryCache({
 })
 
 const client = new ApolloClient({
-  name: 'judicial-system-web-client',
-  version: '0.1',
+  clientAwareness: {
+    name: 'judicial-system-web-client',
+    version: '0.1',
+  },
   link,
   cache,
 })
