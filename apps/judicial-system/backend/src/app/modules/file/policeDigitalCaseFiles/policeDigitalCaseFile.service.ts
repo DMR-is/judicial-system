@@ -232,24 +232,32 @@ export class PoliceDigitalCaseFileService {
       hasIndictmentCaseBeenSubmittedToCourt(caseState)
 
     if (filesToCreate.length > 0) {
-      const newFiles = filesToCreate.map((file) => ({
-        file,
-        displayName: truncateToVarchar(file.name),
-      }))
-
       // Every upload has finished before the transaction opens, so the
-      // transaction holds its locks for the inserts alone.
-      const uploadedMetadataFiles = shouldCreateMetadataCaseFiles
-        ? await Promise.all(
-            newFiles.map(({ file, displayName }) =>
-              this.uploadMetadataFile(caseId, caseType, file, displayName),
-            ),
-          )
-        : []
+      // transaction holds its locks for the inserts alone. Each new file
+      // carries its own upload, so a row cannot end up pointing at another
+      // file's pdf.
+      const newFiles = await Promise.all(
+        filesToCreate.map(async (file) => {
+          const displayName = truncateToVarchar(file.name)
+
+          return {
+            file,
+            displayName,
+            uploadedMetadataFile: shouldCreateMetadataCaseFiles
+              ? await this.uploadMetadataFile(
+                  caseId,
+                  caseType,
+                  file,
+                  displayName,
+                )
+              : undefined,
+          }
+        }),
+      )
 
       await this.sequelize.transaction(async (transaction) => {
         await Promise.all(
-          newFiles.map(async ({ file, displayName }, index) => {
+          newFiles.map(async ({ file, displayName, uploadedMetadataFile }) => {
             await this.policeDigitalCaseFileRepositoryService.create(
               {
                 caseId,
@@ -262,9 +270,7 @@ export class PoliceDigitalCaseFileService {
               { transaction },
             )
 
-            const uploadedFile = uploadedMetadataFiles[index]
-
-            if (uploadedFile) {
+            if (uploadedMetadataFile) {
               await this.createMetadataCaseFile(
                 caseId,
                 caseState,
@@ -272,7 +278,7 @@ export class PoliceDigitalCaseFileService {
                 submittedBy,
                 file,
                 displayName,
-                uploadedFile,
+                uploadedMetadataFile,
                 transaction,
               )
             }

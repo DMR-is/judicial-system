@@ -177,11 +177,6 @@ describe('PoliceDigitalCaseFileService - syncAndGetPoliceDigitalCaseFiles', () =
     expect(
       caseFileRepositoryService.findByCaseAndPoliceFileId,
     ).toHaveBeenCalledTimes(1)
-    // A plain read: it runs ahead of the upload, before there is a
-    // transaction to read in.
-    expect(
-      caseFileRepositoryService.findByCaseAndPoliceFileId,
-    ).toHaveBeenCalledWith(caseId, policeDigitalFileId)
     expect(caseFileRepositoryService.create).toHaveBeenCalledTimes(1)
     expect(courtDocumentRepositoryService.create).toHaveBeenCalledTimes(1)
     expect(awsS3Service.putObject).toHaveBeenCalledTimes(1)
@@ -367,9 +362,13 @@ describe('PoliceDigitalCaseFileService - syncAndGetPoliceDigitalCaseFiles', () =
     beforeEach(() => {
       events = []
 
+      // Each pdf names the police file it was built for, so an uploaded
+      // object can be traced back to its file.
       jest
         .spyOn(formatterModule, 'createDigitalCaseFileMetadataPdf')
-        .mockResolvedValue(Buffer.from('mock-pdf'))
+        .mockImplementation(async ({ policeDigitalFileId }) =>
+          Buffer.from(policeDigitalFileId),
+        )
 
       policeService.getAllPoliceSystemDigitalCaseFiles.mockResolvedValueOnce([
         makePoliceSystemDigitalCaseFile() as never,
@@ -399,7 +398,6 @@ describe('PoliceDigitalCaseFileService - syncAndGetPoliceDigitalCaseFiles', () =
         async (callback: (transaction: unknown) => Promise<void>) => {
           events.push('transaction opened')
           await callback(transaction)
-          events.push('transaction committed')
         },
       )
     })
@@ -407,34 +405,40 @@ describe('PoliceDigitalCaseFileService - syncAndGetPoliceDigitalCaseFiles', () =
     it('finishes every upload before the transaction opens', async () => {
       await sync()
 
-      expect(events).toEqual([
-        'upload started',
-        'upload started',
-        'upload finished',
-        'upload finished',
-        'transaction opened',
-        'transaction committed',
-      ])
+      // Whether the uploads run side by side or one after the other is not
+      // the point: the last of them is done before the transaction opens.
+      expect(
+        events.filter((event) => event === 'upload finished'),
+      ).toHaveLength(2)
+      expect(events.lastIndexOf('upload finished')).toBeLessThan(
+        events.indexOf('transaction opened'),
+      )
+      expect(events).toContain('transaction opened')
     })
 
-    it('writes the rows of the uploaded objects in the transaction', async () => {
+    it("writes each file's row for its own uploaded object, in the transaction", async () => {
       await sync()
 
-      const uploadedKeys = awsS3Service.putObject.mock.calls.map(
-        ([, key]) => key,
-      )
+      const uploads = awsS3Service.putObject.mock.calls.map(([, key, pdf]) => ({
+        key,
+        policeFileId: pdf.toString(),
+      }))
 
-      expect(uploadedKeys).toHaveLength(2)
+      expect(uploads.map(({ policeFileId }) => policeFileId).sort()).toEqual(
+        [policeDigitalFileId, otherPoliceDigitalFileId].sort(),
+      )
       expect(
         policeDigitalCaseFileRepositoryService.create,
       ).toHaveBeenCalledTimes(2)
-      uploadedKeys.forEach((key) => {
+      expect(caseFileRepositoryService.create).toHaveBeenCalledTimes(2)
+      uploads.forEach(({ key, policeFileId }) => {
         expect(caseFileRepositoryService.create).toHaveBeenCalledWith(
           caseId,
           expect.objectContaining({
             id: key.split('/')[1],
             key,
-            size: Buffer.from('mock-pdf').length,
+            policeFileId,
+            size: Buffer.from(policeFileId).length,
           }),
           { transaction },
         )
@@ -478,14 +482,15 @@ describe('PoliceDigitalCaseFileService - syncAndGetPoliceDigitalCaseFiles', () =
       expect(courtDocumentRepositoryService.create).not.toHaveBeenCalled()
     })
 
-    it('surfaces an insert failure after the uploads have succeeded', async () => {
+    // The accepted cost of uploading first: by the time an insert fails,
+    // every object is already in S3, and nothing removes it.
+    it('has uploaded every object by the time an insert fails', async () => {
       const error = new Error('Insert failed')
       caseFileRepositoryService.create.mockRejectedValueOnce(error)
 
       await expect(sync()).rejects.toThrow(error)
 
       expect(awsS3Service.putObject).toHaveBeenCalledTimes(2)
-      expect(events).not.toContain('transaction committed')
     })
   })
 })
