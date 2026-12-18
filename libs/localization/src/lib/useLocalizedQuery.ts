@@ -21,7 +21,7 @@ export const useLocalizedQuery = <
 ) => {
   const { lang: locale } = useLocale()
   const currentLocale = useRef(locale)
-  const result = useQuery(query, {
+  const result = useQuery<TData, TVariables>(query, {
     ...options,
     variables: {
       ...options?.variables,

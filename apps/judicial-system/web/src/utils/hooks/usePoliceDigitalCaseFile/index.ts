@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect } from 'react'
+import { useCallback, useContext, useEffect, useRef } from 'react'
 
 import { CaseOrigin } from '@judicial/judicial-system/types'
 import {
@@ -20,17 +20,6 @@ const usePoliceDigitalCaseFile = () => {
   // police digital case files live on after the guards have run.
   const { id: caseId, origin: caseOrigin } = workingCase
 
-  const handleCompleted = useCallback(
-    (completedData: {
-      policeDigitalCaseFiles?: { isNew?: boolean | null }[] | null
-    }) => {
-      if (completedData.policeDigitalCaseFiles?.some((file) => file.isNew)) {
-        refreshCase()
-      }
-    },
-    [refreshCase],
-  )
-
   const {
     data,
     loading: digitalCaseFilesLoading,
@@ -44,8 +33,28 @@ const usePoliceDigitalCaseFile = () => {
       !canAccessPoliceDigitalCaseFiles(user),
     fetchPolicy: 'no-cache',
     errorPolicy: 'all',
-    onCompleted: handleCompleted,
   })
+
+  // The form provider passes a new refreshCase on every render, and refreshing
+  // the case renders it again, so the latest one is kept in a ref and only a
+  // new result calls it.
+  const refreshCaseRef = useRef(refreshCase)
+
+  useEffect(() => {
+    refreshCaseRef.current = refreshCase
+  })
+
+  // Runs for every result without an error, the refetch after a delete
+  // included. `data` and `error` keep their identity until the query delivers
+  // a new result.
+  useEffect(() => {
+    if (
+      !digitalCaseFilesError &&
+      data?.policeDigitalCaseFiles?.some((file) => file.isNew)
+    ) {
+      refreshCaseRef.current()
+    }
+  }, [data, digitalCaseFilesError])
 
   const [deleteMutation, { loading: isDeleting }] =
     useDeletePoliceDigitalCaseFileMutation()
