@@ -45,10 +45,10 @@ import {
   getCaseLevelAppealInfo,
   getVerdictAppealOutcomeOverride,
   hasOutOfCourtAppeal,
+  isRequestCaseProsecutionAppealStanding,
   // Whole-day rule for midnight verdict-appeal statement deadlines. Distinct
   // from the local `isStatementDeadlineExpired` in getAppealCaseInfo, which
   // uses an exact-instant comparison for ruling-appeal statement deadlines.
-  isRequestCaseProsecutionAppealStanding,
   isStatementDeadlineExpired as isMidnightStatementDeadlineExpired,
   resolveDefenceParties,
   standingRequestCaseAppellantDefendantIds,

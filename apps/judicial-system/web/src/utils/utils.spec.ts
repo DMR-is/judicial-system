@@ -715,6 +715,28 @@ describe('Utils', () => {
           )
         })
 
+        test('does not count a defendant who accepted in court, though the appeal stands for every defendant', () => {
+          const workingCase = {
+            ...everyoneAppealedInCourt,
+            appealDecisions: [
+              inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd1'),
+              {
+                ...inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd2'),
+                decision: CaseAppealDecision.ACCEPT,
+              },
+            ],
+            appealCase: {
+              appealedByRole: UserRole.DEFENDER,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d1', 'd2'],
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            'Varnaraðili kærði í þinghaldi',
+          )
+        })
+
         test('names those who appealed once every appellant has withdrawn', () => {
           const workingCase = {
             ...everyoneAppealedInCourt,
