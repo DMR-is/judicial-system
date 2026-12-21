@@ -48,10 +48,10 @@ const completedVerdictAppealExistsSql = `EXISTS (
 //
 // The completed appeal is asked of the case, not of the defendant: this is
 // about reaching the case, and a case is reached once one of its defendants
-// has been sent. The public prosecution office's list of sent defendants asks
-// the stricter question, of each defendant - whether the court of appeals
-// verdict is the one that counts for them - because it places defendants, not
-// cases.
+// has been sent. The public prosecution office's list of sent defendants
+// shares the rule, so that a defendant the prison admin has is one the office
+// lists as sent - a co-defendant the appeal did not concern included, since
+// the office can send a served verdict before the reviewer has decided on it.
 //
 // canPrisonAdminUserAccessCase in case.filter.ts is the same rule for opening
 // a case; keep the two in step.
