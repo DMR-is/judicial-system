@@ -36,6 +36,7 @@ jest.mock('./useDebouncedAppealAnnouncement', () => ({
     value: mockAnnouncementValue,
     onChange: mockAnnouncementOnChange,
     onBlur: mockAnnouncementOnBlur,
+    reset: jest.fn(),
   }),
 }))
 
