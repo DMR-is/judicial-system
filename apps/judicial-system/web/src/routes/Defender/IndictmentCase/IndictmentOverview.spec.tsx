@@ -113,13 +113,18 @@ const completedCase = (
 // A link that answers nothing until the test settles a pending operation
 // itself, and that tells how often an operation was sent.
 const heldLink = () => {
-  const sent: { name: string; fail: () => void }[] = []
+  const sent: {
+    name: string
+    variables: Record<string, unknown>
+    fail: () => void
+  }[] = []
 
   const link = new ApolloLink(
     (operation) =>
       new Observable<FetchResult>((observer) => {
         sent.push({
           name: operation.operationName,
+          variables: operation.variables,
           fail: () => observer.error(new Error('Failed')),
         })
       }),
@@ -129,6 +134,10 @@ const heldLink = () => {
     link,
     timesSent: (name: string) =>
       sent.filter((operation) => operation.name === name).length,
+    variablesSent: (name: string) =>
+      sent
+        .filter((operation) => operation.name === name)
+        .map((operation) => operation.variables),
     fail: (name: string) =>
       sent
         .filter((operation) => operation.name === name)
@@ -420,7 +429,7 @@ describe('Defender IndictmentOverview', () => {
     })
 
     it('sends the request for that defendant once it is confirmed', async () => {
-      const { link, timesSent } = heldLink()
+      const { link, timesSent, variablesSent } = heldLink()
 
       renderOverview(appealedCase(), [Feature.INDICTMENT_APPEAL], [], link)
 
@@ -451,6 +460,16 @@ describe('Defender IndictmentOverview', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Já, senda' }))
 
       await waitFor(() => expect(timesSent(requestOperation)).toBe(1))
+      expect(variablesSent(requestOperation)).toEqual([
+        {
+          input: expect.objectContaining({
+            caseId: 'test_id',
+            appealCaseId: 'verdict_appeal_case_id',
+            eventType: AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+            defendantId: 'own_client_id',
+          }),
+        },
+      ])
     })
 
     it('sends nothing when the confirmation is cancelled', async () => {
