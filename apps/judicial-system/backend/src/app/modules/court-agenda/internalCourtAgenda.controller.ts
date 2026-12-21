@@ -6,7 +6,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common'
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
+import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger'
 
 import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
@@ -52,6 +52,8 @@ export class InternalCourtAgendaController {
   @ApiOkResponse({
     description: "Gets the Court of Appeals' published court sessions",
   })
+  @ApiQuery({ name: 'dateFrom', required: false, type: String })
+  @ApiQuery({ name: 'dateTo', required: false, type: String })
   async getCourtOfAppealsAgenda(
     @Query('dateFrom') dateFrom?: string,
     @Query('dateTo') dateTo?: string,

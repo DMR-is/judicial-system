@@ -101,7 +101,8 @@ const isResponse = (error: unknown): error is Response =>
 
 const describeError = async (error: unknown): Promise<string> => {
   if (isResponse(error)) {
-    const body = await error.text()
+    // Reading the body can fail too, and must not replace the original error
+    const body = await error.text().catch(() => '<unreadable body>')
 
     return `${error.status} ${error.statusText}: ${body}`
   }
@@ -276,7 +277,9 @@ export class CourtPublicationsClientServiceImplementation
     dateFrom,
     dateTo,
   }: GetPublishedBookingsArgs): Promise<CourtAgendaBooking[]> {
-    const bookings: CourtAgendaBooking[] = []
+    // Keyed by booking id: offset paging can repeat a booking across pages
+    // when start times tie or the agenda changes between page reads
+    const bookings = new Map<string, CourtAgendaBooking>()
 
     try {
       for (let pageNumber = 1; pageNumber <= MAX_PAGES; pageNumber++) {
@@ -297,12 +300,23 @@ export class CourtPublicationsClientServiceImplementation
         }
 
         const items = page.items ?? []
-        bookings.push(...items.map(toBooking))
+        const countBefore = bookings.size
+        items
+          .map(toBooking)
+          .forEach((booking, index) =>
+            bookings.set(
+              booking.bookingId ?? `page-${pageNumber}-${index}`,
+              booking,
+            ),
+          )
 
-        // Read until an empty page, or until the reported total is reached
+        // Read until a page adds nothing, or the reported total is reached
         const total = page.total ?? 0
-        if (items.length === 0 || (total > 0 && bookings.length >= total)) {
-          return bookings
+        if (
+          bookings.size === countBefore ||
+          (total > 0 && bookings.size >= total)
+        ) {
+          return [...bookings.values()]
         }
       }
     } catch (error) {
@@ -316,11 +330,11 @@ export class CourtPublicationsClientServiceImplementation
       })
     }
 
-    this.logger.warn(
-      `Stopped reading the court agenda after ${MAX_PAGES} pages`,
-    )
-
-    return bookings
+    // A partial agenda would silently drop the latest bookings
+    throw new BadGatewayException({
+      message: 'The court agenda is too long to read',
+      detail: `More than ${MAX_PAGES} pages of ${ITEMS_PER_PAGE} bookings`,
+    })
   }
 }
 

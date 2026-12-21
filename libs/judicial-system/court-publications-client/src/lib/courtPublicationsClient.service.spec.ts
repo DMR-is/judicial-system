@@ -47,7 +47,7 @@ describe('CourtPublicationsClientServiceImplementation', () => {
     )
   })
 
-  it('logs in again when a token is rejected and reads every page', async () => {
+  it('logs in again when a token is rejected and reads every booking once', async () => {
     let logins = 0
     mockFetch.mockImplementation(
       async (url: string, init: { headers: Record<string, string> }) => {
@@ -60,7 +60,8 @@ describe('CourtPublicationsClientServiceImplementation', () => {
           })
         }
 
-        if (init.headers.Authorization === 'Bearer token-1') {
+        // Only the fresh token is accepted
+        if (init.headers.Authorization !== 'Bearer token-2') {
           return fakeResponse(401, 'expired')
         }
 
@@ -69,7 +70,11 @@ describe('CourtPublicationsClientServiceImplementation', () => {
               items: [booking('1/2026'), booking('2/2026')],
               total: 3,
             })
-          : fakeResponse(200, { items: [booking('3/2026')], total: 3 })
+          : // Page 2 repeats a booking from page 1
+            fakeResponse(200, {
+              items: [booking('2/2026'), booking('3/2026')],
+              total: 3,
+            })
       },
     )
 
