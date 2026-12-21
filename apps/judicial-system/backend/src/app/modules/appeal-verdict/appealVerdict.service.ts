@@ -565,6 +565,12 @@ export class AppealVerdictService {
 
       const appealConclusion =
         theCase.verdictAppealCase?.appealConclusion?.trim()
+      // The office of the prosecutor named below, so that the two belong to
+      // the same institution. Without an appeal prosecutor, the office that
+      // prosecuted the case.
+      const prosecutorOffice = theCase.appealProsecutor
+        ? theCase.appealProsecutor.institution?.name
+        : theCase.prosecutorsOffice?.name
       // The defender at the Court of Appeals, as on the service certificate.
       const defenderName =
         defendant.appealDefenderName ?? defendant.defenderName
@@ -669,13 +675,8 @@ export class AppealVerdictService {
                 },
               ]
             : []),
-          ...(theCase.prosecutorsOffice?.name
-            ? [
-                {
-                  code: 'PROSECUTOR_OFFICE',
-                  value: theCase.prosecutorsOffice.name,
-                },
-              ]
+          ...(prosecutorOffice
+            ? [{ code: 'PROSECUTOR_OFFICE', value: prosecutorOffice }]
             : []),
           ...(appealConclusion
             ? [{ code: 'RULING', value: appealConclusion }]

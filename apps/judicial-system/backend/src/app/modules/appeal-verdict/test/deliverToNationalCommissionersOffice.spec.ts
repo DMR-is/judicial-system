@@ -86,7 +86,10 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       appealConclusion: 'Héraðsdómur skal vera óraskaður.',
     },
     prosecutorsOffice: { name: 'Lögreglustjórinn á höfuðborgarsvæðinu' },
-    appealProsecutor: { name: 'Appeal Prosecutor' },
+    appealProsecutor: {
+      name: 'Appeal Prosecutor',
+      institution: { name: 'Ríkissaksóknari' },
+    },
   } as Case
 
   const user = { id: uuid() }
@@ -226,7 +229,7 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
           { code: 'POLICE_CASE_NUMBERS', value: '007-2025-1' },
           {
             code: 'PROSECUTOR_OFFICE',
-            value: 'Lögreglustjórinn á höfuðborgarsvæðinu',
+            value: 'Ríkissaksóknari',
           },
           { code: 'RULING', value: 'Héraðsdómur skal vera óraskaður.' },
           { code: 'COURT_INSTITUTION', value: 'Landsréttur' },
@@ -272,6 +275,29 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       expect(attemptOrder).toBeLessThan(policeCallOrder)
       expect(policeCallOrder).toBeLessThan(idWriteOrder)
       expect(hashAlgorithm).toBe(HashAlgorithm.SHA256)
+    })
+  })
+
+  describe('no appeal prosecutor is assigned', () => {
+    beforeEach(async () => {
+      const mockCreateDocument = mockPoliceService.createDocument as jest.Mock
+      mockCreateDocument.mockResolvedValue({ externalPoliceDocumentId: uuid() })
+
+      await givenWhenThen({ ...theCase, appealProsecutor: undefined } as Case)
+    })
+
+    it('names the office that prosecuted the case and no prosecutor', () => {
+      const { caseSupplements } = (
+        mockPoliceService.createDocument as jest.Mock
+      ).mock.calls[0][0]
+
+      expect(caseSupplements).toContainEqual({
+        code: 'PROSECUTOR_OFFICE',
+        value: 'Lögreglustjórinn á höfuðborgarsvæðinu',
+      })
+      expect(caseSupplements).not.toContainEqual(
+        expect.objectContaining({ code: 'PROSECUTOR_NAME' }),
+      )
     })
   })
 
