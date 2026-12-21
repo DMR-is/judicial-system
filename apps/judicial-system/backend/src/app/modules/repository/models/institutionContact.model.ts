@@ -60,6 +60,7 @@ export class InstitutionContact extends Model {
       ...Object.values(IndictmentCaseNotificationType),
       ...Object.values(DefendantNotificationType),
       AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
     ],
   })
   @ApiProperty({
@@ -67,10 +68,12 @@ export class InstitutionContact extends Model {
       ...Object.values(IndictmentCaseNotificationType),
       ...Object.values(DefendantNotificationType),
       AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
     ],
   })
   type!:
     | IndictmentCaseNotificationType
     | DefendantNotificationType
     | AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT
+    | AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED
 }

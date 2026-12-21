@@ -48,6 +48,10 @@ export enum AppealEventType {
   // deadline
   APPEALED = 'APPEALED',
   APPEAL_WITHDRAWN = 'APPEAL_WITHDRAWN',
+  // The defence asked the public prosecution office to withdraw a defendant's
+  // verdict appeal. The appeal stands until the office withdraws it; the
+  // event only records that it was asked, for whom, by whom and when.
+  APPEAL_WITHDRAWAL_REQUESTED = 'APPEAL_WITHDRAWAL_REQUESTED',
   APPEAL_SUMMONS_ISSUED = 'APPEAL_SUMMONS_ISSUED',
   APPEAL_SUMMONS_CONFIRMED = 'APPEAL_SUMMONS_CONFIRMED',
   APPEAL_SUMMONS_SENT_TO_SERVICE = 'APPEAL_SUMMONS_SENT_TO_SERVICE',

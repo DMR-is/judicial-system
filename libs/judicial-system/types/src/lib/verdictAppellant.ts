@@ -88,6 +88,51 @@ export const isStandingVerdictAppellant = (
     (eventLog) => eventLog.defendantId === defendantId,
   )
 
+// The defence's request, still waiting on the public prosecution office, that
+// the defendant's verdict appeal be withdrawn. A request is tied to the appeal
+// it was made on: it waits while that appeal stands, and is behind us once the
+// appeal is withdrawn, so a fresh appeal filed afterwards starts with no
+// request. Only the defendant's own appeal can be asked back - the
+// prosecution's is the reviewer's decision to change.
+export const getPendingVerdictAppealWithdrawalRequest = <
+  T extends VerdictAppealEvent,
+>(
+  eventLogs: T[] | null | undefined,
+  defendantId: string,
+): T | undefined => {
+  const standingAppeal = getStandingVerdictAppealEvents(eventLogs).find(
+    (eventLog) =>
+      eventLog.defendantId === defendantId &&
+      getVerdictAppellantSide(eventLog.userRole) === 'DEFENCE',
+  )
+
+  if (!standingAppeal) {
+    return undefined
+  }
+
+  const appealedTime = getTime(standingAppeal.created)
+  let latestRequest: T | undefined
+
+  for (const eventLog of eventLogs ?? []) {
+    if (
+      eventLog.defendantId !== defendantId ||
+      eventLog.eventType !== AppealEventType.APPEAL_WITHDRAWAL_REQUESTED ||
+      getTime(eventLog.created) < appealedTime
+    ) {
+      continue
+    }
+
+    if (
+      !latestRequest ||
+      getTime(eventLog.created) > getTime(latestRequest.created)
+    ) {
+      latestRequest = eventLog
+    }
+  }
+
+  return latestRequest
+}
+
 // Whether the court of appeals verdict, rather than the district court
 // verdict, is the one that counts for the defendant: the verdict appeal is
 // completed and the defendant is party to it. A co-defendant who did not

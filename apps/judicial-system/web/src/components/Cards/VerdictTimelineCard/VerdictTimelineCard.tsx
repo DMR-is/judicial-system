@@ -61,6 +61,7 @@ import {
   getProsecutionStatementStatusItem,
 } from './prosecutionVerdictAppealStatement.logic'
 import useVerdictEnforcementActions from './useVerdictEnforcementActions'
+import { getVerdictAppealWithdrawalRequestItem } from './verdictAppealWithdrawalRequest.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import VerdictTimelineBody from './VerdictTimelineBody'
 import {
@@ -304,6 +305,17 @@ const VerdictTimelineCard: FC<Props> = (props) => {
       // A defendant present at the ruling takes a stance without the verdict
       // being served.
       pushIf(isReadOnly, stanceText)
+    }
+
+    // A defender who wants the defendant's appeal taken back asks the office,
+    // which is the one that withdraws it from this card's menu.
+    const withdrawalRequestItem = getVerdictAppealWithdrawalRequestItem(
+      workingCase.verdictAppealCase,
+      defendant.id,
+    )
+
+    if (withdrawalRequestItem) {
+      items.push(withdrawalRequestItem)
     }
 
     // The prosecution's own appeal, which does not depend on the verdict having

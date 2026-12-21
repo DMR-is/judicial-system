@@ -3,6 +3,7 @@ import { AppealEventType } from './eventLog'
 import { UserRole } from './user'
 import {
   getEnforcedVerdict,
+  getPendingVerdictAppealWithdrawalRequest,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
@@ -400,5 +401,122 @@ describe('getEnforcedVerdict', () => {
         ...defendant,
       }),
     ).toBe(expected)
+  })
+})
+
+describe('getPendingVerdictAppealWithdrawalRequest', () => {
+  const appealed = event(
+    'd1',
+    AppealEventType.APPEALED,
+    UserRole.DEFENDER,
+    '2026-06-04T10:00:00.000Z',
+  )
+  const requested = event(
+    'd1',
+    AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+    UserRole.DEFENDER,
+    '2026-06-09T10:00:00.000Z',
+  )
+
+  it('finds the request made on a standing appeal', () => {
+    expect(
+      getPendingVerdictAppealWithdrawalRequest([appealed, requested], 'd1'),
+    ).toBe(requested)
+  })
+
+  it('finds a request on an appeal the office registered', () => {
+    const registered = event(
+      'd1',
+      AppealEventType.APPEALED,
+      UserRole.PUBLIC_PROSECUTOR_STAFF,
+      '2026-06-04T10:00:00.000Z',
+    )
+
+    expect(
+      getPendingVerdictAppealWithdrawalRequest([registered, requested], 'd1'),
+    ).toBe(requested)
+  })
+
+  it('finds nothing where no request was made', () => {
+    expect(
+      getPendingVerdictAppealWithdrawalRequest([appealed], 'd1'),
+    ).toBeUndefined()
+  })
+
+  it("does not read another defendant's request", () => {
+    expect(
+      getPendingVerdictAppealWithdrawalRequest(
+        [
+          appealed,
+          event(
+            'd2',
+            AppealEventType.APPEALED,
+            UserRole.DEFENDER,
+            '2026-06-04T10:00:00.000Z',
+          ),
+          requested,
+        ],
+        'd2',
+      ),
+    ).toBeUndefined()
+  })
+
+  it('is over once the appeal is withdrawn', () => {
+    expect(
+      getPendingVerdictAppealWithdrawalRequest(
+        [
+          appealed,
+          requested,
+          event(
+            'd1',
+            AppealEventType.APPEAL_WITHDRAWN,
+            UserRole.PUBLIC_PROSECUTOR_STAFF,
+            '2026-06-10T10:00:00.000Z',
+          ),
+        ],
+        'd1',
+      ),
+    ).toBeUndefined()
+  })
+
+  it('does not carry over to an appeal filed after the withdrawal', () => {
+    expect(
+      getPendingVerdictAppealWithdrawalRequest(
+        [
+          appealed,
+          requested,
+          event(
+            'd1',
+            AppealEventType.APPEAL_WITHDRAWN,
+            UserRole.PUBLIC_PROSECUTOR_STAFF,
+            '2026-06-10T10:00:00.000Z',
+          ),
+          event(
+            'd1',
+            AppealEventType.APPEALED,
+            UserRole.DEFENDER,
+            '2026-06-11T10:00:00.000Z',
+          ),
+        ],
+        'd1',
+      ),
+    ).toBeUndefined()
+  })
+
+  it("is not answered by the prosecution's appeal alone", () => {
+    expect(
+      getPendingVerdictAppealWithdrawalRequest(
+        [
+          event(
+            'd1',
+            AppealEventType.APPEALED,
+            UserRole.PROSECUTOR,
+            '2026-06-04T10:00:00.000Z',
+          ),
+          requested,
+        ],
+        'd1',
+      ),
+    ).toBeUndefined()
   })
 })
