@@ -37,6 +37,7 @@ export enum CaseFileCategory {
   DEFENDANT_VERDICT_APPEAL_STATEMENT = 'DEFENDANT_VERDICT_APPEAL_STATEMENT', // Verjandi / réttargæslumaður: Greinargerð í áfrýjun til Landsréttar
   PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE = 'PROSECUTOR_VERDICT_APPEAL_STATEMENT_CASE_FILE', // Ákærandi: Fylgigögn greinargerðar í áfrýjun
   DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE = 'DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE', // Verjandi / réttargæslumaður: Fylgigögn greinargerðar í áfrýjun
+  DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE = 'DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE', // Héraðsdómur: Gögn til ríkissaksóknara í áfrýjun
   PROSECUTOR_VERDICT_APPEAL_CASE_FILE = 'PROSECUTOR_VERDICT_APPEAL_CASE_FILE', // Ríkissaksóknari: Gögn í áfrýjun til Landsréttar
   INDEPENDENT_DEFENDANT_CASE_FILE = 'INDEPENDENT_DEFENDANT_CASE_FILE', // Varnaraðili: Innsend gögn í dómsal
   CIVIL_CLAIMANT_LEGAL_SPOKESPERSON_CASE_FILE = 'CIVIL_CLAIMANT_LEGAL_SPOKESPERSON_CASE_FILE', // Lögmaður: Innsend gögn í dómsal
@@ -132,7 +133,9 @@ export const isProsecutionVerdictAppealCaseFileCategory = (
   )
 
 // Everything a party, or the public prosecution office on the appeal's
-// behalf, files in a verdict appeal.
+// behalf, files in a verdict appeal. The files the district court sends the
+// office, such as the court record with transcribed depositions, are for the
+// office alone and are deliberately not among them.
 export const verdictAppealFileCategories = [
   ...verdictAppealDeclarationFileCategories,
   ...verdictAppealStatementFileCategories,

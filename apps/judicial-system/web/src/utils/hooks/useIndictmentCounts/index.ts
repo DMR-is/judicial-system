@@ -38,12 +38,18 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
-          toast.error(errors.createIndictmentCount)
+          toast.error(errors.createIndictmentCount, {
+            context: `case ${caseId}`,
+            reason: 'no data',
+          })
         }
 
         return data?.createIndictmentCount
-      } catch {
-        toast.error(errors.createIndictmentCount)
+      } catch (error) {
+        toast.error(errors.createIndictmentCount, {
+          context: `case ${caseId}`,
+          error,
+        })
       }
     },
     [createIndictmentCountMutation],
@@ -56,9 +62,25 @@ const useIndictmentCounts = () => {
           variables: { input: { caseId, indictmentCountId } },
         })
 
-        return data?.deleteIndictmentCount?.deleted
-      } catch {
-        toast.error(errors.deleteIndictmentCount)
+        const deleted = data?.deleteIndictmentCount?.deleted
+
+        if (!deleted) {
+          // Nothing is shown to the user here, so the toast does not log it.
+          // An answer that says the count was not deleted is told apart from
+          // no answer at all. Forwarded to Datadog by the browser-logs SDK.
+          console.error(
+            `Indictment count was not deleted (count ${indictmentCountId} of case ${caseId}): ${
+              data?.deleteIndictmentCount ? 'deleted: false' : 'no data'
+            }`,
+          )
+        }
+
+        return deleted
+      } catch (error) {
+        toast.error(errors.deleteIndictmentCount, {
+          context: `count ${indictmentCountId} of case ${caseId}`,
+          error,
+        })
       }
     },
     [deleteIndictmentCountMutation],
@@ -82,12 +104,18 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
-          toast.error(errors.updateIndictmentCount)
+          toast.error(errors.updateIndictmentCount, {
+            context: `count ${indictmentCountId} of case ${caseId}`,
+            reason: 'no data',
+          })
         }
 
         return data?.updateIndictmentCount
-      } catch {
-        toast.error(errors.updateIndictmentCount)
+      } catch (error) {
+        toast.error(errors.updateIndictmentCount, {
+          context: `count ${indictmentCountId} of case ${caseId}`,
+          error,
+        })
       }
     },
     [updateIndictmentCountMutation],
@@ -101,13 +129,19 @@ const useIndictmentCounts = () => {
         })
 
         if (!data) {
-          toast.error('Upp kom villa við að endurraða ákæruliðum')
+          toast.error('Upp kom villa við að endurraða ákæruliðum', {
+            context: `case ${caseId}`,
+            reason: 'no data',
+          })
           return
         }
 
         return data?.reorderIndictmentCounts
-      } catch {
-        toast.error('Upp kom villa við að endurraða ákæruliðum')
+      } catch (error) {
+        toast.error('Upp kom villa við að endurraða ákæruliðum', {
+          context: `case ${caseId}`,
+          error,
+        })
       }
     },
     [reorderIndictmentCountsMutation],

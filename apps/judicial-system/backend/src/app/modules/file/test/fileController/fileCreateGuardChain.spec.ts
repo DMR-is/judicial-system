@@ -128,6 +128,14 @@ const completedIndictmentSentToPublicProsecutor = (caseId: string) =>
     ],
   } as Case)
 
+const completedIndictmentAtCourt = (caseId: string) =>
+  withParties({
+    id: caseId,
+    type: CaseType.INDICTMENT,
+    state: CaseState.COMPLETED,
+    courtId,
+  } as Case)
+
 const indictmentWithAppealedVerdict = (caseId: string) =>
   withParties({
     id: caseId,
@@ -198,6 +206,9 @@ const publicProsecutorStaffRow = (
 const caseFileBody = { category: CaseFileCategory.PROSECUTOR_CASE_FILE }
 const criminalRecordBody = { category: CaseFileCategory.CRIMINAL_RECORD }
 const civilClaimBody = { category: CaseFileCategory.CIVIL_CLAIM }
+const districtCourtVerdictAppealCaseFileBody = {
+  category: CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+}
 const verdictAppealStatementBody = {
   category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
 }
@@ -226,6 +237,12 @@ const routes: Route[] = [
     allowed: [
       ...prosecutionRows(caseFileBody),
       ...districtCourtRows(caseFileBody),
+      [
+        UserRole.DISTRICT_COURT_JUDGE,
+        courtUser(UserRole.DISTRICT_COURT_JUDGE),
+        districtCourtVerdictAppealCaseFileBody,
+        completedIndictmentAtCourt,
+      ],
       ...courtOfAppealsRows(caseFileBody),
       publicProsecutorStaffRow(caseFileBody),
     ],

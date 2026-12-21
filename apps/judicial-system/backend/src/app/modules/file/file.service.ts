@@ -24,6 +24,7 @@ import {
   AppealCaseState,
   AppealCaseTransition,
   AppealCaseType,
+  canSendDistrictCourtVerdictAppealCaseFiles,
   canSendVerdictAppealCaseFiles,
   CaseFileCategory,
   CaseFileState,
@@ -596,8 +597,39 @@ export class FileService {
 
     if (!canUserModifyCaseFileCategory(user, createFile.category)) {
       throw new ForbiddenException(
-        'Only court of appeals users can create a verdict appeal ruling',
+        'Forbidden to create a file of this category',
       )
+    }
+
+    // The district court sends the public prosecution office files in an open
+    // verdict appeal once an appeal summons has been sent to the court of
+    // appeals. They belong to the appeal as a whole, so they name no party and
+    // no ruling order, and they go to the office alone, so nothing delivers
+    // them anywhere.
+    if (
+      createFile.category ===
+      CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE
+    ) {
+      if (
+        !canSendDistrictCourtVerdictAppealCaseFiles(
+          user,
+          theCase.verdictAppealCase,
+        )
+      ) {
+        throw new BadRequestException(
+          `Cannot upload a district court verdict appeal case file when the verdict appeal of case ${theCase.id} is missing, completed or withdrawn, or no appeal summons has been sent to the court of appeals`,
+        )
+      }
+
+      if (
+        createFile.defendantId ||
+        createFile.civilClaimantId ||
+        rulingFileId
+      ) {
+        throw new BadRequestException(
+          `District court verdict appeal case files for case ${theCase.id} must not name a defendant, civil claimant or ruling order`,
+        )
+      }
     }
 
     if (
@@ -635,7 +667,7 @@ export class FileService {
 
       if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
         throw new BadRequestException(
-          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn`,
+          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn, or has no appeal summons sent to the court of appeals`,
         )
       }
 
