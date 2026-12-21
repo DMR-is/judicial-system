@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
@@ -200,9 +200,35 @@ const IndictmentOverview: FC = () => {
     workingCase.verdictAppealCase,
   )
 
-  // The decisions the page loaded with, kept to tell which of them change.
-  const [originalReviewDecisions, setOriginalReviewDecisions] =
-    useState<ReviewDecisions>({})
+  // The decisions the page loaded with, kept to tell which of them change and
+  // which of them a co-defendant is settled by. Kept with the case they belong
+  // to, and set while rendering, like the decisions on the court of appeals
+  // verdict below: a first paint against no decisions would offer a change to
+  // a co-defendant who is already settled.
+  const [loadedReviewDecisions, setLoadedReviewDecisions] = useState<{
+    caseId: string
+    decisions: ReviewDecisions
+  }>()
+
+  const originalReviewDecisions: ReviewDecisions =
+    loadedReviewDecisions?.caseId === workingCase.id
+      ? loadedReviewDecisions.decisions
+      : {}
+
+  if (
+    loadedReviewDecisions?.caseId !== workingCase.id &&
+    workingCase.defendants?.length
+  ) {
+    setLoadedReviewDecisions({
+      caseId: workingCase.id,
+      decisions: Object.fromEntries(
+        workingCase.defendants.map((defendant) => [
+          defendant.id,
+          defendant.indictmentReviewDecision,
+        ]),
+      ),
+    })
+  }
 
   const defendantsOpenToReview = getDefendantsOpenToReview(
     defendantsRequiringReview,
@@ -309,25 +335,6 @@ const IndictmentOverview: FC = () => {
       workingCase.hasBeenAppealed ||
       workingCase.appealCase?.appealState === AppealCaseState.COMPLETED ||
       workingCase.appealCase?.appealState === AppealCaseState.WITHDRAWN)
-
-  // Store original review decisions when workingCase loads to see if they
-  // change
-  useEffect(() => {
-    if (
-      defendantsRequiringReview.length &&
-      defendantsRequiringReview.every((d) => d.id) &&
-      !Object.keys(originalReviewDecisions).length
-    ) {
-      const decisions = defendantsRequiringReview.reduce<ReviewDecisions>(
-        (acc, defendant) => {
-          acc[defendant.id] = defendant.indictmentReviewDecision
-          return acc
-        },
-        {},
-      )
-      setOriginalReviewDecisions(decisions)
-    }
-  }, [defendantsRequiringReview, originalReviewDecisions])
 
   // Confirming saves only the decisions that changed since the page loaded.
   const changedReviewDecisions = getChangedReviewDecisions(
