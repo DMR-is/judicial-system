@@ -101,15 +101,15 @@ const requestedCase = (
   },
 })
 
-const renderPage = (theCase: WorkingCase) =>
+const renderPage = (
+  theCase: WorkingCase,
+  userRole = UserRole.DISTRICT_COURT_JUDGE,
+  features = [Feature.INDICTMENT_APPEAL],
+) =>
   render(
     <MockedProvider mocks={[]} addTypename={false}>
-      <FeatureContext.Provider
-        value={{ features: [Feature.INDICTMENT_APPEAL], isLoading: false }}
-      >
-        <UserContext.Provider
-          value={{ user: mockUser(UserRole.DISTRICT_COURT_JUDGE) }}
-        >
+      <FeatureContext.Provider value={{ features, isLoading: false }}>
+        <UserContext.Provider value={{ user: mockUser(userRole) }}>
           <IntlProviderWrapper>
             <FormContext.Provider
               value={{
@@ -184,11 +184,42 @@ describe('VerdictAppealAddFiles', () => {
     ).toBeInTheDocument()
   })
 
-  it('sends the user back to the completed case when no summons has been sent', async () => {
-    renderPage(requestedCase([]))
+  const withAppealState = (appealState: AppealCaseState): WorkingCase => {
+    const theCase = requestedCase()
 
-    await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith('/domur/akaera/lokid/case_id'),
-    )
-  })
+    return {
+      ...theCase,
+      verdictAppealCase: { ...theCase.verdictAppealCase, appealState },
+    } as WorkingCase
+  }
+
+  it.each([
+    ['no summons has been sent', () => renderPage(requestedCase([]))],
+    [
+      'the appeal is completed',
+      () => renderPage(withAppealState(AppealCaseState.COMPLETED)),
+    ],
+    [
+      'the appeal is withdrawn',
+      () => renderPage(withAppealState(AppealCaseState.WITHDRAWN)),
+    ],
+    [
+      'the user is not of a district court',
+      () => renderPage(requestedCase(), UserRole.PUBLIC_PROSECUTOR_STAFF),
+    ],
+    [
+      'the feature is hidden',
+      () => renderPage(requestedCase(), UserRole.DISTRICT_COURT_JUDGE, []),
+    ],
+  ])(
+    'sends the user back to the completed case when %s',
+    async (_name, renderIt) => {
+      renderIt()
+
+      await waitFor(() =>
+        expect(mockReplace).toHaveBeenCalledWith('/domur/akaera/lokid/case_id'),
+      )
+      expect(screen.queryByTestId('continueButton')).not.toBeInTheDocument()
+    },
+  )
 })

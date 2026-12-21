@@ -365,8 +365,8 @@ describe('VerdictAppealFiles', () => {
     })
   })
 
-  // Who sees the district court's files and the button is covered in the logic
-  // spec; what is left here is that the rows and the button reach the page.
+  // Who sees the district court's files is covered in the logic spec. The
+  // button is decided in the component, so it is covered here.
   describe("the district court's files", () => {
     const districtCourtFile = {
       id: 'district_court_file_id',
@@ -423,6 +423,44 @@ describe('VerdictAppealFiles', () => {
         '/domur/akaera/afryjunargogn/case_id',
       )
     })
+
+    it.each([
+      [
+        'while the feature is off',
+        requested,
+        UserRole.DISTRICT_COURT_JUDGE,
+        [] as Feature[],
+      ],
+      [
+        'once the appeal is completed',
+        {
+          ...requested,
+          verdictAppealCase: {
+            ...requested.verdictAppealCase,
+            appealState: AppealCaseState.COMPLETED,
+          },
+        } as WorkingCase,
+        UserRole.DISTRICT_COURT_JUDGE,
+        [Feature.INDICTMENT_APPEAL],
+      ],
+      [
+        'to public prosecution office staff',
+        requested,
+        UserRole.PUBLIC_PROSECUTOR_STAFF,
+        [Feature.INDICTMENT_APPEAL],
+      ],
+    ])(
+      'should not offer the button %s',
+      async (_name, theCase, userRole, features) => {
+        renderSection(theCase, userRole, features)
+
+        await screen.findByTestId('verdictAppealDistrictCourtCaseFiles')
+
+        expect(
+          screen.queryByRole('button', { name: 'Bæta við gögnum' }),
+        ).not.toBeInTheDocument()
+      },
+    )
   })
 
   // Which parties get a letter is covered in the logic spec; what is left here
