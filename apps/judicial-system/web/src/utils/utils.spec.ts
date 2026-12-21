@@ -808,6 +808,40 @@ describe('Utils', () => {
           )
         })
 
+        // An out-of-court appeal is filed once, by one defender, for the
+        // defendants they defend; a change of defender afterwards can leave
+        // the standing defendants with different defenders.
+        test.each`
+          defenders                                   | expected
+          ${['Anna Önnudóttir', 'Anna Önnudóttir']}   | ${'Verjandi Anna Önnudóttir kærði úrskurðinn'}
+          ${['Anna Önnudóttir', 'Gunnar Gunnarsson']} | ${'Kært af verjanda'}
+          ${['Anna Önnudóttir', undefined]}           | ${'Kært af verjanda'}
+        `(
+          'names the defender of the defendants left only when they share one: $defenders',
+          ({ defenders, expected }) => {
+            const workingCase = {
+              type: CaseType.CUSTODY,
+              appealDecisions: [],
+              defendants: [
+                { id: 'd1', defenderName: 'Jón Jónsson' },
+                { id: 'd2', defenderName: defenders[0] },
+                { id: 'd3', defenderName: defenders[1] },
+              ],
+              appealCase: {
+                appealedByRole: UserRole.DEFENDER,
+                appealedByDefendantId: 'd1',
+                isProsecutionAppealStanding: false,
+                standingAppellantDefendantIds: ['d2', 'd3'],
+                appealedDate,
+              } as AppealCase,
+            } as unknown as WorkingCase
+
+            expect(getAppealActorText(workingCase)).toBe(
+              `${expected} ${dateStr}`,
+            )
+          },
+        )
+
         test('names the one defender left on an out-of-court appeal that names no defendant', () => {
           const workingCase = {
             type: CaseType.CUSTODY,
