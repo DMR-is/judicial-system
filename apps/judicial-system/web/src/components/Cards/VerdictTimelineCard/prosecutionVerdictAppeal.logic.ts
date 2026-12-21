@@ -4,10 +4,7 @@ import type {
   AppealCase,
   AppealEventLog,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import {
-  AppealCaseState,
-  AppealEventType,
-} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 
@@ -127,21 +124,3 @@ export const defendantHasStandingVerdictAppeal = (
     latestDefence?.eventType === AppealEventType.APPEALED
   )
 }
-
-/**
- * Whether the review decision is no longer the reviewer's to change, because
- * the appeal it made has moved on.
- *
- * Mirrors the backend rule in defendant.service: a review decision may only
- * change while the verdict appeal case is APPEALED or WITHDRAWN. Every later
- * state - received by the court of appeals, and completed after it - refuses
- * the change, so the page must not offer it.
- */
-export const isVerdictAppealPastReview = (
-  verdictAppealCase: Pick<AppealCase, 'appealState'> | null | undefined,
-): boolean =>
-  Boolean(
-    verdictAppealCase &&
-      verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
-      verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN,
-  )

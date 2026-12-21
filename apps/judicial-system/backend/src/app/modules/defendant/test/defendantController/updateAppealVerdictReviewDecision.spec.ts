@@ -5,6 +5,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common'
 
 import {
   AppealCaseState,
+  AppealEventType,
   AppealVerdictReviewDecision,
   CaseType,
   DefendantEventType,
@@ -26,7 +27,9 @@ import {
 /**
  * The public prosecution's decision on a court of appeals verdict. It is the
  * appeal prosecutor's to take, and only once the court has released its
- * outcome, which is what completes the verdict appeal.
+ * outcome, which is what completes the verdict appeal - and only for a
+ * defendant the appeal concerned, since no other has a court of appeals
+ * verdict.
  */
 describe('DefendantController - Update reviews the court of appeals verdict', () => {
   const caseId = uuid()
@@ -43,6 +46,28 @@ describe('DefendantController - Update reviews the court of appeals verdict', ()
   } as User
 
   const defendant = { id: defendantId, caseId } as Defendant
+
+  const appealed = (
+    appellantId: string,
+    userRole = UserRole.DEFENDER,
+    created = new Date('2026-01-01T10:00:00Z'),
+  ) => ({
+    eventType: AppealEventType.APPEALED,
+    defendantId: appellantId,
+    userRole,
+    created,
+  })
+
+  // A completed verdict appeal that concerns the defendant, unless told who
+  // it concerns instead.
+  const completedVerdictAppeal = (
+    appealEventLogs: unknown[] = [appealed(defendantId)],
+  ) =>
+    ({
+      id: uuid(),
+      appealState: AppealCaseState.COMPLETED,
+      appealEventLogs,
+    } as AppealCase)
 
   let mockDefendantRepositoryService: DefendantRepositoryService
   let mockDefendantEventLogRepositoryService: DefendantEventLogRepositoryService
@@ -97,10 +122,7 @@ describe('DefendantController - Update reviews the court of appeals verdict', ()
             id: caseId,
             type: CaseType.INDICTMENT,
             appealProsecutorId,
-            verdictAppealCase: {
-              id: uuid(),
-              appealState: AppealCaseState.COMPLETED,
-            } as AppealCase,
+            verdictAppealCase: completedVerdictAppeal(),
             ...caseOverrides,
           } as Case,
           { ...defendant, ...existing } as Defendant,
@@ -168,7 +190,10 @@ describe('DefendantController - Update reviews the court of appeals verdict', ()
           { appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT },
           {
             caseOverrides: {
-              verdictAppealCase: { id: uuid(), appealState } as AppealCase,
+              verdictAppealCase: {
+                ...completedVerdictAppeal(),
+                appealState,
+              } as AppealCase,
             },
           },
         ),
@@ -187,6 +212,53 @@ describe('DefendantController - Update reviews the court of appeals verdict', ()
     ).rejects.toThrow(BadRequestException)
 
     expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
+  })
+
+  // A co-defendant who neither appealed nor was appealed against keeps the
+  // district court verdict. There is no court of appeals verdict to decide
+  // on for them, and the office's lists never ask for one.
+  it.each([
+    ['only a co-defendant appealed', [appealed(uuid())]],
+    ['nobody stands as an appellant', []],
+    [
+      'the defendant withdrew their appeal',
+      [
+        appealed(defendantId),
+        {
+          ...appealed(defendantId),
+          eventType: AppealEventType.APPEAL_WITHDRAWN,
+          created: new Date('2026-01-02T10:00:00Z'),
+        },
+      ],
+    ],
+  ])('refuses the decision when %s', async (_, appealEventLogs) => {
+    await expect(
+      update(
+        { appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT },
+        {
+          caseOverrides: {
+            verdictAppealCase: completedVerdictAppeal(appealEventLogs),
+          },
+        },
+      ),
+    ).rejects.toThrow(BadRequestException)
+
+    expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
+  })
+
+  it('saves the decision for a defendant the prosecution appealed against', async () => {
+    await update(
+      { appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT },
+      {
+        caseOverrides: {
+          verdictAppealCase: completedVerdictAppeal([
+            appealed(defendantId, UserRole.PROSECUTOR),
+          ]),
+        },
+      },
+    )
+
+    expect(mockDefendantRepositoryService.update).toHaveBeenCalled()
   })
 
   // The role rules let any prosecutor and the office's staff update a
@@ -286,10 +358,7 @@ describe('DefendantController - Update reviews the court of appeals verdict', ()
             id: caseId,
             type: CaseType.INDICTMENT,
             appealProsecutorId,
-            verdictAppealCase: {
-              id: uuid(),
-              appealState: AppealCaseState.COMPLETED,
-            } as AppealCase,
+            verdictAppealCase: completedVerdictAppeal(),
             defendants: [defendant],
           } as Case,
           {
