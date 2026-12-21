@@ -6,6 +6,7 @@ import {
   captureSql,
   initCaseTableModels,
 } from '../../case-table/caseTable.sqlProbe'
+import { AppealSummons } from '../models/appealSummons.model'
 import { Case } from '../models/case.model'
 import { CaseFile } from '../models/caseFile.model'
 import {
@@ -79,5 +80,35 @@ describe('limited access case include - district court verdict appeal case files
         CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
       )
     }
+  })
+})
+
+// The public prosecution office may send files in a verdict appeal once an
+// appeal summons has been sent to the court of appeals. The upload and the
+// notification read that off the summonses the case include loads, in a query
+// of their own, so that query has to select the date.
+describe('case include - verdict appeal summonses', () => {
+  beforeAll(() => {
+    initCaseTableModels()
+  })
+
+  it('selects the date each summons was sent to the court of appeals', async () => {
+    const verdictAppealCase = caseInclude.find(
+      (include) => (include as IncludeOptions).as === 'verdictAppealCase',
+    ) as IncludeOptions | undefined
+    const appealSummonses = verdictAppealCase?.include?.find(
+      (include) => (include as IncludeOptions).as === 'appealSummonses',
+    ) as IncludeOptions | undefined
+
+    expect(appealSummonses).toBeDefined()
+
+    const sql = await captureSql(() =>
+      AppealSummons.findAll({
+        attributes: appealSummonses?.attributes,
+        where: { appealCaseId: 'appeal-case-id' },
+      }),
+    )
+
+    expect(sql).toContain('"sent_to_court_of_appeals_date"')
   })
 })

@@ -271,14 +271,17 @@ describe('VerdictAppealFiles', () => {
 
     const appealed = (
       caseFiles: WorkingCase['caseFiles'],
-      appealState: AppealCaseState = AppealCaseState.RECEIVED,
+      appealSummonses: NonNullable<
+        WorkingCase['verdictAppealCase']
+      >['appealSummonses'] = [],
     ): WorkingCase => ({
       ...theCase(caseFiles),
       id: 'case_id',
       verdictAppealCase: {
         id: 'verdict_appeal_id',
         appealType: AppealCaseType.VERDICT,
-        appealState,
+        appealState: AppealCaseState.RECEIVED,
+        appealSummonses,
       },
     })
 
@@ -326,8 +329,31 @@ describe('VerdictAppealFiles', () => {
       expect(screen.getAllByText(/kl\./)).toHaveLength(1)
     })
 
+    it('should not offer staff the button before an appeal summons is sent to the court of appeals', async () => {
+      renderAs(
+        appealed([prosecutionCaseFile], [{ id: 'summons_id' }]),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      )
+
+      expect(await screen.findByText('gogn.pdf')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Bæta við gögnum' }),
+      ).not.toBeInTheDocument()
+    })
+
     it('should offer staff the button and lead to the upload screen', async () => {
-      renderAs(appealed([]), mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF))
+      renderAs(
+        appealed(
+          [],
+          [
+            {
+              id: 'summons_id',
+              sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z',
+            },
+          ],
+        ),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      )
 
       await userEvent.click(
         await screen.findByRole('button', { name: 'Bæta við gögnum' }),
