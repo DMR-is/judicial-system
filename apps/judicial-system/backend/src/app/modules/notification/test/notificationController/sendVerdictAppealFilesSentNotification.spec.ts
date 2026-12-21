@@ -14,7 +14,7 @@ import {
 
 import { createTestingNotificationModule } from '../createTestingNotificationModule'
 
-import { AppealCase, Case } from '../../../repository'
+import { AppealCase, AppealSummons, Case } from '../../../repository'
 import { UserInitiatedAppealNotificationType } from '../../dto/appealNotification.dto'
 import { SendNotificationResponse } from '../../models/sendNotification.response'
 
@@ -37,6 +37,9 @@ describe('NotificationController - Send verdict appeal files sent notifications'
   const verdictAppealCase = {
     id: uuid(),
     appealType: AppealCaseType.VERDICT,
+    appealSummonses: [
+      { id: uuid(), sentToCourtOfAppealsDate: new Date() } as AppealSummons,
+    ],
   } as AppealCase
   const rulingAppealCase = {
     id: uuid(),
@@ -127,29 +130,34 @@ describe('NotificationController - Send verdict appeal files sent notifications'
     })
   })
 
-  describe.each([AppealCaseState.WITHDRAWN, AppealCaseState.COMPLETED])(
-    'sent for a verdict appeal that is %s',
-    (appealState) => {
-      const closedVerdictAppealCase = {
-        ...verdictAppealCase,
-        appealState,
-      } as AppealCase
-      let then: Then
+  describe.each([
+    ['is withdrawn', { appealState: AppealCaseState.WITHDRAWN }],
+    ['is completed', { appealState: AppealCaseState.COMPLETED }],
+    ['has no appeal summons', { appealSummonses: [] }],
+    [
+      'has an appeal summons that has not been sent',
+      { appealSummonses: [{ id: uuid() } as AppealSummons] },
+    ],
+  ])('sent for a verdict appeal that %s', (_, appealFields) => {
+    const refusedVerdictAppealCase = {
+      ...verdictAppealCase,
+      ...appealFields,
+    } as AppealCase
+    let then: Then
 
-      beforeEach(async () => {
-        then = await givenWhenThen(
-          { id: caseId, verdictAppealCase: closedVerdictAppealCase } as Case,
-          closedVerdictAppealCase,
-        )
-      })
+    beforeEach(async () => {
+      then = await givenWhenThen(
+        { id: caseId, verdictAppealCase: refusedVerdictAppealCase } as Case,
+        refusedVerdictAppealCase,
+      )
+    })
 
-      it('should refuse the notification', () => {
-        expect(then.error).toBeInstanceOf(BadRequestException)
-        expect(then.error.message).toBe(
-          `Verdict appeal ${verdictAppealCase.id} of case ${caseId} does not take files`,
-        )
-        expect(mockQueuedMessages).toEqual([])
-      })
-    },
-  )
+    it('should refuse the notification', () => {
+      expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(then.error.message).toBe(
+        `Verdict appeal ${verdictAppealCase.id} of case ${caseId} does not take files`,
+      )
+      expect(mockQueuedMessages).toEqual([])
+    })
+  })
 })
