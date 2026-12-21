@@ -28,6 +28,10 @@ import {
 } from '@judicial/judicial-system-web/src/components'
 import DateLabel from '@judicial/judicial-system-web/src/components/DateLabel/DateLabel'
 import {
+  getSubmitButtonState,
+  submitVerdictAppealFiles,
+} from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFilesSubmit.logic'
+import {
   CaseFileCategory,
   TrackedNotificationType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -37,16 +41,11 @@ import {
   useS3Upload,
   useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
+import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
-import {
-  getPendingUploadFiles,
-  getSubmitButtonState,
-  getVerdictAppealAddFilesCaseNumber,
-  isSubmitComplete,
-  shouldSendNotification,
-} from './VerdictAppealAddFiles.logic'
+import { getVerdictAppealAddFilesCaseNumber } from './VerdictAppealAddFiles.logic'
 
 /**
  * Where the public prosecution office sends files in a verdict appeal to the
@@ -137,32 +136,27 @@ const VerdictAppealAddFiles = () => {
 
     try {
       const pendingFiles = getPendingUploadFiles(uploadFiles)
-      const uploadResult =
-        pendingFiles.length > 0
-          ? await handleUpload(pendingFiles, updateUploadFile)
-          : undefined
+      const result = await submitVerdictAppealFiles({
+        upload: () =>
+          pendingFiles.length > 0
+            ? handleUpload(pendingFiles, updateUploadFile)
+            : undefined,
+        notify: () =>
+          sendAppealNotification(
+            workingCase.id,
+            TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
+            verdictAppealCase.id,
+          ),
+        isNotificationOwed,
+      })
 
-      // The files that did get in are on the case, so the court and the
-      // parties are told about them even when others failed. Those stay in
-      // the list for another try, which tells them again.
-      let owed = isNotificationOwed
+      setIsNotificationOwed(result.isNotificationOwed)
 
-      if (shouldSendNotification(uploadResult, isNotificationOwed)) {
-        const sent = await sendAppealNotification(
-          workingCase.id,
-          TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
-          verdictAppealCase.id,
-        )
-
-        owed = !sent
-        setIsNotificationOwed(owed)
-
-        if (!sent) {
-          toast.error('Ekki tókst að senda tilkynningu um gögnin')
-        }
+      if (result.hasNotificationFailed) {
+        toast.error('Ekki tókst að senda tilkynningu um gögnin')
       }
 
-      if (isSubmitComplete(uploadResult, owed)) {
+      if (result.isComplete) {
         refreshCase()
         setVisibleModal(true)
       }

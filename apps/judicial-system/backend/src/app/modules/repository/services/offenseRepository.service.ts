@@ -17,8 +17,8 @@ export type UpdateOffense = {
   substances?: SubstanceMap | null
 }
 
-// Sequelize returns [affectedRows, rows] from update; naming the two halves keeps
-// the tuple from leaking to callers.
+// Sequelize returns [affectedRows, rows] from update; naming the two halves
+// keeps the tuple from leaking to callers.
 export type UpdatedOffenses = {
   numberOfAffectedRows: number
   offenses: Offense[]

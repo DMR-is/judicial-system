@@ -1415,9 +1415,10 @@ describe('CaseController - Update', () => {
         user,
         transaction,
       )
-      // Subpoenas are no longer created automatically when updating arraignment date.
-      // They must be created via the separate createSubpoenas endpoint.
-      // However, the arraignment date notification to court should still be sent
+      // Subpoenas are no longer created automatically when updating arraignment
+      // date. They must be created via the separate createSubpoenas endpoint.
+      // However, the arraignment date notification to court should still be
+      // sent
       expect(mockQueuedMessages).toEqual([
         {
           type: MessageType.DELIVERY_TO_COURT_INDICTMENT_ARRAIGNMENT_DATE,
@@ -2731,7 +2732,8 @@ describe('CaseController - Update', () => {
 
     // The delivery resolves one role per message, so both assignments must be
     // delivered - the judge first, matching the order the controller validates
-    // the two assignees in. Robot delivery is queued before email notifications.
+    // the two assignees in. Robot delivery is queued before email
+    // notifications.
     it('should deliver both court roles to the court', () => {
       expect(mockQueuedMessages).toEqual([
         {

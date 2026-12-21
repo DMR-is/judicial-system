@@ -7,8 +7,9 @@ import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import { LawyerRegistry } from '../models/lawyerRegistry.model'
 
-// A type alias rather than an interface on purpose: only type aliases get TypeScript's
-// implicit index signature, which bulkCreate's parameter type requires.
+// A type alias rather than an interface on purpose: only type aliases get
+// TypeScript's implicit index signature, which bulkCreate's parameter type
+// requires.
 export type LawyerRegistryData = {
   name: string
   nationalId: string

@@ -218,7 +218,8 @@ describe('Prosecutor IndictmentOverview', () => {
             <IntlProviderWrapper>
               <StatefulFormContext initialCase={reviewCase()}>
                 <IndictmentOverview />
-                {/* Modals portal into this container, normally supplied by PageLayout */}
+                {/* Modals portal into this container, normally supplied by
+                    PageLayout */}
                 <div id="modal" />
               </StatefulFormContext>
             </IntlProviderWrapper>
@@ -283,7 +284,8 @@ describe('Prosecutor IndictmentOverview', () => {
           ),
         ).toBeInTheDocument(),
       )
-      // Change both: the reviewed one flips to APPEAL, the undecided one is set.
+      // Change both: the reviewed one flips to APPEAL, the undecided one is
+      // set.
       await userEvent.click(
         screen.getByLabelText('Áfrýja héraðsdómi til Landsréttar', {
           selector: '#review-option-appeal-reviewed_defendant_id',
@@ -519,7 +521,15 @@ describe('Prosecutor IndictmentOverview', () => {
           verdictAppealCase: {
             id: 'verdict_appeal_case_id',
             appealState: AppealCaseState.RECEIVED,
-            appealEventLogs: [],
+            appealEventLogs: [
+              {
+                id: 'event_id',
+                created: '2026-05-25T10:00:00.000Z',
+                eventType: AppealEventType.APPEALED,
+                defendantId: 'defendant_id',
+                userRole: UserRole.PROSECUTOR,
+              },
+            ],
           },
         }),
         [Feature.INDICTMENT_APPEAL],
@@ -533,6 +543,141 @@ describe('Prosecutor IndictmentOverview', () => {
       expect(
         container.querySelector('#review-option-accept-defendant_id'),
       ).toBeDisabled()
+      expect(
+        screen.queryByRole('button', { name: 'Ljúka yfirlestri' }),
+      ).not.toBeInTheDocument()
+    })
+
+    // The appeal settles the decision for the defendants it concerns. A
+    // co-defendant who neither appealed nor was appealed against is still
+    // decided on - locked with the others they would be left undecided for
+    // good - but the prosecution can no longer appeal regarding them: the
+    // court of appeals has the case as it stands, and the backend refuses to
+    // add to it.
+    it.each([AppealCaseState.RECEIVED, AppealCaseState.READY_TO_COMPLETE])(
+      'leaves accepting the verdict open for a co-defendant the appeal does not concern while it is %s',
+      async (appealState) => {
+        const { container } = renderCase(
+          appealCase({
+            defendants: [
+              {
+                id: 'defendant_id',
+                name: 'Gervi Gervason',
+                indictmentReviewDecision: null,
+              },
+              {
+                id: 'co_defendant_id',
+                name: 'Annar Gervason',
+                indictmentReviewDecision: null,
+              },
+            ],
+            verdictAppealCase: {
+              id: 'verdict_appeal_case_id',
+              appealState,
+              // The first defendant appealed before the reviewer decided.
+              appealEventLogs: [
+                {
+                  id: 'event_id',
+                  created: '2026-05-25T10:00:00.000Z',
+                  eventType: AppealEventType.APPEALED,
+                  defendantId: 'defendant_id',
+                  userRole: UserRole.DEFENDER,
+                },
+              ],
+            },
+          }),
+          [Feature.INDICTMENT_APPEAL],
+        )
+
+        await waitFor(() =>
+          expect(
+            container.querySelector('#review-option-appeal-co_defendant_id'),
+          ).toBeDisabled(),
+        )
+        expect(
+          container.querySelector('#review-option-accept-co_defendant_id'),
+        ).not.toBeDisabled()
+        expect(
+          container.querySelector('#review-option-appeal-defendant_id'),
+        ).toBeDisabled()
+        expect(
+          container.querySelector('#review-option-accept-defendant_id'),
+        ).toBeDisabled()
+        // The appellant has no decision and can get none; that must not hold
+        // up the co-defendant.
+        expect(
+          screen.getByRole('button', { name: 'Ljúka yfirlestri' }),
+        ).toBeDisabled()
+
+        await userEvent.click(
+          screen.getByLabelText('Una héraðsdómi', {
+            selector: '#review-option-accept-co_defendant_id',
+          }),
+        )
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Ljúka yfirlestri' }),
+        )
+        await userEvent.click(
+          await screen.findByRole('button', { name: 'Staðfesta' }),
+        )
+
+        await waitFor(() =>
+          expect(mockUpdateDefendants).toHaveBeenCalledWith('test_id', [
+            {
+              defendantId: 'co_defendant_id',
+              indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+            },
+          ]),
+        )
+      },
+    )
+
+    // Accepting is the one choice a co-defendant has left, so one accepted
+    // before the court of appeals received the appeal is settled: nothing on
+    // the page offers a change that could never be made.
+    it('treats a co-defendant accepted before the appeal was received as settled', async () => {
+      const { container } = renderCase(
+        appealCase({
+          defendants: [
+            {
+              id: 'defendant_id',
+              name: 'Gervi Gervason',
+              indictmentReviewDecision: null,
+            },
+            {
+              id: 'co_defendant_id',
+              name: 'Annar Gervason',
+              indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+            },
+          ],
+          verdictAppealCase: {
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.RECEIVED,
+            appealEventLogs: [
+              {
+                id: 'event_id',
+                created: '2026-05-25T10:00:00.000Z',
+                eventType: AppealEventType.APPEALED,
+                defendantId: 'defendant_id',
+                userRole: UserRole.DEFENDER,
+              },
+            ],
+          },
+        }),
+        [Feature.INDICTMENT_APPEAL],
+      )
+
+      await waitFor(() =>
+        expect(
+          container.querySelector('#review-option-accept-co_defendant_id'),
+        ).toBeDisabled(),
+      )
+      expect(
+        container.querySelector('#review-option-appeal-co_defendant_id'),
+      ).toBeDisabled()
+      expect(
+        screen.queryByRole('button', { name: 'Breyta ákvörðun' }),
+      ).not.toBeInTheDocument()
       expect(
         screen.queryByRole('button', { name: 'Ljúka yfirlestri' }),
       ).not.toBeInTheDocument()
@@ -687,6 +832,20 @@ describe('Prosecutor IndictmentOverview', () => {
       baseDate: new Date(appealRulingDate),
     })
 
+    // The prosecution appealed regarding both defendants with a verdict, so
+    // the court of appeals verdict is the one that counts for each of them.
+    const appealedRegarding = (defendantId: string) => ({
+      id: `${defendantId}_appealed`,
+      created: '2026-05-25T10:00:00.000Z',
+      eventType: AppealEventType.APPEALED,
+      defendantId,
+      userRole: UserRole.PROSECUTOR,
+    })
+    const appellantEvents = [
+      appealedRegarding('decided_defendant_id'),
+      appealedRegarding('undecided_defendant_id'),
+    ]
+
     const returnedCase = (theCase: Partial<WorkingCase> = {}): WorkingCase => ({
       ...mockCase(CaseType.INDICTMENT),
       state: CaseState.COMPLETED,
@@ -700,7 +859,7 @@ describe('Prosecutor IndictmentOverview', () => {
         id: 'verdict_appeal_case_id',
         appealState: AppealCaseState.COMPLETED,
         appealRulingDate,
-        appealEventLogs: [],
+        appealEventLogs: appellantEvents,
       },
       defendants: [
         {
@@ -767,7 +926,7 @@ describe('Prosecutor IndictmentOverview', () => {
       mockUpdateDefendants.mockResolvedValue(true)
     })
 
-    it('offers the decision for every defendant who received a verdict', async () => {
+    it('offers the decision for every defendant the appeal concerned', async () => {
       const { container } = renderCase(returnedCase())
 
       await waitFor(() =>
@@ -1064,7 +1223,7 @@ describe('Prosecutor IndictmentOverview', () => {
               id: 'verdict_appeal_case_id',
               appealState: AppealCaseState.COMPLETED,
               appealRulingDate: pastRulingDate,
-              appealEventLogs: [],
+              appealEventLogs: appellantEvents,
             },
           }),
         )
@@ -1086,7 +1245,7 @@ describe('Prosecutor IndictmentOverview', () => {
             verdictAppealCase: {
               id: 'verdict_appeal_case_id',
               appealState: AppealCaseState.COMPLETED,
-              appealEventLogs: [],
+              appealEventLogs: appellantEvents,
             },
           }),
         )
@@ -1180,7 +1339,7 @@ describe('Prosecutor IndictmentOverview', () => {
             appealState: AppealCaseState.COMPLETED,
             appealRulingType: AppealRulingType.RULING,
             appealRulingDate,
-            appealEventLogs: [],
+            appealEventLogs: appellantEvents,
           },
         }),
       )
@@ -1354,7 +1513,7 @@ describe('Prosecutor IndictmentOverview', () => {
             appealState: AppealCaseState.COMPLETED,
             appealCaseNumber: '555/2026',
             appealRulingDate,
-            appealEventLogs: [],
+            appealEventLogs: appellantEvents,
           },
         }),
       )
@@ -1459,6 +1618,152 @@ describe('Prosecutor IndictmentOverview', () => {
       },
     )
 
+    // A co-defendant who neither appealed nor was appealed against has no
+    // court of appeals verdict. The district court verdict still counts for
+    // them, so the two rounds can meet on one page.
+    describe('a co-defendant the appeal did not concern', () => {
+      const withCoDefendant = (
+        indictmentReviewDecision: IndictmentCaseReviewDecision | null,
+        theCase: Partial<WorkingCase> = {},
+      ) => {
+        const base = returnedCase(theCase)
+
+        return {
+          ...base,
+          defendants: [
+            ...(base.defendants ?? []),
+            {
+              id: 'co_defendant_id',
+              name: 'Co Defendant',
+              indictmentReviewDecision,
+            },
+          ],
+        }
+      }
+
+      it('is not decided on by the prosecutor who argued the appeal, and does not hold the others up', async () => {
+        const { container } = renderCase(
+          withCoDefendant(IndictmentCaseReviewDecision.ACCEPT),
+        )
+
+        await waitFor(() =>
+          expect(
+            container.querySelector(acceptOf('undecided_defendant_id')),
+          ).toBeInTheDocument(),
+        )
+        expect(
+          container.querySelector(acceptOf('co_defendant_id')),
+        ).not.toBeInTheDocument()
+        // Nor is the district court round theirs: they did not review it.
+        expect(
+          container.querySelector('#review-option-accept-co_defendant_id'),
+        ).not.toBeInTheDocument()
+
+        await userEvent.click(
+          screen.getByLabelText('Una Landsréttardómi', {
+            selector: acceptOf('undecided_defendant_id'),
+          }),
+        )
+
+        expect(
+          screen.getByRole('button', { name: 'Ljúka yfirlestri' }),
+        ).not.toBeDisabled()
+      })
+
+      it('is still decided on by the reviewer of the district court verdict, who can only accept it', async () => {
+        const { container } = renderCase(
+          withCoDefendant(null, {
+            indictmentReviewer: { id: reviewerUser.id },
+          }),
+          reviewerUser,
+        )
+
+        await waitFor(() =>
+          expect(
+            container.querySelector('#review-option-accept-co_defendant_id'),
+          ).not.toBeDisabled(),
+        )
+        expect(
+          container.querySelector('#review-option-appeal-co_defendant_id'),
+        ).toBeDisabled()
+        // The district court round is over for the defendants the court of
+        // appeals verdict counts for.
+        expect(
+          container.querySelector(
+            '#review-option-appeal-undecided_defendant_id',
+          ),
+        ).not.toBeInTheDocument()
+        // And the court of appeals verdict is not this user's to decide on.
+        expect(
+          container.querySelector(acceptOf('undecided_defendant_id')),
+        ).not.toBeInTheDocument()
+
+        await userEvent.click(
+          screen.getByLabelText('Una héraðsdómi', {
+            selector: '#review-option-accept-co_defendant_id',
+          }),
+        )
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Ljúka yfirlestri' }),
+        )
+        await userEvent.click(
+          await screen.findByRole('button', { name: 'Staðfesta' }),
+        )
+
+        await waitFor(() =>
+          expect(mockUpdateDefendants).toHaveBeenCalledWith('test_id', [
+            {
+              defendantId: 'co_defendant_id',
+              indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+            },
+          ]),
+        )
+      })
+
+      // The reviewer of the district court verdict often goes on to argue the
+      // appeal. Both decisions are then theirs, each confirmed on its own and
+      // named for its verdict.
+      it('gives a reviewer who argued the appeal both decisions, each with its own confirmation', async () => {
+        renderCase(
+          withCoDefendant(null, {
+            indictmentReviewer: { id: appealProsecutorUser.id },
+          }),
+        )
+
+        expect(
+          await screen.findByText('Ákvörðun um áfrýjun héraðsdóms'),
+        ).toBeInTheDocument()
+        expect(screen.getByText('Ákvörðun um áfrýjun')).toBeInTheDocument()
+
+        await userEvent.click(
+          screen.getByLabelText('Una héraðsdómi', {
+            selector: '#review-option-accept-co_defendant_id',
+          }),
+        )
+
+        // The court of appeals verdict is still undecided for one defendant.
+        expect(
+          screen.getByRole('button', { name: 'Ljúka yfirlestri' }),
+        ).toBeDisabled()
+
+        await userEvent.click(
+          screen.getByRole('button', { name: 'Ljúka yfirlestri héraðsdóms' }),
+        )
+        await userEvent.click(
+          await screen.findByRole('button', { name: 'Staðfesta' }),
+        )
+
+        await waitFor(() =>
+          expect(mockUpdateDefendants).toHaveBeenCalledWith('test_id', [
+            {
+              defendantId: 'co_defendant_id',
+              indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+            },
+          ]),
+        )
+      })
+    })
+
     // Until the court of appeals completes the appeal, and only where verdict
     // appeals are switched on, the page is the district court round's.
     it.each([
@@ -1468,7 +1773,7 @@ describe('Prosecutor IndictmentOverview', () => {
           verdictAppealCase: {
             id: 'verdict_appeal_case_id',
             appealState: AppealCaseState.READY_TO_COMPLETE,
-            appealEventLogs: [],
+            appealEventLogs: appellantEvents,
           },
         }),
         appealProsecutorUser,

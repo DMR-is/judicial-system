@@ -1,10 +1,10 @@
 'use strict'
 
 // Backfill APPEALED events so every existing appeal case records its appellant
-// in the event log - the single source the appellant is now read from (Phase 3).
-// Going forward the appellant is written when the appeal is made: out-of-court by
-// registerAppellant, in-court by the session-confirmation dual-write. This fills
-// in the history.
+// in the event log - the single source the appellant is now read from (Phase
+// 3). Going forward the appellant is written when the appeal is made:
+// out-of-court by registerAppellant, in-court by the session-confirmation
+// dual-write. This fills in the history.
 //
 // The appellant's side is reproduced exactly from the same legacy sources the
 // read still falls back to, so no appeal changes how it is displayed:
@@ -12,7 +12,8 @@
 //      postponed-appeal dates, prosecutor first, voided by an in-court ACCEPT.
 //      Request defence is collective, so no party is attached.
 //   2. Out-of-court ruling-order appeals (a ruling file, no in-court APPEAL
-//      decision) - DEFENDER when appealed_by_national_id is set, else PROSECUTOR.
+//      decision) - DEFENDER when appealed_by_national_id is set, else
+//      PROSECUTOR.
 //      The defence party (defendant / civil claimant) is resolved from that
 //      national id when it maps unambiguously to a single confirmed
 //      representative; left null otherwise (side still displays correctly, and

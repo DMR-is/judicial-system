@@ -50,7 +50,8 @@ describe('removeErrorMessageIfValid', () => {
     )
 
     expect(setErrorMessage).toHaveBeenCalledWith('')
-    // The newly failing rule is not surfaced while typing — that waits for blur.
+    // The newly failing rule is not surfaced while typing — that waits for
+    // blur.
     expect(setErrorMessage).not.toHaveBeenCalledWith(FORMAT)
   })
 

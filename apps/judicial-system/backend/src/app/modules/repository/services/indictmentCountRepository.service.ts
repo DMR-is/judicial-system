@@ -34,8 +34,8 @@ export type UpdateIndictmentCount = {
   speedLimit?: number | null
 }
 
-// Sequelize returns [affectedRows, rows] from update; naming the two halves keeps
-// the tuple from leaking to callers.
+// Sequelize returns [affectedRows, rows] from update; naming the two halves
+// keeps the tuple from leaking to callers.
 export type UpdatedIndictmentCounts = {
   numberOfAffectedRows: number
   indictmentCounts: IndictmentCount[]

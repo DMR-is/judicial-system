@@ -1,5 +1,6 @@
 import { Base64 } from 'js-base64'
 import { Transaction } from 'sequelize'
+import { Sequelize } from 'sequelize-typescript'
 
 import {
   BadRequestException,
@@ -8,6 +9,7 @@ import {
   Inject,
   NotFoundException,
 } from '@nestjs/common'
+import { InjectConnection } from '@nestjs/sequelize'
 
 import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
@@ -19,6 +21,7 @@ import {
   CaseIndictmentRulingDecision,
   CourtSessionRulingType,
   DefendantEventType,
+  getPresidingAppealJudge,
   IndictmentCaseNotificationType,
   isVerdictInfoChanged,
   PoliceFileTypeCode,
@@ -28,6 +31,7 @@ import {
 import { ServiceRequirement } from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../middleware'
+import { AppealVerdictService } from '../appeal-verdict/appealVerdict.service'
 import { InternalCaseService, PdfService } from '../case'
 import { DefendantService } from '../defendant'
 import { EventService } from '../event'
@@ -41,6 +45,7 @@ import {
   Case,
   CaseRepositoryService,
   Defendant,
+  User,
   Verdict,
   VerdictRepositoryService,
 } from '../repository'
@@ -80,6 +85,9 @@ export type VerdictServiceCertificateDelivery = {
   delivered: boolean
   caseId: string
   defendantId: string
+  // The certificate is of the court of appeals verdict, not the district
+  // court verdict
+  isAppealVerdict: boolean
 }
 
 export class VerdictService {
@@ -95,7 +103,10 @@ export class VerdictService {
     private readonly defendantService: DefendantService,
     @Inject(forwardRef(() => InternalCaseService))
     private readonly internalCaseService: InternalCaseService,
+    @Inject(forwardRef(() => AppealVerdictService))
+    private readonly appealVerdictService: AppealVerdictService,
     private readonly eventService: EventService,
+    @InjectConnection() private readonly sequelize: Sequelize,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
 
@@ -165,7 +176,8 @@ export class VerdictService {
           (defendant) => verdict.defendantId === defendant.id,
         )
 
-        // This prevents the creation of verdicts for defendants that do not belong to the case
+        // This prevents the creation of verdicts for defendants that do not
+        // belong to the case
         if (!currentDefendant) {
           throw new BadRequestException(
             `Defendant ${verdict.defendantId} of case ${caseId} does not exist`,
@@ -215,8 +227,9 @@ export class VerdictService {
       return update
     }
 
-    // rulingDate should be set, but the case completed guard can not guarantee its presence
-    // ensure that ruling date is present to prevent side effects in handle service requirement update
+    // rulingDate should be set, but the case completed guard can not guarantee
+    // its presence ensure that ruling date is present to prevent side effects
+    // in handle service requirement update
     if (!rulingDate) {
       throw new BadRequestException(
         'Missing rulingDate for service requirement update',
@@ -225,7 +238,8 @@ export class VerdictService {
 
     const currentVerdict = await this.findById(verdictId, transaction)
 
-    // prevent updating service requirement AGAIN after a verdict has been served by police and potentially override the service date
+    // prevent updating service requirement AGAIN after a verdict has been
+    // served by police and potentially override the service date
     if (
       currentVerdict.serviceRequirement === ServiceRequirement.REQUIRED &&
       currentVerdict.serviceDate
@@ -234,7 +248,8 @@ export class VerdictService {
         `Cannot update service requirement to ${update.serviceRequirement} - verdict ${verdictId} has already been served`,
       )
     }
-    // in case of repeated update, we ensure that service date is not set for specific service requirements
+    // in case of repeated update, we ensure that service date is not set for
+    // specific service requirements
     return {
       ...update,
       ...(update.serviceRequirement === ServiceRequirement.NOT_APPLICABLE
@@ -544,7 +559,8 @@ export class VerdictService {
       const documentName = `Dómur í máli ${theCase.courtCaseNumber}`
 
       const orderByDate = new Date(verdictFile.created)
-      // add two months because we don't want the order by date to be in the past when delivered to the police
+      // add two months because we don't want the order by date to be in the
+      // past when delivered to the police
       orderByDate.setMonth(orderByDate.getMonth() + 2)
 
       const originalAncestorCaseId =
@@ -579,7 +595,8 @@ export class VerdictService {
         ),
       })
 
-      // update existing verdict with the external document id returned from the police
+      // update existing verdict with the external document id returned from the
+      // police
       await this.updateVerdict(
         verdict,
         {
@@ -634,9 +651,24 @@ export class VerdictService {
     }
   }
 
-  async deliverVerdictServiceCertificatesToPolice(
-    transaction: Transaction,
-  ): Promise<VerdictServiceCertificateDelivery[]> {
+  // Each delivery is recorded in a transaction of its own. LÖKE has already
+  // taken the certificate, and in a transaction shared with the other
+  // defendants one failed insert would abort it and discard every record of
+  // the night, so all of them would be sent again the next night.
+  private async recordServiceCertificateDelivery(event: {
+    caseId: string
+    defendantId: string
+    eventType: DefendantEventType
+    verdictId?: string
+  }): Promise<void> {
+    await this.sequelize.transaction((transaction) =>
+      this.defendantService.createDefendantEvent(event, transaction),
+    )
+  }
+
+  async deliverVerdictServiceCertificatesToPolice(): Promise<
+    VerdictServiceCertificateDelivery[]
+  > {
     const defendantsWithCases =
       await this.internalCaseService.getIndictmentCaseDefendantsWithExpiredAppealDeadline()
 
@@ -645,7 +677,11 @@ export class VerdictService {
     for (const defendantWithCase of defendantsWithCases) {
       const { defendant, theCase } = defendantWithCase
 
-      const baseResult = { caseId: theCase.id, defendantId: defendant.id }
+      const baseResult = {
+        caseId: theCase.id,
+        defendantId: defendant.id,
+        isAppealVerdict: false,
+      }
       const user = theCase.judge
       if (!user) {
         this.logger.warn(
@@ -680,7 +716,7 @@ export class VerdictService {
               await this.internalCaseService.deliverCaseToPoliceWithFiles(
                 theCase,
                 {
-                  ...user,
+                  ...user.toJSON(),
                   created: user.created.toISOString(),
                   modified: user.modified.toISOString(),
                 } as TUser,
@@ -693,16 +729,13 @@ export class VerdictService {
               )
 
             if (isSuccess) {
-              await this.defendantService.createDefendantEvent(
-                {
-                  caseId: theCase.id,
-                  defendantId: defendant.id,
-                  eventType:
-                    DefendantEventType.VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
-                  verdictId: verdict.id,
-                },
-                transaction,
-              )
+              await this.recordServiceCertificateDelivery({
+                caseId: theCase.id,
+                defendantId: defendant.id,
+                eventType:
+                  DefendantEventType.VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+                verdictId: verdict.id,
+              })
             }
             delivered.push({ ...baseResult, delivered: isSuccess })
           })
@@ -718,12 +751,94 @@ export class VerdictService {
     return delivered
   }
 
+  // The court of appeals counterpart of
+  // deliverVerdictServiceCertificatesToPolice. LÖKE is not told who sends the
+  // certificate; the user names the actor in the failure log and notification:
+  // the presiding judge of the court of appeals, or the district court judge
+  // when the bench is not known.
+  async deliverAppealVerdictServiceCertificatesToPolice(): Promise<
+    VerdictServiceCertificateDelivery[]
+  > {
+    const defendantsWithCases =
+      await this.internalCaseService.getIndictmentCaseDefendantsWithExpiredAppealVerdictAppealDeadline()
+
+    const delivered: VerdictServiceCertificateDelivery[] = []
+
+    for (const { theCase, defendant, appealVerdict } of defendantsWithCases) {
+      const baseResult = {
+        caseId: theCase.id,
+        defendantId: defendant.id,
+        isAppealVerdict: true,
+      }
+      const user =
+        getPresidingAppealJudge<User>(theCase.verdictAppealCase) ??
+        theCase.judge
+
+      if (!user) {
+        this.logger.warn(
+          `Failed to upload court of appeals verdict service certificate pdf to police of defendant ${defendant.id} and case ${theCase.id}`,
+          { reason: 'court case user not found' },
+        )
+        delivered.push({ ...baseResult, delivered: false })
+        continue
+      }
+
+      try {
+        const pdf = await this.pdfService.getAppealVerdictServiceCertificatePdf(
+          theCase,
+          defendant,
+          appealVerdict,
+          await this.appealVerdictService.getDeliveredToDefenderName(
+            defendant,
+            appealVerdict,
+          ),
+        )
+
+        const isSuccess =
+          await this.internalCaseService.deliverCaseToPoliceWithFiles(
+            theCase,
+            {
+              ...user.toJSON(),
+              created: user.created.toISOString(),
+              modified: user.modified.toISOString(),
+            } as TUser,
+            [
+              {
+                type: PoliceDocumentType.BRTNG_RVBD_LANDRETTAR,
+                courtDocument: Base64.btoa(pdf.toString('binary')),
+              },
+            ],
+          )
+
+        if (isSuccess) {
+          await this.recordServiceCertificateDelivery({
+            caseId: theCase.id,
+            defendantId: defendant.id,
+            eventType:
+              DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+          })
+        }
+
+        delivered.push({ ...baseResult, delivered: isSuccess })
+      } catch (reason) {
+        this.logger.warn(
+          `Failed to upload court of appeals verdict service certificate pdf to police of defendant ${defendant.id} and case ${theCase.id}`,
+          { reason },
+        )
+        delivered.push({ ...baseResult, delivered: false })
+      }
+    }
+
+    return delivered
+  }
+
   async getAndSyncVerdict(
     verdict: Verdict,
     transaction: Transaction,
     user?: TUser,
   ) {
-    // check specifically a verdict that is delivered and service status hasn't been updated
+    // check specifically a verdict that is delivered and service status hasn't
+    // been updated
     if (verdict.externalPoliceDocumentId && !verdict.serviceStatus) {
       const verdictInfo = await this.policeService.getVerdictDocumentStatus(
         verdict.externalPoliceDocumentId,
@@ -777,7 +892,8 @@ export class VerdictService {
           const verdict = getLatestVerdict(defendant.verdicts)
 
           if (verdict?.externalPoliceDocumentId) {
-            // Replace the verdict if an older one has already been sent to police
+            // Replace the verdict if an older one has already been sent to
+            // police
             await this.verdictRepositoryService.create(
               {
                 defendantId: defendant.id,

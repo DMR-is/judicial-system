@@ -53,7 +53,8 @@ export const LegalRightsProtectorInputFields = ({
               lawyerNationalId,
               lawyerEmail,
               lawyerPhoneNumber,
-              // if court makes any lawyer changes we default to not sharing the request
+              // if court makes any lawyer changes we default to not sharing the
+              // request
               ...(isDistrictCourtUser(user)
                 ? {
                     lawyerAccessToRequest: RequestSharedWhen.OBLIGATED,

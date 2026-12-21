@@ -2,7 +2,8 @@ import { Transaction } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
-import { MessageType } from '@judicial/judicial-system/message'
+import { ForbiddenException } from '@nestjs/common'
+
 import {
   AppealCaseState,
   AppealCaseTransition,
@@ -103,22 +104,10 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
     ],
   } as unknown as Case
 
-  const dto: TransitionAppealCaseDto = {
-    transition: AppealCaseTransition.WITHDRAW_APPEAL,
-    defendantId,
-  }
-
   const appealedEvent = (id: string, created: string) =>
     ({
       defendantId: id,
       eventType: AppealEventType.APPEALED,
-      created: new Date(created),
-    } as AppealEventLog)
-
-  const withdrawnEvent = (id: string, created: string) =>
-    ({
-      defendantId: id,
-      eventType: AppealEventType.APPEAL_WITHDRAWN,
       created: new Date(created),
     } as AppealEventLog)
 
@@ -195,7 +184,15 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
     }
   })
 
-  describe('one of several appellants withdraws', () => {
+  // The appeal is the public prosecution office's to withdraw. A defender asks
+  // for it on the event log route (requestVerdictAppealWithdrawal.spec.ts); the
+  // transition is refused whoever the defender represents. The role rule turns
+  // the request away before the handler - this is the service holding the same
+  // line behind it.
+  describe.each([
+    ['their own standing appeal', defendantId],
+    ['the appeal of a defendant they do not represent', otherDefendantId],
+  ])('a defender withdraws %s', (_description, withdrawnDefendantId) => {
     let then: Then
 
     beforeEach(async () => {
@@ -206,326 +203,23 @@ describe('LimitedAccessAppealCaseController - Withdraw verdict appeal', () => {
         appealedEvent(otherDefendantId, '2026-06-05T09:00:00Z'),
       ])
 
-      then = await givenWhenThen(theCase, appealCase, dto)
-    })
-
-    it('should record an APPEAL_WITHDRAWN event for that defendant alone', () => {
-      expect(then.error).toBeUndefined()
-      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
-        1,
-      )
-      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          caseId,
-          appealCaseId,
-          eventType: AppealEventType.APPEAL_WITHDRAWN,
-          defendantId,
-        }),
-        { transaction },
-      )
-    })
-
-    it('should clear the appeal date mirrored onto the verdict', () => {
-      expect(mockVerdictRepositoryService.update).toHaveBeenCalledWith(
-        caseId,
-        defendantId,
-        verdictId,
-        { appealDate: null },
-        { transaction },
-      )
-    })
-
-    // No appeal remains for this defendant, so the appeal appointment goes with
-    // the withdrawal even though another defendant's appeal keeps the case open.
-    it('should clear the appeal defender recorded on the defendant', () => {
-      expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
-        caseId,
-        defendantId,
-        {
-          appealDefenderName: null,
-          appealDefenderNationalId: null,
-          appealDefenderEmail: null,
-          appealDefenderPhoneNumber: null,
-          isAppealDefenderConfirmed: null,
-        },
-        { transaction },
-      )
-    })
-
-    it('should soft-delete that defendant appeal declaration files only', () => {
-      expect(mockFileService.deleteCaseFile).toHaveBeenCalledTimes(1)
-      expect(mockFileService.deleteCaseFile).toHaveBeenCalledWith(
-        theCase,
-        declarationFile,
-        transaction,
-      )
-      expect(mockFileService.deleteCaseFile).not.toHaveBeenCalledWith(
-        theCase,
-        otherDefendantDeclarationFile,
-        transaction,
-      )
-    })
-
-    // The verdict appeal stands as long as anyone is still appealing it, so neither the
-    // appeal case nor the notification moves.
-    it('should leave the appeal case standing', () => {
-      expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
-      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
-      expect(then.result).toBe(appealCase)
-    })
-  })
-
-  describe('the last appellant withdraws', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      ;(
-        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
-      ).mockResolvedValue([
-        appealedEvent(defendantId, '2026-06-04T13:34:00Z'),
-        appealedEvent(otherDefendantId, '2026-06-05T09:00:00Z'),
-        withdrawnEvent(otherDefendantId, '2026-06-06T09:00:00Z'),
-      ])
-
-      then = await givenWhenThen(theCase, appealCase, dto)
-    })
-
-    it('should withdraw the appeal case itself', () => {
-      expect(then.error).toBeUndefined()
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
-        appealCaseId,
-        { appealState: AppealCaseState.WITHDRAWN },
-        { transaction },
-      )
-    })
-
-    it('should soft-delete that defendant appeal declaration files', () => {
-      expect(mockFileService.deleteCaseFile).toHaveBeenCalledWith(
-        theCase,
-        declarationFile,
-        transaction,
-      )
-    })
-
-    it('should notify that the appeal was withdrawn', () => {
-      expect(queueMessagesAfterCommit).toHaveBeenCalled()
-    })
-
-    // The court of appeals has no case number yet, so it learns who appeals
-    // with the number.
-    it('should not send the defendant to the court of appeals', () => {
-      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
-        }),
-      )
-    })
-  })
-
-  // The court would otherwise go on holding that the defendant appealed.
-  describe('the last appellant withdraws from an appeal the court of appeals has numbered', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      const numberedAppealCase = {
-        ...appealCase,
-        appealCaseNumber: '100/2026',
-      } as AppealCase
-
-      ;(
-        mockAppealCaseRepositoryService.findById as jest.Mock
-      ).mockResolvedValue(numberedAppealCase)
-      ;(
-        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
-      ).mockResolvedValue([appealedEvent(defendantId, '2026-06-04T13:34:00Z')])
-
-      then = await givenWhenThen(theCase, numberedAppealCase, dto)
-    })
-
-    it('should withdraw the appeal case and send the defendant to the court of appeals', () => {
-      expect(then.error).toBeUndefined()
-      expect(mockAppealCaseRepositoryService.update).toHaveBeenCalledWith(
-        appealCaseId,
-        { appealState: AppealCaseState.WITHDRAWN },
-        { transaction },
-      )
-      expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
-        type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
-        user: defender,
-        caseId,
-        elementId: [appealCaseId, defendantId],
-      })
-    })
-
-    // Withdrawing their own appeal and being left with none are one change.
-    it('should send the defendant once', () => {
-      expect(
-        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
-          ([message]) =>
-            message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
-        ),
-      ).toHaveLength(1)
-    })
-  })
-
-  // The prosecution may appeal the same defendant's verdict; that appeal is the
-  // other side's and keeps the case standing when the defendant withdraws.
-  describe('the last defendant withdraws while the prosecution still appeals', () => {
-    let then: Then
-
-    beforeEach(async () => {
-      ;(
-        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
-      ).mockResolvedValue([
-        appealedEvent(defendantId, '2026-06-04T13:34:00Z'),
-        {
-          defendantId,
-          eventType: AppealEventType.APPEALED,
-          userRole: UserRole.PROSECUTOR,
-          created: new Date('2026-06-05T09:00:00Z'),
-        } as AppealEventLog,
-      ])
-
-      then = await givenWhenThen(theCase, appealCase, dto)
-    })
-
-    it('should withdraw the defendant appeal but leave the appeal case standing', () => {
-      expect(then.error).toBeUndefined()
-      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: AppealEventType.APPEAL_WITHDRAWN,
-          defendantId,
-        }),
-        { transaction },
-      )
-      expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
-    })
-
-    // The prosecution appeal against this defendant still needs a confirmed
-    // appeal advocate on the row.
-    it('should keep the appeal defender while the prosecution appeal stands', () => {
-      expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
-    })
-  })
-
-  // Only the prosecution's own appeal or withdrawal changes what the court of
-  // appeals is told about the prosecution, while the defendant is told again.
-  describe('the defence withdraws from an appeal the court of appeals has numbered', () => {
-    beforeEach(async () => {
-      const numberedAppealCase = {
-        ...appealCase,
-        appealCaseNumber: '100/2026',
-      } as AppealCase
-
-      ;(
-        mockAppealCaseRepositoryService.findById as jest.Mock
-      ).mockResolvedValue(numberedAppealCase)
-      ;(
-        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
-      ).mockResolvedValue([
-        appealedEvent(defendantId, '2026-06-04T13:34:00Z'),
-        {
-          defendantId,
-          eventType: AppealEventType.APPEALED,
-          userRole: UserRole.PROSECUTOR,
-          created: new Date('2026-06-05T09:00:00Z'),
-        } as AppealEventLog,
-      ])
-
-      await givenWhenThen(theCase, numberedAppealCase, dto)
-    })
-
-    it('should not send the prosecution to the court of appeals', () => {
-      expect(queueMessagesAfterCommit).not.toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_PROSECUTION,
-        }),
-      )
-    })
-
-    it('should send the defendant to the court of appeals once', () => {
-      expect(
-        (queueMessagesAfterCommit as jest.Mock).mock.calls.filter(
-          ([message]) =>
-            message.type === MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
-        ),
-      ).toEqual([
-        [
-          {
-            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_DEFENDANT,
-            user: defender,
-            caseId,
-            elementId: [appealCaseId, defendantId],
-          },
-        ],
-      ])
-    })
-  })
-
-  describe('withdrawals that are not allowed', () => {
-    it('should reject a withdrawal that names no defendant', async () => {
-      const then = await givenWhenThen(theCase, appealCase, {
+      then = await givenWhenThen(theCase, appealCase, {
         transition: AppealCaseTransition.WITHDRAW_APPEAL,
+        defendantId: withdrawnDefendantId,
       })
-
-      expect(then.error).toBeDefined()
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-      expect(mockFileService.deleteCaseFile).not.toHaveBeenCalled()
     })
 
-    it('should reject a withdrawal by someone who is not the confirmed defender', async () => {
-      const then = await givenWhenThen(theCase, appealCase, {
-        transition: AppealCaseTransition.WITHDRAW_APPEAL,
-        defendantId: otherDefendantId,
-      })
-
-      expect(then.error).toBeDefined()
-      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
-      expect(mockFileService.deleteCaseFile).not.toHaveBeenCalled()
+    it('should be refused', () => {
+      expect(then.error).toBeInstanceOf(ForbiddenException)
     })
 
-    it('should reject a withdrawal when the defendant is not appealing', async () => {
-      ;(
-        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
-      ).mockResolvedValue([
-        appealedEvent(defendantId, '2026-06-04T13:34:00Z'),
-        withdrawnEvent(defendantId, '2026-06-05T09:00:00Z'),
-      ])
-
-      const then = await givenWhenThen(theCase, appealCase, dto)
-
-      expect(then.error).toBeDefined()
+    it('should leave the appeal as it was', () => {
       expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
       expect(mockVerdictRepositoryService.update).not.toHaveBeenCalled()
+      expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
       expect(mockFileService.deleteCaseFile).not.toHaveBeenCalled()
-    })
-
-    // A defendant may appeal again while the deadline runs, so a withdrawal
-    // followed by a fresh appeal leaves them standing.
-    it('should allow a withdrawal after the defendant appealed again', async () => {
-      ;(
-        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
-      ).mockResolvedValue([
-        appealedEvent(defendantId, '2026-06-04T13:34:00Z'),
-        withdrawnEvent(defendantId, '2026-06-05T09:00:00Z'),
-        appealedEvent(defendantId, '2026-06-06T09:00:00Z'),
-      ])
-
-      const then = await givenWhenThen(theCase, appealCase, dto)
-
-      expect(then.error).toBeUndefined()
-      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eventType: AppealEventType.APPEAL_WITHDRAWN,
-          defendantId,
-        }),
-        { transaction },
-      )
-      expect(mockFileService.deleteCaseFile).toHaveBeenCalledWith(
-        theCase,
-        declarationFile,
-        transaction,
-      )
+      expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
     })
   })
 })

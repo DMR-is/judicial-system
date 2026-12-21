@@ -1,6 +1,7 @@
 import type { InstitutionUser } from '@judicial/judicial-system/types'
 import {
   hasAllAppealJudges,
+  isAppealVerdictInEffect,
   isCourtOfAppealsUser,
   isPrisonAdminUser,
   isPrisonSystemUser,
@@ -199,9 +200,15 @@ export const getAppealVerdictReviewedDate = (
  * The items of the review block on the Court of Appeals' verdict: who reviewed
  * it, then the decisions and the sign-off date once there are any. Empty with
  * no appeal prosecutor - the block is then left out.
+ *
+ * Only the defendants that verdict counts for are asked: a decision stored on
+ * a co-defendant the appeal did not concern is not a decision on it.
  */
 export const getAppealVerdictReviewSectionItems = <T>(
-  workingCase: Pick<WorkingCase, 'appealProsecutor' | 'defendants'>,
+  workingCase: Pick<
+    WorkingCase,
+    'appealProsecutor' | 'defendants' | 'verdictAppealCase'
+  >,
   items: {
     reviewer: T
     decision: (lines: AppealVerdictReviewDecisionLine[]) => T
@@ -212,8 +219,11 @@ export const getAppealVerdictReviewSectionItems = <T>(
     return []
   }
 
-  const lines = getAppealVerdictReviewDecisionLines(workingCase.defendants)
-  const reviewedDate = getAppealVerdictReviewedDate(workingCase.defendants)
+  const defendants = (workingCase.defendants ?? []).filter((defendant) =>
+    isAppealVerdictInEffect(workingCase.verdictAppealCase, defendant.id),
+  )
+  const lines = getAppealVerdictReviewDecisionLines(defendants)
+  const reviewedDate = getAppealVerdictReviewedDate(defendants)
 
   return [
     items.reviewer,

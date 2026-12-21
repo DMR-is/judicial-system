@@ -2077,6 +2077,7 @@ const caseLevelAppealDecisions = [
 
 describe('isCourtRecordStepValidRC', () => {
   const validCase = {
+    defendants: [{ id: 'd1' }],
     appealDecisions: caseLevelAppealDecisions,
     courtStartDate: ISO_DATE,
     courtLocation: 'Dómsalur 1',
@@ -2122,6 +2123,51 @@ describe('isCourtRecordStepValidRC', () => {
     expect(isCourtRecordStepValidRC(workingCase)).toBe(false)
   })
 
+  test('is false while a defendant has no appeal decision of its own', () => {
+    const workingCase = {
+      ...validCase,
+      defendants: [{ id: 'd1' }, { id: 'd2' }],
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'd1',
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+    } as WorkingCase
+
+    expect(isCourtRecordStepValidRC(workingCase)).toBe(false)
+  })
+
+  test('is true when every defendant has an appeal decision', () => {
+    const workingCase = {
+      ...validCase,
+      defendants: [{ id: 'd1' }, { id: 'd2' }],
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'd1',
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'd2',
+          decision: CaseAppealDecision.POSTPONE,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+    } as WorkingCase
+
+    expect(isCourtRecordStepValidRC(workingCase)).toBe(true)
+  })
+
   test('ignores appeal decisions that belong to a ruling order', () => {
     const workingCase = {
       ...validCase,
@@ -2137,6 +2183,7 @@ describe('isCourtRecordStepValidRC', () => {
 
 describe('isCourtRecordStepValidIC', () => {
   const validCase = {
+    defendants: [{ id: 'd1' }],
     appealDecisions: caseLevelAppealDecisions,
     sessionArrangements: SessionArrangements.ALL_PRESENT,
     courtStartDate: ISO_DATE,
@@ -2202,6 +2249,51 @@ describe('isCourtRecordStepValidIC', () => {
     } as WorkingCase
 
     expect(isCourtRecordStepValidIC(workingCase)).toBe(false)
+  })
+
+  test('is false while a defendant has no appeal decision of its own', () => {
+    const workingCase = {
+      ...validCase,
+      defendants: [{ id: 'd1' }, { id: 'd2' }],
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'd1',
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+    } as WorkingCase
+
+    expect(isCourtRecordStepValidIC(workingCase)).toBe(false)
+  })
+
+  test('is true when every defendant has an appeal decision', () => {
+    const workingCase = {
+      ...validCase,
+      defendants: [{ id: 'd1' }, { id: 'd2' }],
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'd1',
+          decision: CaseAppealDecision.ACCEPT,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: 'd2',
+          decision: CaseAppealDecision.POSTPONE,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+    } as WorkingCase
+
+    expect(isCourtRecordStepValidIC(workingCase)).toBe(true)
   })
 })
 

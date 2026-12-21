@@ -10,7 +10,6 @@ import {
 
 import {
   AppealCaseState,
-  AppealDecisionPartyRole,
   AppealEventType,
   CaseAppealDecision,
   CaseFileCategory,
@@ -43,15 +42,16 @@ import {
 
 import { getRequestTransaction } from '../../../middleware'
 import {
-  caseLevelAppealDecisionRow,
   getCaseLevelAppealInfo,
   getVerdictAppealOutcomeOverride,
   hasOutOfCourtAppeal,
+  isRequestCaseProsecutionAppealStanding,
   // Whole-day rule for midnight verdict-appeal statement deadlines. Distinct
   // from the local `isStatementDeadlineExpired` in getAppealCaseInfo, which
   // uses an exact-instant comparison for ruling-appeal statement deadlines.
   isStatementDeadlineExpired as isMidnightStatementDeadlineExpired,
   resolveDefenceParties,
+  standingRequestCaseAppellantDefendantIds,
 } from '../../appeal-case'
 import { getMostPermissiveRequestSharedWithDefenderForNationalId } from '../../defendant/requestSharedWithDefender.logic'
 import {
@@ -92,18 +92,20 @@ export interface AppealCaseInfo {
   appealedDate?: Date
   appealedInCourt?: boolean
   appealedOutOfCourt?: boolean
+  isProsecutionAppealStanding?: boolean
+  standingAppellantDefendantIds?: string[]
   statementDeadline?: Date
   isStatementDeadlineExpired?: boolean
 }
 
-// The defence party (defendant / civil claimant) that appealed out of court, from
-// the APPEALED event log. Replaces the frozen appealedByNationalId as the way the
-// web names the appellant and gates its appeal files - the web resolves the
-// party's *current* defender / spokesperson. Empty for prosecution appeals (no
-// party on the event) and for request-case appeals filed before the defence's
-// appeal was recorded per defendant; in-court appeals are handled by the caller
-// (appealedInCourt), matching the old single-valued national id, which was null
-// for them.
+// The defence party (defendant / civil claimant) that appealed out of court,
+// from the APPEALED event log. Replaces the frozen appealedByNationalId as the
+// way the web names the appellant and gates its appeal files - the web resolves
+// the party's *current* defender / spokesperson. Empty for prosecution appeals
+// (no party on the event) and for request-case appeals filed before the
+// defence's appeal was recorded per defendant; in-court appeals are handled by
+// the caller (appealedInCourt), matching the old single-valued national id,
+// which was null for them.
 export const getAppealedByPartyFromEvents = (
   appealCase: AppealCase,
 ): { appealedByDefendantId?: string; appealedByCivilClaimantId?: string } => {
@@ -180,12 +182,28 @@ export const getAppealCaseInfo = (
 
   // A party filed this appeal itself rather than it being recorded in the court
   // record. Read from the event origin, so it is meaningful for case-level
-  // appeals too - unlike appealedInCourt above, which is derived from the ruling's
-  // decision rows and is therefore always false without a ruling file. The court
-  // record cannot take such an appeal away, so the appeal decision UI locks on it.
+  // appeals too - unlike appealedInCourt above, which is derived from the
+  // ruling's decision rows and is therefore always false without a ruling file.
+  // The court record cannot take such an appeal away, so the appeal decision UI
+  // locks on it.
   const appealedOutOfCourt = hasOutOfCourtAppeal(
     appealCase.appealEventLogs ?? [],
   )
+
+  // Who still appeals a request case's ruling, where each appellant withdraws
+  // its own appeal and the appeal stands while any of them does. The fields
+  // above keep saying who appealed, which is what decides the appeal files a
+  // user sees; these are what the web names the appellants from. Both are
+  // empty once every appellant has withdrawn.
+  const standingAppellants =
+    isRequestCase(theCase.type) && !rulingFileId
+      ? {
+          isProsecutionAppealStanding:
+            isRequestCaseProsecutionAppealStanding(appealCase),
+          standingAppellantDefendantIds:
+            standingRequestCaseAppellantDefendantIds(theCase, appealCase),
+        }
+      : {}
 
   let statementDeadline: Date | undefined
   let isStatementDeadlineExpired: boolean | undefined
@@ -201,6 +219,7 @@ export const getAppealCaseInfo = (
     appealedDate,
     appealedInCourt,
     appealedOutOfCourt,
+    ...standingAppellants,
     statementDeadline,
     isStatementDeadlineExpired,
   }
@@ -667,6 +686,7 @@ const getDefenceUserRepresentedDefendantIds = (
 // the same status the stripped dates hide.
 const DEFENDANT_VERDICT_DETAIL_EVENT_TYPES = new Set<DefendantEventType>([
   DefendantEventType.VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+  DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
   DefendantEventType.VERDICT_DELIVERED_TO_NATIONAL_COMMISSIONERS_OFFICE,
   DefendantEventType.SENT_TO_PRISON_ADMIN,
   DefendantEventType.OPENED_BY_PRISON_ADMIN,
@@ -862,8 +882,8 @@ const getDefenceUserDefendants = (
 } => {
   // Request-case hearings cover all defendants together. Keep every defendant
   // visible to the logged-in defender (who may only represent one of them).
-  // Indictment filtering below keys off isDefenderChoiceConfirmed, which R-cases
-  // leave null — do not reuse that path for request cases.
+  // Indictment filtering below keys off isDefenderChoiceConfirmed, which
+  // R-cases leave null — do not reuse that path for request cases.
   if (isRequestCase(theCase.type)) {
     return {
       defendants: theCase.defendants,
@@ -1050,7 +1070,7 @@ const transformCase = (
       }
     : {}
 
-  const caseLevelAppealInfo = getCaseLevelAppealInfo(theCase)
+  const caseLevelAppealInfo = getCaseLevelAppealInfo(theCase, user)
   const defenceVerdictAppealPartyIds =
     isDefence && user
       ? getDefenceUserVerdictAppealPartyIds(theCase, user.nationalId)
@@ -1091,25 +1111,6 @@ const transformCase = (
     ...stateOverride,
     ...caseTypeInfo,
     ...caseLevelAppealInfo,
-    // The in-court appeal decision + announcement columns were dropped; project
-    // them from the case-level appeal_decision rows so the court record and
-    // appeal-sections UI keep reading the same fields.
-    accusedAppealDecision: caseLevelAppealDecisionRow(
-      theCase,
-      AppealDecisionPartyRole.DEFENDANT,
-    )?.decision,
-    prosecutorAppealDecision: caseLevelAppealDecisionRow(
-      theCase,
-      AppealDecisionPartyRole.PROSECUTOR,
-    )?.decision,
-    accusedAppealAnnouncement: caseLevelAppealDecisionRow(
-      theCase,
-      AppealDecisionPartyRole.DEFENDANT,
-    )?.announcement,
-    prosecutorAppealAnnouncement: caseLevelAppealDecisionRow(
-      theCase,
-      AppealDecisionPartyRole.PROSECUTOR,
-    )?.announcement,
     ...appealCaseOverride,
     ...rulingOrderAppealCasesOverride,
     ...verdictAppealCaseOverride,
@@ -1259,12 +1260,14 @@ const transformCase = (
       theCase.eventLogs,
     ),
     eventLogs: undefined,
-    // Prison system users should not see rulingModifiedHistory for request cases
+    // Prison system users should not see rulingModifiedHistory for request
+    // cases
     rulingModifiedHistory:
       isRequestCase(theCase.type) && isPrisonSystemUser(user)
         ? undefined
         : theCase.rulingModifiedHistory,
-    // Nor why a request was resent, until the request itself is shared with them
+    // Nor why a request was resent, until the request itself is shared with
+    // them
     caseResentExplanation:
       isRequestCase(theCase.type) &&
       isLimitedAccess &&

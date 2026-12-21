@@ -11,6 +11,7 @@ import {
 import { ApiProperty } from '@nestjs/swagger'
 
 import {
+  AppealCaseNotificationType,
   DefendantNotificationType,
   IndictmentCaseNotificationType,
 } from '@judicial/judicial-system/types'
@@ -58,13 +59,21 @@ export class InstitutionContact extends Model {
     values: [
       ...Object.values(IndictmentCaseNotificationType),
       ...Object.values(DefendantNotificationType),
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
     ],
   })
   @ApiProperty({
     enum: [
       ...Object.values(IndictmentCaseNotificationType),
       ...Object.values(DefendantNotificationType),
+      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
     ],
   })
-  type!: IndictmentCaseNotificationType | DefendantNotificationType
+  type!:
+    | IndictmentCaseNotificationType
+    | DefendantNotificationType
+    | AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT
+    | AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED
 }

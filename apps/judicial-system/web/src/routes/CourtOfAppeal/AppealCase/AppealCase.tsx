@@ -94,7 +94,8 @@ const AppealCase: FC = () => {
     : targetAppealCase
 
   // Prompt the user to confirm the allocation while a role is still unfilled or
-  // an allocation differs from what is saved; otherwise it is already confirmed.
+  // an allocation differs from what is saved; otherwise it is already
+  // confirmed.
   const nextButtonText =
     isAnyRoleUnfilled(roles) || hasUnsavedRoleChanges(targetAppealCase, roles)
       ? 'Staðfesta úthlutun'

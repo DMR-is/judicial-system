@@ -224,7 +224,8 @@ interface PageProps {
   isLoading: boolean
   notFound: boolean
   isExtension?: boolean
-  // These props are optional because not all pages need them, f.x. SignedVerdictOverview page
+  // These props are optional because not all pages need them, f.x.
+  // SignedVerdictOverview page
   onNavigationTo?: (destination: keyof stepValidationsType) => Promise<unknown>
   isValid?: boolean
 }

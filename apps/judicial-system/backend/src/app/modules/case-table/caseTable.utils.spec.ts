@@ -201,8 +201,8 @@ describe('caseTable.utils', () => {
   })
 
   describe('getAttributes', () => {
-    // canCancelAppeal (via userIsAppellant) only sees the attributes fetched for
-    // the user's role, so every case column it reads must be listed here
+    // canCancelAppeal (via userIsAppellant) only sees the attributes fetched
+    // for the user's role, so every case column it reads must be listed here
     it('fetches the case attributes canCancelAppeal reads for prosecution users', () => {
       const attributes = getAttributes([], prosecutionUser('p-1'))
       expect(attributes).toEqual(expect.arrayContaining(['type']))
@@ -212,6 +212,38 @@ describe('caseTable.utils', () => {
       const attributes = getAttributes([], defenceUser('1111111111'))
       expect(attributes).toEqual(expect.arrayContaining(['type']))
       expect(attributes).not.toContain('defenderNationalId')
+    })
+  })
+
+  // Whether a request case's appellant still has an appeal to withdraw turns
+  // on the order of its APPEALED and APPEAL_WITHDRAWN events, so the events
+  // have to arrive with the time they were recorded.
+  describe('the appeal events canCancelAppeal reads', () => {
+    type IncludeShape = {
+      as?: string
+      attributes?: string[]
+      include?: IncludeShape[]
+    }
+
+    const appealEventLogAttributes = (user: User) => {
+      const [includes] = getAllIncludes({}, [], user) as [
+        IncludeShape[],
+        unknown,
+      ]
+
+      return includes
+        .find((include) => include.as === 'appealCase')
+        ?.include?.find((include) => include.as === 'appealEventLogs')
+        ?.attributes
+    }
+
+    it.each([
+      ['prosecution', prosecutionUser('p-1')],
+      ['defence', defenceUser('1111111111')],
+    ])('are fetched with their time for %s users', (_, user) => {
+      expect(appealEventLogAttributes(user)).toEqual(
+        expect.arrayContaining(['eventType', 'userRole', 'created']),
+      )
     })
   })
 
@@ -559,10 +591,9 @@ describe('caseTable.utils', () => {
       ).toBe(false)
     })
 
-    // Request cases have one collective appeal and the prosecution's appeal takes
-    // precedence, so the defender cannot withdraw when the prosecution also
-    // appealed - only the prosecution can.
-    it('returns false for the defender of a request case when the prosecution also appealed', () => {
+    // Each appellant of a request case withdraws its own appeal, so the
+    // defender may withdraw theirs when the prosecution also appealed.
+    it('returns true for the defender of a request case when the prosecution also appealed', () => {
       expect(
         canCancelAppeal(
           {
@@ -575,12 +606,40 @@ describe('caseTable.utils', () => {
           } as unknown as Case,
           defenceUser('1111111111'),
         ),
-      ).toBe(false)
+      ).toBe(true)
     })
 
-    // Prosecution precedence is request-case only: a dismissed indictment appeal
-    // is per party, so the defender of an appealing defendant may withdraw even
-    // when the prosecution also appealed.
+    it('returns false for a defender who has withdrawn, while another defendant of the request case still appeals', () => {
+      const appealedAt = new Date('2026-01-10T10:00:00Z')
+      const withdrawnAt = new Date('2026-01-11T10:00:00Z')
+      const row = {
+        type: CaseType.CUSTODY,
+        defendants: [
+          { id: 'a', defenderNationalId: '1111111111' },
+          { id: 'c', defenderNationalId: '2222222222' },
+        ],
+        appeal: {
+          appealState: AppealCaseState.APPEALED,
+          appealEventLogs: [
+            { ...defenderAppealed, defendantId: 'a', created: appealedAt },
+            { ...defenderAppealed, defendantId: 'c', created: appealedAt },
+            {
+              eventType: AppealEventType.APPEAL_WITHDRAWN,
+              userRole: UserRole.DEFENDER,
+              defendantId: 'a',
+              created: withdrawnAt,
+            },
+          ],
+        },
+      } as unknown as Case
+
+      expect(canCancelAppeal(row, defenceUser('1111111111'))).toBe(false)
+      expect(canCancelAppeal(row, defenceUser('2222222222'))).toBe(true)
+    })
+
+    // Prosecution precedence is request-case only: a dismissed indictment
+    // appeal is per party, so the defender of an appealing defendant may
+    // withdraw even when the prosecution also appealed.
     it('returns true for the confirmed defender of a dismissed indictment even when the prosecution also appealed', () => {
       expect(
         canCancelAppeal(

@@ -4,16 +4,13 @@ import type {
   AppealCase,
   AppealEventLog,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import {
-  AppealCaseState,
-  AppealEventType,
-} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 
 // The web's UserRole is the generated GraphQL enum, not the one the shared list
-// is typed with, so the two are compared as the strings they both are - the same
-// way isProsecutionUser does it.
+// is typed with, so the two are compared as the strings they both are - the
+// same way isProsecutionUser does it.
 const prosecutionRoleNames: string[] = prosecutionRoles
 
 const isProsecutionEvent = (eventLog: AppealEventLog): boolean =>
@@ -64,8 +61,8 @@ export const getProsecutionVerdictAppealDate = (
 
 /**
  * The bullet every card shows once the prosecution has appealed a defendant's
- * verdict - the reviewer's own overview, the public prosecution office's and the
- * defence's - so the three tell the same story in the same words.
+ * verdict - the reviewer's own overview, the public prosecution office's and
+ * the defence's - so the three tell the same story in the same words.
  */
 export const getProsecutionVerdictAppealItem = (
   verdictAppealCase: Pick<AppealCase, 'appealEventLogs'> | null | undefined,
@@ -127,21 +124,3 @@ export const defendantHasStandingVerdictAppeal = (
     latestDefence?.eventType === AppealEventType.APPEALED
   )
 }
-
-/**
- * Whether the review decision is no longer the reviewer's to change, because
- * the appeal it made has moved on.
- *
- * Mirrors the backend rule in defendant.service: a review decision may only
- * change while the verdict appeal case is APPEALED or WITHDRAWN. Every later
- * state - received by the court of appeals, and completed after it - refuses
- * the change, so the page must not offer it.
- */
-export const isVerdictAppealPastReview = (
-  verdictAppealCase: Pick<AppealCase, 'appealState'> | null | undefined,
-): boolean =>
-  Boolean(
-    verdictAppealCase &&
-      verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
-      verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN,
-  )

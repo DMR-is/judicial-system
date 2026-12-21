@@ -159,6 +159,15 @@ export class AppealCase {
   @Field(() => Boolean, { nullable: true })
   readonly appealedOutOfCourt?: boolean
 
+  // Who still appeals a request case's ruling: each appellant withdraws its
+  // own appeal, and the appeal stands while any of them does. Not set on the
+  // appeals of an indictment case.
+  @Field(() => Boolean, { nullable: true })
+  readonly isProsecutionAppealStanding?: boolean
+
+  @Field(() => [ID], { nullable: true })
+  readonly standingAppellantDefendantIds?: string[]
+
   @Field(() => String, { nullable: true })
   readonly statementDeadline?: string
 
@@ -172,7 +181,8 @@ export class AppealCase {
   readonly rulingFile?: CaseFile
 
   // Only carried by a verdict appeal case: the backend folds the event log of a
-  // ruling appeal into the appealedBy* fields above and strips it from the payload.
+  // ruling appeal into the appealedBy* fields above and strips it from the
+  // payload.
   @Field(() => [AppealEventLog], { nullable: true })
   readonly appealEventLogs?: AppealEventLog[]
 
@@ -185,7 +195,8 @@ export class AppealCase {
   @Field(() => [AppealSummons], { nullable: true })
   readonly sentAppealSummonses?: AppealSummons[]
 
-  // Only a verdict appeal carries sessions; a ruling appeal is decided on the papers.
+  // Only a verdict appeal carries sessions; a ruling appeal is decided on the
+  // papers.
   @Field(() => [AppealCourtSession], { nullable: true })
   readonly courtSessions?: AppealCourtSession[]
 

@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/sequelize'
 import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
 import {
+  AppealCaseNotificationType,
   DefendantNotificationType,
   IndictmentCaseNotificationType,
 } from '@judicial/judicial-system/types'
@@ -22,7 +23,9 @@ export class InstitutionContactRepositoryService {
     institutionId: string,
     notificationType:
       | IndictmentCaseNotificationType
-      | DefendantNotificationType,
+      | DefendantNotificationType
+      | AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT
+      | AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
   ): Promise<string | null> {
     if (!institutionId) {
       this.logger.debug('No institution ID provided')

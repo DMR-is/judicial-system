@@ -31,7 +31,8 @@ const VerdictAppealDecisionChoice: FC<Props> = (props) => {
       hideLegend
       className={styles.gridRow}
     >
-      {/* In the order the design draws them: accept, then take the appeal period. */}
+      {/* In the order the design draws them: accept, then take the appeal
+          period. */}
       <RadioButton
         id={`defendant-${defendant.id}-verdict-appeal-decision-accept`}
         name={`defendant-${defendant.id}-verdict-appeal-decision`}

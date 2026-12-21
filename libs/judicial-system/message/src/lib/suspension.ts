@@ -5,9 +5,9 @@ import { MessageType } from './message'
 // Explicit mapping from message type to suspension category. We deliberately do
 // not derive this from message type name prefixes at runtime: the prefixes
 // overlap (`DELIVERY_TO_COURT_OF_APPEALS_*` also starts with
-// `DELIVERY_TO_COURT_`) and an explicit map keeps category membership reviewable
-// and decoupled from naming. Message types that are absent from this map cannot
-// be suspended.
+// `DELIVERY_TO_COURT_`) and an explicit map keeps category membership
+// reviewable and decoupled from naming. Message types that are absent from this
+// map cannot be suspended.
 export const messageTypeToSuspensionCategory: Partial<
   Record<MessageType, MessageSuspensionCategory>
 > = {

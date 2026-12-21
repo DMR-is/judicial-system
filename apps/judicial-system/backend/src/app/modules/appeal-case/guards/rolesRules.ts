@@ -147,11 +147,12 @@ export const prosecutorRepresentativeUpdateRule: RolesRule = {
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
-// Event log rules. Sending a statement is the only event a party records
-// through the event log routes. The other event types are written by the
-// service as a side effect of the action they describe - appealing,
-// withdrawing, receiving - and must not be posted on their own: an APPEALED
-// event would make the party an appellant of an appeal it never filed.
+// Event log rules. Sending a statement is the one event both sides record
+// through the event log routes; the defence has a second, the request to
+// withdraw a verdict appeal, on its own rule below. The other event types are
+// written by the service as a side effect of the action they describe -
+// appealing, withdrawing, receiving - and must not be posted on their own: an
+// APPEALED event would make the party an appellant of an appeal it never filed.
 const partyEventTypes = [AppealEventType.APPEAL_STATEMENT_SENT]
 
 export const prosecutorEventLogRule: RolesRule = {
@@ -171,17 +172,23 @@ export const prosecutorRepresentativeEventLogRule: RolesRule = {
 }
 
 // Which defence user may record a statement on the appeal is decided by
-// CaseWriteGuard and the service, from the parties the user represents.
+// CaseWriteGuard and the service, from the parties the user represents. The
+// defence has one event more: asking the public prosecution office to withdraw
+// a defendant's verdict appeal. Like a statement it is the action itself, not
+// the trace of another, and the service decides for whom it may be asked.
 export const defenderEventLogRule: RolesRule = {
   role: UserRole.DEFENDER,
   type: RulesType.FIELD_VALUES,
   dtoField: 'eventType',
-  dtoFieldValues: partyEventTypes,
+  dtoFieldValues: [
+    ...partyEventTypes,
+    AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+  ],
 }
 
 // Determines whether the user (prosecution or defence) is an appellant of the
-// appeal case being transitioned, and so may withdraw it. Handles case-level and
-// ruling-order, in-court and out-of-court appeals.
+// appeal case being transitioned, and so may withdraw it. Handles case-level
+// and ruling-order, in-court and out-of-court appeals.
 const userAppealedAppealCase = (request: {
   user?: { currentUser?: User }
   case?: Case
@@ -196,30 +203,27 @@ const userAppealedAppealCase = (request: {
     return false
   }
 
-  // The prosecution's verdict appeal is the reviewer's review decision, so it is
-  // withdrawn by changing that decision, which withdraws the appeal in the same
-  // transaction (see handleVerdictAppealUpdates in the defendant service).
+  // The prosecution's verdict appeal is the reviewer's review decision, so it
+  // is withdrawn by changing that decision, which withdraws the appeal in the
+  // same transaction (see handleVerdictAppealUpdates in the defendant service).
   // Withdrawing it here would leave the decision standing at appeal with no
-  // appeal behind it. The defence rules for verdict appeals go through the
-  // per-party branch of userIsAppellant below.
-  if (
-    appealCase.appealType === AppealCaseType.VERDICT &&
-    isProsecutionUser(user)
-  ) {
+  // appeal behind it. The defence does not withdraw a verdict appeal either:
+  // it asks the public prosecution office to, on the event log route, and the
+  // office withdraws it. That leaves the office, which has a rule of its own.
+  if (appealCase.appealType === AppealCaseType.VERDICT) {
     return false
   }
 
   // Only the prosecuting office withdraws the prosecution's ruling appeal.
-  // Verdict appeals never get here for a prosecution user - they were turned
-  // away above.
+  // Verdict appeals never get here - they were turned away above.
   if (isProsecutionUser(user) && !isProsecutionPartyOfAppeal(request)) {
     return false
   }
 
   // In-court ruling-order appeals are per party and withdrawn on the decision
-  // row, which is the live state; the event log only catches up on confirmation.
-  // So authorize from the decision: the user's party appealed in court and has
-  // not already withdrawn.
+  // row, which is the live state; the event log only catches up on
+  // confirmation. So authorize from the decision: the user's party appealed in
+  // court and has not already withdrawn.
   if (
     appealCase.rulingFileId &&
     isInCourtRulingOrderAppeal(theCase, appealCase.rulingFileId)
@@ -227,11 +231,11 @@ const userAppealedAppealCase = (request: {
     return userHasActiveInCourtAppeal(theCase, appealCase.rulingFileId, user)
   }
 
-  // Out-of-court and case-level appeals: the appellant is read from the APPEALED
-  // event log, resolved to the current representative (survives a defender swap).
-  // For request cases the defence cannot withdraw a shared appeal the prosecution
-  // also made (prosecution precedence), so authorize through canWithdraw... rather
-  // than plain userIsAppellant.
+  // Out-of-court and case-level appeals: the appellant is read from the
+  // APPEALED event log, resolved to the current representative (survives a
+  // defender swap). On a request case each appellant withdraws only its own
+  // appeal, so the user must still have one standing: authorize through
+  // canWithdraw... rather than plain userIsAppellant.
   return canWithdrawCaseLevelAppeal(theCase, appealCase, user)
 }
 

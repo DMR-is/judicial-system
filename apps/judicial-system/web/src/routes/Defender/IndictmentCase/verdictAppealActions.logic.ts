@@ -3,6 +3,7 @@ import type { AppealStatementParty } from '@judicial/judicial-system/types'
 import {
   canDefendantAppealVerdict,
   findAppealStatementDeadline,
+  getPendingVerdictAppealWithdrawalRequest,
   hasFiledAppealStatement,
   isCompletedCase,
 } from '@judicial/judicial-system/types'
@@ -19,7 +20,7 @@ import {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { getDefenceUserAppealConfirmedPartyIds } from '@judicial/judicial-system-web/src/utils/utils'
 
-export type VerdictAppealAction = 'APPEAL' | 'ACCEPT' | 'WITHDRAW'
+export type VerdictAppealAction = 'APPEAL' | 'ACCEPT' | 'REQUEST_WITHDRAWAL'
 
 // A defender acts on the verdict of one specific defendant, and only one they
 // have been confirmed as the defender of. This is the same test the backend
@@ -38,7 +39,7 @@ export const isConfirmedDefenderOf = (
 
 // Landsréttur confirmation for this defendant — required to file a verdict-
 // appeal greinargerð. Distinct from district confirmation, which is enough to
-// appeal or withdraw the appeal itself.
+// appeal, or to ask that the appeal be withdrawn.
 export const isConfirmedAppealDefenderOf = (
   user: User | undefined,
   defendant: Defendant,
@@ -52,8 +53,9 @@ export const isConfirmedAppealDefenderOf = (
       ),
   )
 
-// Whether this defender may file a verdict appeal for this defendant right now. The
-// backend enforces every one of these again; this only decides what to offer.
+// Whether this defender may file a verdict appeal for this defendant right now.
+// The backend enforces every one of these again; this only decides what to
+// offer.
 export const canDefenderAppealVerdictOf = (
   workingCase: WorkingCase,
   defendant: Defendant,
@@ -67,17 +69,28 @@ export const canDefenderAppealVerdictOf = (
   !defendant.isVerdictAppealDeadlineExpired &&
   !defendant.verdict?.appealDate
 
-// Whether this defender may take back the verdict appeal filed for this defendant.
-// verdict.appealDate is the per-defendant mirror the backend sets on appeal and
-// clears on withdrawal, and the appeal case is what the withdrawal is filed on.
-export const canDefenderWithdrawVerdictAppealOf = (
+// Whether this defender may ask the public prosecution office to withdraw the
+// verdict appeal of this defendant. The appeal is the office's to withdraw, so
+// asking is all the defence does - either defender of the defendant, the
+// district court's or the court of appeals', and whether the appeal was filed
+// here or registered by the office on a letter. verdict.appealDate is the
+// per-defendant mirror of a standing appeal, the appeal case is what the
+// request is recorded on, and a request already waiting on the office is not
+// sent again.
+export const canDefenderRequestVerdictAppealWithdrawalOf = (
   workingCase: WorkingCase,
   defendant: Defendant,
   user: User | undefined,
 ): boolean =>
-  isConfirmedDefenderOf(user, defendant) &&
+  (isConfirmedDefenderOf(user, defendant) ||
+    isConfirmedAppealDefenderOf(user, defendant)) &&
   Boolean(defendant.verdict?.appealDate) &&
-  Boolean(workingCase.verdictAppealCase?.id)
+  Boolean(workingCase.verdictAppealCase?.id) &&
+  isVerdictAppealOpen(workingCase.verdictAppealCase) &&
+  !getPendingVerdictAppealWithdrawalRequest(
+    workingCase.verdictAppealCase?.appealEventLogs,
+    defendant.id,
+  )
 
 // Whether this defender may register that the defendant accepts the verdict:
 // whenever they could still appeal it, and it is not accepted already.
@@ -90,8 +103,9 @@ export const canDefenderAcceptVerdictOf = (
   defendant.verdict?.appealDecision !== VerdictAppealDecision.ACCEPT
 
 // The actions the defendant's verdict timeline card offers this user, in menu
-// order. A filed appeal can only be withdrawn; otherwise the defender may
-// appeal, accept, or both. Nothing is offered while the feature is hidden.
+// order. For a filed appeal the defender can only ask that it be withdrawn,
+// once; otherwise the defender may appeal, accept, or both. Nothing is offered
+// while the feature is hidden.
 // Statement filing is separate (canDefenderFileVerdictStatementOf).
 export const getVerdictAppealActions = (
   workingCase: WorkingCase,
@@ -103,8 +117,10 @@ export const getVerdictAppealActions = (
     return []
   }
 
-  if (canDefenderWithdrawVerdictAppealOf(workingCase, defendant, user)) {
-    return ['WITHDRAW']
+  if (
+    canDefenderRequestVerdictAppealWithdrawalOf(workingCase, defendant, user)
+  ) {
+    return ['REQUEST_WITHDRAWAL']
   }
 
   const actions: VerdictAppealAction[] = []

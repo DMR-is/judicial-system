@@ -265,7 +265,8 @@ export class CourtSessionController {
       `Deleting court session ${courtSessionId} of case ${caseId}`,
     )
 
-    // Only allow users to delete the latest court session and only if there are more than one.
+    // Only allow users to delete the latest court session and only if there are
+    // more than one.
     //
     // CaseExistsForUpdateGuard read this case under FOR UPDATE, so the list is
     // decided against a row no one else can change: a create that would make

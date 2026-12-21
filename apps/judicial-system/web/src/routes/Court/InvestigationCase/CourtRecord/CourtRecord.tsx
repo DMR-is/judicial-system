@@ -93,7 +93,8 @@ const getSessionBookingsAutofill = (
 const CourtRecord: FC = () => {
   const { setAndSendCaseToServer } = useCase()
   const { formatMessage } = useIntl()
-  // Runs court end time saves one at a time and knows which value the server has
+  // Runs court end time saves one at a time and knows which value the server
+  // has
   const saveCourtEndTime = useSerializedSave<string | null | undefined>()
   const {
     workingCase,
@@ -395,13 +396,14 @@ const CourtRecord: FC = () => {
                   if (date && valid) {
                     const courtEndTime = formatDateForServer(date)
 
-                    // A failed save toasts, but the optimistic value would still
-                    // validate the step and let the judge continue with a court
-                    // end time the server never got. The save rolls the field
-                    // back to the value the server has, so the step stays invalid
-                    // until the time is actually persisted.
+                    // A failed save toasts, but the optimistic value would
+                    // still validate the step and let the judge continue with a
+                    // court end time the server never got. The save rolls the
+                    // field back to the value the server has, so the step stays
+                    // invalid until the time is actually persisted.
                     saveCourtEndTime({
-                      // Per case: the page is reused when the judge moves to another case
+                      // Per case: the page is reused when the judge moves to
+                      // another case
                       key: `courtEndTime:${workingCase.id}`,
                       confirmed: workingCase.courtEndTime,
                       value: courtEndTime,
@@ -413,8 +415,8 @@ const CourtRecord: FC = () => {
                         ),
                       rollback: (confirmedCourtEndTime) =>
                         setWorkingCase((prev) =>
-                          // A save that fails after the judge has moved on to another
-                          // case must not touch that case
+                          // A save that fails after the judge has moved on to
+                          // another case must not touch that case
                           prev.id !== workingCase.id
                             ? prev
                             : { ...prev, courtEndTime: confirmedCourtEndTime },

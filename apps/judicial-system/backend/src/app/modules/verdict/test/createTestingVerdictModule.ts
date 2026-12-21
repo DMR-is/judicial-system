@@ -15,6 +15,7 @@ import {
 } from '@judicial/judicial-system/auth'
 import { MessageService } from '@judicial/judicial-system/message'
 
+import { AppealVerdictService } from '../../appeal-verdict/appealVerdict.service'
 import { CaseService, InternalCaseService, PdfService } from '../../case'
 import { LimitedAccessCaseService } from '../../case/limitedAccessCase.service'
 import { DefendantService } from '../../defendant'
@@ -36,6 +37,7 @@ import { VerdictService } from '../verdict.service'
 
 jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
+jest.mock('../../appeal-verdict/appealVerdict.service')
 jest.mock('../../case/case.service')
 jest.mock('../../case/limitedAccessCase.service')
 jest.mock('../../police/police.service')
@@ -76,11 +78,13 @@ export const createTestingVerdictModule = async () => {
       EventLogService,
       DefendantService,
       LawyerRegistryService,
+      AppealVerdictService,
       {
         provide: LOGGER_PROVIDER,
         useValue: {
           debug: jest.fn(),
           info: jest.fn(),
+          warn: jest.fn(),
           error: jest.fn(),
         },
       },
@@ -121,6 +125,9 @@ export const createTestingVerdictModule = async () => {
   const internalCaseService =
     verdictModule.get<InternalCaseService>(InternalCaseService)
 
+  const appealVerdictService =
+    verdictModule.get<AppealVerdictService>(AppealVerdictService)
+
   const verdictController =
     verdictModule.get<VerdictController>(VerdictController)
 
@@ -147,6 +154,7 @@ export const createTestingVerdictModule = async () => {
     pdfService,
     defendantService,
     internalCaseService,
+    appealVerdictService,
     verdictRepositoryService,
     caseRepositoryService,
     sequelize,

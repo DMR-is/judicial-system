@@ -29,10 +29,12 @@ const DELAY = 500
 
 describe('useAppealEndOfSessionBookings', () => {
   const caseId = 'case-1'
+  const defendantId = 'defendant-1'
 
   const custodyCase = {
     id: caseId,
     type: CaseType.CUSTODY,
+    defendants: [{ id: defendantId }],
     appealDecisions: [],
     endOfSessionBookings: '',
   } as unknown as WorkingCase
@@ -95,7 +97,8 @@ describe('useAppealEndOfSessionBookings', () => {
     for (let i = 1; i <= keystrokes.length; i++) {
       act(() =>
         result.current.onAppealChange({
-          prosecutorAppealAnnouncement: keystrokes.slice(0, i),
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          announcement: keystrokes.slice(0, i),
         }),
       )
     }
@@ -113,7 +116,8 @@ describe('useAppealEndOfSessionBookings', () => {
 
     act(() =>
       result.current.onAppealChange({
-        prosecutorAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        announcement: announcement,
       }),
     )
     act(() => {
@@ -130,7 +134,10 @@ describe('useAppealEndOfSessionBookings', () => {
       const typed = announcement.slice(0, i)
 
       act(() =>
-        result.current.onAppealChange({ prosecutorAppealAnnouncement: typed }),
+        result.current.onAppealChange({
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          announcement: typed,
+        }),
       )
 
       expect(
@@ -144,7 +151,8 @@ describe('useAppealEndOfSessionBookings', () => {
 
     act(() =>
       result.current.onAppealChange({
-        prosecutorAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        announcement: announcement,
       }),
     )
     act(() => result.current.onAnnouncementBlur())
@@ -164,7 +172,8 @@ describe('useAppealEndOfSessionBookings', () => {
 
     act(() =>
       result.current.onAppealChange({
-        prosecutorAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        announcement: announcement,
       }),
     )
     unmount()
@@ -177,13 +186,16 @@ describe('useAppealEndOfSessionBookings', () => {
     const { result } = renderBookings()
     const accusedAnnouncement = 'Varnaraðili íhugar'
 
-    // Typing writes the announcement to the working case as well as reporting it
+    // Typing writes the announcement to the working case as well as reporting
+    // it
     act(() =>
       setWorkingCase((prev) => ({
         ...prev,
         appealDecisions: [
           {
+            id: 'defendant-decision',
             partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId,
             rulingFileId: null,
             announcement: accusedAnnouncement,
           },
@@ -192,13 +204,16 @@ describe('useAppealEndOfSessionBookings', () => {
     )
     act(() =>
       result.current.onAppealChange({
-        accusedAppealAnnouncement: accusedAnnouncement,
+        partyRole: AppealDecisionPartyRole.DEFENDANT,
+        defendantId,
+        announcement: accusedAnnouncement,
       }),
     )
     act(() =>
       result.current.onAppealChange({
-        prosecutorAppealDecision: CaseAppealDecision.APPEAL,
-        prosecutorAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        decision: CaseAppealDecision.APPEAL,
+        announcement: announcement,
       }),
     )
 
@@ -223,7 +238,9 @@ describe('useAppealEndOfSessionBookings', () => {
         ...prev,
         appealDecisions: [
           {
+            id: 'defendant-decision',
             partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId,
             rulingFileId: null,
             announcement: accusedAnnouncement,
           },
@@ -232,8 +249,9 @@ describe('useAppealEndOfSessionBookings', () => {
     )
     act(() =>
       onAppealChangeAtClick({
-        prosecutorAppealDecision: CaseAppealDecision.APPEAL,
-        prosecutorAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        decision: CaseAppealDecision.APPEAL,
+        announcement: announcement,
       }),
     )
 
@@ -246,15 +264,18 @@ describe('useAppealEndOfSessionBookings', () => {
     {
       partyRole: AppealDecisionPartyRole.PROSECUTOR,
       change: {
-        prosecutorAppealDecision: CaseAppealDecision.APPEAL,
-        prosecutorAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        decision: CaseAppealDecision.APPEAL,
+        announcement: announcement,
       },
     },
     {
       partyRole: AppealDecisionPartyRole.DEFENDANT,
       change: {
-        accusedAppealDecision: CaseAppealDecision.APPEAL,
-        accusedAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.DEFENDANT,
+        defendantId,
+        decision: CaseAppealDecision.APPEAL,
+        announcement: announcement,
       },
     },
   ])(
@@ -269,7 +290,12 @@ describe('useAppealEndOfSessionBookings', () => {
           ...prev,
           appealDecisions: [
             {
+              id: 'party-decision',
               partyRole,
+              defendantId:
+                partyRole === AppealDecisionPartyRole.DEFENDANT
+                  ? defendantId
+                  : null,
               rulingFileId: null,
               decision: CaseAppealDecision.APPEAL,
               announcement: typedAnnouncement,
@@ -295,7 +321,10 @@ describe('useAppealEndOfSessionBookings', () => {
     } as unknown as WorkingCase)
 
     act(() =>
-      result.current.onAppealChange({ prosecutorAppealAnnouncement: '' }),
+      result.current.onAppealChange({
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        announcement: '',
+      }),
     )
     act(() => result.current.onAnnouncementBlur())
     act(() => {
@@ -316,7 +345,8 @@ describe('useAppealEndOfSessionBookings', () => {
 
     act(() =>
       result.current.onAppealChange({
-        prosecutorAppealAnnouncement: announcement,
+        partyRole: AppealDecisionPartyRole.PROSECUTOR,
+        announcement: announcement,
       }),
     )
     act(() => result.current.onAnnouncementBlur())

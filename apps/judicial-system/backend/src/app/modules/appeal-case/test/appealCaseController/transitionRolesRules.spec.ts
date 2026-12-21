@@ -338,6 +338,72 @@ describe('AppealCaseController - transition withdrawal rules', () => {
       expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
     })
 
+    // On a request case each appellant withdraws only its own appeal.
+    describe('on a request case with several appellants', () => {
+      const appealedAt = new Date('2026-01-10T10:00:00Z')
+      const theCase = {
+        type: CaseType.CUSTODY,
+        defendants: [
+          { id: 'a', defenderNationalId: nationalId },
+          { id: 'c', defenderNationalId: '9999999999' },
+        ],
+      } as Partial<Case>
+      const defenceAppealed = (defendantId: string) =>
+        appealed({
+          userRole: UserRole.DEFENDER,
+          defendantId,
+          created: appealedAt,
+        })
+      const defenceWithdrew = (defendantId: string) =>
+        ({
+          eventType: AppealEventType.APPEAL_WITHDRAWN,
+          userRole: UserRole.DEFENDER,
+          defendantId,
+          created: new Date('2026-01-11T10:00:00Z'),
+        } as AppealEventLog)
+
+      it('allows a defender whose defendant appealed, also when the prosecution appealed too', () => {
+        const request = buildRequest(
+          theCase,
+          {
+            appealEventLogs: [
+              appealed({ userRole: UserRole.PROSECUTOR, created: appealedAt }),
+              defenceAppealed('a'),
+            ],
+          },
+          defender,
+        )
+
+        expect(defenderTransitionRule.canActivate?.(request)).toBe(true)
+      })
+
+      it("denies a defender when only another defender's defendant appealed", () => {
+        const request = buildRequest(
+          theCase,
+          { appealEventLogs: [defenceAppealed('c')] },
+          defender,
+        )
+
+        expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
+      })
+
+      it('denies a defender who has already withdrawn, while another defendant still appeals', () => {
+        const request = buildRequest(
+          theCase,
+          {
+            appealEventLogs: [
+              defenceAppealed('a'),
+              defenceAppealed('c'),
+              defenceWithdrew('a'),
+            ],
+          },
+          defender,
+        )
+
+        expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
+      })
+    })
+
     it('allows the current defender of the party that appealed a case-level indictment', () => {
       const request = buildRequest(
         { type: CaseType.INDICTMENT, defendants: [defendantOf(nationalId)] },
@@ -520,8 +586,9 @@ describe('AppealCaseController - transition withdrawal rules', () => {
     })
   })
 
-  // Closing the route to the prosecution must not close it to the defence: a
-  // defender still withdraws the verdict appeal filed for their own client.
+  // A verdict appeal is the public prosecution office's to withdraw. The
+  // defender who filed it asks the office to, on the event log route, so the
+  // transition is closed to the defence whoever appealed.
   describe('defence on a verdict appeal', () => {
     const nationalId = '0101010101'
     const defender = { role: UserRole.DEFENDER, nationalId }
@@ -545,7 +612,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
       appealEventLogs: events,
     })
 
-    it('allows the defender to withdraw the appeal of their own client', () => {
+    it('denies the defender the appeal of their own client', () => {
       const request = buildRequest(
         theCase,
         verdictAppealCase([
@@ -555,10 +622,10 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         { defendantId: 'd1' },
       )
 
-      expect(defenderTransitionRule.canActivate?.(request)).toBe(true)
+      expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
     })
 
-    it('allows it when the prosecution appealed the same defendant too', () => {
+    it('denies it when the prosecution appealed the same defendant too', () => {
       const request = buildRequest(
         theCase,
         verdictAppealCase([
@@ -569,7 +636,7 @@ describe('AppealCaseController - transition withdrawal rules', () => {
         { defendantId: 'd1' },
       )
 
-      expect(defenderTransitionRule.canActivate?.(request)).toBe(true)
+      expect(defenderTransitionRule.canActivate?.(request)).toBe(false)
     })
 
     it('denies a defender when only another defendant appealed', () => {

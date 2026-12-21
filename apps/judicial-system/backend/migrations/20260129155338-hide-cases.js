@@ -4,7 +4,8 @@ module.exports = {
   up: (queryInterface) => {
     return queryInterface.sequelize.transaction((transaction) =>
       Promise.all([
-        // these are all cases we need to temporarily hide used to test real prod cases
+        // these are all cases we need to temporarily hide used to test real
+        // prod cases
         queryInterface.sequelize.query(
           `UPDATE "case"
               SET "state" = 'DELETED'

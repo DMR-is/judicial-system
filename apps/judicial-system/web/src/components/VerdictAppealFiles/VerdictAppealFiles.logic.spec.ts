@@ -764,7 +764,8 @@ describe('showsAppealSummonses', () => {
     expect(showsAppealSummonses(appealed, publicProsecutorUser())).toBe(true)
   })
 
-  // Defenders never see a summons. District prosecutors keep their own overview.
+  // Defenders never see a summons. District prosecutors keep their own
+  // overview.
   it.each([UserRole.DEFENDER, UserRole.PROSECUTOR])(
     'shows nothing to %s outside the public prosecutor office',
     (role) => {
@@ -965,18 +966,30 @@ describe('getProsecutionVerdictAppealCaseFiles', () => {
 })
 
 describe('canShowAddVerdictAppealFiles', () => {
-  const withAppeal = (appealState: AppealCaseState): WorkingCase =>
+  const sentSummons = {
+    id: 'sent_summons_id',
+    sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z',
+  }
+  const unsentSummons = { id: 'unsent_summons_id' }
+
+  const withAppeal = (
+    appealState: AppealCaseState,
+    appealSummonses: { id: string; sentToCourtOfAppealsDate?: string }[] = [
+      sentSummons,
+    ],
+  ): WorkingCase =>
     ({
       verdictAppealCase: {
         id: 'verdict_appeal_id',
         appealType: AppealCaseType.VERDICT,
         appealState,
+        appealSummonses,
       },
     } as WorkingCase)
 
   const features = [Feature.INDICTMENT_APPEAL]
 
-  it('offers the button to public prosecution office staff on an open appeal', () => {
+  it('offers the button to public prosecution office staff on an open appeal with a summons sent to the court of appeals', () => {
     expect(
       canShowAddVerdictAppealFiles(
         withAppeal(AppealCaseState.RECEIVED),
@@ -984,6 +997,16 @@ describe('canShowAddVerdictAppealFiles', () => {
         features,
       ),
     ).toBe(true)
+  })
+
+  it('hides the button while no appeal summons has been sent to the court of appeals', () => {
+    expect(
+      canShowAddVerdictAppealFiles(
+        withAppeal(AppealCaseState.APPEALED, [unsentSummons]),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+        features,
+      ),
+    ).toBe(false)
   })
 
   it('hides the button from a prosecutor of the public prosecution office', () => {
@@ -1639,22 +1662,25 @@ describe('getAppealAppointmentLetters', () => {
         },
       } as User,
     ],
-  ])("offers every letter to the public prosecution office's %s", (_n, user) => {
-    expect(
-      getAppealAppointmentLetters(
-        appealedCase({
-          civilClaimants: [
-            {
-              id: 'claimant_id',
-              isAppealSpokespersonConfirmed: true,
-              appealSpokespersonName: 'Brynjar Sveinsson',
-            },
-          ],
-        } as Partial<WorkingCase>),
-        user,
-      ).map((row) => row.key),
-    ).toEqual(['defendant-defendant_id', 'civilClaimant-claimant_id'])
-  })
+  ])(
+    "offers every letter to the public prosecution office's %s",
+    (_n, user) => {
+      expect(
+        getAppealAppointmentLetters(
+          appealedCase({
+            civilClaimants: [
+              {
+                id: 'claimant_id',
+                isAppealSpokespersonConfirmed: true,
+                appealSpokespersonName: 'Brynjar Sveinsson',
+              },
+            ],
+          } as Partial<WorkingCase>),
+          user,
+        ).map((row) => row.key),
+      ).toEqual(['defendant-defendant_id', 'civilClaimant-claimant_id'])
+    },
+  )
 
   describe('for a defence user', () => {
     // A defence user is tied to a party by district confirmation or by the

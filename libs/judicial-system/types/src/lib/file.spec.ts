@@ -85,8 +85,8 @@ describe('isAppealFileDeletionLocked', () => {
     ).toBe(true)
   })
 
-  // The declaration is the verdict appeal itself, filed long before Landsréttur has a
-  // case number, so it locks as soon as the appeal exists.
+  // The declaration is the verdict appeal itself, filed long before Landsréttur
+  // has a case number, so it locks as soon as the appeal exists.
   it('should lock an appeal declaration as soon as the appeal exists', () => {
     expect(
       isAppealFileDeletionLocked(

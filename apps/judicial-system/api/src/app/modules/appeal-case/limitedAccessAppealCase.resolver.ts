@@ -44,8 +44,9 @@ export class LimitedAccessAppealCaseResolver {
   ): Promise<AppealCase> {
     const { caseId, ...body } = input
 
-    // The flag hides the verdict appeal action in the web; closing the write path here
-    // too means a hidden feature cannot be reached by calling the API directly.
+    // The flag hides the verdict appeal action in the web; closing the write
+    // path here too means a hidden feature cannot be reached by calling the API
+    // directly.
     if (
       body.appealType === AppealCaseType.VERDICT &&
       this.featureService.isHidden(Feature.INDICTMENT_APPEAL)
@@ -71,8 +72,9 @@ export class LimitedAccessAppealCaseResolver {
     const { caseId, appealCaseId, eventType, defendantId, civilClaimantId } =
       input
 
-    // Backend only accepts party IDs on verdict-appeal statement events, so a
-    // party id is enough to know this write is behind the feature flag.
+    // Backend only accepts party IDs on verdict-appeal events - a statement,
+    // or a defender's request to withdraw the appeal - so a party id is
+    // enough to know this write is behind the feature flag.
     if (
       (defendantId || civilClaimantId) &&
       this.featureService.isHidden(Feature.INDICTMENT_APPEAL)

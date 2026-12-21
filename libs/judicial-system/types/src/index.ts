@@ -92,6 +92,7 @@ export type {
   AppealSummonsStatusFields,
 } from './lib/appealSummons'
 
+export { canSendDistrictCourtVerdictAppealCaseFiles } from './lib/districtCourtVerdictAppealCaseFiles'
 export { canSendVerdictAppealCaseFiles } from './lib/verdictAppealCaseFiles'
 
 export {
@@ -102,6 +103,9 @@ export {
   AppealRulingType,
   appealCorrectionLock,
   AppealDecisionPartyRole,
+  getRequestCaseDefendantAppealDecision,
+  getRequestCaseInCourtAppellantDefendantIds,
+  hasAllRequestCaseAppealDecisions,
   getStatementDeadline,
   CaseAppealDecision,
   VerdictAppealStatus,
@@ -131,6 +135,7 @@ export {
   findFiledAppealStatementEvent,
   hasFiledAppealStatement,
   isSameAppealStatementParty,
+  PROSECUTION_APPEAL_STATEMENT_PARTY,
 } from './lib/appealStatementDeadline'
 export type {
   AppealStatementEvent,
@@ -139,11 +144,14 @@ export type {
 
 export {
   getEnforcedVerdict,
+  getPendingVerdictAppealWithdrawalRequest,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
   isAppealVerdictInEffect,
+  isReviewDecisionLocked,
   isStandingVerdictAppellant,
+  isVerdictAppealPastReview,
 } from './lib/verdictAppellant'
 export type {
   EnforcedVerdict,

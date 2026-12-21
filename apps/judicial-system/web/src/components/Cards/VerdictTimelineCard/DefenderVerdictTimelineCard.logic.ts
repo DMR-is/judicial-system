@@ -17,6 +17,7 @@ import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/sc
 import { getAppealStatementStatusItem } from './appealStatementDeadlineItem.logic'
 import { getProsecutionVerdictAppealItem } from './prosecutionVerdictAppeal.logic'
 import { getCivilClaimantStatementItems } from './SpokespersonVerdictTimelineCard.logic'
+import { getVerdictAppealWithdrawalRequestItem } from './verdictAppealWithdrawalRequest.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import { strings } from './VerdictTimelineCard.strings'
 
@@ -27,8 +28,8 @@ const STANCE_ITEM_ID = 'stance'
 /**
  * Whether there is anything yet to tell the defence about a verdict. Until the
  * public prosecution office has decided whether the verdict must be served, the
- * timeline has no first entry, so the card is not shown at all rather than shown
- * empty. Decided per defendant, since each has their own verdict.
+ * timeline has no first entry, so the card is not shown at all rather than
+ * shown empty. Decided per defendant, since each has their own verdict.
  */
 export const hasVerdictServiceDecision = (
   verdict?: Pick<Verdict, 'serviceRequirement'> | null,
@@ -108,10 +109,10 @@ export const getDefenderVerdictTimelineItems = ({
     })
   }
 
-  // The stance the defendant took at service only matters while it is still open
-  // which way they will go, so an appeal takes its place in the list. It is the
-  // same bullet either way, so filing or withdrawing an appeal swaps the text
-  // in place.
+  // The stance the defendant took at service only matters while it is still
+  // open which way they will go, so an appeal takes its place in the list. It
+  // is the same bullet either way, so filing or withdrawing an appeal swaps the
+  // text in place.
   if (verdict.appealDate) {
     items.push({
       id: STANCE_ITEM_ID,
@@ -126,6 +127,18 @@ export const getDefenderVerdictTimelineItems = ({
     if (appealDecisionLabel) {
       items.push({ id: STANCE_ITEM_ID, text: appealDecisionLabel })
     }
+  }
+
+  // The appeal is the public prosecution office's to withdraw, so a defender
+  // who wants it taken back asks, and the card tells that the office has been
+  // asked.
+  const withdrawalRequestItem = getVerdictAppealWithdrawalRequestItem(
+    verdictAppealCase,
+    defendantId,
+  )
+
+  if (withdrawalRequestItem) {
+    items.push(withdrawalRequestItem)
   }
 
   // The prosecution may appeal a verdict regardless of what the defendant did,

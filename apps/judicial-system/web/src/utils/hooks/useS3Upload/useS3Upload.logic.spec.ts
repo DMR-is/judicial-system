@@ -1,4 +1,9 @@
-import { resolveUploadFileDefendantId } from './useS3Upload.logic'
+import { FileUploadStatus } from '@judicial/island-ui/core'
+
+import {
+  getPendingUploadFiles,
+  resolveUploadFileDefendantId,
+} from './useS3Upload.logic'
 
 describe('resolveUploadFileDefendantId', () => {
   it('keeps the file defendant stamp', () => {
@@ -32,5 +37,22 @@ describe('resolveUploadFileDefendantId', () => {
         'hook-defendant',
       ),
     ).toBe('file-defendant')
+  })
+})
+
+describe('getPendingUploadFiles', () => {
+  it('picks the staged rows and the ones a failed try left behind', () => {
+    const staged = { id: 'staged', percent: 0, status: FileUploadStatus.done }
+    const uploaded = {
+      id: 'uploaded',
+      percent: 100,
+      status: FileUploadStatus.done,
+    }
+    const failed = { id: 'failed', percent: 0, status: FileUploadStatus.error }
+
+    expect(getPendingUploadFiles([staged, uploaded, failed])).toEqual([
+      { id: 'staged', percent: 0, status: FileUploadStatus.done },
+      { id: 'failed', percent: 0, status: FileUploadStatus.error },
+    ])
   })
 })

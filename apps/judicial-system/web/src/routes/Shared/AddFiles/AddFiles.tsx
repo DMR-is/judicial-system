@@ -101,6 +101,7 @@ const AddFiles: FC = () => {
     useContext(FormContext)
   const [editCount, setEditCount] = useState(0)
   const [visibleModal, setVisibleModal] = useState<'confirmation'>()
+  const [isUploading, setIsUploading] = useState(false)
   const router = useRouter()
   const { user } = useContext(UserContext)
   const {
@@ -112,7 +113,8 @@ const AddFiles: FC = () => {
 
   const previousRoute = `${previousRouteType}/${workingCase.id}`
 
-  // states used when a user submits files on behalf of a case file representative
+  // states used when a user submits files on behalf of a case file
+  // representative
   const [submissionInfo, setSubmissionInfo] = useState<{
     submitterName?: string
     caseFileCategory?: CaseFileCategory
@@ -126,6 +128,7 @@ const AddFiles: FC = () => {
     addUploadFiles,
     removeUploadFile,
     updateUploadFile,
+    uploadPendingFiles,
   } = useUploadFiles()
   const { handleUpload } = useS3Upload(workingCase.id)
   const { sendNotification } = useCase()
@@ -189,10 +192,7 @@ const AddFiles: FC = () => {
   )
 
   const handleNextButtonClick = useCallback(async () => {
-    const uploadResult = await handleUpload(
-      uploadFiles.filter((file) => file.percent === 0),
-      updateUploadFile,
-    )
+    const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (
       uploadResult !== 'NONE_SUCCEEDED' &&
@@ -212,9 +212,8 @@ const AddFiles: FC = () => {
     }
   }, [
     handleUpload,
+    uploadPendingFiles,
     sendNotification,
-    updateUploadFile,
-    uploadFiles,
     user,
     workingCase.id,
     router,
@@ -299,8 +298,15 @@ const AddFiles: FC = () => {
             {
               text: strings.filesConfirmedModalButtonText,
               onClick: async () => {
-                await handleNextButtonClick()
+                setIsUploading(true)
+
+                try {
+                  await handleNextButtonClick()
+                } finally {
+                  setIsUploading(false)
+                }
               },
+              isLoading: isUploading,
               isDisabled: !allFilesDoneOrError,
             },
           ]}

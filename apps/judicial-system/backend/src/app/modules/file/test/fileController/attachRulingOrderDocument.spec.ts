@@ -182,7 +182,8 @@ describe('FileController - Attach ruling order document', () => {
   })
 
   // The pre-check reads a ruling that had no document at the time; only the
-  // update can settle a race between two uploads, and the loser matches no rows.
+  // update can settle a race between two uploads, and the loser matches no
+  // rows.
   describe('another upload wrote the ruling up first', () => {
     let then: Then
 

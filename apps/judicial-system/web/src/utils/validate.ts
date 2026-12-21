@@ -35,7 +35,7 @@ import { isNonEmptyArray } from './arrayHelpers'
 import { isCivilClaimantDefendantSelectionValid } from './civilClaimantUtils'
 import {
   areAllDefendantsServedByAlternativeMeans,
-  caseLevelAppealDecision,
+  hasAllCaseLevelAppealDecisions,
   isBusiness,
   isMatchingAppealCourtFile,
 } from './utils'
@@ -169,7 +169,10 @@ const isDefendantInvalid = (defendant: Defendant): boolean => {
   )
 }
 
-/** Restriction cases only show the first defendant in the UI (police may sync more). */
+/**
+ * Restriction cases only show the first defendant in the UI (police may sync
+ * more).
+ */
 const firstDefendantIsInvalid = (workingCase: WorkingCase): boolean => {
   const first = workingCase.defendants?.[0]
   return Boolean(first && isDefendantInvalid(first))
@@ -226,7 +229,8 @@ export const isRegistrationStepValid = (
 
 /**
  * Restriction / travel-ban prosecutor defendant step. The form only edits
- * `defendants[0]`; Police system may sync additional defendants, so only the first is validated here.
+ * `defendants[0]`; Police system may sync additional defendants, so only the
+ * first is validated here.
  */
 export const isDefendantStepValidRC = (
   workingCase: WorkingCase,
@@ -575,14 +579,7 @@ export const isRulingValidIC = (workingCase: WorkingCase): boolean => {
 
 export const isCourtRecordStepValidRC = (workingCase: WorkingCase): boolean => {
   return Boolean(
-    caseLevelAppealDecision(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-    ) &&
-      caseLevelAppealDecision(
-        workingCase.appealDecisions,
-        AppealDecisionPartyRole.PROSECUTOR,
-      ) &&
+    hasAllCaseLevelAppealDecisions(workingCase) &&
       validate([
         [workingCase.courtStartDate, ['empty', 'date-format']],
         [workingCase.courtLocation, ['empty']],
@@ -616,14 +613,7 @@ export const isCourtRecordStepValidIC = (workingCase: WorkingCase): boolean => {
   }
 
   return Boolean(
-    caseLevelAppealDecision(
-      workingCase.appealDecisions,
-      AppealDecisionPartyRole.DEFENDANT,
-    ) &&
-      caseLevelAppealDecision(
-        workingCase.appealDecisions,
-        AppealDecisionPartyRole.PROSECUTOR,
-      ) &&
+    hasAllCaseLevelAppealDecisions(workingCase) &&
       validate(validations).isValid,
   )
 }

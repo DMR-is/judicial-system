@@ -266,8 +266,8 @@ const SelectAppealCivilClaimantAdvocate: FC<Props> = ({ civilClaimant }) => {
             isConfirmed
               ? 'Ef þú breytir skráningunni þarf að staðfesta hana að nýju.'
               : // Only a réttargæslumaður is appointed by letter. A lögmaður the
-                // claimant retained is told by mail alone, so the modal must not
-                // promise them a letter.
+                // claimant retained is told by mail alone, so the modal must
+                // not promise them a letter.
                 `Valinn ${advocateNoun.nominative.toLowerCase()}, ${
                   advocate.name
                 }, mun fá ${

@@ -278,7 +278,8 @@ export abstract class BaseNotificationService {
         this.config.email.fromName,
       )
     } catch (error) {
-      // Tolerate failure, but log warning - use warning instead of error to avoid monitoring alerts
+      // Tolerate failure, but log warning - use warning instead of error to
+      // avoid monitoring alerts
       this.logger.warn(
         `Failed to upload email to court for case ${theCase.id}`,
         { error },
@@ -375,9 +376,10 @@ export abstract class BaseNotificationService {
   /**
    * Sends an invitation to the next scheduled court session to a party that was
    * just confirmed. The arraignment (þingfesting / ARRAIGNMENT_DATE) takes
-   * precedence over a regularly scheduled court session (þinghald / COURT_DATE) -
-   * the party is invited to whichever is scheduled in the future. Returns null
-   * when neither date is in the future, meaning nothing should be sent.
+   * precedence over a regularly scheduled court session (þinghald /
+   * COURT_DATE) - the party is invited to whichever is scheduled in the
+   * future. Returns null when neither date is in the future, meaning nothing
+   * should be sent.
    */
   protected async sendCourtDateFollowUpEmailNotification({
     theCase,

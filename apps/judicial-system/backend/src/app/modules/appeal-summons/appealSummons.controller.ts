@@ -37,6 +37,9 @@ import {
   courtOfAppealsAssistantRule,
   courtOfAppealsJudgeRule,
   courtOfAppealsRegistrarRule,
+  districtCourtAssistantRule,
+  districtCourtJudgeRule,
+  districtCourtRegistrarRule,
   prosecutorRule,
   publicProsecutorStaffRule,
 } from '../../guards'
@@ -93,8 +96,9 @@ export class AppealSummonsController {
 
   // The three mutating routes carry the write guard. For the one role they
   // admit, public prosecution staff, it decides exactly as the read guard did:
-  // canUserAccessCase routes that role through canPublicProsecutionUserAccessCase,
-  // which does not look at whether the access is for an update.
+  // canUserAccessCase routes that role through
+  // canPublicProsecutionUserAccessCase, which does not look at whether the
+  // access is for an update.
   @UseGuards(
     CaseExistsForUpdateGuard,
     new CaseTypeGuard(indictmentCases),
@@ -354,6 +358,9 @@ export class AppealSummonsController {
     courtOfAppealsJudgeRule,
     courtOfAppealsRegistrarRule,
     courtOfAppealsAssistantRule,
+    districtCourtJudgeRule,
+    districtCourtRegistrarRule,
+    districtCourtAssistantRule,
   )
   @Get(':appealSummonsId/pdf')
   @Header('Content-Type', 'application/pdf')
@@ -373,7 +380,8 @@ export class AppealSummonsController {
       `Getting appeal summons ${appealSummonsId} of case ${caseId} as a pdf document`,
     )
 
-    // CoA may open only after send; staff/prosecutors keep broader OPEN rights.
+    // The court of appeals and the district court may open only after send;
+    // staff/prosecutors keep broader OPEN rights.
     if (
       !canPerformAppealSummonsAction(AppealSummonsAction.OPEN, summons, user)
     ) {

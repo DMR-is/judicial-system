@@ -31,6 +31,7 @@ import {
   applyMergedCaseEntries,
   canSkipArraignmentSummons,
   createCaseResentExplanation,
+  formatDefenceAppealDecisions,
   getAppealActorText,
   getCurrentUserStatementDate,
   getDefaultDefendantGender,
@@ -49,6 +50,7 @@ import {
   revertCaseLevelAppealDecision,
   rulingOrderChoices,
   userHasActiveInCourtAppeal,
+  withCaseLevelAppealDecision,
 } from './utils'
 
 describe('applyAppealCaseUpdate', () => {
@@ -561,6 +563,7 @@ describe('Utils', () => {
       test('returns "Varnaraðili kærði í þinghaldi" when defender appealed in court', () => {
         const workingCase = {
           type: CaseType.CUSTODY,
+          defendants: [{ id: 'd1' }],
           appealDecisions: [
             {
               rulingFileId: null,
@@ -574,6 +577,312 @@ describe('Utils', () => {
         expect(getAppealActorText(workingCase)).toBe(
           'Varnaraðili kærði í þinghaldi',
         )
+      })
+
+      test('returns "Varnaraðilar kærðu í þinghaldi" when several defendants appealed in court', () => {
+        const workingCase = {
+          type: CaseType.CUSTODY,
+          defendants: [{ id: 'd1' }, { id: 'd2' }],
+          appealDecisions: [
+            {
+              rulingFileId: null,
+              partyRole: AppealDecisionPartyRole.DEFENDANT,
+              defendantId: 'd1',
+              decision: CaseAppealDecision.APPEAL,
+            },
+            {
+              rulingFileId: null,
+              partyRole: AppealDecisionPartyRole.DEFENDANT,
+              defendantId: 'd2',
+              decision: CaseAppealDecision.APPEAL,
+            },
+          ],
+          appealCase: { appealedByRole: UserRole.DEFENDER } as AppealCase,
+        } as unknown as WorkingCase
+
+        expect(getAppealActorText(workingCase)).toBe(
+          'Varnaraðilar kærðu í þinghaldi',
+        )
+      })
+
+      test('returns "Varnaraðili kærði í þinghaldi" when one of several defendants appealed in court', () => {
+        const workingCase = {
+          type: CaseType.CUSTODY,
+          defendants: [{ id: 'd1' }, { id: 'd2' }],
+          appealDecisions: [
+            {
+              rulingFileId: null,
+              partyRole: AppealDecisionPartyRole.DEFENDANT,
+              defendantId: 'd1',
+              decision: CaseAppealDecision.ACCEPT,
+            },
+            {
+              rulingFileId: null,
+              partyRole: AppealDecisionPartyRole.DEFENDANT,
+              defendantId: 'd2',
+              decision: CaseAppealDecision.APPEAL,
+            },
+          ],
+          appealCase: { appealedByRole: UserRole.DEFENDER } as AppealCase,
+        } as unknown as WorkingCase
+
+        expect(getAppealActorText(workingCase)).toBe(
+          'Varnaraðili kærði í þinghaldi',
+        )
+      })
+
+      describe('after a withdrawal', () => {
+        const inCourtDecision = (
+          partyRole: AppealDecisionPartyRole,
+          defendantId?: string,
+        ) => ({
+          rulingFileId: null,
+          partyRole,
+          defendantId,
+          decision: CaseAppealDecision.APPEAL,
+        })
+
+        // The court record still says who appealed in court: a withdrawal
+        // does not change it.
+        const everyoneAppealedInCourt = {
+          type: CaseType.CUSTODY,
+          defendants: [{ id: 'd1' }, { id: 'd2' }],
+          appealDecisions: [
+            inCourtDecision(AppealDecisionPartyRole.PROSECUTOR),
+            inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd1'),
+            inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd2'),
+          ],
+        }
+
+        test('names the prosecutor alone while the prosecution appeal stands', () => {
+          const workingCase = {
+            ...everyoneAppealedInCourt,
+            appealCase: {
+              appealedByRole: UserRole.PROSECUTOR,
+              isProsecutionAppealStanding: true,
+              standingAppellantDefendantIds: ['d2'],
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            'Sækjandi kærði í þinghaldi',
+          )
+        })
+
+        test('names the one defendant left once the prosecutor and the other defendant have withdrawn', () => {
+          const workingCase = {
+            ...everyoneAppealedInCourt,
+            appealCase: {
+              appealedByRole: UserRole.PROSECUTOR,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d2'],
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            'Varnaraðili kærði í þinghaldi',
+          )
+        })
+
+        test('names the defendants in the plural once the prosecutor has withdrawn and both still appeal', () => {
+          const workingCase = {
+            ...everyoneAppealedInCourt,
+            appealCase: {
+              appealedByRole: UserRole.PROSECUTOR,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d1', 'd2'],
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            'Varnaraðilar kærðu í þinghaldi',
+          )
+        })
+
+        test('goes from the plural to the singular when one of two defendants withdraws', () => {
+          const workingCase = {
+            ...everyoneAppealedInCourt,
+            appealDecisions: everyoneAppealedInCourt.appealDecisions.slice(1),
+            appealCase: {
+              appealedByRole: UserRole.DEFENDER,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d1'],
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            'Varnaraðili kærði í þinghaldi',
+          )
+        })
+
+        test('does not count a defendant who accepted in court, though the appeal stands for every defendant', () => {
+          const workingCase = {
+            ...everyoneAppealedInCourt,
+            appealDecisions: [
+              inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd1'),
+              {
+                ...inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd2'),
+                decision: CaseAppealDecision.ACCEPT,
+              },
+            ],
+            appealCase: {
+              appealedByRole: UserRole.DEFENDER,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d1', 'd2'],
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            'Varnaraðili kærði í þinghaldi',
+          )
+        })
+
+        // An appeal recorded before appeals were kept per defendant stands
+        // for the defendants who accepted in court too, so the one the court
+        // record names can withdraw and leave only them.
+        test.each`
+          standing        | expected
+          ${['d2']}       | ${'Varnaraðili kærði í þinghaldi'}
+          ${['d2', 'd3']} | ${'Varnaraðilar kærðu í þinghaldi'}
+        `(
+          'counts the standing defendants $standing when none of those the court record names still appeals',
+          ({ standing, expected }) => {
+            const workingCase = {
+              type: CaseType.CUSTODY,
+              defendants: [{ id: 'd1' }, { id: 'd2' }, { id: 'd3' }],
+              appealDecisions: [
+                inCourtDecision(AppealDecisionPartyRole.DEFENDANT, 'd1'),
+                ...['d2', 'd3'].map((defendantId) => ({
+                  ...inCourtDecision(
+                    AppealDecisionPartyRole.DEFENDANT,
+                    defendantId,
+                  ),
+                  decision: CaseAppealDecision.ACCEPT,
+                })),
+              ],
+              appealCase: {
+                appealedByRole: UserRole.DEFENDER,
+                isProsecutionAppealStanding: false,
+                standingAppellantDefendantIds: standing,
+              } as AppealCase,
+            } as unknown as WorkingCase
+
+            expect(getAppealActorText(workingCase)).toBe(expected)
+          },
+        )
+
+        test('names those who appealed once every appellant has withdrawn', () => {
+          const workingCase = {
+            ...everyoneAppealedInCourt,
+            appealCase: {
+              appealedByRole: UserRole.PROSECUTOR,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: [],
+            } as unknown as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            'Sækjandi kærði í þinghaldi',
+          )
+        })
+
+        test('names the defender of a defendant whose out-of-court appeal stands, not of the one it was withdrawn for', () => {
+          const workingCase = {
+            type: CaseType.CUSTODY,
+            appealDecisions: [],
+            defendants: [
+              { id: 'd1', defenderName: 'Jón Jónsson' },
+              { id: 'd2', defenderName: 'Anna Önnudóttir' },
+            ],
+            appealCase: {
+              appealedByRole: UserRole.DEFENDER,
+              appealedByDefendantId: 'd1',
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d2'],
+              appealedDate,
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            `Verjandi Anna Önnudóttir kærði úrskurðinn ${dateStr}`,
+          )
+        })
+
+        // An out-of-court appeal is filed once, by one defender, for the
+        // defendants they defend; a change of defender afterwards can leave
+        // the standing defendants with different defenders.
+        test.each`
+          defenders                                   | expected
+          ${['Anna Önnudóttir', 'Anna Önnudóttir']}   | ${'Verjandi Anna Önnudóttir kærði úrskurðinn'}
+          ${['Anna Önnudóttir', 'Gunnar Gunnarsson']} | ${'Kært af verjanda'}
+          ${['Anna Önnudóttir', undefined]}           | ${'Kært af verjanda'}
+        `(
+          'names the defender of the defendants left only when they share one: $defenders',
+          ({ defenders, expected }) => {
+            const workingCase = {
+              type: CaseType.CUSTODY,
+              appealDecisions: [],
+              defendants: [
+                { id: 'd1', defenderName: 'Jón Jónsson' },
+                { id: 'd2', defenderName: defenders[0] },
+                { id: 'd3', defenderName: defenders[1] },
+              ],
+              appealCase: {
+                appealedByRole: UserRole.DEFENDER,
+                appealedByDefendantId: 'd1',
+                isProsecutionAppealStanding: false,
+                standingAppellantDefendantIds: ['d2', 'd3'],
+                appealedDate,
+              } as AppealCase,
+            } as unknown as WorkingCase
+
+            expect(getAppealActorText(workingCase)).toBe(
+              `${expected} ${dateStr}`,
+            )
+          },
+        )
+
+        test('names the one registered defender of an appeal that names no defendant and still stands for all', () => {
+          const workingCase = {
+            type: CaseType.CUSTODY,
+            appealDecisions: [],
+            defendants: [
+              { id: 'd1', defenderName: 'Jón Jónsson' },
+              { id: 'd2' },
+            ],
+            appealCase: {
+              appealedByRole: UserRole.DEFENDER,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d1', 'd2'],
+              appealedDate,
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            `Verjandi Jón Jónsson kærði úrskurðinn ${dateStr}`,
+          )
+        })
+
+        test('names the one defender left on an out-of-court appeal that names no defendant', () => {
+          const workingCase = {
+            type: CaseType.CUSTODY,
+            appealDecisions: [],
+            defendants: [
+              { id: 'd1', defenderName: 'Jón Jónsson' },
+              { id: 'd2', defenderName: 'Anna Önnudóttir' },
+            ],
+            appealCase: {
+              appealedByRole: UserRole.DEFENDER,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d2'],
+              appealedDate,
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            `Verjandi Anna Önnudóttir kærði úrskurðinn ${dateStr}`,
+          )
+        })
       })
 
       test('returns "Kært af sækjanda {date}" for out-of-court prosecutor appeal', () => {
@@ -1181,9 +1490,9 @@ describe('Utils', () => {
 
     it('is true when one of several represented clients still has a standing appeal', () => {
       const otherDefendantId = 'defendant-2'
-      // The defender represents two defendants: the first accepted in court, the
-      // second appealed and has not withdrawn. Resolving across all represented
-      // parties, the defender may still withdraw.
+      // The defender represents two defendants: the first accepted in court,
+      // the second appealed and has not withdrawn. Resolving across all
+      // represented parties, the defender may still withdraw.
       const workingCase = {
         defendants: [
           {
@@ -2074,7 +2383,7 @@ describe('revertCaseLevelAppealDecision', () => {
     const result = revertCaseLevelAppealDecision(
       optimistic,
       [prosecutorDecision, defendantDecision],
-      AppealDecisionPartyRole.DEFENDANT,
+      { partyRole: AppealDecisionPartyRole.DEFENDANT },
     )
 
     expect(result).toEqual(
@@ -2087,7 +2396,7 @@ describe('revertCaseLevelAppealDecision', () => {
     const result = revertCaseLevelAppealDecision(
       [prosecutorDecision, defendantDecision],
       [prosecutorDecision],
-      AppealDecisionPartyRole.DEFENDANT,
+      { partyRole: AppealDecisionPartyRole.DEFENDANT },
     )
 
     expect(result).toEqual([prosecutorDecision])
@@ -2102,10 +2411,158 @@ describe('revertCaseLevelAppealDecision', () => {
     const result = revertCaseLevelAppealDecision(
       [otherPartyUpdated, rulingOrderDecision, defendantDecision],
       [prosecutorDecision, rulingOrderDecision],
-      AppealDecisionPartyRole.DEFENDANT,
+      { partyRole: AppealDecisionPartyRole.DEFENDANT },
     )
 
     expect(result).toEqual([otherPartyUpdated, rulingOrderDecision])
+  })
+})
+
+describe('withCaseLevelAppealDecision', () => {
+  const collective = {
+    partyRole: AppealDecisionPartyRole.DEFENDANT,
+    rulingFileId: null,
+    decision: CaseAppealDecision.POSTPONE,
+    announcement: 'Varnaraðili tekur sér frest',
+  } as NonNullable<WorkingCase['appealDecisions']>[number]
+
+  it("starts a defendant's own row from the legacy collective row", () => {
+    const result = withCaseLevelAppealDecision(
+      [collective],
+      { partyRole: AppealDecisionPartyRole.DEFENDANT, defendantId: 'd1' },
+      { announcement: 'Ný bókun' },
+    )
+
+    expect(result).toEqual([
+      collective,
+      expect.objectContaining({
+        partyRole: AppealDecisionPartyRole.DEFENDANT,
+        defendantId: 'd1',
+        decision: CaseAppealDecision.POSTPONE,
+        announcement: 'Ný bókun',
+      }),
+    ])
+  })
+
+  it("updates a defendant's own row in place and leaves the others", () => {
+    const own = {
+      ...collective,
+      defendantId: 'd1',
+      decision: CaseAppealDecision.ACCEPT,
+    }
+
+    const result = withCaseLevelAppealDecision(
+      [collective, own],
+      { partyRole: AppealDecisionPartyRole.DEFENDANT, defendantId: 'd1' },
+      { decision: CaseAppealDecision.APPEAL },
+    )
+
+    expect(result).toEqual([
+      collective,
+      { ...own, decision: CaseAppealDecision.APPEAL },
+    ])
+  })
+})
+
+describe('formatDefenceAppealDecisions', () => {
+  const row = (
+    defendantId: string | null,
+    decision: CaseAppealDecision,
+    announcement?: string,
+  ) =>
+    ({
+      partyRole: AppealDecisionPartyRole.DEFENDANT,
+      rulingFileId: null,
+      defendantId,
+      decision,
+      announcement,
+    } as NonNullable<WorkingCase['appealDecisions']>[number])
+
+  const defendants = [
+    { id: 'd1', name: 'Jón Jónsson' },
+    { id: 'd2', name: 'Gunnar' },
+  ] as WorkingCase['defendants']
+
+  const one = defendants?.slice(0, 1)
+
+  it('writes a line for each defendant, named, when there are several', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.APPEAL, 'Bókun A.'),
+          row('d2', CaseAppealDecision.POSTPONE),
+        ],
+      }),
+    ).toEqual([
+      'Varnaraðili Jón Jónsson lýsir því yfir að hann kæri úrskurðinn til Landsréttar. Bókun A.',
+      'Varnaraðili Gunnar lýsir því yfir að hann taki sér lögbundinn kærufrest.',
+    ])
+  })
+
+  // Never one plural line for them all, even when they decided alike
+  it('keeps a line for each defendant when they decided alike', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.ACCEPT),
+          row('d2', CaseAppealDecision.ACCEPT, 'Bókun.'),
+        ],
+      }),
+    ).toEqual([
+      'Varnaraðili Jón Jónsson unir úrskurðinum.',
+      'Varnaraðili Gunnar unir úrskurðinum. Bókun.',
+    ])
+  })
+
+  it.each([
+    [
+      CaseAppealDecision.APPEAL,
+      'Varnaraðili lýsir því yfir að hann kæri úrskurðinn til Landsréttar. Bókun.',
+    ],
+    [CaseAppealDecision.ACCEPT, 'Varnaraðili unir úrskurðinum. Bókun.'],
+    [
+      CaseAppealDecision.POSTPONE,
+      'Varnaraðili lýsir því yfir að hann taki sér lögbundinn kærufrest. Bókun.',
+    ],
+    [CaseAppealDecision.NOT_APPLICABLE, 'Bókun.'],
+  ])('does not name a single defendant (%s)', (decision, line) => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants: one,
+        appealDecisions: [row('d1', decision, 'Bókun.')],
+      }),
+    ).toEqual([line])
+  })
+
+  // "Á ekki við" has no text of its own, so with several defendants the name
+  // says whose statement the line is.
+  it('names the defendant of a statement that has no decision text', () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants,
+        appealDecisions: [
+          row('d1', CaseAppealDecision.NOT_APPLICABLE),
+          row('d2', CaseAppealDecision.NOT_APPLICABLE, 'Var ekki viðstaddur.'),
+        ],
+      }),
+    ).toEqual(['Varnaraðili Gunnar: Var ekki viðstaddur.'])
+  })
+
+  it("reads a legacy collective decision as every defendant's", () => {
+    expect(
+      formatDefenceAppealDecisions({
+        defendants: defendants?.slice(0, 1),
+        appealDecisions: [row(null, CaseAppealDecision.ACCEPT, 'Bókun.')],
+      }),
+    ).toEqual(['Varnaraðili unir úrskurðinum. Bókun.'])
+  })
+
+  it('leaves out a defendant with nothing recorded', () => {
+    expect(
+      formatDefenceAppealDecisions({ defendants, appealDecisions: [] }),
+    ).toEqual([])
   })
 })
 

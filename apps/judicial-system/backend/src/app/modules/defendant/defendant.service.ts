@@ -23,8 +23,11 @@ import {
   DefendantNotificationType,
   DefenderChoice,
   IndictmentCaseReviewDecision,
+  isAppealVerdictInEffect,
   isIndictmentCase,
   isPrisonAdminUser,
+  isReviewDecisionLocked,
+  isVerdictAppealPastReview,
   RequestCaseNotificationType,
   RequestSharedWithDefender,
 } from '@judicial/judicial-system/types'
@@ -44,6 +47,7 @@ import { CourtService } from '../court'
 import { LawyerRegistryService } from '../lawyer-registry'
 import {
   AppealCase,
+  AppealDecisionRepositoryService,
   AppealEventLogRepositoryService,
   AppealStatementDeadlineRepositoryService,
   AppealVerdictRepositoryService,
@@ -66,6 +70,7 @@ export class DefendantService {
   constructor(
     private readonly defendantRepositoryService: DefendantRepositoryService,
     private readonly defendantEventLogRepositoryService: DefendantEventLogRepositoryService,
+    private readonly appealDecisionRepositoryService: AppealDecisionRepositoryService,
     private readonly appealEventLogRepositoryService: AppealEventLogRepositoryService,
     private readonly appealStatementDeadlineRepositoryService: AppealStatementDeadlineRepositoryService,
     private readonly appealVerdictRepositoryService: AppealVerdictRepositoryService,
@@ -147,12 +152,13 @@ export class DefendantService {
     // Handling of updates sent to the court system
     // A defendant is updated after the case has been received by the court.
     if (updatedDefendant.noNationalId !== oldDefendant.noNationalId) {
-      // A defendant nationalId is added or removed. Attempt to add the defendant to the court case.
-      // In case there is no national id, the court will be notified.
+      // A defendant nationalId is added or removed. Attempt to add the
+      // defendant to the court case. In case there is no national id, the court
+      // will be notified.
       this.addMessagesForDeliverDefendantToCourtToQueue(updatedDefendant, user)
     } else if (updatedDefendant.nationalId !== oldDefendant.nationalId) {
-      // A defendant is replaced. Attempt to add the defendant to the court case,
-      // but also ask the court to verify defendants.
+      // A defendant is replaced. Attempt to add the defendant to the court
+      // case, but also ask the court to verify defendants.
       this.addMessagesForSendDefendantsNotUpdatedAtCourtNotificationToQueue(
         theCase,
         user,
@@ -699,16 +705,35 @@ export class DefendantService {
     // appeal or its absence. Once the court of appeals has received the verdict
     // appeal the decision is made; the web creates and withdraws the appeal
     // from the decision, and this keeps the two from drifting apart.
+    //
+    // Made for the defendants the appeal concerns, that is - see
+    // isReviewDecisionLocked, which the web disables the decision with. A
+    // co-defendant who neither appealed nor was appealed against is still the
+    // reviewer's to decide on, and would otherwise be left undecided for good.
     if (
       update.indictmentReviewDecision !== undefined &&
       update.indictmentReviewDecision !== defendant.indictmentReviewDecision &&
-      theCase.verdictAppealCase &&
-      theCase.verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
-      theCase.verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN
+      isVerdictAppealPastReview(theCase.verdictAppealCase)
     ) {
-      throw new BadRequestException(
-        'The review decision cannot change once the court of appeals has received the verdict appeal',
-      )
+      if (isReviewDecisionLocked(theCase.verdictAppealCase, defendant.id)) {
+        throw new BadRequestException(
+          'The review decision cannot change once the court of appeals has received the verdict appeal',
+        )
+      }
+
+      // What is closed for a co-defendant is the decision to appeal: the court
+      // of appeals has the case as it stands. Filing that appeal is refused
+      // where it is filed, but it is only filed when the API asks for it, and
+      // a decision saved as an appeal with none behind it would list the
+      // defendant as appealed for as long as the appeal of the others lasts,
+      // and nowhere after.
+      if (
+        update.indictmentReviewDecision === IndictmentCaseReviewDecision.APPEAL
+      ) {
+        throw new BadRequestException(
+          `The prosecution cannot appeal regarding defendant ${defendant.id} once the court of appeals has received the verdict appeal`,
+        )
+      }
     }
 
     // The decision on the court of appeals verdict belongs to the prosecutor
@@ -733,6 +758,15 @@ export class DefendantService {
       ) {
         throw new BadRequestException(
           'The court of appeals verdict cannot be reviewed before the court has completed the verdict appeal',
+        )
+      }
+
+      // A co-defendant the appeal did not concern has no court of appeals
+      // verdict: the district court verdict still counts for them, and that
+      // is the one reviewed.
+      if (!isAppealVerdictInEffect(theCase.verdictAppealCase, defendant.id)) {
+        throw new BadRequestException(
+          `The court of appeals verdict does not concern defendant ${defendant.id}`,
         )
       }
     }
@@ -809,10 +843,11 @@ export class DefendantService {
     update: InternalUpdateDefendantDto,
     transaction: Transaction,
   ): Promise<Defendant> {
-    // The reason we have a separate dto for this is because requests that end here
-    // are initiated by outside API's which should not be able to edit other fields directly
-    // Defendant updates originating from the judicial system should use the UpdateDefendantDto
-    // and go through the update method above using the defendantId.
+    // The reason we have a separate dto for this is because requests that end
+    // here are initiated by outside API's which should not be able to edit
+    // other fields directly Defendant updates originating from the judicial
+    // system should use the UpdateDefendantDto and go through the update method
+    // above using the defendantId.
     if (
       update.defenderNationalId === null &&
       !(
@@ -825,8 +860,8 @@ export class DefendantService {
       update = rest
     }
 
-    // If there is a change in the defender choice after the judge has confirmed the choice,
-    // we need to set the isDefenderChoiceConfirmed to false
+    // If there is a change in the defender choice after the judge has confirmed
+    // the choice, we need to set the isDefenderChoiceConfirmed to false
     const resetDefenderChoiceConfirmed =
       defendant?.isDefenderChoiceConfirmed &&
       ((update.defenderChoice &&
@@ -923,6 +958,15 @@ export class DefendantService {
     )
 
     await this.appealVerdictRepositoryService.deleteAllForDefendant(
+      theCase.id,
+      defendantId,
+      { transaction },
+    )
+
+    // So do the in-court appeal decisions recorded for the defendant - a
+    // request case's court record can hold one while the prosecutor may still
+    // remove the defendant.
+    await this.appealDecisionRepositoryService.deleteAllForDefendant(
       theCase.id,
       defendantId,
       { transaction },

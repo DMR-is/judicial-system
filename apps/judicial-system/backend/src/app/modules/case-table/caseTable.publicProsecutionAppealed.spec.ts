@@ -108,7 +108,8 @@ describe('public prosecution appealed case list', () => {
   // exemption is counted, so this asks the question structurally instead:
   // whether the list *requires* being the reviewer as a membership rule of its
   // own. It must not. That the two review lists do require the case to be this
-  // user's to review is pinned in caseTable.publicProsecutionReviewLists.spec.ts.
+  // user's to review is pinned in
+  // caseTable.publicProsecutionReviewLists.spec.ts.
   it('does not require this user to be the reviewer, unlike the review lists', () => {
     const reviewerTerm = { indictment_reviewer_id: publicProsecutionUser.id }
 

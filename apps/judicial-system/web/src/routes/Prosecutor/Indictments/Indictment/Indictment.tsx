@@ -199,10 +199,11 @@ const Indictment = () => {
         IndictmentCountOffense.DRIVING_WITHOUT_EVER_HAVING_LICENSE,
       )
 
-      // If driving without ever having license, then use the future-suspension demands
+      // If driving without ever having license, then use the future-suspension
+      // demands
       if (hasDrivenWithoutEverHavingLicense) {
-        // If any other suspension offense is present, then use the future-suspension demands
-        // with the future license suspension
+        // If any other suspension offense is present, then use the
+        // future-suspension demands with the future license suspension
         const hasAnyOtherSuspensionOffense = trafficViolationOffenses.size > 1
 
         return hasAnyOtherSuspensionOffense
@@ -213,7 +214,8 @@ const Indictment = () => {
           : strings.demandsAutofillWithFutureLicenseSuspension[gender]
       }
 
-      // If any other suspension offense is present, then use the under-the-influence-suspension demands
+      // If any other suspension offense is present, then use the
+      // under-the-influence-suspension demands
       if (trafficViolationOffenses.size > 0) {
         return strings.demandsAutofillWithUnderTheInfluenceLicenseSuspension[
           gender
@@ -240,8 +242,8 @@ const Indictment = () => {
         return
       }
 
-      // If the user manually selected suspension and a suspension offense is not being added,
-      // then we have nothing to do
+      // If the user manually selected suspension and a suspension offense is
+      // not being added, then we have nothing to do
       // Note that adding a suspension offense changes the demand text
       if (
         prevSuspensionOffenses.size === 0 &&

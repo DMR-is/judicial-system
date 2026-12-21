@@ -25,6 +25,7 @@ const DELAY = 500
 // text, so whatever they skip is silently lost on reload.
 describe('useDebouncedAppealAnnouncement', () => {
   const caseId = 'case-1'
+  const defendantId = 'defendant-1'
 
   const workingCase = {
     id: caseId,
@@ -53,7 +54,11 @@ describe('useDebouncedAppealAnnouncement', () => {
 
   const renderAnnouncement = () =>
     renderHook(
-      () => useDebouncedAppealAnnouncement(AppealDecisionPartyRole.DEFENDANT),
+      () =>
+        useDebouncedAppealAnnouncement({
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId,
+        }),
       { wrapper },
     )
 
@@ -64,6 +69,8 @@ describe('useDebouncedAppealAnnouncement', () => {
 
   afterEach(() => jest.useRealTimers())
 
+  // The fixture's row is the legacy collective one, which stands for every
+  // defendant until it is backfilled.
   it('reads the stored announcement of its party', () => {
     const { result } = renderAnnouncement()
 
@@ -83,6 +90,7 @@ describe('useDebouncedAppealAnnouncement', () => {
     expect(mockUpdateCaseAppealDecision).toHaveBeenCalledWith({
       caseId,
       partyRole: AppealDecisionPartyRole.DEFENDANT,
+      defendantId,
       announcement: 'Leiðrétt yfirlýsing',
     })
   })
@@ -101,6 +109,7 @@ describe('useDebouncedAppealAnnouncement', () => {
     expect(mockUpdateCaseAppealDecision).toHaveBeenCalledWith({
       caseId,
       partyRole: AppealDecisionPartyRole.DEFENDANT,
+      defendantId,
       announcement: '',
     })
   })
@@ -115,6 +124,7 @@ describe('useDebouncedAppealAnnouncement', () => {
     expect(mockUpdateCaseAppealDecision).toHaveBeenCalledWith({
       caseId,
       partyRole: AppealDecisionPartyRole.DEFENDANT,
+      defendantId,
       announcement: 'Leiðrétt yfirlýsing',
     })
 

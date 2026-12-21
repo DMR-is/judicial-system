@@ -47,8 +47,8 @@ describe('AppealCaseExistsGuard', () => {
     expect(request).toHaveProperty('appealCase', caseLevelAppeal)
   })
 
-  // The verdict appeal is case level too, so it is in neither of the associations the
-  // guard used to look at.
+  // The verdict appeal is case level too, so it is in neither of the
+  // associations the guard used to look at.
   it('should resolve the verdict appeal', () => {
     const request = {
       case: theCase,

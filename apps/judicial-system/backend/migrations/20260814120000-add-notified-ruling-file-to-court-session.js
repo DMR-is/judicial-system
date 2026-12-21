@@ -21,7 +21,8 @@ module.exports = {
 
       // Every ruling order pronounced in an already confirmed court session has
       // been announced under the old behaviour. Without this backfill the first
-      // correction of each of them after this deployment would announce it again
+      // correction of each of them after this deployment would announce it
+      // again
       // - precisely what the column exists to prevent.
       await queryInterface.sequelize.query(
         `UPDATE court_session

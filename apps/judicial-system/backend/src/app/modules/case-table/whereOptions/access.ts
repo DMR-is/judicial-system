@@ -341,7 +341,8 @@ export const defenceRequestCasesAccessWhereOptions = (user: User) => {
         },
       },
       {
-        // victim lawyer should get access when court date is scheduled or when case is concluded
+        // victim lawyer should get access when court date is scheduled or when
+        // case is concluded
         id: {
           [Op.in]: literal(`
             (SELECT case_id

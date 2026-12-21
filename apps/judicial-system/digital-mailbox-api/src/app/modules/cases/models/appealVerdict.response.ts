@@ -62,7 +62,8 @@ export class AppealVerdictResponse {
       appealDeadlineResult?.isDeadlineExpired ?? false
 
     // Radios only when a deadline can be computed; otherwise PATCH would
-    // reject for a missing service/ruling date while the UI still offered a choice.
+    // reject for a missing service/ruling date while the UI still offered a
+    // choice.
     const canChooseAppealDecision =
       Boolean(appealVerdict) && Boolean(baseDate) && !isAppealDeadlineExpired
     const canShowRecordedAppealDecision =

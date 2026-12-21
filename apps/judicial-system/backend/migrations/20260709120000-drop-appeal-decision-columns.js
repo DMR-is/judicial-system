@@ -12,8 +12,8 @@
 // lives in the new model; the down migration re-adds the columns empty (the
 // original values are not restorable).
 //
-// Both decision columns share the enum type enum_case_appeal_decision and nothing
-// else uses it, so it is dropped with them.
+// Both decision columns share the enum type enum_case_appeal_decision and
+// nothing else uses it, so it is dropped with them.
 
 const APPEAL_DECISION_VALUES = [
   'APPEAL',
