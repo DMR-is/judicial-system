@@ -7,6 +7,7 @@ import {
   AppealCaseState,
   CaseFileCategory,
   HashAlgorithm,
+  InstitutionType,
   PoliceFileTypeCode,
   ServiceRequirement,
 } from '@judicial/judicial-system/types'
@@ -21,6 +22,7 @@ import {
   Case,
   CaseRepositoryService,
   Defendant,
+  InstitutionRepositoryService,
 } from '../../repository'
 import { DeliverDto } from '../dto/deliver.dto'
 import { InternalAppealVerdictController } from '../internalAppealVerdict.controller'
@@ -65,6 +67,8 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
   const defendant = {
     id: defendantId,
     nationalId: '0000000000',
+    defenderName: 'District Defender Name',
+    appealDefenderName: 'Appeal Defender Name',
     appealVerdicts: [appealVerdict],
   } as Defendant
 
@@ -79,8 +83,10 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       appealCaseNumber,
       appealRulingDate,
       appealState: AppealCaseState.COMPLETED,
+      appealConclusion: 'Héraðsdómur skal vera óraskaður.',
     },
     prosecutorsOffice: { name: 'Lögreglustjórinn á höfuðborgarsvæðinu' },
+    appealProsecutor: { name: 'Appeal Prosecutor' },
   } as Case
 
   const user = { id: uuid() }
@@ -89,6 +95,7 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
   let mockPoliceService: PoliceService
   let mockFileService: FileService
   let mockCaseRepositoryService: CaseRepositoryService
+  let mockInstitutionRepositoryService: InstitutionRepositoryService
   let mockAppealVerdictRepositoryService: {
     findByIdForUpdate: jest.Mock
     update: jest.Mock
@@ -102,6 +109,8 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
 
     mockPoliceService = testingModule.policeService
     mockCaseRepositoryService = testingModule.caseRepositoryService
+    mockInstitutionRepositoryService =
+      testingModule.institutionRepositoryService
     mockAppealVerdictRepositoryService =
       testingModule.appealVerdictRepositoryService as unknown as {
         findByIdForUpdate: jest.Mock
@@ -166,6 +175,11 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
     beforeEach(async () => {
       const mockCreateDocument = mockPoliceService.createDocument as jest.Mock
       mockCreateDocument.mockResolvedValue(createDocumentResponse)
+      ;(
+        mockInstitutionRepositoryService.findAllActive as jest.Mock
+      ).mockResolvedValue([
+        { name: 'Landsréttur', address: 'Court Address 1, 200 Kópavogur' },
+      ])
 
       await givenWhenThen()
     })
@@ -214,8 +228,16 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
             code: 'PROSECUTOR_OFFICE',
             value: 'Lögreglustjórinn á höfuðborgarsvæðinu',
           },
+          { code: 'RULING', value: 'Héraðsdómur skal vera óraskaður.' },
+          { code: 'COURT_INSTITUTION', value: 'Landsréttur' },
+          { code: 'COURT_ADDRESS', value: 'Court Address 1, 200 Kópavogur' },
+          { code: 'PROSECUTOR_NAME', value: 'Appeal Prosecutor' },
+          { code: 'DEFENDER_NAME', value: 'Appeal Defender Name' },
         ],
       })
+      expect(
+        mockInstitutionRepositoryService.findAllActive,
+      ).toHaveBeenCalledWith([InstitutionType.COURT_OF_APPEALS])
     })
 
     it('should persist the police document id and hash of the sent buffer', () => {

@@ -38,6 +38,7 @@ import { Case } from './models/case.model'
 import { CasePoliceStateResponse } from './models/casePoliceState.response'
 import { Groups } from './models/componentDefinitions/groups.model'
 import { PoliceDocumentDelivery } from './models/policeDocumentDelivery.response'
+import { PoliceDocumentSupplements } from './models/policeDocumentSupplements.response'
 import { SubpoenaResponse } from './models/subpoena.response'
 import appModuleConfig from './app.config'
 import { withTraceContext } from './traceContext'
@@ -681,41 +682,64 @@ export class AppService {
   async getPoliceDocumentSupplements(
     fileTypeCode: PoliceFileTypeCode,
     policeDocumentId: string,
-  ) {
+  ): Promise<PoliceDocumentSupplements> {
     switch (fileTypeCode) {
       case PoliceFileTypeCode.VERDICT:
         return await this.auditTrailService.audit(
           'digital-mailbox-api',
           AuditedAction.GET_VERDICT_SUPPLEMENTS,
-          this.getVerdictSupplements(policeDocumentId),
+          this.getServiceInformationSupplements(
+            `verdict/${policeDocumentId}`,
+            policeDocumentId,
+          ),
           policeDocumentId,
         )
+      case PoliceFileTypeCode.APPEAL_VERDICT:
+        return await this.auditTrailService.audit(
+          'digital-mailbox-api',
+          AuditedAction.GET_APPEAL_VERDICT_SUPPLEMENTS,
+          this.getServiceInformationSupplements(
+            `appeal-verdict/${policeDocumentId}`,
+            policeDocumentId,
+          ),
+          policeDocumentId,
+        )
+      // The police ask for supplements for every document they show, and
+      // these documents carry none.
+      case PoliceFileTypeCode.SUBPOENA:
+      case PoliceFileTypeCode.APPEAL_SUMMONS:
+        return { groups: [] }
     }
 
     throw new BadRequestException('Police file type code not supported')
   }
 
-  private async getVerdictSupplements(policeDocumentId: string) {
+  // District court and Court of Appeals verdicts both carry the information
+  // the defendant must be told when served, under the same backend shape.
+  private async getServiceInformationSupplements(
+    backendPath: string,
+    policeDocumentId: string,
+  ): Promise<PoliceDocumentSupplements> {
     try {
       const res = await fetch(
-        `${this.config.backend.url}/api/internal/verdict/${policeDocumentId}`,
-        {
+        `${this.config.backend.url}/api/internal/${backendPath}`,
+        withTraceContext({
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
             authorization: `Bearer ${this.config.backend.accessToken}`,
           },
-        },
+        }),
       )
       if (res.ok) {
         const verdictSupplements = (await res.json()) as {
-          serviceInformationForDefendant: InformationForDefendant[]
+          serviceInformationForDefendant?: InformationForDefendant[] | null
         }
         const { serviceInformationForDefendant } = verdictSupplements
 
         if (
-          serviceInformationForDefendant?.length === 0 ||
-          !serviceInformationForDefendant
+          !serviceInformationForDefendant ||
+          serviceInformationForDefendant.length === 0
         ) {
           return { groups: [] }
         }

@@ -19,6 +19,7 @@ import {
   CaseFileCategory,
   DocumentDeliveryReceiverType,
   DocumentDeliverySupplementCode,
+  InstitutionType,
   isStandingVerdictAppellant,
   isVerdictInfoChanged,
   PoliceFileTypeCode,
@@ -39,6 +40,7 @@ import {
   Case,
   CaseRepositoryService,
   Defendant,
+  InstitutionRepositoryService,
 } from '../repository'
 import { InternalUpdateAppealVerdictDto } from './dto/internalUpdateAppealVerdict.dto'
 import { PoliceUpdateAppealVerdictDto } from './dto/policeUpdateAppealVerdict.dto'
@@ -71,6 +73,7 @@ export class AppealVerdictService {
   constructor(
     private readonly appealVerdictRepositoryService: AppealVerdictRepositoryService,
     private readonly caseRepositoryService: CaseRepositoryService,
+    private readonly institutionRepositoryService: InstitutionRepositoryService,
     private readonly fileService: FileService,
     private readonly policeService: PoliceService,
     private readonly lawyerRegistryService: LawyerRegistryService,
@@ -547,6 +550,25 @@ export class AppealVerdictService {
 
       const policeCaseNumbers = theCase.policeCaseNumbers?.filter(Boolean) ?? []
 
+      // The court that delivered the verdict, which the police show as its
+      // issuer. There is a single Court of Appeals institution.
+      const [courtOfAppeals] =
+        await this.institutionRepositoryService.findAllActive([
+          InstitutionType.COURT_OF_APPEALS,
+        ])
+
+      if (!courtOfAppeals) {
+        this.logger.warn(
+          `No active Court of Appeals institution, so COA verdict ${locked.id} is delivered without court supplements`,
+        )
+      }
+
+      const appealConclusion =
+        theCase.verdictAppealCase?.appealConclusion?.trim()
+      // The defender at the Court of Appeals, as on the service certificate.
+      const defenderName =
+        defendant.appealDefenderName ?? defendant.defenderName
+
       // Re-read under the row lock after the S3 download. A correction that
       // committed in that gap drains the send. Committing the attempt date in
       // this same transaction means LOKE is only called once a correction can
@@ -654,6 +676,26 @@ export class AppealVerdictService {
                   value: theCase.prosecutorsOffice.name,
                 },
               ]
+            : []),
+          ...(appealConclusion
+            ? [{ code: 'RULING', value: appealConclusion }]
+            : []),
+          ...(courtOfAppeals?.name
+            ? [{ code: 'COURT_INSTITUTION', value: courtOfAppeals.name }]
+            : []),
+          ...(courtOfAppeals?.address
+            ? [{ code: 'COURT_ADDRESS', value: courtOfAppeals.address }]
+            : []),
+          ...(theCase.appealProsecutor?.name
+            ? [
+                {
+                  code: 'PROSECUTOR_NAME',
+                  value: theCase.appealProsecutor.name,
+                },
+              ]
+            : []),
+          ...(defenderName
+            ? [{ code: 'DEFENDER_NAME', value: defenderName }]
             : []),
         ],
       })
