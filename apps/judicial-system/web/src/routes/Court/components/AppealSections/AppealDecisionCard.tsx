@@ -75,6 +75,10 @@ const AppealDecisionCard: FC<Props> = ({
   const handleDecision = async (value: CaseAppealDecision) => {
     setCheckedRadio(value)
 
+    // A decision replaces the announcement, so the box drops the typed text
+    // and shows the working case's again - as the bookings do.
+    announcementInput.reset()
+
     const saved = await onDecisionChange({
       ...party,
       decision: value,
