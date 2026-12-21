@@ -19285,7 +19285,7 @@ __metadata:
     react-pdf: "npm:9.1.0"
     react-select: "npm:5.10.2"
     react-swipeable: "npm:7.0.2"
-    react-toastify: "npm:11.0.0"
+    react-toastify: "npm:11.2.0"
     react-top-loading-bar: "npm:2.3.1"
     react-use: "npm:15.3.3"
     reakit: "npm:1.3.11"
@@ -24026,15 +24026,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-toastify@npm:11.0.0":
-  version: 11.0.0
-  resolution: "react-toastify@npm:11.0.0"
+"react-toastify@npm:11.2.0":
+  version: 11.2.0
+  resolution: "react-toastify@npm:11.2.0"
   dependencies:
     clsx: "npm:^2.1.1"
   peerDependencies:
     react: ^18 || ^19
     react-dom: ^18 || ^19
-  checksum: 10/b825d584f1db52a380a8bd16d9b81b94c9b2a9b91d666c0126f3d69a2921f4c3229ad877add79a407257fcffbd7bd6b1cf150c3474c27352cf6eb7dfadaa59ac
+  checksum: 10/efd0c32efa24b5a51f65c1ed3287614a917ebc72817a78749bfeca3cee0d08e942e77b87ad539e6b83fa9dd932bdc097a6c324e4f1d06ff1b3d4e5d7a92f11c5
   languageName: node
   linkType: hard
 

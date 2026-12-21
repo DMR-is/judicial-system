@@ -61,8 +61,9 @@ export class NotificationService {
           )
         }
 
-        // The same rule the upload follows: a withdrawn or completed appeal
-        // takes no more files, so there is nothing to announce.
+        // The same rule the upload follows: an appeal that is withdrawn or
+        // completed, or has no summons sent to the court of appeals, takes no
+        // files, so there is nothing to announce.
         if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
           throw new BadRequestException(
             `Verdict appeal ${appealCaseId} of case ${theCase.id} does not take files`,
