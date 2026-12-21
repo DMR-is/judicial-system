@@ -1,4 +1,4 @@
-import { Transaction } from 'sequelize'
+import { Op, Transaction } from 'sequelize'
 
 import {
   Inject,
@@ -19,6 +19,7 @@ export type CreateAppealCourtSession = {
   sessionType: AppealCourtSessionType
   sessionDate: Date
   courtRoom: string
+  bookingId?: string
 }
 
 export type UpdateAppealCourtSession = Partial<
@@ -52,6 +53,39 @@ export class AppealCourtSessionRepositoryService {
     } catch (error) {
       this.logger.error(
         `Error creating an appeal court session for case ${data.caseId}:`,
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  // The sessions that were read from the court's published agenda and either
+  // take place at or after the given time or carry one of the given booking
+  // ids, whichever appeal they belong to. The ids reach a session whose
+  // booking was moved forward after its first date had passed.
+  async findBookedOnAgenda(
+    from: Date,
+    bookingIds: string[],
+    options: { transaction: Transaction },
+  ): Promise<AppealCourtSession[]> {
+    try {
+      this.logger.debug(
+        `Finding appeal court sessions booked on the agenda from ${from.toISOString()}`,
+      )
+
+      return await this.appealCourtSessionModel.findAll({
+        where: {
+          [Op.or]: [
+            { bookingId: { [Op.ne]: null }, sessionDate: { [Op.gte]: from } },
+            { bookingId: bookingIds },
+          ],
+        },
+        transaction: options.transaction,
+      })
+    } catch (error) {
+      this.logger.error(
+        'Error finding appeal court sessions booked on the agenda:',
         { error },
       )
 

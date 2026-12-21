@@ -74,4 +74,10 @@ export class AppealCourtSession extends Model {
   @Column({ type: DataType.STRING, allowNull: false })
   @ApiProperty({ type: String })
   courtRoom!: string
+
+  // The id of the booking on the Court of Appeals' published agenda, for a
+  // session that was read from there. A session entered by hand has none.
+  @Column({ type: DataType.STRING, allowNull: true })
+  @ApiPropertyOptional({ type: String })
+  bookingId?: string
 }

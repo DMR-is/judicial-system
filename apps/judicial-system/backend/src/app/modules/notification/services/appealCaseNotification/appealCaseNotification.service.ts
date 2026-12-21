@@ -83,6 +83,18 @@ interface DefenceRecipient extends RecipientInfo {
   nationalId?: string
 }
 
+// Some notifications are worded and addressed by who acted. One of those
+// arriving without a user cannot be sent as intended.
+const requireUser = (type: AppealCaseNotificationType, user?: User): User => {
+  if (!user) {
+    throw new InternalServerErrorException(
+      `Appeal case notification ${type} needs the user who acted`,
+    )
+  }
+
+  return user
+}
+
 @Injectable()
 export class AppealCaseNotificationService extends BaseNotificationService {
   constructor(
@@ -2601,7 +2613,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     type: AppealCaseNotificationType,
     theCase: Case,
     appealCase: AppealCase,
-    user: User,
+    user?: User,
     userIds?: string[],
     party?: AppealStatementParty,
     appealCourtSessionId?: string,
@@ -2612,12 +2624,16 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         return this.sendAppealToCourtOfAppealsNotifications(
           theCase,
           appealCase,
-          user,
+          requireUser(type, user),
         )
       case AppealCaseNotificationType.APPEAL_RECEIVED_BY_COURT:
         return this.sendAppealReceivedByCourtNotifications(theCase, appealCase)
       case AppealCaseNotificationType.APPEAL_STATEMENT:
-        return this.sendAppealStatementNotifications(theCase, appealCase, user)
+        return this.sendAppealStatementNotifications(
+          theCase,
+          appealCase,
+          requireUser(type, user),
+        )
       case AppealCaseNotificationType.APPEAL_COMPLETED:
         return this.sendAppealCompletedNotifications(theCase, appealCase)
       case AppealCaseNotificationType.APPEAL_JUDGES_ASSIGNED:
@@ -2630,10 +2646,14 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         return this.sendAppealCaseFilesUpdatedNotifications(
           theCase,
           appealCase,
-          user,
+          requireUser(type, user),
         )
       case AppealCaseNotificationType.APPEAL_WITHDRAWN:
-        return this.sendAppealWithdrawnNotifications(theCase, appealCase, user)
+        return this.sendAppealWithdrawnNotifications(
+          theCase,
+          appealCase,
+          requireUser(type, user),
+        )
       case AppealCaseNotificationType.APPEAL_COURT_SESSION_BOOKED:
         return this.sendAppealCourtSessionBookedNotifications(
           theCase,
@@ -2686,7 +2706,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     type: AppealCaseNotificationType,
     theCase: Case,
     appealCase: AppealCase,
-    user: User,
+    user?: User,
     userIds?: string[],
     party?: AppealStatementParty,
     appealCourtSessionId?: string,

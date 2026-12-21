@@ -38,10 +38,12 @@ export class AppealCourtSessionNotificationDto {
 }
 
 export class AppealCaseNotificationDto {
-  @IsNotEmpty()
+  // The user whose action the notification is about. Absent when no user
+  // acted, as when a court session was read from the court's agenda.
+  @IsOptional()
   @IsObject()
-  @ApiProperty({ type: Object })
-  readonly user!: User
+  @ApiPropertyOptional({ type: Object })
+  readonly user?: User
 
   @IsNotEmpty()
   @IsEnum(AppealCaseNotificationType)
