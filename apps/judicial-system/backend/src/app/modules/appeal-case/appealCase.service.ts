@@ -1834,11 +1834,13 @@ export class AppealCaseService {
 
     // Serialized with appeals and withdrawals on this case, so the appeal is
     // known to stand when the request is recorded, and two requests sent at
-    // once leave one event and one notification.
+    // once leave one event and one notification. On the limited access route,
+    // the only one a defender reaches this by, the guard has already locked
+    // the case and loaded it after the lock, so there this lock and the reads
+    // below change nothing. They are kept so the check does not rest on which
+    // guard loaded the case, as in withdrawVerdictAppeal.
     await this.lockCaseForVerdictAppeal(theCase, user, 'DEFENDER', transaction)
 
-    // The guard loaded the appeal case before the lock was taken, so the state
-    // and the events are read again under it.
     const lockedAppealCase = await this.appealCaseRepositoryService.findById(
       appealCase.id,
       { transaction },
@@ -1861,14 +1863,9 @@ export class AppealCaseService {
         { transaction },
       )
 
-    const hasStandingAppeal = standingVerdictAppellants({
-      appealEventLogs,
-    }).some(
-      (appellant) =>
-        appellant.defendantId === defendantId && appellant.side === 'DEFENCE',
-    )
-
-    if (!hasStandingAppeal) {
+    if (
+      !hasStandingVerdictAppeal({ appealEventLogs }, defendantId, 'DEFENCE')
+    ) {
       throw new ForbiddenException(
         `Defendant ${defendantId} has no standing appeal of the verdict to withdraw`,
       )
