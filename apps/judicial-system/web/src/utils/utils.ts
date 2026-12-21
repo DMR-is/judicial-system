@@ -803,30 +803,28 @@ export const getAppealActorText = (
       return `Kært af sækjanda ${dateStr}`
     }
 
-    // The defendant the appeal was filed for names its current defender, and
-    // the text stays generic when that defender has no name on record.
     const appealedByDefendantId = appealCase?.appealedByDefendantId
 
-    if (
-      appealedByDefendantId &&
-      (!isAnyAppealStanding ||
-        standingDefendantIds.includes(appealedByDefendantId))
-    ) {
-      const party = getAppealingPartyInfo(workingCase, appealedByDefendantId)
+    if (appealedByDefendantId) {
+      // While the appeal stands for the defendant it was filed for, that
+      // defendant names its current defender, as it did before appeals could
+      // be withdrawn one by one. The text stays generic when that defender
+      // has no name on record.
+      if (
+        !isAnyAppealStanding ||
+        standingDefendantIds.includes(appealedByDefendantId)
+      ) {
+        const party = getAppealingPartyInfo(workingCase, appealedByDefendantId)
 
-      return party?.name
-        ? `${party.role} ${party.name} kærði úrskurðinn ${dateStr}`
-        : `Kært af verjanda ${dateStr}`
-    }
+        return party?.name
+          ? `${party.role} ${party.name} kærði úrskurðinn ${dateStr}`
+          : `Kært af verjanda ${dateStr}`
+      }
 
-    // Once the appeal has been withdrawn for that defendant, the defendants
-    // whose appeal stands are named by their defender only when they all have
-    // the same one on record. The same goes for an appeal filed before appeals
-    // were recorded per defendant, which names no defendant: there the
-    // defenders of all the defendants count. Otherwise the text stays generic,
-    // so the appeal is not attributed to the wrong person, or to one of
-    // several.
-    if (isAnyAppealStanding) {
+      // Once it has been withdrawn for that defendant, the defendants whose
+      // appeal stands are named by their defender only when they all have the
+      // same one on record. They can differ after a change of defender, and
+      // the appeal is then not credited to one of several.
       const standingDefendants =
         workingCase.defendants?.filter((defendant) =>
           standingDefendantIds.includes(defendant.id),
@@ -839,7 +837,17 @@ export const getAppealActorText = (
         : `Kært af verjanda ${dateStr}`
     }
 
-    const defenderNames = getRequestCaseDefenderNames(workingCase.defendants)
+    // An appeal filed before appeals were recorded per defendant names no
+    // defendant. Name the defender only when every registered defender of the
+    // defendants whose appeal stands shares that name; otherwise stay generic
+    // so we do not attribute the appeal to the wrong person.
+    const defenderNames = getRequestCaseDefenderNames(
+      isAnyAppealStanding
+        ? workingCase.defendants?.filter((defendant) =>
+            standingDefendantIds.includes(defendant.id),
+          )
+        : workingCase.defendants,
+    )
 
     return defenderNames.length === 1
       ? `Verjandi ${defenderNames[0]} kærði úrskurðinn ${dateStr}`

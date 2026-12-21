@@ -842,6 +842,27 @@ describe('Utils', () => {
           },
         )
 
+        test('names the one registered defender of an appeal that names no defendant and still stands for all', () => {
+          const workingCase = {
+            type: CaseType.CUSTODY,
+            appealDecisions: [],
+            defendants: [
+              { id: 'd1', defenderName: 'Jón Jónsson' },
+              { id: 'd2' },
+            ],
+            appealCase: {
+              appealedByRole: UserRole.DEFENDER,
+              isProsecutionAppealStanding: false,
+              standingAppellantDefendantIds: ['d1', 'd2'],
+              appealedDate,
+            } as AppealCase,
+          } as unknown as WorkingCase
+
+          expect(getAppealActorText(workingCase)).toBe(
+            `Verjandi Jón Jónsson kærði úrskurðinn ${dateStr}`,
+          )
+        })
+
         test('names the one defender left on an out-of-court appeal that names no defendant', () => {
           const workingCase = {
             type: CaseType.CUSTODY,
