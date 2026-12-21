@@ -632,6 +632,57 @@ describe('Prosecutor IndictmentOverview', () => {
       },
     )
 
+    // Accepting is the one choice a co-defendant has left, so one accepted
+    // before the court of appeals received the appeal is settled: nothing on
+    // the page offers a change that could never be made.
+    it('treats a co-defendant accepted before the appeal was received as settled', async () => {
+      const { container } = renderCase(
+        appealCase({
+          defendants: [
+            {
+              id: 'defendant_id',
+              name: 'Gervi Gervason',
+              indictmentReviewDecision: null,
+            },
+            {
+              id: 'co_defendant_id',
+              name: 'Annar Gervason',
+              indictmentReviewDecision: IndictmentCaseReviewDecision.ACCEPT,
+            },
+          ],
+          verdictAppealCase: {
+            id: 'verdict_appeal_case_id',
+            appealState: AppealCaseState.RECEIVED,
+            appealEventLogs: [
+              {
+                id: 'event_id',
+                created: '2026-05-25T10:00:00.000Z',
+                eventType: AppealEventType.APPEALED,
+                defendantId: 'defendant_id',
+                userRole: UserRole.DEFENDER,
+              },
+            ],
+          },
+        }),
+        [Feature.INDICTMENT_APPEAL],
+      )
+
+      await waitFor(() =>
+        expect(
+          container.querySelector('#review-option-accept-co_defendant_id'),
+        ).toBeDisabled(),
+      )
+      expect(
+        container.querySelector('#review-option-appeal-co_defendant_id'),
+      ).toBeDisabled()
+      expect(
+        screen.queryByRole('button', { name: 'Breyta ákvörðun' }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Ljúka yfirlestri' }),
+      ).not.toBeInTheDocument()
+    })
+
     // While the appeal is still the reviewer's, the decision stays theirs,
     // alongside the appeal's progress for as long as the appeal stands.
     it.each([

@@ -16,7 +16,6 @@ import {
   Feature,
   isCompletedCase,
   isProsecutionUser,
-  isReviewDecisionLocked,
   isRulingOrDismissalCase,
   isVerdictAppealPastReview,
 } from '@judicial/judicial-system/types'
@@ -66,7 +65,10 @@ import {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { ReviewDecision } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision'
 import type { ReviewDecisions } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
-import { getChangedReviewDecisions } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
+import {
+  getChangedReviewDecisions,
+  getDefendantsOpenToReview,
+} from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
 import { ReviewDecisionModal } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecisionModal'
 import type { ModalId } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
 import {
@@ -193,14 +195,19 @@ const IndictmentOverview: FC = () => {
   //
   // The decision is locked for the defendants the appeal concerns only. A
   // co-defendant is still decided on, with accepting the verdict as the one
-  // choice left.
+  // choice left - so one already accepted is settled too.
   const isPastVerdictAppealReview = isVerdictAppealPastReview(
     workingCase.verdictAppealCase,
   )
 
-  const defendantsOpenToReview = defendantsRequiringReview.filter(
-    (defendant) =>
-      !isReviewDecisionLocked(workingCase.verdictAppealCase, defendant.id),
+  // The decisions the page loaded with, kept to tell which of them change.
+  const [originalReviewDecisions, setOriginalReviewDecisions] =
+    useState<ReviewDecisions>({})
+
+  const defendantsOpenToReview = getDefendantsOpenToReview(
+    defendantsRequiringReview,
+    workingCase.verdictAppealCase,
+    originalReviewDecisions,
   )
 
   const isEveryReviewDecisionLocked = defendantsOpenToReview.length === 0
@@ -302,9 +309,6 @@ const IndictmentOverview: FC = () => {
       workingCase.hasBeenAppealed ||
       workingCase.appealCase?.appealState === AppealCaseState.COMPLETED ||
       workingCase.appealCase?.appealState === AppealCaseState.WITHDRAWN)
-
-  const [originalReviewDecisions, setOriginalReviewDecisions] =
-    useState<ReviewDecisions>({})
 
   // Store original review decisions when workingCase loads to see if they
   // change
@@ -626,10 +630,7 @@ const IndictmentOverview: FC = () => {
                         caseId={workingCase.id}
                         defendant={defendant}
                         isFine={isFine}
-                        disabled={isReviewDecisionLocked(
-                          workingCase.verdictAppealCase,
-                          defendant.id,
-                        )}
+                        disabled={!defendantsOpenToReview.includes(defendant)}
                         isAppealDisabled={isPastVerdictAppealReview}
                       />
                     </BlueBox>
