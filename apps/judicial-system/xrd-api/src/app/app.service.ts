@@ -757,7 +757,7 @@ export class AppService {
       throw new BadRequestException()
     } catch (error) {
       this.logger.error(
-        `Failed to retrieve verdict supplements for police document id ${policeDocumentId}`,
+        `Failed to retrieve supplements from ${backendPath} for police document id ${policeDocumentId}`,
         error,
       )
 
