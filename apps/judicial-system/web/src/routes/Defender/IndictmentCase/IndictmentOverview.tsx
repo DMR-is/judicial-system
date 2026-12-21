@@ -694,7 +694,9 @@ const IndictmentOverview: FC = () => {
         <AnimatePresence>
           {requestingWithdrawalFor && (
             <Modal
-              title="Viltu senda beiðni um afturköllun?"
+              title={`Viltu senda beiðni um afturköllun fyrir ${
+                requestingWithdrawalFor.name ?? 'dómfellda'
+              }?`}
               text="Ríkissaksóknari fær tilkynningu um beiðni um afturköllun áfrýjunar."
               buttons={[
                 {

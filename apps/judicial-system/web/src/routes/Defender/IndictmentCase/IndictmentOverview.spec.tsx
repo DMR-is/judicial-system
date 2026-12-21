@@ -448,7 +448,9 @@ describe('Defender IndictmentOverview', () => {
       )
 
       expect(
-        await screen.findByText('Viltu senda beiðni um afturköllun?'),
+        await screen.findByText(
+          'Viltu senda beiðni um afturköllun fyrir Eigin sakborningur?',
+        ),
       ).toBeInTheDocument()
       expect(
         screen.getByText(
@@ -496,7 +498,9 @@ describe('Defender IndictmentOverview', () => {
 
       await waitFor(() =>
         expect(
-          screen.queryByText('Viltu senda beiðni um afturköllun?'),
+          screen.queryByText(
+            'Viltu senda beiðni um afturköllun fyrir Eigin sakborningur?',
+          ),
         ).not.toBeInTheDocument(),
       )
       expect(timesSent(requestOperation)).toBe(0)
