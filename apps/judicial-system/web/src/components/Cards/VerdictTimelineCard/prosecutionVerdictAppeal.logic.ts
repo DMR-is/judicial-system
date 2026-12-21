@@ -1,16 +1,10 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
-import {
-  isStandingVerdictAppellant,
-  prosecutionRoles,
-} from '@judicial/judicial-system/types'
+import { prosecutionRoles } from '@judicial/judicial-system/types'
 import type {
   AppealCase,
   AppealEventLog,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import {
-  AppealCaseState,
-  AppealEventType,
-} from '@judicial/judicial-system-web/src/graphql/schema'
+import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 
@@ -130,43 +124,3 @@ export const defendantHasStandingVerdictAppeal = (
     latestDefence?.eventType === AppealEventType.APPEALED
   )
 }
-
-/**
- * Whether the review decision is no longer the reviewer's to change, because
- * the appeal it made has moved on.
- *
- * Mirrors the backend rule in defendant.service: a review decision may only
- * change while the verdict appeal case is APPEALED or WITHDRAWN. Every later
- * state - received by the court of appeals, and completed after it - refuses
- * the change, so the page must not offer it.
- */
-export const isVerdictAppealPastReview = (
-  verdictAppealCase: Pick<AppealCase, 'appealState'> | null | undefined,
-): boolean =>
-  Boolean(
-    verdictAppealCase &&
-      verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
-      verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN,
-  )
-
-/**
- * Whether one defendant's review decision is locked by that.
- *
- * The appeal moving on settles the decision for the defendants it concerns -
- * those who appealed, and those the prosecution appealed regarding. A
- * co-defendant it does not concern is still the reviewer's to decide on;
- * locked with the others they would be left undecided for good. What is
- * closed for them is only the choice to appeal - see
- * isVerdictAppealPastReview, which the page asks for that.
- *
- * Mirrors the backend rule in defendant.service.
- */
-export const isReviewDecisionLocked = (
-  verdictAppealCase:
-    | Pick<AppealCase, 'appealState' | 'appealEventLogs'>
-    | null
-    | undefined,
-  defendantId: string,
-): boolean =>
-  isVerdictAppealPastReview(verdictAppealCase) &&
-  isStandingVerdictAppellant(verdictAppealCase?.appealEventLogs, defendantId)

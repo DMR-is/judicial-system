@@ -7,7 +7,9 @@ import {
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
   isAppealVerdictInEffect,
+  isReviewDecisionLocked,
   isStandingVerdictAppellant,
+  isVerdictAppealPastReview,
   type VerdictAppealEvent,
 } from './verdictAppellant'
 
@@ -400,5 +402,111 @@ describe('getEnforcedVerdict', () => {
         ...defendant,
       }),
     ).toBe(expected)
+  })
+})
+
+const pastReview = Object.values(AppealCaseState).filter(
+  (state) =>
+    state !== AppealCaseState.APPEALED && state !== AppealCaseState.WITHDRAWN,
+)
+
+describe('isVerdictAppealPastReview', () => {
+  it.each(pastReview)('is past review once the appeal is %s', (appealState) => {
+    expect(isVerdictAppealPastReview({ appealState })).toBe(true)
+  })
+
+  // The appeal is still the reviewer's to make and to take back.
+  it.each([AppealCaseState.APPEALED, AppealCaseState.WITHDRAWN])(
+    'is not past review while the appeal is %s',
+    (appealState) => {
+      expect(isVerdictAppealPastReview({ appealState })).toBe(false)
+    },
+  )
+
+  it.each([undefined, null])(
+    'is not past review without an appeal (%s)',
+    (none) => {
+      expect(isVerdictAppealPastReview(none)).toBe(false)
+    },
+  )
+})
+
+describe('isReviewDecisionLocked', () => {
+  const appeal = (
+    appealState: AppealCaseState,
+    appealEventLogs: VerdictAppealEvent[] = [
+      event(
+        'appellant_id',
+        AppealEventType.APPEALED,
+        UserRole.DEFENDER,
+        '2026-05-25T10:00:00.000Z',
+      ),
+      event(
+        'appealed_against_id',
+        AppealEventType.APPEALED,
+        UserRole.PROSECUTOR,
+        '2026-05-25T11:00:00.000Z',
+      ),
+    ],
+  ) => ({ appealState, appealEventLogs })
+
+  // Once the court of appeals has the appeal the decision is made - for the
+  // defendants the appeal concerns, on either side.
+  it.each(pastReview)(
+    'locks the decision of a defendant the appeal concerns once it is %s',
+    (appealState) => {
+      expect(isReviewDecisionLocked(appeal(appealState), 'appellant_id')).toBe(
+        true,
+      )
+      expect(
+        isReviewDecisionLocked(appeal(appealState), 'appealed_against_id'),
+      ).toBe(true)
+    },
+  )
+
+  // Locked with the others, a co-defendant the reviewer has not decided on
+  // would be left undecided for good.
+  it.each(pastReview)(
+    'leaves the decision of a co-defendant open while the appeal is %s',
+    (appealState) => {
+      expect(
+        isReviewDecisionLocked(appeal(appealState), 'co_defendant_id'),
+      ).toBe(false)
+    },
+  )
+
+  it('leaves the decision open for a defendant who withdrew their appeal', () => {
+    expect(
+      isReviewDecisionLocked(
+        appeal(AppealCaseState.RECEIVED, [
+          event(
+            'appellant_id',
+            AppealEventType.APPEALED,
+            UserRole.DEFENDER,
+            '2026-05-25T10:00:00.000Z',
+          ),
+          event(
+            'appellant_id',
+            AppealEventType.APPEAL_WITHDRAWN,
+            UserRole.DEFENDER,
+            '2026-05-26T10:00:00.000Z',
+          ),
+        ]),
+        'appellant_id',
+      ),
+    ).toBe(false)
+  })
+
+  it.each([AppealCaseState.APPEALED, AppealCaseState.WITHDRAWN])(
+    'locks nothing while the appeal is %s',
+    (appealState) => {
+      expect(isReviewDecisionLocked(appeal(appealState), 'appellant_id')).toBe(
+        false,
+      )
+    },
+  )
+
+  it.each([undefined, null])('locks nothing without an appeal (%s)', (none) => {
+    expect(isReviewDecisionLocked(none, 'appellant_id')).toBe(false)
   })
 })

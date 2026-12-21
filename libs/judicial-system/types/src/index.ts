@@ -148,7 +148,9 @@ export {
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
   isAppealVerdictInEffect,
+  isReviewDecisionLocked,
   isStandingVerdictAppellant,
+  isVerdictAppealPastReview,
 } from './lib/verdictAppellant'
 export type {
   EnforcedVerdict,

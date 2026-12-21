@@ -516,6 +516,9 @@ describe('DefendantController - Update', () => {
 
     it('should reject the update', () => {
       expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(then.error.message).toBe(
+        'The review decision cannot change once the court of appeals has received the verdict appeal',
+      )
       expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
     })
   })
@@ -618,6 +621,9 @@ describe('DefendantController - Update', () => {
           )
 
           expect(then.error).toBeInstanceOf(BadRequestException)
+          expect(then.error.message).toBe(
+            `The prosecution cannot appeal regarding defendant ${defendant.id} once the court of appeals has received the verdict appeal`,
+          )
           expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
           expect(mockAppealCaseService.create).not.toHaveBeenCalled()
         },

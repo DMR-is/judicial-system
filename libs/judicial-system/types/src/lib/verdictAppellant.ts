@@ -105,6 +105,43 @@ export const isAppealVerdictInEffect = (
   verdictAppealCase?.appealState === AppealCaseState.COMPLETED &&
   isStandingVerdictAppellant(verdictAppealCase.appealEventLogs, defendantId)
 
+// Whether a verdict appeal has gone past the prosecution's review of the
+// district court verdict: the court of appeals has received it, or any later
+// state. From then on the prosecution can no longer appeal regarding any
+// defendant. That is all it closes for everyone: whether a defendant's review
+// decision can change at all is isReviewDecisionLocked.
+export const isVerdictAppealPastReview = (
+  verdictAppealCase: { appealState?: string | null } | null | undefined,
+): boolean =>
+  Boolean(
+    verdictAppealCase &&
+      verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
+      verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN,
+  )
+
+// Whether a defendant's review decision on the district court verdict can no
+// longer change, because the verdict appeal concerning them is past review.
+// It concerns the defendants with a standing appeal on either side: those who
+// appealed, and those the prosecution appealed regarding. A co-defendant it
+// does not concern is still the reviewer's to decide on - locked with the
+// others they would be left undecided for good - only not to appeal
+// regarding, see isVerdictAppealPastReview.
+//
+// The web disables the decision with it and the backend refuses the change
+// with it, so the two cannot drift apart.
+export const isReviewDecisionLocked = (
+  verdictAppealCase:
+    | {
+        appealState?: string | null
+        appealEventLogs?: VerdictAppealEvent[] | null
+      }
+    | null
+    | undefined,
+  defendantId: string,
+): boolean =>
+  isVerdictAppealPastReview(verdictAppealCase) &&
+  isStandingVerdictAppellant(verdictAppealCase?.appealEventLogs, defendantId)
+
 // The public prosecution office's record of an acquittal on the verdict that
 // counts for the defendant: the court of appeals verdict's record once that
 // verdict is in effect, the district court verdict's otherwise. Where the

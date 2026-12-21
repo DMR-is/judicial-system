@@ -16,7 +16,9 @@ import {
   Feature,
   isCompletedCase,
   isProsecutionUser,
+  isReviewDecisionLocked,
   isRulingOrDismissalCase,
+  isVerdictAppealPastReview,
 } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
 import {
@@ -46,10 +48,6 @@ import {
   VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
 import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
-import {
-  isReviewDecisionLocked,
-  isVerdictAppealPastReview,
-} from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppeal.logic'
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
