@@ -55,6 +55,7 @@ export enum TrackedNotificationType {
   SPOKESPERSON_COURT_DATE_FOLLOW_UP = 'SPOKESPERSON_COURT_DATE_FOLLOW_UP',
   VERDICT_APPEAL_FILES_REQUESTED = 'VERDICT_APPEAL_FILES_REQUESTED',
   VERDICT_APPEAL_FILES_SENT = 'VERDICT_APPEAL_FILES_SENT',
+  VERDICT_APPEAL_WITHDRAWAL_REQUESTED = 'VERDICT_APPEAL_WITHDRAWAL_REQUESTED',
 }
 
 export enum RequestCaseNotificationType {
@@ -113,6 +114,9 @@ export enum AppealCaseNotificationType {
   VERDICT_APPEAL_FILES_REQUESTED = TrackedNotificationType.VERDICT_APPEAL_FILES_REQUESTED,
   DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT = TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
   VERDICT_APPEAL_FILES_SENT = TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
+  // A defender asked the public prosecution office to withdraw a defendant's
+  // verdict appeal. Only the office is told.
+  VERDICT_APPEAL_WITHDRAWAL_REQUESTED = TrackedNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
 }
 
 export enum DefendantNotificationType {
