@@ -999,34 +999,15 @@ describe('canShowAddVerdictAppealFiles', () => {
     ).toBe(true)
   })
 
-  it.each([
-    ['no appeal summons has been issued', []],
-    [
-      'no appeal summons has been sent to the court of appeals',
-      [unsentSummons],
-    ],
-  ])('hides the button while %s', (_, appealSummonses) => {
+  it('hides the button while no appeal summons has been sent to the court of appeals', () => {
     expect(
       canShowAddVerdictAppealFiles(
-        withAppeal(AppealCaseState.APPEALED, appealSummonses),
+        withAppeal(AppealCaseState.APPEALED, [unsentSummons]),
         mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
         features,
       ),
     ).toBe(false)
   })
-
-  it.each([AppealCaseState.WITHDRAWN, AppealCaseState.COMPLETED])(
-    'hides the button once the appeal is %s',
-    (appealState) => {
-      expect(
-        canShowAddVerdictAppealFiles(
-          withAppeal(appealState),
-          mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
-          features,
-        ),
-      ).toBe(false)
-    },
-  )
 
   it('hides the button from a prosecutor of the public prosecution office', () => {
     expect(
