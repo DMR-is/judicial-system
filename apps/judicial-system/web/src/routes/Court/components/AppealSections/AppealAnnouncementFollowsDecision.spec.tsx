@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import type { ContextType, FC } from 'react'
 import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
@@ -71,11 +71,7 @@ describe('AppealSections announcement after a decision', () => {
       <IntlProviderWrapper>
         <FormContext.Provider
           value={
-            {
-              workingCase,
-              setWorkingCase,
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            } as any
+            { workingCase, setWorkingCase } as ContextType<typeof FormContext>
           }
         >
           <AppealSections
@@ -196,15 +192,19 @@ describe('AppealSections announcement after a decision', () => {
 
       it('leaves the announcement of the other party alone', async () => {
         renderHarness()
-        const other = parties.find((p) => p.idPrefix !== idPrefix)?.idPrefix
-        typeAnnouncement(other as string)
+        // Throws, rather than typing into nothing, if the table ever loses
+        // the other party
+        const [{ idPrefix: other }] = parties.filter(
+          (p) => p.idPrefix !== idPrefix,
+        )
+        typeAnnouncement(other)
 
         fireEvent.click(radio(idPrefix, 'accept'))
 
         await waitFor(() =>
           expect(mockUpdateCaseAppealDecision).toHaveBeenCalledTimes(2),
         )
-        expect(box(other as string)).toHaveValue(typed)
+        expect(box(other)).toHaveValue(typed)
       })
     },
   )
