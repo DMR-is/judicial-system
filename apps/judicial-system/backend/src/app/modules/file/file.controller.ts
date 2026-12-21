@@ -679,7 +679,15 @@ export class FileController {
       .then((url) => ({ url }))
   }
 
-  @UseGuards(CaseExistsGuard, RolesGuard, CaseWriteGuard)
+  // The lock is taken on the case in the url, because that is the row
+  // CaseWriteGuard decides from: the access decision holds against a
+  // concurrent transition of the case the user is working in. The entry that
+  // is deleted lives on the original ancestor, which the interceptor swaps in
+  // afterwards and which is deliberately not locked - two users deleting from
+  // two descendants of one ancestor are not serialised, and need not be, since
+  // deleting an entry twice is harmless. The interceptor's read joins the
+  // request transaction.
+  @UseGuards(RolesGuard, CaseExistsForUpdateGuard, CaseWriteGuard)
   @RolesRules(prosecutorRule, prosecutorRepresentativeRule)
   @UseInterceptors(CaseOriginalAncestorInterceptor)
   @Delete('policeDigitalCaseFile/:fileId')
@@ -693,17 +701,26 @@ export class FileController {
   ): Promise<DeleteFileResponse> {
     this.logger.debug(`Deleting police digital case file ${fileId}`)
 
+    // The transaction CaseExistsForUpdateGuard opened - see createCaseFile.
+    const transaction = await getOrCreateTransaction(this.sequelize)
+
     const success =
       await this.policeDigitalCaseFileService.deletePoliceDigitalCaseFile(
         theCase.id,
         fileId,
+        transaction,
       )
     return { success }
   }
 
+  // As on the delete above, the lock is on the case in the url - the row
+  // CaseTypeGuard and CaseWriteGuard decide from - and not on the original
+  // ancestor whose entries are reordered. Two users reordering from two
+  // descendants of one ancestor interleave row by row, and the last write of
+  // each entry wins.
   @UseGuards(
-    CaseExistsGuard,
     RolesGuard,
+    CaseExistsForUpdateGuard,
     new CaseTypeGuard(indictmentCases),
     CaseWriteGuard,
   )
@@ -722,12 +739,13 @@ export class FileController {
       `Updating police digital case file orders for case ${caseId} on original ancestor ${theCase.id}`,
     )
 
-    await this.sequelize.transaction((transaction) =>
-      this.policeDigitalCaseFileService.updatePoliceDigitalCaseFileOrders(
-        theCase.id,
-        updateDto.files,
-        transaction,
-      ),
+    // The transaction CaseExistsForUpdateGuard opened - see createCaseFile.
+    const transaction = await getOrCreateTransaction(this.sequelize)
+
+    await this.policeDigitalCaseFileService.updatePoliceDigitalCaseFileOrders(
+      theCase.id,
+      updateDto.files,
+      transaction,
     )
 
     return {}
