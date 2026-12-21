@@ -8362,6 +8362,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tiptap/core@npm:3.30.5":
+  version: 3.30.5
+  resolution: "@tiptap/core@npm:3.30.5"
+  peerDependencies:
+    "@tiptap/pm": 3.30.5
+  checksum: 10/f08bbd78a4bd4c48071ff9c72684b8bd42facd3c8ce149bc447020abcb60c0533b55d24138aa9644cae605909fec60d9b9544ad57a27a68b8a23967c0d7c08a5
+  languageName: node
+  linkType: hard
+
 "@tiptap/extension-blockquote@npm:3.30.3":
   version: 3.30.3
   resolution: "@tiptap/extension-blockquote@npm:3.30.3"
@@ -19039,7 +19048,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:5.17.0"
     "@testing-library/react": "npm:16.1.0"
     "@testing-library/user-event": "npm:14.6.1"
-    "@tiptap/core": "npm:3.30.3"
+    "@tiptap/core": "npm:3.30.5"
     "@tiptap/extension-list": "npm:3.30.3"
     "@tiptap/extension-table": "npm:3.30.3"
     "@tiptap/extensions": "npm:3.30.3"
