@@ -309,6 +309,86 @@ describe('useDebouncedField', () => {
     })
   })
 
+  describe('resetting to the persisted value', () => {
+    const renderField = (onSave = jest.fn()) =>
+      renderHook(
+        ({ value }: { value: string }) => useDebouncedField({ value, onSave }),
+        { initialProps: { value: '' } },
+      )
+
+    it('should show a persisted value that replaced what the user typed', () => {
+      const { result, rerender } = renderField()
+
+      act(() => result.current.onChange('typed by the user'))
+      act(() => result.current.reset())
+      rerender({ value: 'replaced on purpose' })
+
+      expect(result.current.value).toBe('replaced on purpose')
+    })
+
+    it('should show the persisted value when it is replaced in the same render', () => {
+      const { result, rerender } = renderField()
+
+      act(() => result.current.onChange('typed by the user'))
+      act(() => {
+        result.current.reset()
+        rerender({ value: '' })
+      })
+
+      expect(result.current.value).toBe('')
+    })
+
+    it('should drop the pending save of the text it discards', () => {
+      const onSave = jest.fn()
+      const { result } = renderField(onSave)
+
+      act(() => result.current.onChange('typed by the user'))
+      act(() => result.current.reset())
+      advance(DELAY)
+      act(() => result.current.onBlur())
+
+      expect(onSave).not.toHaveBeenCalled()
+    })
+
+    it('should protect what the user types after a reset', () => {
+      const onSave = jest.fn()
+      const { result, rerender } = renderField(onSave)
+
+      act(() => result.current.onChange('typed by the user'))
+      act(() => result.current.reset())
+      rerender({ value: 'replaced on purpose' })
+      act(() => result.current.onChange('typed again'))
+      rerender({ value: 'echoed by the server' })
+
+      expect(result.current.value).toBe('typed again')
+
+      advance(DELAY)
+
+      expect(onSave).toHaveBeenCalledTimes(1)
+      expect(onSave).toHaveBeenCalledWith('typed again')
+    })
+
+    it('should clear the error of the text it discards', () => {
+      const { result } = renderHook(() =>
+        useDebouncedField({
+          value: 'Jón',
+          onSave: jest.fn(),
+          validations: ['empty'],
+        }),
+      )
+
+      act(() => result.current.onChange(''))
+      act(() => result.current.onBlur())
+
+      expect(result.current.hasError).toBe(true)
+
+      act(() => result.current.reset())
+
+      expect(result.current.hasError).toBe(false)
+      expect(result.current.value).toBe('Jón')
+    })
+  })
+
   describe('binding the save at schedule time', () => {
     it('should save through the handler that was current when the user typed', () => {
       const firstOnSave = jest.fn()
