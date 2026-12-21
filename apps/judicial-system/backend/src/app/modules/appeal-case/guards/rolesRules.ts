@@ -147,11 +147,12 @@ export const prosecutorRepresentativeUpdateRule: RolesRule = {
   canActivate: (request) => isProsecutionPartyOfAppeal(request),
 }
 
-// Event log rules. Sending a statement is the only event a party records
-// through the event log routes. The other event types are written by the
-// service as a side effect of the action they describe - appealing,
-// withdrawing, receiving - and must not be posted on their own: an APPEALED
-// event would make the party an appellant of an appeal it never filed.
+// Event log rules. Sending a statement is the one event both sides record
+// through the event log routes; the defence has a second, the request to
+// withdraw a verdict appeal, on its own rule below. The other event types are
+// written by the service as a side effect of the action they describe -
+// appealing, withdrawing, receiving - and must not be posted on their own: an
+// APPEALED event would make the party an appellant of an appeal it never filed.
 const partyEventTypes = [AppealEventType.APPEAL_STATEMENT_SENT]
 
 export const prosecutorEventLogRule: RolesRule = {
