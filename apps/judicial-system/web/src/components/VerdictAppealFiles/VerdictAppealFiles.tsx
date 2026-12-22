@@ -539,12 +539,7 @@ const VerdictAppealFiles: FC = () => {
         ]
           .filter(({ show }) => show)
           .map(({ route }) => (
-            <Box
-              key={route}
-              display="flex"
-              justifyContent="flexEnd"
-              marginTop={2}
-            >
+            <Box key={route} display="flex" justifyContent="flexEnd">
               <Button
                 size="small"
                 icon="add"
