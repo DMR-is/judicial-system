@@ -35,7 +35,6 @@ import {
   getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
-  getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   hasStandingVerdictAppeal,
   isVerdictAppealFollower,
@@ -402,7 +401,6 @@ describe('getVerdictAppealFileGroups', () => {
 
     expect(groups.map((g) => g.defendant?.id)).toEqual(['other_client_id'])
     expect(getVerdictAppealFileGroupKey(groups[0])).toBe('other_client_id')
-    expect(getVerdictAppealFileGroupTitle(groups[0])).toBe('Dómfelldi')
     expect(getVerdictAppealFileSentInBy(groups[0], groups[0].files[0])).toBe(
       'Verjandi sendi inn',
     )
@@ -493,42 +491,9 @@ describe('getVerdictAppealFileGroups', () => {
 
     expect(groups).toHaveLength(1)
     expect(getVerdictAppealFileGroupKey(groups[0])).toBe('claimant_id')
-    expect(getVerdictAppealFileGroupTitle(groups[0])).toBe('Bótakröfuhafi')
     expect(getVerdictAppealFileSentInBy(groups[0], groups[0].files[0])).toBe(
       'Lögmaður (GL) sendi inn',
     )
-  })
-
-  it('should not label an unnamed civil claimant as the prosecution', () => {
-    const theCaseWithClaimant = {
-      ...withFiledStatement([], { civilClaimantId: 'claimant_id' }),
-      civilClaimants: [
-        {
-          id: 'claimant_id',
-          name: null,
-          appealSpokespersonName: 'Lóa Lögmaður',
-          appealSpokespersonIsLawyer: true,
-        },
-      ],
-      caseFiles: [
-        {
-          id: 'cc-statement',
-          civilClaimantId: 'claimant_id',
-          category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
-          created: '2026-06-05T13:34:00.000Z',
-          name: 'cc-statement.pdf',
-        },
-      ],
-    } as WorkingCase
-
-    const groups = getVerdictAppealFileGroups(
-      theCaseWithClaimant,
-      mockUser(UserRole.PROSECUTOR),
-    )
-
-    expect(groups).toHaveLength(1)
-    expect(getVerdictAppealFileGroupTitle(groups[0])).toBe('Bótakröfuhafi')
-    expect(getVerdictAppealFileGroupTitle(groups[0])).not.toBe('Ákæruvaldið')
   })
 
   it('should hide a statement uploaded after the party already filed', () => {
@@ -576,7 +541,6 @@ describe('getVerdictAppealFileGroups', () => {
 
     expect(groups).toHaveLength(1)
     expect(getVerdictAppealFileGroupKey(groups[0])).toBe('prosecution')
-    expect(getVerdictAppealFileGroupTitle(groups[0])).toBe('Ákæruvaldið')
     expect(getVerdictAppealFileSentInBy(groups[0], groups[0].files[0])).toBe(
       'Ákærandi sendi inn',
     )

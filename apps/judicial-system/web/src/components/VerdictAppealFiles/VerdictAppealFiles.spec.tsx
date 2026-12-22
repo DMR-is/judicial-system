@@ -255,6 +255,34 @@ describe('VerdictAppealFiles', () => {
         screen.queryByRole('button', { name: 'Gefa út áfrýjunarstefnu' }),
       ).not.toBeInTheDocument()
     })
+
+    it('should list a sent summons for the court of appeals without a line above it', async () => {
+      const theCase = appealed([declaration])
+
+      renderSection(
+        {
+          ...theCase,
+          verdictAppealCase: {
+            ...theCase.verdictAppealCase,
+            sentAppealSummonses: [
+              {
+                id: 'summons_id',
+                created: '2026-10-07T12:00:00.000Z',
+                defendants: [],
+              },
+            ],
+          },
+        } as WorkingCase,
+        UserRole.COURT_OF_APPEALS_JUDGE,
+      )
+
+      expect(
+        await screen.findByText('Áfrýjunarstefna 07.10.2026.pdf'),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByText('Áfrýjunarstefna', { exact: true }),
+      ).not.toBeInTheDocument()
+    })
   })
 
   // Who sees the prosecution's appeal case files and the button is covered in
