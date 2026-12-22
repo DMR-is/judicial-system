@@ -246,15 +246,18 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
   /**
    * The court of appeals telling an advocate that another has been confirmed
    * in their place. Queued on every confirmation that follows an earlier
-   * one, so it sends nothing when the same advocate was confirmed again.
+   * one, and names that confirmation, so it sends nothing when the same
+   * advocate was confirmed again.
    */
   private async sendAppealAdvocateReplacedNotification(
     theCase: Case,
     civilClaimant: CivilClaimant,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     const mail = appealAdvocateReplacedMail(
       theCase,
       { civilClaimantId: civilClaimant.id },
+      appealEventLogId,
       this.config.clientUrl,
     )
 
@@ -277,6 +280,7 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
     civilClaimant: CivilClaimant,
     theCase: Case,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     switch (notificationType) {
       case CivilClaimantNotificationType.SPOKESPERSON_ASSIGNED:
@@ -290,6 +294,7 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
         return this.sendAppealAdvocateReplacedNotification(
           theCase,
           civilClaimant,
+          appealEventLogId,
         )
       case CivilClaimantNotificationType.SPOKESPERSON_COURT_DATE_FOLLOW_UP:
         return this.sendSpokespersonCourtDateEmailNotification(
@@ -309,9 +314,16 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
     civilClaimant: CivilClaimant,
     theCase: Case,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     try {
-      return await this.sendNotification(type, civilClaimant, theCase, user)
+      return await this.sendNotification(
+        type,
+        civilClaimant,
+        theCase,
+        user,
+        appealEventLogId,
+      )
     } catch (error) {
       this.logger.error('Failed to send notification', error)
 

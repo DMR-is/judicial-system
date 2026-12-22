@@ -337,15 +337,18 @@ export class DefendantNotificationService extends BaseNotificationService {
   /**
    * The court of appeals telling an advocate that another has been confirmed
    * in their place. Queued on every confirmation that follows an earlier
-   * one, so it sends nothing when the same advocate was confirmed again.
+   * one, and names that confirmation, so it sends nothing when the same
+   * advocate was confirmed again.
    */
   private async sendAppealAdvocateReplacedNotification(
     theCase: Case,
     defendant: Defendant,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     const mail = appealAdvocateReplacedMail(
       theCase,
       { defendantId: defendant.id },
+      appealEventLogId,
       this.config.clientUrl,
     )
 
@@ -570,6 +573,7 @@ export class DefendantNotificationService extends BaseNotificationService {
     theCase: Case,
     defendant: Defendant,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     switch (notificationType) {
       case DefendantNotificationType.DEFENDANT_SELECTED_DEFENDER:
@@ -581,7 +585,11 @@ export class DefendantNotificationService extends BaseNotificationService {
       case DefendantNotificationType.APPEAL_DEFENDER_ASSIGNED:
         return this.sendAppealDefenderAssignedNotification(theCase, defendant)
       case DefendantNotificationType.APPEAL_ADVOCATE_REPLACED:
-        return this.sendAppealAdvocateReplacedNotification(theCase, defendant)
+        return this.sendAppealAdvocateReplacedNotification(
+          theCase,
+          defendant,
+          appealEventLogId,
+        )
       case DefendantNotificationType.INDICTMENT_SENT_TO_PRISON_ADMIN:
         return this.sendIndictmentSentToPrisonAdminNotification(theCase)
       case DefendantNotificationType.INDICTMENT_WITHDRAWN_FROM_PRISON_ADMIN:
@@ -609,9 +617,16 @@ export class DefendantNotificationService extends BaseNotificationService {
     theCase: Case,
     defendant: Defendant,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     try {
-      return await this.sendNotification(type, theCase, defendant, user)
+      return await this.sendNotification(
+        type,
+        theCase,
+        defendant,
+        user,
+        appealEventLogId,
+      )
     } catch (error) {
       this.logger.error('Failed to send notification', error)
 

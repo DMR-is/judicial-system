@@ -1,3 +1,5 @@
+import { v4 as uuid } from 'uuid'
+
 import {
   AppealCaseState,
   AppealCaseType,
@@ -764,6 +766,9 @@ export const buildAdvocateConfirmedEvent = (params: {
   const { theCase, appealCase, party, actor, advocate } = params
 
   return {
+    // Chosen here, not left to the database, so the mail to the advocate
+    // this confirmation replaces can be queued against it by id.
+    id: uuid(),
     caseId: theCase.id,
     appealCaseId: appealCase.id,
     eventType: AppealEventType.ADVOCATE_CONFIRMED,
@@ -1084,37 +1089,57 @@ export const hasConfirmedAdvocateToTell = (
     (eventLog) => eventLog.advocateEmail,
   )
 
+const normalizeAddress = (address?: string): string | undefined =>
+  address?.trim().toLowerCase()
+
 /**
- * The advocate the party's latest confirmation took the place of, when there
+ * The advocate one of the party's confirmations took the place of, when there
  * is one to tell: the last advocate confirmed before it was somebody else,
  * and an address was recorded for them.
  *
- * Nobody is returned when the latest confirmation names no advocate. The
- * court then recorded that the party has none, which is not one advocate
- * taking over from another. Such a confirmation is skipped when looking back
- * as well, so the advocate who stood before it is told once the party has an
- * advocate again.
+ * The confirmation is named by its event id, so that a message handled late
+ * still answers for the confirmation that queued it and not for whichever
+ * came after.
+ *
+ * Nobody is returned when the confirmation names no advocate. The court then
+ * recorded that the party has none, which is not one advocate taking over
+ * from another. Such a confirmation is skipped when looking back as well, so
+ * the advocate who stood before it is told once the party has an advocate
+ * again.
  *
  * The same person is recognised by national id when both confirmations have
  * one, and by name otherwise - an advocate typed in by hand has no national
- * id. Confirming the same advocate again, which the court does after
- * correcting a contact detail, therefore tells nobody.
+ * id. The same address is the same person too: a name typed in by hand gets
+ * corrected, and nobody may be told at one address both that they were
+ * recorded and that they were replaced. Confirming the same advocate again
+ * after a correction therefore tells nobody.
  */
 export const replacedAppealAdvocate = (
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
   party: { defendantId?: string; civilClaimantId?: string },
+  confirmationEventId: string,
 ): ConfirmedAppealAdvocate | undefined => {
-  const [latest, ...earlier] = advocateConfirmedEvents(appealCase, party)
-  const previous = earlier.find(namesAnAdvocate)
+  const confirmations = advocateConfirmedEvents(appealCase, party)
+  const index = confirmations.findIndex(
+    (eventLog) => eventLog.id === confirmationEventId,
+  )
+  const confirmation = confirmations[index]
+  const previous = confirmations.slice(index + 1).find(namesAnAdvocate)
 
-  if (!latest || !namesAnAdvocate(latest) || !previous?.advocateEmail) {
+  if (
+    !confirmation ||
+    !namesAnAdvocate(confirmation) ||
+    !previous?.advocateEmail
+  ) {
     return undefined
   }
 
   const isSameAdvocate =
-    latest.advocateNationalId && previous.advocateNationalId
-      ? latest.advocateNationalId === previous.advocateNationalId
-      : latest.advocateName === previous.advocateName
+    normalizeAddress(confirmation.advocateEmail) ===
+      normalizeAddress(previous.advocateEmail) ||
+    (confirmation.advocateNationalId && previous.advocateNationalId
+      ? confirmation.advocateNationalId === previous.advocateNationalId
+      : confirmation.advocateName === previous.advocateName)
 
   return isSameAdvocate
     ? undefined

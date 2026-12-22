@@ -65,7 +65,7 @@ export interface AppealAdvocateReplacedMail {
 }
 
 /**
- * The mail for the advocate the party's latest confirmation replaced, or
+ * The mail for the advocate the given confirmation of the party replaced, or
  * nothing when that confirmation replaced nobody.
  *
  * An advocate left with no access gets no link at all, so the closing line
@@ -74,11 +74,17 @@ export interface AppealAdvocateReplacedMail {
 export const appealAdvocateReplacedMail = (
   theCase: Case,
   party: { defendantId?: string; civilClaimantId?: string },
+  confirmationEventId: string | undefined,
   clientUrl: string,
 ): AppealAdvocateReplacedMail | undefined => {
-  const replaced = theCase.verdictAppealCase
-    ? replacedAppealAdvocate(theCase.verdictAppealCase, party)
-    : undefined
+  const replaced =
+    theCase.verdictAppealCase && confirmationEventId
+      ? replacedAppealAdvocate(
+          theCase.verdictAppealCase,
+          party,
+          confirmationEventId,
+        )
+      : undefined
 
   if (!replaced?.email) {
     return undefined

@@ -32,6 +32,8 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
   const caseId = uuid()
   const defendantId = uuid()
   const civilClaimantId = uuid()
+  // The confirmation the message was queued for: the last one given.
+  const confirmationId = uuid()
 
   const former = {
     advocateName: 'Fyrri Verjandi',
@@ -78,6 +80,7 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
         verdictAppealCase: {
           appealCaseNumber: '555/2026',
           appealEventLogs: advocates.map((advocate, index) => ({
+            id: index === advocates.length - 1 ? confirmationId : uuid(),
             eventType: AppealEventType.ADVOCATE_CONFIRMED,
             created: new Date(2026, 0, 1, 12, index),
             ...party,
@@ -94,7 +97,10 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
         defendantId,
         theCase,
         (theCase.defendants ?? [])[0],
-        { type: DefendantNotificationType.APPEAL_ADVOCATE_REPLACED },
+        {
+          type: DefendantNotificationType.APPEAL_ADVOCATE_REPLACED,
+          appealEventLogId: confirmationId,
+        },
       )
     }
 
@@ -106,7 +112,10 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
         civilClaimantId,
         theCase,
         (theCase.civilClaimants ?? [])[0] as CivilClaimant,
-        { type: CivilClaimantNotificationType.APPEAL_ADVOCATE_REPLACED },
+        {
+          type: CivilClaimantNotificationType.APPEAL_ADVOCATE_REPLACED,
+          appealEventLogId: confirmationId,
+        },
       )
     }
   })

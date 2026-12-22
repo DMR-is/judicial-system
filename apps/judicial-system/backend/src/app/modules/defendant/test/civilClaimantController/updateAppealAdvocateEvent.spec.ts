@@ -127,6 +127,7 @@ describe('CivilClaimantController - Update writes an advocate confirmed event', 
 
     expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
       {
+        id: expect.any(String),
         caseId,
         appealCaseId,
         eventType: AppealEventType.ADVOCATE_CONFIRMED,
