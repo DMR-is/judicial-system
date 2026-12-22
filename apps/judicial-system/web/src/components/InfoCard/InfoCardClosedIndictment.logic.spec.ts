@@ -6,6 +6,7 @@ import {
   AppealCaseRulingDecision,
   AppealCaseState,
   AppealCaseType,
+  AppealEventType,
   AppealVerdictReviewDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
@@ -557,12 +558,26 @@ describe('getAppealVerdictReviewSectionItems', () => {
     reviewedDate: (date: string) => `date:${date}`,
   }
   const appealProsecutor = { id: 'p1', name: 'Sara Saksóknari' }
+  const verdictAppealCase = {
+    id: 'verdict_appeal_case_id',
+    appealState: AppealCaseState.COMPLETED,
+    appealEventLogs: [
+      {
+        id: 'event_id',
+        created: '2026-05-20T10:00:00.000Z',
+        eventType: AppealEventType.APPEALED,
+        defendantId: 'd1',
+        userRole: UserRole.DEFENDER,
+      },
+    ],
+  } as AppealCase
 
   it('lists the reviewer, the decisions and the sign-off date', () => {
     expect(
       getAppealVerdictReviewSectionItems(
         {
           appealProsecutor,
+          verdictAppealCase,
           defendants: [
             {
               id: 'd1',
@@ -581,11 +596,46 @@ describe('getAppealVerdictReviewSectionItems', () => {
     ])
   })
 
+  // A decision stored on a co-defendant the appeal did not concern, from
+  // before the decision was limited to the defendants it concerns, is not a
+  // decision on the court of appeals verdict.
+  it('leaves out a decision stored on a co-defendant the appeal did not concern', () => {
+    expect(
+      getAppealVerdictReviewSectionItems(
+        {
+          appealProsecutor,
+          verdictAppealCase,
+          defendants: [
+            {
+              id: 'd1',
+              name: 'Jón Jónsson',
+              appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+              appealVerdictReviewedDate: '2026-05-25T10:00:00.000Z',
+            },
+            {
+              id: 'd2',
+              name: 'Anna Önnudóttir',
+              appealVerdictReviewDecision:
+                AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+              appealVerdictReviewedDate: '2026-05-26T10:00:00.000Z',
+            },
+          ],
+        },
+        items,
+      ),
+    ).toEqual([
+      'reviewer',
+      'decision:Jón Jónsson - Una dómi',
+      'date:2026-05-25T10:00:00.000Z',
+    ])
+  })
+
   it('lists only the reviewer while no decision is taken', () => {
     expect(
       getAppealVerdictReviewSectionItems(
         {
           appealProsecutor,
+          verdictAppealCase,
           defendants: [{ id: 'd1', name: 'Jón Jónsson' }],
         },
         items,
@@ -598,6 +648,7 @@ describe('getAppealVerdictReviewSectionItems', () => {
       getAppealVerdictReviewSectionItems(
         {
           appealProsecutor: null,
+          verdictAppealCase,
           defendants: [
             {
               id: 'd1',

@@ -45,11 +45,13 @@ import {
   getCaseLevelAppealInfo,
   getVerdictAppealOutcomeOverride,
   hasOutOfCourtAppeal,
+  isRequestCaseProsecutionAppealStanding,
   // Whole-day rule for midnight verdict-appeal statement deadlines. Distinct
   // from the local `isStatementDeadlineExpired` in getAppealCaseInfo, which
   // uses an exact-instant comparison for ruling-appeal statement deadlines.
   isStatementDeadlineExpired as isMidnightStatementDeadlineExpired,
   resolveDefenceParties,
+  standingRequestCaseAppellantDefendantIds,
 } from '../../appeal-case'
 import { getMostPermissiveRequestSharedWithDefenderForNationalId } from '../../defendant/requestSharedWithDefender.logic'
 import {
@@ -90,6 +92,8 @@ export interface AppealCaseInfo {
   appealedDate?: Date
   appealedInCourt?: boolean
   appealedOutOfCourt?: boolean
+  isProsecutionAppealStanding?: boolean
+  standingAppellantDefendantIds?: string[]
   statementDeadline?: Date
   isStatementDeadlineExpired?: boolean
 }
@@ -186,6 +190,21 @@ export const getAppealCaseInfo = (
     appealCase.appealEventLogs ?? [],
   )
 
+  // Who still appeals a request case's ruling, where each appellant withdraws
+  // its own appeal and the appeal stands while any of them does. The fields
+  // above keep saying who appealed, which is what decides the appeal files a
+  // user sees; these are what the web names the appellants from. Both are
+  // empty once every appellant has withdrawn.
+  const standingAppellants =
+    isRequestCase(theCase.type) && !rulingFileId
+      ? {
+          isProsecutionAppealStanding:
+            isRequestCaseProsecutionAppealStanding(appealCase),
+          standingAppellantDefendantIds:
+            standingRequestCaseAppellantDefendantIds(theCase, appealCase),
+        }
+      : {}
+
   let statementDeadline: Date | undefined
   let isStatementDeadlineExpired: boolean | undefined
   if (appealReceivedByCourtDate) {
@@ -200,6 +219,7 @@ export const getAppealCaseInfo = (
     appealedDate,
     appealedInCourt,
     appealedOutOfCourt,
+    ...standingAppellants,
     statementDeadline,
     isStatementDeadlineExpired,
   }

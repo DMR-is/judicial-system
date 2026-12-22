@@ -3,7 +3,6 @@ import { Test } from '@nestjs/testing'
 import { logger, LOGGER_PROVIDER } from '@judicial/logging'
 import { ConfigModule } from '@judicial/nest/config'
 
-import { AdapterService } from '../../tools/adapter.service'
 import { emailModuleConfig } from '../email.config'
 import { EmailService } from '../email.service'
 
@@ -20,7 +19,6 @@ export const createTestingEmailModule = async () => {
         provide: LOGGER_PROVIDER,
         useValue: logger,
       },
-      AdapterService,
     ],
   }).compile()
 

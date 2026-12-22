@@ -27,8 +27,11 @@ import { NotificationDto } from './dto/notification.dto'
 import {
   defenderAppealNotificationRule,
   defenderNotificationRule,
+  districtCourtAssistantAppealNotificationRule,
   districtCourtAssistantNotificationRule,
+  districtCourtJudgeAppealNotificationRule,
   districtCourtJudgeNotificationRule,
+  districtCourtRegistrarAppealNotificationRule,
   districtCourtRegistrarNotificationRule,
   prosecutorAppealNotificationRule,
   prosecutorNotificationRule,
@@ -80,6 +83,9 @@ export class NotificationController {
   @RolesRules(
     prosecutorAppealNotificationRule,
     defenderAppealNotificationRule,
+    districtCourtJudgeAppealNotificationRule,
+    districtCourtRegistrarAppealNotificationRule,
+    districtCourtAssistantAppealNotificationRule,
     publicProsecutorStaffAppealNotificationRule,
   )
   @Post('appeal/:appealCaseId/notification')

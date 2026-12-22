@@ -581,12 +581,49 @@ describe('LimitedAccessAppealCaseController - rules that read the locked case', 
       })
     })
   })
+
+  // The office withdraws a verdict appeal; the defender who filed it asks the
+  // office to. The transition has to be dead for them at the guards, not only
+  // in the service.
+  describe('defender withdrawing the verdict appeal they filed', () => {
+    const caseId = uuid()
+    let then: Awaited<ReturnType<typeof runChain>>
+
+    beforeEach(async () => {
+      const mockFindLimitedAccessByIdForUpdate =
+        mockCaseRepositoryService.findLimitedAccessByIdForUpdate as jest.Mock
+      mockFindLimitedAccessByIdForUpdate.mockResolvedValueOnce({
+        ...completedIndictmentCase(caseId),
+        verdictAppealCase: {
+          id: appealCaseId,
+          appealType: AppealCaseType.VERDICT,
+          appealState: AppealCaseState.APPEALED,
+          appealEventLogs: [
+            {
+              eventType: AppealEventType.APPEALED,
+              userRole: UserRole.DEFENDER,
+              defendantId,
+            } as AppealEventLog,
+          ],
+        } as AppealCase,
+      } as Case)
+
+      then = await runChain(defender(), caseId)
+    })
+
+    it('should be rejected by RolesGuard', () => {
+      expect(then.error).toBeUndefined()
+      expect(then.allowed).toBe(false)
+      expect(then.rejectedBy).toBe(RolesGuard.name)
+    })
+  })
 })
 
-// Sending a statement is the only event the defence records through the event
-// log route. Every other appeal event is written by the action it describes -
+// Sending a statement and asking the public prosecution office to withdraw a
+// verdict appeal are the events the defence records through the event log
+// route. Every other appeal event is written by the action it describes -
 // appealing, withdrawing, confirming an advocate - so the route's rule lists
-// the one event type and RolesGuard turns the others away.
+// the two event types and RolesGuard turns the others away.
 describe('LimitedAccessAppealCaseController - event types the defence records', () => {
   const transaction = {} as Transaction
 
@@ -645,8 +682,19 @@ describe('LimitedAccessAppealCaseController - event types the defence records', 
     expect(then.allowed).toBe(true)
   })
 
+  // The guards let the request through on any appeal; that it is a verdict
+  // appeal, and whose, is the service's to decide.
+  it('should let the defender ask for a verdict appeal to be withdrawn', async () => {
+    const then = await runChain(AppealEventType.APPEAL_WITHDRAWAL_REQUESTED)
+
+    expect(then.error).toBeUndefined()
+    expect(then.allowed).toBe(true)
+  })
+
   const otherEventTypes = Object.values(AppealEventType).filter(
-    (eventType) => eventType !== AppealEventType.APPEAL_STATEMENT_SENT,
+    (eventType) =>
+      eventType !== AppealEventType.APPEAL_STATEMENT_SENT &&
+      eventType !== AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
   )
 
   it('should know of other event types', () => {

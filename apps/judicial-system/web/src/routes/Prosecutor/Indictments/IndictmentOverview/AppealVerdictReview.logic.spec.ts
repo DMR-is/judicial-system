@@ -4,6 +4,7 @@ import type {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
+  AppealEventType,
   AppealRulingType,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
@@ -21,6 +22,7 @@ import {
   getAppealVerdictReviewDecisions,
   getAppealVerdictTitle,
   getChangedAppealVerdictReviewDecisions,
+  getDefendantsKeepingDistrictCourtVerdict,
   getDefendantsRequiringAppealVerdictReview,
   isAppealVerdictReader,
   isAppealVerdictReviewer,
@@ -154,26 +156,111 @@ describe('isAppealVerdictReviewer', () => {
   })
 })
 
-describe('getDefendantsRequiringAppealVerdictReview', () => {
-  it('leaves out defendants whose indictment was cancelled or dismissed', () => {
-    const convicted = defendant('convicted')
+// A completed verdict appeal with the named defendants standing as
+// appellants: the defence side for the first of a pair, the prosecution side
+// where the test says so.
+const appealed = (
+  defendantId: string,
+  userRole = UserRole.DEFENDER,
+  created = '2026-05-25T10:00:00.000Z',
+) => ({
+  id: `${defendantId}_${userRole}_${created}`,
+  eventType: AppealEventType.APPEALED,
+  defendantId,
+  userRole,
+  created,
+})
 
+const completedAppeal = (
+  appealEventLogs: ReturnType<typeof appealed>[],
+  appealState = AppealCaseState.COMPLETED,
+) => ({ id: 'appeal', appealState, appealEventLogs })
+
+describe('the defendants of each round once the court of appeals has ruled', () => {
+  const dismissed = {
+    ...defendant('dismissed'),
+    indictmentCancelledOrDismissedState: {
+      type: CaseIndictmentRulingDecision.DISMISSAL,
+      time: '2020-09-16T19:50:08.033Z',
+    },
+  }
+  const appellant = defendant('appellant')
+  const appealedAgainst = defendant('appealed_against')
+  const coDefendant = defendant('co_defendant')
+  const withdrew = defendant('withdrew')
+  const defendants = [
+    appellant,
+    appealedAgainst,
+    coDefendant,
+    withdrew,
+    dismissed,
+  ]
+  const verdictAppealCase = completedAppeal([
+    appealed('appellant'),
+    appealed('appealed_against', UserRole.PROSECUTOR),
+    appealed('withdrew'),
+    {
+      ...appealed('withdrew', UserRole.DEFENDER, '2026-05-26T10:00:00.000Z'),
+      eventType: AppealEventType.APPEAL_WITHDRAWN,
+    },
+    // No verdict, whatever the appeal says of them.
+    appealed('dismissed'),
+  ])
+
+  it('decides on the court of appeals verdict for the defendants the appeal concerned', () => {
     expect(
-      getDefendantsRequiringAppealVerdictReview([
-        convicted,
-        {
-          ...defendant('dismissed'),
-          indictmentCancelledOrDismissedState: {
-            type: CaseIndictmentRulingDecision.DISMISSAL,
-            time: '2020-09-16T19:50:08.033Z',
-          },
-        },
-      ]),
-    ).toEqual([convicted])
+      getDefendantsRequiringAppealVerdictReview(defendants, verdictAppealCase),
+    ).toEqual([appellant, appealedAgainst])
   })
 
-  it.each([undefined, null])('has none for %s', (defendants) => {
-    expect(getDefendantsRequiringAppealVerdictReview(defendants)).toEqual([])
+  // A withdrawn appeal is no appeal: the defendant is back with the district
+  // court verdict, like one who never appealed.
+  it('leaves everyone else with a verdict in the district court round', () => {
+    expect(
+      getDefendantsKeepingDistrictCourtVerdict(defendants, verdictAppealCase),
+    ).toEqual([coDefendant, withdrew])
+  })
+
+  it.each(
+    Object.values(AppealCaseState).filter(
+      (state) => state !== AppealCaseState.COMPLETED,
+    ),
+  )(
+    'has everyone in the district court round while the appeal is %s',
+    (appealState) => {
+      const appeal = completedAppeal(
+        verdictAppealCase.appealEventLogs,
+        appealState,
+      )
+
+      expect(
+        getDefendantsRequiringAppealVerdictReview(defendants, appeal),
+      ).toEqual([])
+      expect(
+        getDefendantsKeepingDistrictCourtVerdict(defendants, appeal),
+      ).toEqual([appellant, appealedAgainst, coDefendant, withdrew])
+    },
+  )
+
+  it.each([undefined, null])(
+    'has everyone in the district court round on a case with no verdict appeal (%s)',
+    (noAppeal) => {
+      expect(
+        getDefendantsRequiringAppealVerdictReview(defendants, noAppeal),
+      ).toEqual([])
+      expect(
+        getDefendantsKeepingDistrictCourtVerdict(defendants, noAppeal),
+      ).toEqual([appellant, appealedAgainst, coDefendant, withdrew])
+    },
+  )
+
+  it.each([undefined, null])('has none for %s defendants', (none) => {
+    expect(
+      getDefendantsRequiringAppealVerdictReview(none, verdictAppealCase),
+    ).toEqual([])
+    expect(
+      getDefendantsKeepingDistrictCourtVerdict(none, verdictAppealCase),
+    ).toEqual([])
   })
 })
 

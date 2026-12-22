@@ -171,6 +171,26 @@ const courtOfAppealsAssistantRow: AllowedRow = [
   courtOfAppealsUser(UserRole.COURT_OF_APPEALS_ASSISTANT),
 ]
 
+// The district court of the case, which is asked for the appeal's files once
+// a summons is sent to the court of appeals.
+const districtCourtUser = (role: UserRole) =>
+  userAt(role, courtId, InstitutionType.DISTRICT_COURT)
+
+const districtCourtJudgeRow: AllowedRow = [
+  'district court judge',
+  districtCourtUser(UserRole.DISTRICT_COURT_JUDGE),
+]
+
+const districtCourtRegistrarRow: AllowedRow = [
+  'district court registrar',
+  districtCourtUser(UserRole.DISTRICT_COURT_REGISTRAR),
+]
+
+const districtCourtAssistantRow: AllowedRow = [
+  'district court assistant',
+  districtCourtUser(UserRole.DISTRICT_COURT_ASSISTANT),
+]
+
 // Whether the route locks the case row, whether it names a summons, and who
 // gets through.
 const routes: [string, boolean, boolean, AllowedRow[]][] = [
@@ -190,6 +210,9 @@ const routes: [string, boolean, boolean, AllowedRow[]][] = [
       courtOfAppealsJudgeRow,
       courtOfAppealsRegistrarRow,
       courtOfAppealsAssistantRow,
+      districtCourtJudgeRow,
+      districtCourtRegistrarRow,
+      districtCourtAssistantRow,
     ],
   ],
   ['preview', false, false, [staffRow]],
