@@ -6,6 +6,7 @@ import {
   CaseArchiveMismatchError,
   caseEncryptionProperties,
   collectEncryptionProperties,
+  collectiveDecisionCopyId,
 } from '../../caseArchive'
 
 describe('buildCaseRestore', () => {
@@ -304,6 +305,70 @@ describe('buildCaseRestore', () => {
       expect(() => buildCaseRestore(archivedCase(), theArchive)).toThrow(
         CaseArchiveMismatchError,
       )
+    })
+  })
+
+  // The case was archived with one decision for the whole defence, which has
+  // been moved to the defendants since
+  describe('a collective defence decision moved to the defendants', () => {
+    const copyId = collectiveDecisionCopyId(appealDecisionId, defendantId2)
+    const created = new Date('2026-01-04T10:00:00.000Z')
+    const movedCase = archivedCase({
+      appealDecisions: [
+        { id: copyId, defendantId: defendantId2, created },
+        { id: appealDecisionId, defendantId: defendantId1, created },
+      ],
+    })
+
+    it.each([
+      ['with row ids', { id: appealDecisionId }],
+      ['without row ids', {}],
+    ])(
+      'should restore the archived announcement for every defendant from an archive %s',
+      (_, rowId) => {
+        const result = buildCaseRestore(
+          movedCase,
+          archive({ appealDecisions: [{ ...rowId, announcement: 'shared' }] }),
+        )
+
+        expect(result.appealDecisions).toEqual([
+          { id: appealDecisionId, properties: { announcement: 'shared' } },
+          { id: copyId, properties: { announcement: 'shared' } },
+        ])
+      },
+    )
+
+    it('should restore each its own announcement from an archive written after the move', () => {
+      const result = buildCaseRestore(
+        movedCase,
+        archive({
+          appealDecisions: [
+            { id: appealDecisionId, announcement: 'first' },
+            { id: copyId, announcement: 'second' },
+          ],
+        }),
+      )
+
+      expect(result.appealDecisions).toEqual([
+        { id: appealDecisionId, properties: { announcement: 'first' } },
+        { id: copyId, properties: { announcement: 'second' } },
+      ])
+    })
+
+    it('should reject a decision that is neither archived nor a copy', () => {
+      expect(() =>
+        buildCaseRestore(
+          archivedCase({
+            appealDecisions: [
+              { id: appealDecisionId, defendantId: defendantId1, created },
+              { id: uuid(), defendantId: defendantId2, created },
+            ],
+          }),
+          archive({
+            appealDecisions: [{ id: appealDecisionId, announcement: 'shared' }],
+          }),
+        ),
+      ).toThrow(CaseArchiveMismatchError)
     })
   })
 

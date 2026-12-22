@@ -1,3 +1,5 @@
+import { createHash } from 'crypto'
+
 import {
   AppealCase,
   AppealDecision,
@@ -270,6 +272,61 @@ const restorableRows = <TRow extends Row>(
   return restores
 }
 
+// The id the migration that moved the collective defence decisions of request
+// cases to the defendants gave a defendant's copy of a decision
+export const collectiveDecisionCopyId = (
+  decisionId: string,
+  defendantId: string,
+): string =>
+  createHash('md5')
+    .update(`${decisionId}${defendantId}`)
+    .digest('hex')
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+
+// A case archived before its collective defence decision was moved to the
+// defendants has one archived decision for the row the first defendant took
+// over, and none for the copies the others got. The copies are restored with
+// what was archived for that row.
+const restorableAppealDecisions = (
+  rows: AppealDecision[] | undefined,
+  archived: unknown,
+): RowRestore[] => {
+  const currentRows = rows ?? []
+  const archivedIds = new Set(
+    Array.isArray(archived) ? archived.map(archivedId) : [],
+  )
+
+  const copies = currentRows.flatMap((row) => {
+    const { defendantId } = row
+
+    if (!defendantId || archivedIds.has(row.id)) {
+      return []
+    }
+
+    const original = currentRows.find(
+      ({ id }) => collectiveDecisionCopyId(id, defendantId) === row.id,
+    )
+
+    return original ? [{ id: row.id, originalId: original.id }] : []
+  })
+
+  const restores = restorableRows(
+    'appeal decision',
+    appealDecisionEncryptionProperties,
+    currentRows.filter((row) => !copies.some(({ id }) => id === row.id)),
+    archived,
+  )
+
+  return [
+    ...restores,
+    ...copies.flatMap(({ id, originalId }) =>
+      restores
+        .filter((restore) => restore.id === originalId)
+        .map(({ properties }) => ({ id, properties })),
+    ),
+  ]
+}
+
 // Matches a decrypted archive against the case it was taken from - read with
 // the archive graph, in the archive order - and returns what to write back.
 // Throws CaseArchiveMismatchError, before anything is written, when the archive
@@ -338,9 +395,7 @@ export const buildCaseRestore = (
       theCase.caseStrings,
       archive.caseStrings,
     ),
-    appealDecisions: restorableRows(
-      'appeal decision',
-      appealDecisionEncryptionProperties,
+    appealDecisions: restorableAppealDecisions(
       theCase.appealDecisions,
       archive.appealDecisions,
     ),

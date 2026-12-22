@@ -5,7 +5,7 @@
 // to the defendants, now that the defence appeals per defendant, and stops new
 // collective decisions from being recorded.
 //
-//   Decisions: every defendant without a row of its own gets a copy.
+//   Decisions: every defendant without one of its own gets the decision.
 //   Events, the first rule that applies:
 //     - the case has one defendant: that defendant;
 //     - an appeal made in court: each defendant that appealed in court;
@@ -63,20 +63,58 @@ const REQUEST_CASE = `
   )
 `
 
+// The defendants a collective decision still stands for, as they have none of
+// their own, in the order they were registered
+const STANDS_FOR = `
+  stands_for AS (
+    SELECT ad.id AS decision_id, d.id AS defendant_id,
+           row_number() OVER (
+             PARTITION BY ad.id ORDER BY d.created, d.id
+           ) AS place
+      FROM appeal_decision ad
+      JOIN "case" c ON c.id = ad.case_id AND c.type <> 'INDICTMENT'
+      JOIN defendant d ON d.case_id = ad.case_id
+     WHERE ${COLLECTIVE_DECISION}
+       AND NOT EXISTS (
+         SELECT 1
+           FROM appeal_decision own
+          WHERE own.case_id = ad.case_id
+            AND own.ruling_file_id IS NULL
+            AND own.party_role = 'DEFENDANT'
+            AND own.defendant_id = d.id
+       )
+  )
+`
+
+// The first defendant takes over the row itself and the others get copies. The
+// archive of an archived case knows the row by its id, and holds the only copy
+// of its announcement. A copy's id is derived from the row and the defendant,
+// so that restoring the case can tell whose copy it is
+// (collectiveDecisionCopyId in caseArchive.ts).
 const copyDecisions = `
+  WITH ${STANDS_FOR}
   INSERT INTO appeal_decision
     (id, created, modified, case_id, ruling_file_id, party_role,
      defendant_id, decision, announcement, withdrawn_date)
-  SELECT gen_random_uuid(), ad.created, ad.modified, ad.case_id, NULL,
-         ad.party_role, d.id, ad.decision, ad.announcement, ad.withdrawn_date
-    FROM appeal_decision ad
-    JOIN "case" c ON c.id = ad.case_id AND c.type <> 'INDICTMENT'
-    JOIN defendant d ON d.case_id = ad.case_id
-   WHERE ${COLLECTIVE_DECISION}
-  ON CONFLICT DO NOTHING
+  SELECT md5(ad.id::text || s.defendant_id::text)::uuid, ad.created,
+         ad.modified, ad.case_id, NULL, ad.party_role, s.defendant_id,
+         ad.decision, ad.announcement, ad.withdrawn_date
+    FROM stands_for s
+    JOIN appeal_decision ad ON ad.id = s.decision_id
+   WHERE s.place > 1
 `
 
-const deleteCopiedDecisions = `
+const assignDecisions = `
+  WITH ${STANDS_FOR}
+  UPDATE appeal_decision ad
+     SET defendant_id = s.defendant_id
+    FROM stands_for s
+   WHERE ad.id = s.decision_id
+     AND s.place = 1
+`
+
+// What is left stands for no one: every defendant has a decision of its own
+const deleteReplacedDecisions = `
   DELETE FROM appeal_decision ad
    USING "case" c
    WHERE c.id = ad.case_id
@@ -85,7 +123,7 @@ const deleteCopiedDecisions = `
      AND EXISTS (SELECT 1 FROM defendant d WHERE d.case_id = ad.case_id)
 `
 
-// Reads the decisions, so it runs once they have been copied. An event is
+// Reads the decisions, so it runs once they have been moved. An event is
 // replaced by a copy for each defendant, keeping its time and its actor.
 const moveEvents = `
   WITH ${REQUEST_CASE},
@@ -196,7 +234,8 @@ module.exports = {
       await run('LOCK TABLE appeal_decision IN ACCESS EXCLUSIVE MODE')
 
       await run(copyDecisions)
-      await run(deleteCopiedDecisions)
+      await run(assignDecisions)
+      await run(deleteReplacedDecisions)
       await run(moveEvents)
       await run(assignFiles)
 
