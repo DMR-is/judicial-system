@@ -1,8 +1,11 @@
+import endOfDay from 'date-fns/endOfDay'
+import startOfToday from 'date-fns/startOfToday'
+
 import {
-  BadRequestException,
   Controller,
   Get,
   Inject,
+  ParseDatePipe,
   Query,
   UseGuards,
 } from '@nestjs/common'
@@ -16,27 +19,6 @@ import type { CourtAgendaBooking } from '@judicial/judicial-system/court-publica
 
 import { CourtAgendaService } from './courtAgenda.service'
 
-const parseDate = (name: string, value?: string): Date | undefined => {
-  if (value === undefined || value === '') {
-    return undefined
-  }
-
-  const date = new Date(value)
-
-  if (Number.isNaN(date.getTime())) {
-    throw new BadRequestException(`Invalid ${name}: ${value}`)
-  }
-
-  return date
-}
-
-const startOfToday = (): Date => {
-  const today = new Date()
-  today.setUTCHours(0, 0, 0, 0)
-
-  return today
-}
-
 @UseGuards(TokenGuard)
 @Controller('api/internal')
 @ApiTags('internal court agenda')
@@ -47,7 +29,9 @@ export class InternalCourtAgendaController {
   ) {}
 
   // Reads the Court of Appeals' published agenda straight from the court
-  // service, from the start of today unless dateFrom says otherwise
+  // service, from the start of today unless dateFrom says otherwise. dateTo
+  // names the last day to include: the service takes it as a point in time,
+  // so a bare date would stop at that day's first minute.
   @Get('court-agenda/court-of-appeals')
   @ApiOkResponse({
     description: "Gets the Court of Appeals' published court sessions",
@@ -55,14 +39,18 @@ export class InternalCourtAgendaController {
   @ApiQuery({ name: 'dateFrom', required: false, type: String })
   @ApiQuery({ name: 'dateTo', required: false, type: String })
   async getCourtOfAppealsAgenda(
-    @Query('dateFrom') dateFrom?: string,
-    @Query('dateTo') dateTo?: string,
+    @Query(
+      'dateFrom',
+      new ParseDatePipe({ optional: true, default: startOfToday }),
+    )
+    dateFrom: Date,
+    @Query('dateTo', new ParseDatePipe({ optional: true })) dateTo?: Date,
   ): Promise<CourtAgendaBooking[]> {
     this.logger.debug("Getting the Court of Appeals' published agenda")
 
     return this.courtAgendaService.getCourtOfAppealsAgenda(
-      parseDate('dateFrom', dateFrom) ?? startOfToday(),
-      parseDate('dateTo', dateTo),
+      dateFrom,
+      dateTo ? endOfDay(dateTo) : undefined,
     )
   }
 }
