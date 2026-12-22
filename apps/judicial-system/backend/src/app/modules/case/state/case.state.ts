@@ -341,8 +341,7 @@ const assertRequestCaseCourtRecordComplete = (
   }
 
   // The in-court decisions live in the case-level appeal_decision rows (no
-  // ruling file): one for the prosecutor and one for each defendant, where a
-  // legacy collective defence row stands for every defendant without its own.
+  // ruling file): one for the prosecutor and one for each defendant.
   // A row may exist with only an announcement, so the decision itself is what
   // has to be there.
   if (

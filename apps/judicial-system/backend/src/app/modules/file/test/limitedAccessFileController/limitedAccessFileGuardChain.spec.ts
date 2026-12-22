@@ -105,6 +105,7 @@ const acceptedCustodyCase = (caseId: string) =>
         id: appealFileId,
         caseId,
         category: CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE,
+        defendantId,
       } as CaseFile,
       {
         id: rulingFileId,
@@ -272,9 +273,15 @@ const routes: Route[] = [
     locksCase: true,
     accessGuard: CaseWriteGuard.name,
     params: {},
-    body: appealFileBody,
-    allowed: [defenderOnCustodyCase],
+    body: { category: CaseFileCategory.DEFENDANT_CASE_FILE },
+    allowed: [defenderOnIndictmentCase],
     afterRead: [
+      {
+        name: 'case is not an indictment case',
+        caseFor: acceptedCustodyCase,
+        rejectedBy: CaseTypeGuard.name,
+        error: ForbiddenException,
+      },
       {
         name: 'category the defender may not upload',
         body: prosecutorFileBody,

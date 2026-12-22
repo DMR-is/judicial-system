@@ -83,24 +83,6 @@ describe('CaseController - Upsert case appeal decision', () => {
     )
   })
 
-  it('writes the collective defendant row for a client that names no defendant', async () => {
-    await upsert(requestCase, {
-      partyRole: AppealDecisionPartyRole.DEFENDANT,
-      decision: CaseAppealDecision.ACCEPT,
-    })
-
-    expect(mockAppealDecisionRepositoryService.upsert).toHaveBeenCalledWith(
-      {
-        caseId,
-        rulingFileId: null,
-        partyRole: AppealDecisionPartyRole.DEFENDANT,
-        defendantId: null,
-      },
-      { decision: CaseAppealDecision.ACCEPT },
-      { transaction },
-    )
-  })
-
   it('writes only the announcement when no decision is provided', async () => {
     await upsert(requestCase, {
       partyRole: AppealDecisionPartyRole.PROSECUTOR,
@@ -138,120 +120,13 @@ describe('CaseController - Upsert case appeal decision', () => {
     )
   })
 
-  // Until the legacy rows are backfilled, a collective decision stands for
-  // every defendant without one of its own. Editing one field of a defendant
-  // must not lose the other field it inherited, and the inherited values are
-  // only inserted - never written over a row a concurrent request created -
-  // so the request's own change is applied by the upsert alone.
-  it("starts a defendant's first own row from the legacy collective decision", async () => {
-    await upsert(
-      {
-        ...requestCase,
-        appealDecisions: [
-          {
-            rulingFileId: null,
-            partyRole: AppealDecisionPartyRole.DEFENDANT,
-            defendantId: null,
-            decision: CaseAppealDecision.POSTPONE,
-            announcement: 'Varnaraðili tekur sér frest',
-          },
-        ],
-      } as unknown as Case,
-      {
-        partyRole: AppealDecisionPartyRole.DEFENDANT,
-        defendantId,
-        announcement: 'Ný bókun',
-      },
-    )
-
-    const party = {
-      caseId,
-      rulingFileId: null,
-      partyRole: AppealDecisionPartyRole.DEFENDANT,
-      defendantId,
-    }
-    expect(
-      mockAppealDecisionRepositoryService.createIfMissing,
-    ).toHaveBeenCalledWith(
-      party,
-      {
-        decision: CaseAppealDecision.POSTPONE,
-        announcement: 'Varnaraðili tekur sér frest',
-      },
-      { transaction },
-    )
-    expect(mockAppealDecisionRepositoryService.upsert).toHaveBeenCalledWith(
-      party,
-      { announcement: 'Ný bókun' },
-      { transaction },
-    )
-    expect(
-      (mockAppealDecisionRepositoryService.createIfMissing as jest.Mock).mock
-        .invocationCallOrder[0],
-    ).toBeLessThan(
-      (mockAppealDecisionRepositoryService.upsert as jest.Mock).mock
-        .invocationCallOrder[0],
-    )
-  })
-
-  it('does not seed a defendant that has a row of its own', async () => {
-    await upsert(
-      {
-        ...requestCase,
-        appealDecisions: [
-          {
-            rulingFileId: null,
-            partyRole: AppealDecisionPartyRole.DEFENDANT,
-            defendantId: null,
-            decision: CaseAppealDecision.POSTPONE,
-          },
-          {
-            rulingFileId: null,
-            partyRole: AppealDecisionPartyRole.DEFENDANT,
-            defendantId,
-            decision: CaseAppealDecision.APPEAL,
-          },
-        ],
-      } as unknown as Case,
-      {
-        partyRole: AppealDecisionPartyRole.DEFENDANT,
-        defendantId,
-        announcement: 'Ný bókun',
-      },
-    )
-
-    expect(
-      mockAppealDecisionRepositoryService.createIfMissing,
-    ).not.toHaveBeenCalled()
-    expect(mockAppealDecisionRepositoryService.upsert).toHaveBeenCalledWith(
-      expect.anything(),
-      { announcement: 'Ný bókun' },
-      { transaction },
-    )
-  })
-
-  // A page loaded before decisions were kept per defendant still writes the
-  // collective row, which no longer counts for a defendant with its own row.
-  it('rejects a collective defence decision once a defendant has its own', async () => {
+  it('rejects a defence decision that names no defendant', async () => {
     await expect(
-      upsert(
-        {
-          ...requestCase,
-          appealDecisions: [
-            {
-              rulingFileId: null,
-              partyRole: AppealDecisionPartyRole.DEFENDANT,
-              defendantId,
-              decision: CaseAppealDecision.APPEAL,
-            },
-          ],
-        } as unknown as Case,
-        {
-          partyRole: AppealDecisionPartyRole.DEFENDANT,
-          decision: CaseAppealDecision.ACCEPT,
-        },
-      ),
-    ).rejects.toThrow('a defendant must be named')
+      upsert(requestCase, {
+        partyRole: AppealDecisionPartyRole.DEFENDANT,
+        decision: CaseAppealDecision.ACCEPT,
+      }),
+    ).rejects.toThrow('must name the defendant')
     expect(mockAppealDecisionRepositoryService.upsert).not.toHaveBeenCalled()
   })
 

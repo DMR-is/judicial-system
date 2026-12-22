@@ -44,113 +44,30 @@ describe('LimitedAccess Create Case File Guard', () => {
     }
   })
 
+  // The defence appeal files of a request case are filed for a defendant,
+  // through the defendant's file route.
   describe.each([...restrictionCases, ...investigationCases])(
     'for request case type %s',
     (type) => {
-      const allowedCaseFileCategories = [
-        CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
-        CaseFileCategory.DEFENDANT_APPEAL_BRIEF_CASE_FILE,
-        CaseFileCategory.DEFENDANT_APPEAL_STATEMENT,
-        CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE,
-        CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE,
-      ]
-      const defender = { role: UserRole.DEFENDER, nationalId: '1111111111' }
-      // The defender is one of two on the case: the defence appeal files of
-      // a request case are shared among its defenders.
-      const defendants = [
-        { id: 'a', defenderNationalId: '2222222222' },
-        { id: 'b', defenderNationalId: defender.nationalId },
-      ]
-      const completedCase = { type, state: CaseState.ACCEPTED, defendants }
-
-      describe.each(allowedCaseFileCategories)(
-        'a defender can create %s',
+      it.each(Object.values(CaseFileCategory))(
+        'a defender can not create %s',
         (category) => {
-          let then: Then
-
-          beforeEach(() => {
-            mockRequest.mockImplementationOnce(() => ({
-              user: { currentUser: defender },
-              case: completedCase,
-              body: { category },
-            }))
-
-            then = givenWhenThen()
-          })
-
-          it('should activate', () => {
-            expect(then.result).toBe(true)
-          })
-        },
-      )
-
-      describe.each(
-        Object.keys(CaseFileCategory).filter(
-          (category) =>
-            !allowedCaseFileCategories.includes(category as CaseFileCategory),
-        ),
-      )('a defender can not create %s', (category) => {
-        let then: Then
-
-        beforeEach(() => {
           mockRequest.mockImplementationOnce(() => ({
-            user: { currentUser: defender },
-            case: completedCase,
+            user: {
+              currentUser: {
+                role: UserRole.DEFENDER,
+                nationalId: '1111111111',
+              },
+            },
+            case: {
+              type,
+              state: CaseState.ACCEPTED,
+              defendants: [{ id: 'a', defenderNationalId: '1111111111' }],
+            },
             body: { category },
           }))
 
-          then = givenWhenThen()
-        })
-
-        it('should not activate', () => {
-          expect(then.result).toBe(false)
-        })
-      })
-
-      describe.each(allowedCaseFileCategories)(
-        'a defender can not create %s before the case is completed',
-        (category) => {
-          it.each([CaseState.SUBMITTED, CaseState.RECEIVED])(
-            'should not activate in state %s',
-            (state) => {
-              mockRequest.mockImplementationOnce(() => ({
-                user: { currentUser: defender },
-                case: { ...completedCase, state },
-                body: { category },
-              }))
-
-              expect(givenWhenThen().result).toBe(false)
-            },
-          )
-        },
-      )
-
-      describe.each(allowedCaseFileCategories)(
-        'a defence user who defends no defendant can not create %s',
-        (category) => {
-          it('should not activate for the lawyer of a victim', () => {
-            mockRequest.mockImplementationOnce(() => ({
-              user: { currentUser: defender },
-              case: {
-                ...completedCase,
-                defendants: [{ id: 'a', defenderNationalId: '2222222222' }],
-                victims: [{ id: 'v', lawyerNationalId: defender.nationalId }],
-              },
-              body: { category },
-            }))
-
-            expect(givenWhenThen().result).toBe(false)
-          })
-
-          it('should not activate on a case without defendants', () => {
-            mockRequest.mockImplementationOnce(() => ({
-              user: { currentUser: defender },
-              case: { ...completedCase, defendants: undefined },
-              body: { category },
-            }))
-
-            expect(givenWhenThen().result).toBe(false)
-          })
+          expect(givenWhenThen().result).toBe(false)
         },
       )
     },

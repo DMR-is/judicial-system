@@ -141,88 +141,6 @@ describe('userIsAppellant', () => {
     })
   })
 
-  describe('request-case defence: an appeal naming no defendant', () => {
-    it('is true for the current registered defendant defender', () => {
-      const theCase = {
-        type: CaseType.CUSTODY,
-        defendants: [{ defenderNationalId: '0101010101' }],
-      } as Case
-      const appealCase = appealCaseWith([
-        appealed({ userRole: UserRole.DEFENDER }),
-      ])
-
-      expect(userIsAppellant(theCase, appealCase, defender('0101010101'))).toBe(
-        true,
-      )
-    })
-
-    it('is false for a defender who is not registered on any defendant', () => {
-      const theCase = {
-        type: CaseType.CUSTODY,
-        defendants: [{ defenderNationalId: '0101010101' }],
-      } as Case
-      const appealCase = appealCaseWith([
-        appealed({ userRole: UserRole.DEFENDER }),
-      ])
-
-      expect(userIsAppellant(theCase, appealCase, defender('9999999999'))).toBe(
-        false,
-      )
-    })
-
-    it('is true when the defender is registered on any of several defendants', () => {
-      const theCase = {
-        type: CaseType.CUSTODY,
-        defendants: [
-          { defenderNationalId: '1111111111' },
-          { defenderNationalId: '0101010101' },
-        ],
-      } as Case
-      const appealCase = appealCaseWith([
-        appealed({ userRole: UserRole.DEFENDER }),
-      ])
-
-      expect(userIsAppellant(theCase, appealCase, defender('0101010101'))).toBe(
-        true,
-      )
-    })
-  })
-
-  describe('request-case defence: an appeal per defendant', () => {
-    const theCase = {
-      type: CaseType.CUSTODY,
-      defendants: [
-        { id: 'defendant-1', defenderNationalId: '1111111111' },
-        { id: 'defendant-2', defenderNationalId: '2222222222' },
-      ],
-    } as Case
-    const appealCase = appealCaseWith([
-      appealed({ userRole: UserRole.DEFENDER, defendantId: 'defendant-1' }),
-    ])
-
-    it('is true for the defender of the defendant the appeal was filed for', () => {
-      expect(userIsAppellant(theCase, appealCase, defender('1111111111'))).toBe(
-        true,
-      )
-    })
-
-    it('is false for the defender of another defendant', () => {
-      expect(userIsAppellant(theCase, appealCase, defender('2222222222'))).toBe(
-        false,
-      )
-    })
-
-    it("does not make a defendant's defender an appellant on a prosecution appeal", () => {
-      const prosecutionAppeal = appealCaseWith([
-        appealed({ userRole: UserRole.PROSECUTOR }),
-      ])
-
-      expect(
-        userIsAppellant(theCase, prosecutionAppeal, defender('1111111111')),
-      ).toBe(false)
-    })
-  })
-
   describe('indictment defence (per party)', () => {
     it('is true for the current confirmed defender of a defendant that appealed', () => {
       const theCase = {
@@ -2357,7 +2275,7 @@ describe("a request case's standing appellants", () => {
       side: 'DEFENCE',
       defendantId,
     })
-    const defenceAppealed = (defendantId?: string, created = appealedAt) =>
+    const defenceAppealed = (defendantId: string, created = appealedAt) =>
       appealed({ userRole: UserRole.DEFENDER, defendantId, created })
     const defenceWithdrew = (defendantId: string, created = withdrawnAt) =>
       withdrawn({ userRole: UserRole.DEFENDER, defendantId, created })
@@ -2383,11 +2301,6 @@ describe("a request case's standing appellants", () => {
           withdrawn({ userRole: UserRole.PROSECUTOR }),
         ],
         expected: [defendant('a'), defendant('b'), defendant('c')],
-      },
-      {
-        name: 'reads a defence appeal naming no defendant as every defendant, less those withdrawn since',
-        events: [defenceAppealed(), defenceWithdrew('c')],
-        expected: [defendant('a'), defendant('b')],
       },
       {
         name: 'counts a party that appealed again after withdrawing',
