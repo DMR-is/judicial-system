@@ -4,10 +4,7 @@ import { v4 as uuid } from 'uuid'
 import type { Logger } from '@judicial/logging'
 import type { ConfigType } from '@judicial/nest/config'
 
-import {
-  AppealCaseTransition,
-  CaseType,
-} from '@judicial/judicial-system/types'
+import { AppealCaseTransition, CaseType } from '@judicial/judicial-system/types'
 
 import { Case } from '../../repository'
 import { eventModuleConfig } from '../event.config'
@@ -81,6 +78,28 @@ describe('EventService - postEvent', () => {
     expect(postedText()).not.toContain('Landsréttur')
     expect(postedText()).not.toContain('10/2026')
   })
+
+  it.each([
+    ['APPEAL_SUMMONS_DELIVERED_TO_POLICE', 'Áfrýjunarstefna send til RLS'],
+    [
+      'APPEAL_SUMMONS_SERVICE_STATUS',
+      'Birtingarstaða á áfrýjunarstefnu uppfærð',
+    ],
+    ['APPEAL_VERDICT_DELIVERED_TO_POLICE', 'Dómur Landsréttar sendur til RLS'],
+    [
+      'APPEAL_VERDICT_SERVICE_STATUS',
+      'Birtingarstaða á dómi Landsréttar uppfærð',
+    ],
+  ] as const)(
+    'should name the served document and the verdict appeal for %s',
+    async (event, heading) => {
+      await eventService.postEvent(event, theCase)
+
+      expect(postedText()).toContain(`${heading}*\n`)
+      expect(postedText()).toContain('>Landsréttur *20/2026*')
+      expect(postedText()).not.toContain('10/2026')
+    },
+  )
 
   describe('a completed ruling appeal', () => {
     beforeEach(async () => {

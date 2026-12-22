@@ -93,7 +93,7 @@ test.describe.serial('Custody tests', () => {
     )
     await Promise.all([
       page.getByTestId('continueButton').click(),
-      verifyUpload(page, true),
+      verifyUpload(page, true, true),
     ])
     await page.getByTestId('modalSecondaryButton').click()
   })
