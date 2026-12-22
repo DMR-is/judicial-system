@@ -44,11 +44,14 @@ const completedVerdictAppealExistsSql = `EXISTS (
 // it. A court of appeals verdict is sent with no such decision on record: the
 // district court review of a case that went to the court of appeals may have
 // been to appeal, or never made - the defence can appeal before the reviewer
-// decides. The completed verdict appeal stands in for it, as it does in the
-// public prosecution office's list of sent defendants.
+// decides. The completed verdict appeal stands in for it.
 //
-// The completed appeal is asked of the case, not of the defendant: a
-// co-defendant who was no party to the appeal is admitted like the others.
+// The completed appeal is asked of the case, not of the defendant: this is
+// about reaching the case, and a case is reached once one of its defendants
+// has been sent. The public prosecution office's list of sent defendants
+// shares the rule, so that a defendant the prison admin has is one the office
+// lists as sent - a co-defendant the appeal did not concern included, since
+// the office can send a served verdict before the reviewer has decided on it.
 //
 // canPrisonAdminUserAccessCase in case.filter.ts is the same rule for opening
 // a case; keep the two in step.
@@ -103,9 +106,61 @@ export const buildEventLogOrderCondition = (
     )
   `)
 
+const prosecutionRoleList = prosecutionRoles
+  .map((role) => `'${role}'`)
+  .join(', ')
+
+// The court of appeals verdict, rather than the district court verdict, is
+// the one that counts for a defendant: the verdict appeal of the case is
+// completed and the defendant is a standing appellant of it. The SQL form of
+// isAppealVerdictInEffect, which the web and the case tables apply to the
+// fetched appeal.
+//
+// A defendant stands as an appellant when, on either side, the latest APPEALED
+// or APPEAL_WITHDRAWN event of that side is an APPEALED one. The side is the
+// prosecution for the prosecution roles and the defence for every other role,
+// as getVerdictAppellantSide has it. Where an appeal and a withdrawal of one
+// side carry the same timestamp the withdrawal decides, as it does in
+// getStandingVerdictAppealEvents.
+//
+// Asked of the defendant row the caller names: the alias of a defendants
+// include, or the defendant table of a subquery of the caller's own.
+const appealVerdictInEffectExistsSql = (defendant: string) => `EXISTS (
+      SELECT 1
+      FROM "appeal_case" ac
+      JOIN "appeal_event_log" appealed ON appealed."appeal_case_id" = ac."id"
+      WHERE ac."case_id" = ${defendant}."case_id"
+        AND ac."appeal_type" = '${AppealCaseType.VERDICT}'
+        AND ac."appeal_state" = '${AppealCaseState.COMPLETED}'
+        AND appealed."defendant_id" = ${defendant}."id"
+        AND appealed."event_type" = '${AppealEventType.APPEALED}'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM "appeal_event_log" later
+          WHERE later."appeal_case_id" = ac."id"
+            AND later."defendant_id" = appealed."defendant_id"
+            AND later."event_type" IN ('${AppealEventType.APPEALED}', '${AppealEventType.APPEAL_WITHDRAWN}')
+            AND (later."user_role" IN (${prosecutionRoleList})) = (appealed."user_role" IN (${prosecutionRoleList}))
+            AND (
+              later."created" > appealed."created"
+              OR (
+                later."created" = appealed."created"
+                AND later."event_type" = '${AppealEventType.APPEAL_WITHDRAWN}'
+              )
+            )
+        )
+    )`
+
 // The public prosecution reviews a case twice at most: the district court
 // verdict, and the court of appeals verdict if the case went there. Each
 // review ends in a decision per defendant, in a column of its own.
+//
+// Each defendant is in one round at a time, the round of the verdict that
+// counts for them - see appealVerdictInEffectExistsSql. A defendant the
+// completed verdict appeal concerned waits for a decision on the court of
+// appeals verdict and for none on the district court verdict; a co-defendant
+// it did not concern is the other way round. A case is asked whether any
+// defendant is still undecided in the round named, so it can be in both.
 const buildHasDefendantWithNullDecisionCondition = (
   decisionColumn:
     | 'indictment_review_decision'
@@ -118,6 +173,9 @@ const buildHasDefendantWithNullDecisionCondition = (
       FROM defendant
       WHERE defendant.case_id = "Case".id
         AND defendant.${decisionColumn} IS NULL
+        AND ${
+          decisionColumn === 'appeal_verdict_review_decision' ? '' : 'NOT'
+        } ${appealVerdictInEffectExistsSql('defendant')}
         -- Defendants whose indictment was cancelled or dismissed (completed for
         -- some) never receive a review decision, so they must not keep a case
         -- in review.
@@ -141,10 +199,9 @@ export const buildHasDefendantWithNullReviewDecisionCondition = (
     exists,
   )
 
-// The same question of the court of appeals verdict. It says nothing about
-// whether there is such a verdict - every defendant of a case that never went
-// to the court of appeals lacks this decision - so it is only meaningful
-// beside buildHasCompletedVerdictAppealCondition.
+// The same question of the court of appeals verdict, asked of the defendants
+// that verdict is in effect for. A case that never went to the court of
+// appeals has none, and neither has one whose appeal is not completed.
 export const buildHasDefendantWithNullAppealVerdictReviewDecisionCondition = (
   exists: boolean,
 ) =>
@@ -276,52 +333,12 @@ export const buildHasCompletedVerdictAppealCondition = (exists: boolean) =>
     ${exists ? '' : 'NOT'} ${completedVerdictAppealExistsSql}
   `)
 
-const prosecutionRoleList = prosecutionRoles
-  .map((role) => `'${role}'`)
-  .join(', ')
-
-// The court of appeals verdict, rather than the district court verdict, is
-// the one that counts for the defendant: the verdict appeal of the case is
-// completed and the defendant is a standing appellant of it. The SQL form of
-// isAppealVerdictInEffect, which the web and the case tables apply to the
-// fetched appeal.
-//
-// A defendant stands as an appellant when, on either side, the latest APPEALED
-// or APPEAL_WITHDRAWN event of that side is an APPEALED one. The side is the
-// prosecution for the prosecution roles and the defence for every other role,
-// as getVerdictAppellantSide has it. Where an appeal and a withdrawal of one
-// side carry the same timestamp the withdrawal decides, as it does in
-// getStandingVerdictAppealEvents.
+// The court of appeals verdict is the one that counts for the defendant - see
+// appealVerdictInEffectExistsSql.
 //
 // Correlated to the defendants include by its alias, so it can be asked from a
 // where on that include.
 export const buildAppealVerdictInEffectCondition = (inEffect: boolean) =>
   Sequelize.literal(`
-    ${inEffect ? '' : 'NOT'} EXISTS (
-      SELECT 1
-      FROM "appeal_case" ac
-      JOIN "appeal_event_log" appealed ON appealed."appeal_case_id" = ac."id"
-      WHERE ac."case_id" = "defendants"."case_id"
-        AND ac."appeal_type" = '${AppealCaseType.VERDICT}'
-        AND ac."appeal_state" = '${AppealCaseState.COMPLETED}'
-        AND appealed."defendant_id" = "defendants"."id"
-        AND appealed."event_type" = '${AppealEventType.APPEALED}'
-        AND NOT EXISTS (
-          SELECT 1
-          FROM "appeal_event_log" later
-          WHERE later."appeal_case_id" = ac."id"
-            AND later."defendant_id" = appealed."defendant_id"
-            AND later."event_type" IN ('${AppealEventType.APPEALED}', '${
-    AppealEventType.APPEAL_WITHDRAWN
-  }')
-            AND (later."user_role" IN (${prosecutionRoleList})) = (appealed."user_role" IN (${prosecutionRoleList}))
-            AND (
-              later."created" > appealed."created"
-              OR (
-                later."created" = appealed."created"
-                AND later."event_type" = '${AppealEventType.APPEAL_WITHDRAWN}'
-              )
-            )
-        )
-    )
+    ${inEffect ? '' : 'NOT'} ${appealVerdictInEffectExistsSql('"defendants"')}
   `)

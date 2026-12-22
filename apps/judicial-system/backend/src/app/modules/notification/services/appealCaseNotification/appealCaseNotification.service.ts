@@ -2617,6 +2617,51 @@ export class AppealCaseNotificationService extends BaseNotificationService {
   }
   //#endregion
 
+  //#region VERDICT_APPEAL_WITHDRAWAL_REQUESTED notifications
+  // The public prosecution office is told when a defender asks it to withdraw
+  // a defendant's verdict appeal, since the withdrawal is the office's to
+  // make. Sent for every request: each is for one defendant and has to be
+  // acted on by itself. The defendant is not named in the mail - the request
+  // is on the defendant's card on the overview the mail links to.
+  private async sendVerdictAppealWithdrawalRequestedNotifications(
+    theCase: Case,
+    appealCase: AppealCase,
+  ): Promise<DeliverResponse> {
+    const publicProsecutorEmail =
+      await this.institutionContactRepositoryService.getInstitutionContact(
+        this.config.publicProsecutorId,
+        AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
+      )
+
+    if (!publicProsecutorEmail) {
+      return { delivered: false }
+    }
+
+    // The court of appeals' number is there only once it has registered the
+    // appeal.
+    const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
+    const appealCaseNumber = appealCase.appealCaseNumber
+    const caseUrl = `${this.config.clientUrl}${ROUTE_HANDLER_ROUTE}/${theCase.id}`
+
+    const recipient = await this.sendEmail({
+      subject: `Beiðni um afturköllun áfrýjunar í máli ${courtCaseNumber}${
+        appealCaseNumber ? ` (${appealCaseNumber})` : ''
+      }`,
+      html: `Verjandi hefur sent beiðni um afturköllun áfrýjunar í máli ${courtCaseNumber}${
+        appealCaseNumber ? ` (Landsréttarmál nr. ${appealCaseNumber})` : ''
+      }.<br/><br/>Hægt er að nálgast beiðnina á <a href="${caseUrl}">yfirliti málsins í Réttarvörslugátt</a>.`,
+      recipientName: 'Ríkissaksóknari',
+      recipientEmail: publicProsecutorEmail,
+    })
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
+      [recipient],
+    )
+  }
+  //#endregion
+
   //#region API
   private sendNotification(
     type: AppealCaseNotificationType,
@@ -2703,6 +2748,11 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       case AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT:
         return this.sendDistrictCourtVerdictAppealFilesSentNotifications(
           theCase,
+        )
+      case AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED:
+        return this.sendVerdictAppealWithdrawalRequestedNotifications(
+          theCase,
+          appealCase,
         )
       default:
         throw new InternalServerErrorException(

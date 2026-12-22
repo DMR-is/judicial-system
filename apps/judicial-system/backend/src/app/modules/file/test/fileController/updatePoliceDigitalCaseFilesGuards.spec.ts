@@ -3,7 +3,7 @@ import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { verifyGuards, verifyInterceptors } from '../../../../test'
 import {
-  CaseExistsGuard,
+  CaseExistsForUpdateGuard,
   CaseOriginalAncestorInterceptor,
   CaseTypeGuard,
   CaseWriteGuard,
@@ -14,7 +14,7 @@ describe('FileController - Update police digital case files guards', () => {
   verifyGuards(
     FileController,
     'updatePoliceDigitalCaseFiles',
-    [CaseExistsGuard, RolesGuard, CaseTypeGuard, CaseWriteGuard],
+    [RolesGuard, CaseExistsForUpdateGuard, CaseTypeGuard, CaseWriteGuard],
     [
       {
         guard: CaseTypeGuard,
