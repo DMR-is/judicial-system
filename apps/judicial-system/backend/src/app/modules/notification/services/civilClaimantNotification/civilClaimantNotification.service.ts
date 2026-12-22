@@ -30,6 +30,7 @@ import {
   appealAdvocateAssignedBody,
   appealAdvocateAssignedSubject,
 } from '../appealAdvocateAssigned'
+import { appealAdvocateReplacedMail } from '../appealAdvocateReplaced'
 import { BaseNotificationService } from '../baseNotification.service'
 
 @Injectable()
@@ -242,6 +243,35 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
     )
   }
 
+  /**
+   * The court of appeals telling an advocate that another has been confirmed
+   * in their place. Queued on every confirmation that follows an earlier
+   * one, so it sends nothing when the same advocate was confirmed again.
+   */
+  private async sendAppealAdvocateReplacedNotification(
+    theCase: Case,
+    civilClaimant: CivilClaimant,
+  ): Promise<DeliverResponse> {
+    const mail = appealAdvocateReplacedMail(
+      theCase,
+      { civilClaimantId: civilClaimant.id },
+      this.config.clientUrl,
+    )
+
+    if (!mail) {
+      // Nothing should be sent so we return a successful response
+      return { delivered: true }
+    }
+
+    const recipient = await this.sendEmail(mail)
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.APPEAL_ADVOCATE_REPLACED,
+      [recipient],
+    )
+  }
+
   private sendNotification(
     notificationType: CivilClaimantNotificationType,
     civilClaimant: CivilClaimant,
@@ -253,6 +283,11 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
         return this.sendSpokespersonAssignedNotification(civilClaimant, theCase)
       case CivilClaimantNotificationType.APPEAL_SPOKESPERSON_ASSIGNED:
         return this.sendAppealSpokespersonAssignedNotification(
+          theCase,
+          civilClaimant,
+        )
+      case CivilClaimantNotificationType.APPEAL_ADVOCATE_REPLACED:
+        return this.sendAppealAdvocateReplacedNotification(
           theCase,
           civilClaimant,
         )

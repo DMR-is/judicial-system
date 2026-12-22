@@ -36,6 +36,7 @@ import { queueMessagesAfterCommit } from '../../middleware'
 import {
   buildAdvocateConfirmedEvent,
   getVerdictAppealDefender,
+  hasConfirmedAdvocateToTell,
   hasStandingVerdictAppeal,
   namesADifferentAdvocate,
   presentValue,
@@ -430,6 +431,15 @@ export class DefendantService {
           appealCase: verdictAppealCase,
           party: { defendantId: defendant.id },
           actor: user,
+          // A defendant who wants no counsel is confirmed too, and that
+          // confirmation names nobody.
+          advocate: updatedDefendant.isAppealDefenderWaived
+            ? undefined
+            : {
+                name: updatedDefendant.appealDefenderName,
+                nationalId: updatedDefendant.appealDefenderNationalId,
+                email: updatedDefendant.appealDefenderEmail,
+              },
         }),
         { transaction },
       )
@@ -442,6 +452,22 @@ export class DefendantService {
         elementId: defendant.id,
         body: { type: DefendantNotificationType.APPEAL_DEFENDER_ASSIGNED },
       })
+
+      // An earlier confirmation that recorded an address may have named a
+      // defender this one replaces. Whether it did is decided when the
+      // message is handled, from the two confirmations side by side.
+      if (
+        hasConfirmedAdvocateToTell(verdictAppealCase, {
+          defendantId: defendant.id,
+        })
+      ) {
+        queueMessagesAfterCommit({
+          type: MessageType.DEFENDANT_NOTIFICATION,
+          caseId: theCase.id,
+          elementId: defendant.id,
+          body: { type: DefendantNotificationType.APPEAL_ADVOCATE_REPLACED },
+        })
+      }
     }
   }
 

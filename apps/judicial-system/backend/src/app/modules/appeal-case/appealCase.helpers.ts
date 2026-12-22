@@ -731,14 +731,24 @@ export const buildInCourtAppealedEvent = (params: {
   }
 }
 
+export interface ConfirmedAppealAdvocate {
+  name?: string | null
+  nationalId?: string | null
+  email?: string | null
+}
+
 /**
  * The record of the court of appeals settling who represents one party in the
  * appeal.
  *
  * It exists for the letter of appointment, which is signed by whoever
  * confirmed the advocate and dated the day they did it - neither of which the
- * party row keeps. Only the latest such event per party is ever read, so an
- * advocate replaced later leaves nothing to clean up.
+ * party row keeps. The letter reads only the latest such event per party.
+ *
+ * It also names the advocate confirmed, which the party row forgets once the
+ * court picks another. The event before the latest is how the advocate who
+ * was replaced is found and told. Left out when the confirmation records
+ * that the party has no advocate.
  *
  * userRole is the actor's own role here. The column usually carries the
  * appellant's side, but a confirmation has no appellant: it is an act of the
@@ -749,8 +759,9 @@ export const buildAdvocateConfirmedEvent = (params: {
   appealCase: AppealCase
   party: { defendantId?: string; civilClaimantId?: string }
   actor: User
+  advocate?: ConfirmedAppealAdvocate
 }): Partial<AppealEventLog> => {
-  const { theCase, appealCase, party, actor } = params
+  const { theCase, appealCase, party, actor, advocate } = params
 
   return {
     caseId: theCase.id,
@@ -764,6 +775,9 @@ export const buildAdvocateConfirmedEvent = (params: {
     userName: actor.name,
     userTitle: actor.title,
     institutionName: actor.institution?.name,
+    advocateName: advocate?.name ?? undefined,
+    advocateNationalId: advocate?.nationalId ?? undefined,
+    advocateEmail: advocate?.email ?? undefined,
   }
 }
 
@@ -1026,18 +1040,11 @@ export const shouldResendVerdictAppealDefendantMail = (
   return isVerdictAppealDefendantMailChanged(oldDefendant, updatedDefendant)
 }
 
-/**
- * The confirmation that currently stands for one party, which is what the
- * letter of appointment is written from: its signatory and its date.
- *
- * Only the latest matters. An advocate replaced later is simply superseded -
- * nothing tracks the ones before, by design - so the letter always reproduces
- * the appointment in force.
- */
-export const latestAdvocateConfirmedEvent = (
+// Every confirmation recorded for one party, newest first.
+const advocateConfirmedEvents = (
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
   party: { defendantId?: string; civilClaimantId?: string },
-): AppealEventLog | undefined =>
+): AppealEventLog[] =>
   (appealCase.appealEventLogs ?? [])
     .filter(
       (eventLog) =>
@@ -1047,11 +1054,76 @@ export const latestAdvocateConfirmedEvent = (
           : Boolean(party.civilClaimantId) &&
             eventLog.civilClaimantId === party.civilClaimantId),
     )
-    .reduce<AppealEventLog | undefined>(
-      (latest, eventLog) =>
-        !latest || eventLog.created > latest.created ? eventLog : latest,
-      undefined,
-    )
+    .sort((a, b) => b.created.getTime() - a.created.getTime())
+
+/**
+ * The confirmation that currently stands for one party, which is what the
+ * letter of appointment is written from: its signatory and its date.
+ *
+ * Only the latest matters to the letter. An advocate replaced later is
+ * simply superseded, so the letter always reproduces the appointment in
+ * force.
+ */
+export const latestAdvocateConfirmedEvent = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+  party: { defendantId?: string; civilClaimantId?: string },
+): AppealEventLog | undefined => advocateConfirmedEvents(appealCase, party)[0]
+
+const namesAnAdvocate = (eventLog: AppealEventLog): boolean =>
+  Boolean(eventLog.advocateName || eventLog.advocateNationalId)
+
+/**
+ * Whether an earlier confirmation recorded an advocate with an address, which
+ * is what it takes for a new confirmation to have somebody to tell.
+ */
+export const hasConfirmedAdvocateToTell = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+  party: { defendantId?: string; civilClaimantId?: string },
+): boolean =>
+  advocateConfirmedEvents(appealCase, party).some(
+    (eventLog) => eventLog.advocateEmail,
+  )
+
+/**
+ * The advocate the party's latest confirmation took the place of, when there
+ * is one to tell: the last advocate confirmed before it was somebody else,
+ * and an address was recorded for them.
+ *
+ * Nobody is returned when the latest confirmation names no advocate. The
+ * court then recorded that the party has none, which is not one advocate
+ * taking over from another. Such a confirmation is skipped when looking back
+ * as well, so the advocate who stood before it is told once the party has an
+ * advocate again.
+ *
+ * The same person is recognised by national id when both confirmations have
+ * one, and by name otherwise - an advocate typed in by hand has no national
+ * id. Confirming the same advocate again, which the court does after
+ * correcting a contact detail, therefore tells nobody.
+ */
+export const replacedAppealAdvocate = (
+  appealCase: Pick<AppealCase, 'appealEventLogs'>,
+  party: { defendantId?: string; civilClaimantId?: string },
+): ConfirmedAppealAdvocate | undefined => {
+  const [latest, ...earlier] = advocateConfirmedEvents(appealCase, party)
+  const previous = earlier.find(namesAnAdvocate)
+
+  if (!latest || !namesAnAdvocate(latest) || !previous?.advocateEmail) {
+    return undefined
+  }
+
+  const isSameAdvocate =
+    latest.advocateNationalId && previous.advocateNationalId
+      ? latest.advocateNationalId === previous.advocateNationalId
+      : latest.advocateName === previous.advocateName
+
+  return isSameAdvocate
+    ? undefined
+    : {
+        name: previous.advocateName,
+        nationalId: previous.advocateNationalId,
+        email: previous.advocateEmail,
+      }
+}
 
 // An APPEALED event for an appeal the party filed itself, outside the court
 // record. Such an appellant has no decision = APPEAL row - they appealed
