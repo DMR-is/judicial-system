@@ -15,6 +15,7 @@ import {
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 
 import { getCaseFileHash } from '../../../formatters'
+import { EventService } from '../../event'
 import { FileService } from '../../file'
 import { PoliceService } from '../../police/police.service'
 import {
@@ -98,6 +99,7 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
   const dto = { user } as DeliverDto
 
   let mockPoliceService: PoliceService
+  let mockEventService: EventService
   let mockFileService: FileService
   let mockCaseRepositoryService: CaseRepositoryService
   let mockInstitutionRepositoryService: InstitutionRepositoryService
@@ -113,6 +115,11 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
     const testingModule = await createTestingAppealVerdictModule()
 
     mockPoliceService = testingModule.policeService
+    mockEventService = testingModule.eventService
+
+    const mockPostEvent = mockEventService.postEvent as jest.Mock
+    mockPostEvent.mockClear()
+
     mockCaseRepositoryService = testingModule.caseRepositoryService
     mockInstitutionRepositoryService =
       testingModule.institutionRepositoryService
@@ -277,6 +284,23 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       expect(attemptOrder).toBeLessThan(policeCallOrder)
       expect(policeCallOrder).toBeLessThan(idWriteOrder)
       expect(hashAlgorithm).toBe(HashAlgorithm.SHA256)
+    })
+
+    it('should announce the delivery once the police document id is saved', () => {
+      const mockUpdate = mockAppealVerdictRepositoryService.update as jest.Mock
+      const mockPostEvent = mockEventService.postEvent as jest.Mock
+
+      expect(mockPostEvent).toHaveBeenCalledWith(
+        'APPEAL_VERDICT_DELIVERED_TO_POLICE',
+        theCase,
+        {
+          Varnaraðili: defendantId,
+          'RLS auðkenni': createDocumentResponse.externalPoliceDocumentId,
+        },
+      )
+      expect(mockUpdate.mock.invocationCallOrder[1]).toBeLessThan(
+        mockPostEvent.mock.invocationCallOrder[0],
+      )
     })
   })
 
@@ -521,6 +545,14 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       expect(updates[0][2].transaction.rollback).not.toHaveBeenCalled()
       expect(then.error).toBeDefined()
       expect(then.result).toBeUndefined()
+    })
+
+    it('reports the failure to the error channel', () => {
+      expect(mockEventService.postErrorEvent).toHaveBeenCalledWith(
+        'Villa við að senda dóm Landsréttar til RLS',
+        { caseId, defendantId, appealVerdictId },
+        then.error,
+      )
     })
   })
 

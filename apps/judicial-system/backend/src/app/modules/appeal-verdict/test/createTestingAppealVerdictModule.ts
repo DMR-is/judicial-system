@@ -16,6 +16,7 @@ import {
 import { MessageService } from '@judicial/judicial-system/message'
 
 import { CaseService, PdfService } from '../../case'
+import { EventService } from '../../event'
 import { FileService } from '../../file'
 import { LawyerRegistryService } from '../../lawyer-registry/lawyerRegistry.service'
 import { PoliceService } from '../../police'
@@ -33,6 +34,7 @@ jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 jest.mock('../../case/case.service')
 jest.mock('../../case/pdf.service')
+jest.mock('../../event/event.service')
 jest.mock('../../lawyer-registry/lawyerRegistry.service')
 jest.mock('../../police/police.service')
 jest.mock('../../file', () => ({
@@ -64,6 +66,7 @@ export const createTestingAppealVerdictModule = async () => {
       PdfService,
       LawyerRegistryService,
       PoliceService,
+      EventService,
       FileService,
       {
         provide: LOGGER_PROVIDER,
@@ -113,6 +116,8 @@ export const createTestingAppealVerdictModule = async () => {
 
   const fileService = appealVerdictModule.get<FileService>(FileService)
 
+  const eventService = appealVerdictModule.get<EventService>(EventService)
+
   const appealVerdictController =
     appealVerdictModule.get<AppealVerdictController>(AppealVerdictController)
 
@@ -137,6 +142,7 @@ export const createTestingAppealVerdictModule = async () => {
     appealVerdictService,
     policeService,
     fileService,
+    eventService,
     appealVerdictRepositoryService,
     caseRepositoryService,
     institutionRepositoryService,
