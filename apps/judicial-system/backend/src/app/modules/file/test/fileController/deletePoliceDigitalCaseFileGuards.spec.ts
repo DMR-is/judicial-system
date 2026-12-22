@@ -2,7 +2,7 @@ import { RolesGuard } from '@judicial/judicial-system/auth'
 
 import { verifyGuards, verifyInterceptors } from '../../../../test'
 import {
-  CaseExistsGuard,
+  CaseExistsForUpdateGuard,
   CaseOriginalAncestorInterceptor,
   CaseWriteGuard,
 } from '../../../case'
@@ -10,8 +10,8 @@ import { FileController } from '../../file.controller'
 
 describe('FileController - Delete police digital case file guards', () => {
   verifyGuards(FileController, 'deletePoliceDigitalCaseFile', [
-    CaseExistsGuard,
     RolesGuard,
+    CaseExistsForUpdateGuard,
     CaseWriteGuard,
   ])
 

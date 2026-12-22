@@ -1,6 +1,7 @@
 import type { InstitutionUser } from './user'
 import {
   isCourtOfAppealsUser,
+  isDistrictCourtUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
 } from './user'
@@ -76,8 +77,11 @@ export const canPerformAppealSummonsAction = (
       return true
     }
 
+    // The court of appeals and the district court, which is asked for the
+    // appeal's files when a summons is sent, open a summons once it is sent.
     return (
-      isCourtOfAppealsUser(user) && getAppealSummonsStatus(summons) === 'sent'
+      (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) &&
+      getAppealSummonsStatus(summons) === 'sent'
     )
   }
 

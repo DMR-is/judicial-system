@@ -1,6 +1,7 @@
 import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
+  AppealEventType,
   CaseTableType,
   InstitutionType,
   UserRole,
@@ -60,8 +61,6 @@ describe('public prosecution office list of acquittals', () => {
 
   const districtAcquittal = `EXISTS ( SELECT 1 FROM verdict WHERE verdict.defendant_id = defendants.id AND verdict.is_acquitted_by_public_prosecution_office = TRUE AND verdict.appeal_date IS NULL AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = defendants.id ) )`
 
-  const completedVerdictAppeal = `EXISTS ( SELECT 1 FROM "appeal_case" ac WHERE ac."case_id" = "Case"."id" AND ac."appeal_type" = 'VERDICT' AND ac."appeal_state" = 'COMPLETED' )`
-
   const appealAcquittal = `EXISTS ( SELECT 1 FROM appeal_verdict WHERE appeal_verdict.defendant_id = defendants.id AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE )`
 
   it('keeps out defendants closed without enforcement', async () => {
@@ -78,12 +77,13 @@ describe('public prosecution office list of acquittals', () => {
 
   // The court of appeals acquittal waits for its decision as the district
   // court acquittal waits for the reviewer's: until the prosecutor who argued
-  // the appeal accepts the verdict the defendant is in review only. The
-  // completed appeal is asked beside the decision, as wherever that decision
-  // is read - a completed appeal can be reopened.
+  // the appeal accepts the verdict the defendant is in review only. That the
+  // court of appeals verdict counts is asked beside the decision, as wherever
+  // that decision is read - a completed appeal can be reopened - and again
+  // beside the acquittal, which the reviewed list negates on its own.
   it('reads the court of appeals acquittal once that verdict counts and is accepted', async () => {
     expect(await membershipSql()).toContain(
-      `OR (( ${completedVerdictAppeal} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND ( ${appealVerdictInEffect} AND ${appealAcquittal})))`,
+      `OR (( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND ( ${appealVerdictInEffect} AND ${appealAcquittal})))`,
     )
   })
 
@@ -104,7 +104,8 @@ describe('public prosecution office list of acquittals', () => {
   })
 
   // The tag column reads the verdict that counts from the row, so the rows of
-  // this list have to carry a completed verdict appeal like the review list's.
+  // this list have to carry a completed verdict appeal like the review list's:
+  // on the row of a defendant the appeal concerned, and on no other.
   describe('rows', () => {
     const rowsOf = (verdictAppealCase: Record<string, unknown>) => {
       const json = {
@@ -121,10 +122,36 @@ describe('public prosecution office list of acquittals', () => {
       )
     }
 
-    it('carries a completed verdict appeal', () => {
-      const appeal = { appealState: AppealCaseState.COMPLETED }
+    it('carries a completed verdict appeal that concerned the defendant', () => {
+      const appeal = {
+        appealState: AppealCaseState.COMPLETED,
+        appealEventLogs: [
+          {
+            defendantId: 'defendant_1',
+            eventType: AppealEventType.APPEALED,
+            userRole: UserRole.DEFENDER,
+          },
+        ],
+      }
 
       expect(rowsOf(appeal)[0].completedVerdictAppeal).toBe(appeal)
+    })
+
+    // Acquitted by the district court, with a co-defendant who appealed: the
+    // row answers from the district court verdict.
+    it('carries no completed verdict appeal that did not concern the defendant', () => {
+      expect(
+        rowsOf({
+          appealState: AppealCaseState.COMPLETED,
+          appealEventLogs: [
+            {
+              defendantId: 'defendant_2',
+              eventType: AppealEventType.APPEALED,
+              userRole: UserRole.DEFENDER,
+            },
+          ],
+        })[0].completedVerdictAppeal,
+      ).toBeUndefined()
     })
 
     it('carries no verdict appeal that is not completed', () => {
