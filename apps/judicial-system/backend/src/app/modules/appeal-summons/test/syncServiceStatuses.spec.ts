@@ -162,6 +162,7 @@ describe('AppealSummonsController - Sync service statuses', () => {
       'APPEAL_SUMMONS_SERVICE_STATUS',
       theCase,
       {
+        Varnaraðili: waitingService.defendantId,
         Staða: 'Birt persónulega',
         Birt: formatDate(serviceDate, 'dd.MM.y HH:mm'),
       },

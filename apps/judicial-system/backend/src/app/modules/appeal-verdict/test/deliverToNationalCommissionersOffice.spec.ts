@@ -546,6 +546,14 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       expect(then.error).toBeDefined()
       expect(then.result).toBeUndefined()
     })
+
+    it('reports the failure to the error channel', () => {
+      expect(mockEventService.postErrorEvent).toHaveBeenCalledWith(
+        'Villa við að senda dóm Landsréttar til RLS',
+        { caseId, defendantId, appealVerdictId },
+        then.error,
+      )
+    })
   })
 
   describe('LOKE rejects the file and clearing the attempt date fails', () => {

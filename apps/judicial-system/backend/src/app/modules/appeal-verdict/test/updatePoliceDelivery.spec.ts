@@ -25,8 +25,10 @@ describe('AppealVerdictService - Update police delivery', () => {
   const transaction = {} as Transaction
   const theCase = { id: uuid() } as Case
 
+  const defendantId = uuid()
   const appealVerdict = {
     id: appealVerdictId,
+    defendantId,
     externalPoliceDocumentId: 'police-document-id',
   } as AppealVerdict
 
@@ -113,6 +115,7 @@ describe('AppealVerdictService - Update police delivery', () => {
       'APPEAL_VERDICT_SERVICE_STATUS',
       theCase,
       {
+        Varnaraðili: defendantId,
         Staða: 'Birt persónulega',
         Birt: formatDate(update.serviceDate, 'dd.MM.y HH:mm'),
       },

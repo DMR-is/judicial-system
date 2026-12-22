@@ -103,6 +103,7 @@ export class AppealVerdictService {
 
     registerAfterCommit(() =>
       this.eventService.postEvent('APPEAL_VERDICT_SERVICE_STATUS', theCase, {
+        Varnaraðili: appealVerdict.defendantId,
         Staða: getVerdictServiceStatusText(serviceStatus),
         Birt: formatDate(serviceDate, 'dd.MM.y HH:mm') ?? 'ekki skráð',
       }),
@@ -778,6 +779,19 @@ export class AppealVerdictService {
       this.logger.error(
         'Error delivering appeal verdict to the national commissioners office',
         error,
+      )
+
+      // Reported to the Slack error channel on every failed attempt, as the
+      // delivery of a district court verdict is. The delivery is retried by
+      // the message handler, so this fires once per retry.
+      void this.eventService.postErrorEvent(
+        'Villa við að senda dóm Landsréttar til RLS',
+        {
+          caseId: theCase.id,
+          defendantId: defendant.id,
+          appealVerdictId: locked.id,
+        },
+        error instanceof Error ? error : new Error(String(error)),
       )
 
       throw error

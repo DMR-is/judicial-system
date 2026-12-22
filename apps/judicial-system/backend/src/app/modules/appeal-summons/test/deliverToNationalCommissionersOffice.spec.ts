@@ -29,6 +29,7 @@ describe('AppealSummonsService - Deliver to national commissioners office', () =
   const summonsId = uuid()
   const serviceId = uuid()
   const defendantId = uuid()
+  const civilClaimantId = uuid()
   const user = {
     id: uuid(),
     role: UserRole.PUBLIC_PROSECUTOR_STAFF,
@@ -49,6 +50,7 @@ describe('AppealSummonsService - Deliver to national commissioners office', () =
         name: 'Gervimaður Afrýjunar',
       },
     ],
+    civilClaimants: [{ id: civilClaimantId, nationalId: '0000000001' }],
   } as Case
 
   const summons = {
@@ -159,6 +161,50 @@ describe('AppealSummonsService - Deliver to national commissioners office', () =
       'APPEAL_SUMMONS_DELIVERED_TO_POLICE',
       theCase,
       { Varnaraðili: defendantId, 'RLS auðkenni': externalPoliceDocumentId },
+    )
+  })
+
+  it('delivers to a civil claimant and names them in the announcement', async () => {
+    const externalPoliceDocumentId = uuid()
+    const claimantService = {
+      ...service,
+      defendantId: undefined,
+      civilClaimantId,
+    } as AppealSummonsServiceRecipient
+    ;(
+      mockAppealSummonsRepositoryService.findServiceRecipientByIdForUpdate as jest.Mock
+    ).mockResolvedValueOnce(claimantService)
+    ;(mockPdfService.getAppealSummonsPdf as jest.Mock).mockResolvedValueOnce(
+      Buffer.from('appeal-summons-pdf'),
+    )
+    ;(mockPoliceService.createDocument as jest.Mock).mockResolvedValueOnce({
+      externalPoliceDocumentId,
+    })
+
+    await appealSummonsService.deliverAppealSummonsToNationalCommissionersOffice(
+      { theCase, summons, service: claimantService, user, transaction },
+    )
+
+    expect(mockPoliceService.createDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defendantId: civilClaimantId,
+        caseSupplements: expect.arrayContaining([
+          {
+            code: DocumentDeliverySupplementCode.RECEIVER_TYPE,
+            value: DocumentDeliveryReceiverType.CIVIL_CLAIMANT,
+          },
+          { code: 'RECEIVER_SSN', value: '0000000001' },
+        ]),
+      }),
+    )
+
+    const mockAfterCommit = transaction.afterCommit as jest.Mock
+    mockAfterCommit.mock.calls[0][0]()
+
+    expect(mockEventService.postEvent).toHaveBeenCalledWith(
+      'APPEAL_SUMMONS_DELIVERED_TO_POLICE',
+      theCase,
+      { Kröfuhafi: civilClaimantId, 'RLS auðkenni': externalPoliceDocumentId },
     )
   })
 

@@ -23,9 +23,11 @@ describe('AppealSummonsService - Update police delivery', () => {
   const transaction = {} as Transaction
   const theCase = { id: uuid() } as Case
 
+  const civilClaimantId = uuid()
   const service = {
     id: serviceId,
     appealSummonsId: summonsId,
+    civilClaimantId,
     externalPoliceDocumentId: 'police-document-id',
   } as AppealSummonsServiceRecipient
 
@@ -109,6 +111,7 @@ describe('AppealSummonsService - Update police delivery', () => {
       'APPEAL_SUMMONS_SERVICE_STATUS',
       theCase,
       {
+        Kröfuhafi: civilClaimantId,
         Staða: 'Birt persónulega',
         Birt: formatDate(update.serviceDate, 'dd.MM.y HH:mm'),
       },

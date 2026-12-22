@@ -141,6 +141,7 @@ describe('AppealVerdictController - Sync service statuses', () => {
       'APPEAL_VERDICT_SERVICE_STATUS',
       theCase,
       {
+        Varnaraðili: waiting.defendantId,
         Staða: 'Birt persónulega',
         Birt: formatDate(serviceDate, 'dd.MM.y HH:mm'),
       },

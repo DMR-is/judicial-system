@@ -55,6 +55,13 @@ import { PreviewAppealSummonsDto } from './dto/previewAppealSummons.dto'
 import { SendAppealSummonsToServiceDto } from './dto/sendAppealSummonsToService.dto'
 import { DeliverResponse } from './models/deliver.response'
 
+// Names the recipient a service row is for, so that the announcements of one
+// summons served on several recipients can be told apart.
+const getRecipientEventInfo = (service: AppealSummonsServiceRecipient) =>
+  service.defendantId
+    ? { Varnaraðili: service.defendantId }
+    : { Kröfuhafi: service.civilClaimantId }
+
 @Injectable()
 export class AppealSummonsService {
   constructor(
@@ -86,6 +93,7 @@ export class AppealSummonsService {
 
     registerAfterCommit(() =>
       this.eventService.postEvent('APPEAL_SUMMONS_SERVICE_STATUS', theCase, {
+        ...getRecipientEventInfo(service),
         Staða: getVerdictServiceStatusText(serviceStatus),
         Birt: formatDate(serviceDate, 'dd.MM.y HH:mm') ?? 'ekki skráð',
       }),
@@ -771,8 +779,7 @@ export class AppealSummonsService {
         'APPEAL_SUMMONS_DELIVERED_TO_POLICE',
         theCase,
         {
-          [lockedService.defendantId ? 'Varnaraðili' : 'Kröfuhafi']:
-            receiver.id,
+          ...getRecipientEventInfo(lockedService),
           'RLS auðkenni': createdDocument.externalPoliceDocumentId,
         },
       )
