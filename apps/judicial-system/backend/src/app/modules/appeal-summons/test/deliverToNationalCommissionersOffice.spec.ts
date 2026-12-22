@@ -13,6 +13,7 @@ import {
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
 
 import { PdfService } from '../../case'
+import { EventService } from '../../event'
 import { PoliceService } from '../../police'
 import {
   AppealSummons,
@@ -67,6 +68,7 @@ describe('AppealSummonsService - Deliver to national commissioners office', () =
   let mockAppealSummonsRepositoryService: AppealSummonsRepositoryService
   let mockPoliceService: PoliceService
   let mockPdfService: PdfService
+  let mockEventService: EventService
   let mockCaseRepositoryService: CaseRepositoryService
   let transaction: Transaction
 
@@ -77,8 +79,12 @@ describe('AppealSummonsService - Deliver to national commissioners office', () =
     mockAppealSummonsRepositoryService = module.appealSummonsRepositoryService
     mockPoliceService = module.policeService
     mockPdfService = module.pdfService
+    mockEventService = module.eventService
     mockCaseRepositoryService = module.caseRepositoryService
-    transaction = {} as Transaction
+    transaction = { afterCommit: jest.fn() } as unknown as Transaction
+
+    const mockPostEvent = mockEventService.postEvent as jest.Mock
+    mockPostEvent.mockClear()
     ;(
       mockAppealSummonsRepositoryService.findServiceRecipientByIdForUpdate as jest.Mock
     ).mockResolvedValue(service)
@@ -142,6 +148,18 @@ describe('AppealSummonsService - Deliver to national commissioners office', () =
       { transaction },
     )
     expect(result).toEqual({ delivered: true })
+
+    // The delivery is announced, but only once the transaction has committed.
+    expect(mockEventService.postEvent).not.toHaveBeenCalled()
+
+    const mockAfterCommit = transaction.afterCommit as jest.Mock
+    mockAfterCommit.mock.calls[0][0]()
+
+    expect(mockEventService.postEvent).toHaveBeenCalledWith(
+      'APPEAL_SUMMONS_DELIVERED_TO_POLICE',
+      theCase,
+      { Varnaraðili: defendantId, 'RLS auðkenni': externalPoliceDocumentId },
+    )
   })
 
   it('skips CreateDocument when the police document id is already set', async () => {

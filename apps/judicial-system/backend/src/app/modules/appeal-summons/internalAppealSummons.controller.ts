@@ -210,6 +210,7 @@ export class InternalAppealSummonsController {
     const transaction = await getOrCreateTransaction(this.sequelize)
 
     return this.appealSummonsService.updatePoliceDelivery(
+      theCase,
       service,
       update,
       transaction,

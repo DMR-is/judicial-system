@@ -1,6 +1,7 @@
 import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   VerdictAppealDecision,
   VerdictServiceStatus,
@@ -8,13 +9,21 @@ import {
 
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 
-import { AppealVerdict, AppealVerdictRepositoryService } from '../../repository'
+import { getTransactionContext, TransactionContext } from '../../../middleware'
+import { runInRequestContext } from '../../../test'
+import { EventService } from '../../event'
+import {
+  AppealVerdict,
+  AppealVerdictRepositoryService,
+  Case,
+} from '../../repository'
 import { AppealVerdictService } from '../appealVerdict.service'
 import { PoliceUpdateAppealVerdictDto } from '../dto/policeUpdateAppealVerdict.dto'
 
 describe('AppealVerdictService - Update police delivery', () => {
   const appealVerdictId = uuid()
   const transaction = {} as Transaction
+  const theCase = { id: uuid() } as Case
 
   const appealVerdict = {
     id: appealVerdictId,
@@ -22,16 +31,40 @@ describe('AppealVerdictService - Update police delivery', () => {
   } as AppealVerdict
 
   let mockAppealVerdictRepositoryService: AppealVerdictRepositoryService
+  let mockEventService: EventService
   let appealVerdictService: AppealVerdictService
+  let transactionContext: TransactionContext | undefined
+
+  // The police update runs in the request's transaction, which the service
+  // registers its announcement with.
+  const updatePoliceDelivery = (
+    current: AppealVerdict,
+    update: PoliceUpdateAppealVerdictDto,
+  ) =>
+    runInRequestContext(() => {
+      transactionContext = getTransactionContext()
+
+      return appealVerdictService.updatePoliceDelivery(
+        theCase,
+        current,
+        update,
+        transaction,
+      )
+    })
 
   beforeEach(async () => {
     const {
       appealVerdictRepositoryService,
+      eventService,
       appealVerdictService: serviceUnderTest,
     } = await createTestingAppealVerdictModule()
 
     mockAppealVerdictRepositoryService = appealVerdictRepositoryService
+    mockEventService = eventService
     appealVerdictService = serviceUnderTest
+
+    const mockPostEvent = mockEventService.postEvent as jest.Mock
+    mockPostEvent.mockClear()
   })
 
   it('persists mapped police delivery fields without inventing appealDate', async () => {
@@ -51,11 +84,7 @@ describe('AppealVerdictService - Update police delivery', () => {
     const mockUpdate = mockAppealVerdictRepositoryService.update as jest.Mock
     mockUpdate.mockResolvedValue(updated)
 
-    const result = await appealVerdictService.updatePoliceDelivery(
-      appealVerdict,
-      update,
-      transaction,
-    )
+    const result = await updatePoliceDelivery(appealVerdict, update)
 
     expect(mockUpdate).toHaveBeenCalledWith(
       appealVerdictId,
@@ -71,5 +100,42 @@ describe('AppealVerdictService - Update police delivery', () => {
     )
     expect(mockUpdate.mock.calls[0][1]).not.toHaveProperty('appealDate')
     expect(result).toBe(updated)
+
+    // The new service status is announced, but only once the transaction has
+    // committed.
+    expect(mockEventService.postEvent).not.toHaveBeenCalled()
+
+    await Promise.all(
+      (transactionContext?.afterCommit ?? []).map((callback) => callback()),
+    )
+
+    expect(mockEventService.postEvent).toHaveBeenCalledWith(
+      'APPEAL_VERDICT_SERVICE_STATUS',
+      theCase,
+      {
+        Staða: 'Birt persónulega',
+        Birt: formatDate(update.serviceDate, 'dd.MM.y HH:mm'),
+      },
+    )
+  })
+
+  it('does not announce an update that leaves the service status as it was', async () => {
+    const served = {
+      ...appealVerdict,
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+    } as AppealVerdict
+
+    const mockUpdate = mockAppealVerdictRepositoryService.update as jest.Mock
+    mockUpdate.mockResolvedValue({
+      ...served,
+      appealDecision: VerdictAppealDecision.ACCEPT,
+    })
+
+    await updatePoliceDelivery(served, {
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      appealDecision: VerdictAppealDecision.ACCEPT,
+    })
+
+    expect(transactionContext?.afterCommit).toHaveLength(0)
   })
 })

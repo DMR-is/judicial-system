@@ -2,6 +2,7 @@ import { Transaction } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   InstitutionType,
   User,
@@ -11,7 +12,9 @@ import {
 
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 
+import { getTransactionContext, TransactionContext } from '../../../middleware'
 import { runInRequestContext } from '../../../test'
+import { EventService } from '../../event'
 import { PoliceService } from '../../police'
 import {
   AppealVerdict,
@@ -48,22 +51,36 @@ describe('AppealVerdictController - Sync service statuses', () => {
 
   let mockAppealVerdictRepositoryService: AppealVerdictRepositoryService
   let mockPoliceService: PoliceService
+  let mockEventService: EventService
+  let transactionContext: TransactionContext | undefined
   let mockSequelize: Sequelize
   let transaction: Transaction
   let appealVerdictController: AppealVerdictController
 
   const syncServiceStatuses = (caseToSync: Case) =>
-    runInRequestContext(() =>
-      appealVerdictController.syncServiceStatuses(caseId, caseToSync, user),
-    )
+    runInRequestContext(() => {
+      transactionContext = getTransactionContext()
+
+      return appealVerdictController.syncServiceStatuses(
+        caseId,
+        caseToSync,
+        user,
+      )
+    })
 
   beforeEach(async () => {
     const {
       appealVerdictRepositoryService,
       policeService,
+      eventService,
       sequelize,
       appealVerdictController: controller,
     } = await createTestingAppealVerdictModule()
+
+    mockEventService = eventService
+
+    const mockPostEvent = mockEventService.postEvent as jest.Mock
+    mockPostEvent.mockClear()
 
     mockAppealVerdictRepositoryService = appealVerdictRepositoryService
     mockPoliceService = policeService
@@ -115,6 +132,19 @@ describe('AppealVerdictController - Sync service statuses', () => {
       { transaction },
     )
     expect(result).toEqual([updated])
+
+    await Promise.all(
+      (transactionContext?.afterCommit ?? []).map((callback) => callback()),
+    )
+
+    expect(mockEventService.postEvent).toHaveBeenCalledWith(
+      'APPEAL_VERDICT_SERVICE_STATUS',
+      theCase,
+      {
+        Staða: 'Birt persónulega',
+        Birt: formatDate(serviceDate, 'dd.MM.y HH:mm'),
+      },
+    )
   })
 
   it('skips a poll update when the row was served during the LOKE round-trip', async () => {
@@ -134,6 +164,7 @@ describe('AppealVerdictController - Sync service statuses', () => {
 
     expect(mockRecord).toHaveBeenCalled()
     expect(result).toEqual([])
+    expect(transactionContext?.afterCommit).toHaveLength(0)
   })
 
   it('skips rows that already have a service status', async () => {

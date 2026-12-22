@@ -13,6 +13,10 @@ import { InjectConnection } from '@nestjs/sequelize'
 import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
 
+import {
+  formatDate,
+  getVerdictServiceStatusText,
+} from '@judicial/judicial-system/formatters'
 import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
@@ -28,8 +32,9 @@ import {
 } from '@judicial/judicial-system/types'
 
 import { getCaseFileHash } from '../../formatters'
-import { queueMessagesAfterCommit } from '../../middleware'
+import { queueMessagesAfterCommit, registerAfterCommit } from '../../middleware'
 import { standingVerdictAppellants } from '../appeal-case'
+import { EventService } from '../event'
 import { FileService } from '../file'
 import { LawyerRegistryService } from '../lawyer-registry/lawyerRegistry.service'
 import { isFileTooLargeForPolice, PoliceService } from '../police'
@@ -74,9 +79,29 @@ export class AppealVerdictService {
     private readonly fileService: FileService,
     private readonly policeService: PoliceService,
     private readonly lawyerRegistryService: LawyerRegistryService,
+    private readonly eventService: EventService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
     @InjectConnection() private readonly sequelize: Sequelize,
   ) {}
+
+  // The event announces a service status the database has accepted, so it is
+  // posted after the request's transaction has committed and never for an
+  // update that rolled back. A failed announcement is logged, not returned to
+  // the caller.
+  private announceServiceStatus(theCase: Case, appealVerdict: AppealVerdict) {
+    const { serviceStatus, serviceDate } = appealVerdict
+
+    if (!serviceStatus) {
+      return
+    }
+
+    registerAfterCommit(() =>
+      this.eventService.postEvent('APPEAL_VERDICT_SERVICE_STATUS', theCase, {
+        Staða: getVerdictServiceStatusText(serviceStatus),
+        Birt: formatDate(serviceDate, 'dd.MM.y HH:mm') ?? 'ekki skráð',
+      }),
+    )
+  }
 
   findById(appealVerdictId: string, transaction?: Transaction) {
     return this.appealVerdictRepositoryService.findById(appealVerdictId, {
@@ -672,6 +697,17 @@ export class AppealVerdictService {
         ),
       )
 
+      // Posted once the police document id is committed, and not awaited: a
+      // failed announcement is logged and must not fail the delivery.
+      this.eventService.postEvent(
+        'APPEAL_VERDICT_DELIVERED_TO_POLICE',
+        theCase,
+        {
+          Varnaraðili: defendant.id,
+          'RLS auðkenni': createdDocument.externalPoliceDocumentId,
+        },
+      )
+
       return { delivered: true }
     } catch (error) {
       if (isFileTooLargeForPolice(error)) {
@@ -735,13 +771,14 @@ export class AppealVerdictService {
   }
 
   async updatePoliceDelivery(
+    theCase: Case,
     appealVerdict: AppealVerdict,
     update: PoliceUpdateAppealVerdictDto,
     transaction: Transaction,
   ): Promise<AppealVerdict> {
     // Same as district verdict police update: persist appealDecision from the
     // police payload without inventing an appealDate here.
-    return this.appealVerdictRepositoryService.update(
+    const updated = await this.appealVerdictRepositoryService.update(
       appealVerdict.id,
       {
         serviceStatus: update.serviceStatus,
@@ -753,6 +790,12 @@ export class AppealVerdictService {
       },
       { transaction },
     )
+
+    if (updated.serviceStatus !== appealVerdict.serviceStatus) {
+      this.announceServiceStatus(theCase, updated)
+    }
+
+    return updated
   }
 
   // The defendant's own decision from the app. Unlike update, which staff use
@@ -855,6 +898,9 @@ export class AppealVerdictService {
         )
 
       if (recorded) {
+        // The row had no service status until now, so any status is news.
+        this.announceServiceStatus(theCase, recorded)
+
         updated.push(recorded)
       }
     }
