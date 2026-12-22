@@ -16,7 +16,6 @@ import { MessageType } from '@judicial/judicial-system/message'
 import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
-  AppealCaseTransition,
   AppealCaseType,
   CaseIndictmentRulingDecision,
   DefendantEventType,
@@ -506,13 +505,12 @@ export class DefendantService {
       return
     }
 
-    await this.appealCaseService.transition(
+    await this.appealCaseService.withdrawProsecutionVerdictAppeal(
       theCase,
       theCase.verdictAppealCase,
-      AppealCaseTransition.WITHDRAW_APPEAL,
+      defendant.id,
       user,
       transaction,
-      defendant.id,
     )
   }
 

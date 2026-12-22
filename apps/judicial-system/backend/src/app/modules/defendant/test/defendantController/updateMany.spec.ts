@@ -6,7 +6,6 @@ import { BadRequestException, NotFoundException } from '@nestjs/common'
 import { Message } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
-  AppealCaseTransition,
   AppealEventType,
   CaseIndictmentRulingDecision,
   CaseType,
@@ -286,14 +285,13 @@ describe('DefendantController - Update many', () => {
         transaction,
         { defendantId: defendantOne.id },
       )
-      expect(mockAppealCaseService.transition).toHaveBeenCalledTimes(1)
-      expect(mockAppealCaseService.transition).toHaveBeenCalledWith(
+      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).toHaveBeenCalledTimes(1)
+      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).toHaveBeenCalledWith(
         expect.objectContaining({ id: caseId }),
         rulingCase.verdictAppealCase,
-        AppealCaseTransition.WITHDRAW_APPEAL,
+        defendantTwo.id,
         user,
         transaction,
-        defendantTwo.id,
       )
     })
 
@@ -325,7 +323,7 @@ describe('DefendantController - Update many', () => {
 
       expect(then.error).toBeUndefined()
       expect(mockAppealCaseService.create).not.toHaveBeenCalled()
-      expect(mockAppealCaseService.transition).not.toHaveBeenCalled()
+      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).not.toHaveBeenCalled()
     })
 
     // One defendant's decision can no longer change, so none of them do.
@@ -354,7 +352,7 @@ describe('DefendantController - Update many', () => {
       )
 
       expect(then.error).toBeInstanceOf(Error)
-      expect(mockAppealCaseService.transition).not.toHaveBeenCalled()
+      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).not.toHaveBeenCalled()
     })
   })
 })

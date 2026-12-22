@@ -2,7 +2,7 @@ import { Transaction } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
-import { ForbiddenException } from '@nestjs/common'
+import { BadRequestException, ForbiddenException } from '@nestjs/common'
 
 import { MessageType } from '@judicial/judicial-system/message'
 import {
@@ -17,13 +17,13 @@ import {
   UserRole,
 } from '@judicial/judicial-system/types'
 
-import { createTestingAppealCaseModule } from '../createTestingAppealCaseModule'
+import { createTestingAppealCaseModule } from './createTestingAppealCaseModule'
 
 import {
   getOrCreateTransaction,
   queueMessagesAfterCommit,
-} from '../../../../middleware'
-import { runInRequestContext } from '../../../../test'
+} from '../../../middleware'
+import { runInRequestContext } from '../../../test'
 import {
   AppealCase,
   AppealCaseRepositoryService,
@@ -33,31 +33,27 @@ import {
   CaseRepositoryService,
   DefendantRepositoryService,
   VerdictRepositoryService,
-} from '../../../repository'
-import { TransitionAppealCaseDto } from '../../dto/transitionAppealCase.dto'
+} from '../../repository'
+import { AppealCaseController } from '../appealCase.controller'
+import { TransitionAppealCaseDto } from '../dto/transitionAppealCase.dto'
 
-jest.mock('../../../../middleware/queueMessagesAfterCommit')
+jest.mock('../../../middleware/queueMessagesAfterCommit')
 
 interface Then {
   result: AppealCase
   error: Error
 }
 
-type GivenWhenThen = (
-  dto: TransitionAppealCaseDto,
-  appealCase?: AppealCase,
-  user?: User,
-) => Promise<Then>
+type GivenWhenThen = (appealCase?: AppealCase, user?: User) => Promise<Then>
 
 // The public prosecution reviewer withdraws the prosecution's appeal of one
 // defendant's verdict - the review decision changed away from appealing.
 //
-// Over HTTP the transition route is closed to the prosecution for verdict
-// appeals (see userAppealedAppealCase in the roles rules); the withdrawal is
-// only reached from the defendant service when the review decision changes.
-// The controller method is called here because guards do not run in controller
-// unit tests, which makes it a convenient way into the same service logic.
-describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => {
+// The withdrawal is reached only from the defendant service, when the review
+// decision changes, so the service method is called directly. A transition
+// withdrawing the prosecution's appeal is refused, by the roles rules and by
+// the service itself.
+describe('AppealCaseService - Prosecution withdraws a verdict appeal', () => {
   const caseId = uuid()
   const appealCaseId = uuid()
   const defendantId = uuid()
@@ -95,10 +91,17 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
     ],
   } as unknown as Case
 
-  const dto: TransitionAppealCaseDto = {
-    transition: AppealCaseTransition.WITHDRAW_APPEAL,
-    defendantId,
-  }
+  const officeUser = {
+    id: uuid(),
+    role: UserRole.PUBLIC_PROSECUTOR_STAFF,
+    nationalId: '4444444444',
+    name: 'Skrifstofa',
+    title: 'skrifstofumaður',
+    institution: {
+      type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      name: 'Ríkissaksóknari',
+    },
+  } as User
 
   const event = (
     forDefendantId: string,
@@ -121,12 +124,14 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
   let mockSequelize: Sequelize
   let transaction: Transaction
   let givenWhenThen: GivenWhenThen
+  let appealCaseController: AppealCaseController
 
   beforeEach(async () => {
     jest.clearAllMocks()
 
     const {
-      appealCaseController,
+      appealCaseController: controller,
+      appealCaseService,
       appealCaseRepositoryService,
       appealEventLogRepositoryService,
       caseRepositoryService,
@@ -135,6 +140,7 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
       sequelize,
     } = await createTestingAppealCaseModule()
 
+    appealCaseController = controller
     mockAppealCaseRepositoryService = appealCaseRepositoryService
     mockAppealEventLogRepositoryService = appealEventLogRepositoryService
     mockCaseRepositoryService = caseRepositoryService
@@ -157,30 +163,23 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
       appealCase,
     )
 
-    givenWhenThen = async (
-      transitionDto,
-      anAppealCase = appealCase,
-      user = reviewer,
-    ) => {
+    givenWhenThen = async (anAppealCase = appealCase, user = reviewer) => {
       const then = {} as Then
 
-      // The route is guarded by CaseExistsForUpdateGuard, so the request
-      // transaction is already open - and holding a lock on this case row -
-      // by the time the handler runs. Guards do not execute in controller
-      // unit tests, so the request context and that transaction are set up
-      // here instead.
+      // The defendant service calls in with the transaction of the request
+      // that saves the review decision.
       try {
         await runInRequestContext(async () => {
-          await getOrCreateTransaction(mockSequelize)
+          const result =
+            await appealCaseService.withdrawProsecutionVerdictAppeal(
+              theCase,
+              anAppealCase,
+              defendantId,
+              user,
+              transaction,
+            )
 
-          then.result = await appealCaseController.transition(
-            caseId,
-            appealCaseId,
-            user,
-            theCase,
-            anAppealCase,
-            transitionDto,
-          )
+          then.result = result.appealCase
         })
       } catch (error) {
         then.error = error as Error
@@ -212,14 +211,11 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         ),
       ])
 
-      then = await givenWhenThen(dto)
+      then = await givenWhenThen()
     })
 
-    // Once, by the stand-in for CaseExistsForUpdateGuard above. A second
-    // call would be the handler opening a transaction of its own, which
-    // would block on the guard's row lock and deadlock the request.
-    it('should work in the transaction the guard opened, without opening another', () => {
-      expect(mockSequelize.transaction).toHaveBeenCalledTimes(1)
+    it('should not open a transaction of its own', () => {
+      expect(mockSequelize.transaction).not.toHaveBeenCalled()
     })
 
     it('should read every event of the appeal case in the transaction', () => {
@@ -271,7 +267,7 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         ),
       ])
 
-      then = await givenWhenThen(dto)
+      then = await givenWhenThen()
     })
 
     it('should withdraw the appeal case', () => {
@@ -328,7 +324,7 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         ),
       ])
 
-      then = await givenWhenThen(dto)
+      then = await givenWhenThen()
     })
 
     it('should clear the appeal defender left from the defence withdrawal', () => {
@@ -382,7 +378,7 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
       ).mockResolvedValue(appealEventLogs)
 
-      return givenWhenThen(dto, lockedAppealCase)
+      return givenWhenThen(lockedAppealCase)
     }
 
     const defenceAndProsecutionAppealed = [
@@ -482,13 +478,13 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
 
   describe('withdrawals that are not allowed', () => {
     const expectRejected = async (
-      transitionDto: TransitionAppealCaseDto,
       anAppealCase?: AppealCase,
       user?: User,
+      exception: typeof ForbiddenException = ForbiddenException,
     ) => {
-      const then = await givenWhenThen(transitionDto, anAppealCase, user)
+      const then = await givenWhenThen(anAppealCase, user)
 
-      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(then.error).toBeInstanceOf(exception)
       expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
       expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
     }
@@ -511,11 +507,11 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         ),
       ])
 
-      await expectRejected(dto)
+      await expectRejected()
     })
 
     it('should reject a prosecutor who is not the reviewer assigned to the case', async () => {
-      await expectRejected(dto, appealCase, {
+      await expectRejected(appealCase, {
         ...reviewer,
         id: uuid(),
       } as User)
@@ -528,7 +524,7 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         mockCaseRepositoryService.lockByIdForUpdate as jest.Mock
       ).mockResolvedValue(false)
 
-      await expectRejected(dto)
+      await expectRejected()
     })
 
     // The guard's snapshot predates the transaction; what counts is the state
@@ -541,7 +537,7 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         appealState: AppealCaseState.RECEIVED,
       })
 
-      await expectRejected(dto)
+      await expectRejected()
       expect(mockCaseRepositoryService.lockByIdForUpdate).toHaveBeenCalledWith(
         caseId,
         transaction,
@@ -551,6 +547,74 @@ describe('AppealCaseController - Prosecution withdraws a verdict appeal', () => 
         appealCaseId,
         { transaction },
       )
+    })
+
+    // The office withdraws on the defence side, by a transition; a review
+    // decision is the reviewer's alone.
+    it('should reject the public prosecution office', async () => {
+      await expectRejected(appealCase, officeUser)
+    })
+
+    it('should reject an appeal case that is not a verdict appeal', async () => {
+      await expectRejected(
+        { ...appealCase, appealType: AppealCaseType.RULING } as AppealCase,
+        reviewer,
+        BadRequestException,
+      )
+    })
+  })
+
+  // Withdrawing on the transition route would leave the review decision at
+  // APPEAL with no appeal behind it. The roles rules already turn the
+  // prosecution away; the service refuses too, whoever calls it.
+  describe('the prosecution withdraws by a transition', () => {
+    const dto: TransitionAppealCaseDto = {
+      transition: AppealCaseTransition.WITHDRAW_APPEAL,
+      defendantId,
+    }
+
+    let then: Then
+
+    beforeEach(async () => {
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        event(
+          defendantId,
+          AppealEventType.APPEALED,
+          UserRole.PROSECUTOR,
+          '2026-06-05T09:00:00Z',
+        ),
+      ])
+
+      then = {} as Then
+
+      // Guards do not run in controller unit tests, so the transaction
+      // CaseExistsForUpdateGuard would have opened is opened here.
+      try {
+        await runInRequestContext(async () => {
+          await getOrCreateTransaction(mockSequelize)
+
+          then.result = await appealCaseController.transition(
+            caseId,
+            appealCaseId,
+            reviewer,
+            theCase,
+            appealCase,
+            dto,
+          )
+        })
+      } catch (error) {
+        then.error = error as Error
+      }
+    })
+
+    it('should be refused, with nothing written', () => {
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(mockCaseRepositoryService.lockByIdForUpdate).not.toHaveBeenCalled()
+      expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
+      expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+      expect(queueMessagesAfterCommit).not.toHaveBeenCalled()
     })
   })
 })
