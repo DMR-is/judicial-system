@@ -2084,6 +2084,11 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     )}`
   }
 
+  // The room of a session, left out while the court has not given it one.
+  private appealCourtSessionRoom(courtRoom?: string) {
+    return courtRoom ? `<br/><br/>Dómsalur: ${courtRoom}.` : ''
+  }
+
   // Before a main hearing the parties are reminded to hand in, four working
   // days ahead, the literature and case law they mean to cite.
   private appealCourtSessionReminder(sessionType: AppealCourtSessionType) {
@@ -2185,9 +2190,9 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         appealCourtSessionTypeNames[session.sessionType]
       } mun fara fram ${this.appealCourtSessionWhen(
         session.sessionDate,
-      )}.<br/><br/>Dómsalur: ${
-        session.courtRoom
-      }.${this.appealCourtSessionReminder(session.sessionType)}`,
+      )}.${this.appealCourtSessionRoom(
+        session.courtRoom,
+      )}${this.appealCourtSessionReminder(session.sessionType)}`,
     )
   }
 
@@ -2222,9 +2227,9 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         appealCourtSessionTypeNames[session.sessionType]
       } mun nú fara fram ${this.appealCourtSessionWhen(
         session.sessionDate,
-      )}.<br/><br/>Dómsalur: ${
-        session.courtRoom
-      }.${this.appealCourtSessionReminder(session.sessionType)}`,
+      )}.${this.appealCourtSessionRoom(
+        session.courtRoom,
+      )}${this.appealCourtSessionReminder(session.sessionType)}`,
     )
   }
 
@@ -2252,7 +2257,11 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         appealCourtSessionTypeNames[appealCourtSession.sessionType]
       } sem fara átti fram ${this.appealCourtSessionWhen(
         appealCourtSession.sessionDate,
-      )} í dómsal ${appealCourtSession.courtRoom}, fellur niður.`,
+      )}${
+        appealCourtSession.courtRoom
+          ? ` í dómsal ${appealCourtSession.courtRoom}`
+          : ''
+      }, fellur niður.`,
     )
   }
   //#endregion

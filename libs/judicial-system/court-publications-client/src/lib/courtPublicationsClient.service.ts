@@ -280,6 +280,7 @@ export class CourtPublicationsClientServiceImplementation
     // Keyed by booking id: offset paging can repeat a booking across pages
     // when start times tie or the agenda changes between page reads
     const bookings = new Map<string, CourtAgendaBooking>()
+    let firstTotal: number | undefined
 
     try {
       for (let pageNumber = 1; pageNumber <= MAX_PAGES; pageNumber++) {
@@ -312,10 +313,33 @@ export class CourtPublicationsClientServiceImplementation
 
         // Read until a page adds nothing, or the reported total is reached
         const total = page.total ?? 0
-        if (
-          bookings.size === countBefore ||
-          (total > 0 && bookings.size >= total)
-        ) {
+
+        // A total that moves between pages means a booking was added or
+        // removed mid-read, and offset paging may then have skipped one
+        // that is still on the agenda
+        firstTotal = firstTotal ?? total
+        if (total !== firstTotal) {
+          throw new BadGatewayException({
+            message: 'The court agenda could not be read in full',
+            detail: `The agenda went from ${firstTotal} to ${total} bookings while it was read`,
+          })
+        }
+
+        if (total > 0 && bookings.size >= total) {
+          return [...bookings.values()]
+        }
+
+        if (bookings.size === countBefore) {
+          // Offset paging skips a booking when the agenda changes between
+          // page reads. A caller that takes what is missing for cancelled
+          // must not be handed an agenda with a hole in it.
+          if (total > bookings.size) {
+            throw new BadGatewayException({
+              message: 'The court agenda could not be read in full',
+              detail: `Read ${bookings.size} of ${total} bookings`,
+            })
+          }
+
           return [...bookings.values()]
         }
       }

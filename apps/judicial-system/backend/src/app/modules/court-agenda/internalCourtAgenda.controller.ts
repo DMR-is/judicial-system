@@ -89,15 +89,25 @@ export class InternalCourtAgendaController {
   })
   @ApiBody({
     required: false,
-    schema: { type: 'object', properties: { dateFrom: { type: 'string' } } },
+    schema: {
+      type: 'object',
+      properties: {
+        dateFrom: { type: 'string' },
+        confirmCancellations: { type: 'boolean' },
+      },
+    },
   })
   async syncCourtOfAppealsAgenda(
     @Body('dateFrom') dateFrom?: string,
+    @Body('confirmCancellations') confirmCancellations?: boolean,
   ): Promise<CourtAgendaSyncResult> {
     this.logger.debug("Syncing the Court of Appeals' published agenda")
 
     return this.courtAgendaService.syncCourtOfAppealsAgenda(
       parseDate('dateFrom', dateFrom) ?? startOfToday(),
+      // Cancellations the sync held back as implausible go through only
+      // when a person has looked and says so
+      confirmCancellations === true,
     )
   }
 }

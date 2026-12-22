@@ -172,21 +172,30 @@ const ScheduleCourtSession: FC<Props> = ({
                       {formatAppealCourtSessionDetails(bookedSession)}
                     </Text>
                   </Box>
-                  <ContextMenu
-                    items={menuItems}
-                    render={
-                      <IconButton
-                        icon="ellipsisVertical"
-                        colorScheme="transparent"
-                        // Without the room: a label that says "Dómsalur" would
-                        // answer for the court room input as well.
-                        ariaLabel={`Valmynd fyrir ${title} ${formatDate(
-                          bookedSession.sessionDate,
-                          "dd.MM.yyyy 'kl.' HH:mm",
-                        )}`}
-                      />
-                    }
-                  />
+                  {/* A session read from the court's published agenda
+                      follows the agenda, so it is not changed or cancelled
+                      here. */}
+                  {bookedSession.bookingId ? (
+                    <Tag variant="blue" disabled>
+                      Af dagskrá Landsréttar
+                    </Tag>
+                  ) : (
+                    <ContextMenu
+                      items={menuItems}
+                      render={
+                        <IconButton
+                          icon="ellipsisVertical"
+                          colorScheme="transparent"
+                          // Without the room: a label that says "Dómsalur"
+                          // would answer for the court room input as well.
+                          ariaLabel={`Valmynd fyrir ${title} ${formatDate(
+                            bookedSession.sessionDate,
+                            "dd.MM.yyyy 'kl.' HH:mm",
+                          )}`}
+                        />
+                      }
+                    />
+                  )}
                 </Box>
               )
             })}

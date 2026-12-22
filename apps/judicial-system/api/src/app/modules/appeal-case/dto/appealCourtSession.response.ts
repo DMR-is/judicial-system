@@ -21,4 +21,9 @@ export class AppealCourtSession {
 
   @Field(() => String, { nullable: true })
   readonly courtRoom?: string
+
+  // Set on a session read from the court's published agenda. Such a session
+  // follows the agenda and cannot be changed by the court's users.
+  @Field(() => String, { nullable: true })
+  readonly bookingId?: string
 }

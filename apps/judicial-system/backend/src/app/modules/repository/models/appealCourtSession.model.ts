@@ -71,9 +71,11 @@ export class AppealCourtSession extends Model {
   @ApiProperty({ type: Date })
   sessionDate!: Date
 
-  @Column({ type: DataType.STRING, allowNull: false })
-  @ApiProperty({ type: String })
-  courtRoom!: string
+  // Always given for a session entered by hand. A session read from the
+  // court's agenda has none until the court has given it one.
+  @Column({ type: DataType.STRING, allowNull: true })
+  @ApiPropertyOptional({ type: String })
+  courtRoom?: string
 
   // The id of the booking on the Court of Appeals' published agenda, for a
   // session that was read from there. A session entered by hand has none.

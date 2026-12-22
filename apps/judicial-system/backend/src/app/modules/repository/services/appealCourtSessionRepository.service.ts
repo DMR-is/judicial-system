@@ -18,12 +18,15 @@ export type CreateAppealCourtSession = {
   appealCaseId: string
   sessionType: AppealCourtSessionType
   sessionDate: Date
-  courtRoom: string
+  courtRoom?: string | null
   bookingId?: string
 }
 
 export type UpdateAppealCourtSession = Partial<
-  Pick<CreateAppealCourtSession, 'sessionType' | 'sessionDate' | 'courtRoom'>
+  Pick<
+    CreateAppealCourtSession,
+    'sessionType' | 'sessionDate' | 'courtRoom' | 'bookingId'
+  >
 >
 
 @Injectable()
@@ -86,6 +89,35 @@ export class AppealCourtSessionRepositoryService {
     } catch (error) {
       this.logger.error(
         'Error finding appeal court sessions booked on the agenda:',
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  // The sessions of the given appeals that the court's users entered by
+  // hand, as opposed to those read from the court's published agenda.
+  async findEnteredByHand(
+    appealCaseIds: string[],
+    options: { transaction: Transaction },
+  ): Promise<AppealCourtSession[]> {
+    if (appealCaseIds.length === 0) {
+      return []
+    }
+
+    try {
+      this.logger.debug(
+        `Finding appeal court sessions entered by hand in ${appealCaseIds.length} appeal cases`,
+      )
+
+      return await this.appealCourtSessionModel.findAll({
+        where: { appealCaseId: appealCaseIds, bookingId: null },
+        transaction: options.transaction,
+      })
+    } catch (error) {
+      this.logger.error(
+        'Error finding appeal court sessions entered by hand:',
         { error },
       )
 

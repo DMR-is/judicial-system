@@ -1,7 +1,10 @@
 import { z } from 'zod'
 
 import type { CourtAgendaBooking } from '@judicial/judicial-system/court-publications-client'
-import { AppealCourtSessionType } from '@judicial/judicial-system/types'
+import {
+  AppealCourtSessionType,
+  VerdictAppealStatus,
+} from '@judicial/judicial-system/types'
 
 import { isVerdictAppealOver } from '../appeal-case/appealCase.helpers'
 import type { AppealCase, AppealCourtSession } from '../repository'
@@ -16,17 +19,18 @@ const sessionTypesByBookingType: Record<string, AppealCourtSessionType> = {
 
 // What a booking must carry before it can be stored as a session. The
 // court's service is not held to its schema, so a missing or malformed
-// value has to be caught here.
+// value has to be caught here. The room is the one thing a session can do
+// without: the court may publish a session before it has given it one.
 const sessionBookingSchema = z.object({
   bookingId: z.string().min(1),
   startsAt: z.date(),
   bookingType: z.string().trim().min(1),
-  courtRoom: z.string().trim().min(1),
+  courtRoom: z.string().trim().optional(),
 })
 
 export type AgendaAppeal = Pick<
   AppealCase,
-  'id' | 'caseId' | 'appealCaseNumber'
+  'id' | 'caseId' | 'appealCaseNumber' | 'verdictAppealStatus'
 >
 
 // The appeal a stored session hangs on, as it stands now
@@ -52,23 +56,32 @@ export interface BookedSession {
   appealCaseId: string
   sessionType: AppealCourtSessionType
   sessionDate: Date
-  courtRoom: string
+  courtRoom: string | null
 }
 
-export interface SessionToDelete {
-  session: AgendaSession
-  // Whether the parties are told. Not for a session that has taken place or
-  // one in an appeal that is over: nobody is waiting for either.
-  notify: boolean
-  // The booking left the agenda, as opposed to the session having been
-  // stored on an appeal the booking does not belong to
-  leftAgenda: boolean
-}
-
+// For each change, `notify` says whether the parties are told. They are not
+// told of a session that has already taken place, nor of one in an appeal
+// that is over: nobody is waiting for either.
 export interface CourtAgendaSyncPlan {
-  toCreate: BookedSession[]
-  toUpdate: { session: AgendaSession; booked: BookedSession }[]
-  toDelete: SessionToDelete[]
+  toCreate: {
+    booked: BookedSession
+    notify: boolean
+    // Whether the appeal is put on the calendar, as it is when the court's
+    // users book a session by hand
+    markScheduled: boolean
+  }[]
+  // Sessions the court's users entered by hand that the agenda now lists.
+  // They take the booking's id and, where it names one, its room, and
+  // follow the agenda from then on. The parties were told when the session
+  // was entered, and the room as the agenda words it is no news to them.
+  toAdopt: { session: AgendaSession; booked: BookedSession }[]
+  toUpdate: {
+    session: AgendaSession
+    booked: BookedSession
+    notify: boolean
+    markScheduled: boolean
+  }[]
+  toDelete: { session: AgendaSession; notify: boolean }[]
   skipped: { bookingId?: string; caseNumber: string; reason: string }[]
 }
 
@@ -82,21 +95,27 @@ export interface CourtAgendaSyncInput {
   sessions: AgendaSession[]
   // The appeals those sessions hang on, open or not
   sessionAppeals: SessionAppeal[]
+  // The sessions of `appeals` that were entered by hand
+  sessionsEnteredByHand: AgendaSession[]
   from: Date
+  now: Date
 }
 
 // Works out what has to change in the stored sessions for them to say what
-// the agenda says. Only sessions that came from the agenda are ever changed
-// or removed.
+// the agenda says. A session entered by hand is only ever touched to tie it
+// to the booking it describes.
 export const planCourtAgendaSync = ({
   bookings,
   appeals,
   sessions,
   sessionAppeals,
+  sessionsEnteredByHand,
   from,
+  now,
 }: CourtAgendaSyncInput): CourtAgendaSyncPlan => {
   const plan: CourtAgendaSyncPlan = {
     toCreate: [],
+    toAdopt: [],
     toUpdate: [],
     toDelete: [],
     skipped: [],
@@ -116,17 +135,28 @@ export const planCourtAgendaSync = ({
   const sessionAppealsById = new Map(
     sessionAppeals.map((appeal) => [appeal.id, appeal]),
   )
-  const isUpcoming = (session: AgendaSession) =>
-    session.sessionDate.getTime() >= from.getTime()
-  const shouldNotify = (session: AgendaSession) => {
+  const isAhead = (date: Date) => date.getTime() >= now.getTime()
+  const toDelete = (session: AgendaSession) => {
     const appeal = sessionAppealsById.get(session.appealCaseId)
 
-    return (
-      isUpcoming(session) &&
-      appeal !== undefined &&
-      !isVerdictAppealOver(appeal)
-    )
+    plan.toDelete.push({
+      session,
+      notify:
+        isAhead(session.sessionDate) &&
+        appeal !== undefined &&
+        !isVerdictAppealOver(appeal),
+    })
   }
+
+  // A session ahead puts the appeal on the calendar, as booking one by hand
+  // does, unless the court has moved the appeal past its sessions.
+  const shouldMarkScheduled = (appeal: AgendaAppeal, sessionDate: Date) =>
+    isAhead(sessionDate) &&
+    (appeal.verdictAppealStatus === null ||
+      appeal.verdictAppealStatus === undefined ||
+      appeal.verdictAppealStatus === VerdictAppealStatus.POSTPONED ||
+      appeal.verdictAppealStatus ===
+        VerdictAppealStatus.STATEMENT_DEADLINE_GRANTED)
 
   const sessionsByBookingId = new Map<string, AgendaSession>()
   for (const session of sessions) {
@@ -134,6 +164,8 @@ export const planCourtAgendaSync = ({
       sessionsByBookingId.set(session.bookingId, session)
     }
   }
+
+  const unadopted = [...sessionsEnteredByHand]
 
   // Every booking the agenda still lists, including those that cannot be
   // stored: a session is only cancelled when its booking is gone.
@@ -151,16 +183,15 @@ export const planCourtAgendaSync = ({
     // A session whose appeal no longer carries the booking's case number was
     // stored on the wrong appeal: the number was mistyped and has since been
     // corrected. It goes, whether or not the booking finds another appeal.
+    // A booking that arrives without its case number says nothing either
+    // way, and its session stays.
     if (
       session &&
+      caseNumber !== '' &&
       sessionAppealsById.get(session.appealCaseId)?.appealCaseNumber?.trim() !==
         caseNumber
     ) {
-      plan.toDelete.push({
-        session,
-        notify: shouldNotify(session),
-        leftAgenda: false,
-      })
+      toDelete(session)
       session = undefined
     }
 
@@ -191,7 +222,7 @@ export const planCourtAgendaSync = ({
       continue
     }
 
-    const { bookingId, startsAt, bookingType, courtRoom } = parsed.data
+    const { bookingId, startsAt, bookingType } = parsed.data
     const sessionType = sessionTypesByBookingType[bookingType.toLowerCase()]
 
     if (!sessionType) {
@@ -206,36 +237,67 @@ export const planCourtAgendaSync = ({
       appealCaseId: appeal.id,
       sessionType,
       sessionDate: startsAt,
-      courtRoom,
+      courtRoom: parsed.data.courtRoom || null,
     }
 
-    if (!session) {
-      plan.toCreate.push(booked)
-    } else if (session.appealCaseId !== appeal.id) {
+    if (session && session.appealCaseId !== appeal.id) {
       // Two appeals have carried the number, and the session is on the one
       // that is over
-      plan.toDelete.push({ session, notify: false, leftAgenda: false })
-      plan.toCreate.push(booked)
-    } else if (
-      session.sessionType !== sessionType ||
-      session.sessionDate.getTime() !== startsAt.getTime() ||
-      session.courtRoom !== courtRoom
-    ) {
-      plan.toUpdate.push({ session, booked })
+      plan.toDelete.push({ session, notify: false })
+      session = undefined
     }
+
+    if (session) {
+      if (
+        session.sessionType !== sessionType ||
+        session.sessionDate.getTime() !== startsAt.getTime() ||
+        // A booking without a room says nothing about the room: the court
+        // may not have given it one yet, and the one stored stands
+        (booked.courtRoom !== null &&
+          (session.courtRoom ?? null) !== booked.courtRoom)
+      ) {
+        plan.toUpdate.push({
+          session,
+          booked,
+          notify: isAhead(startsAt),
+          // Only a new date brings the appeal back onto the calendar
+          markScheduled:
+            session.sessionDate.getTime() !== startsAt.getTime() &&
+            shouldMarkScheduled(appeal, startsAt),
+        })
+      }
+
+      continue
+    }
+
+    // The court's users may have booked the same session by hand already
+    const enteredByHand = unadopted.findIndex(
+      (candidate) =>
+        candidate.appealCaseId === appeal.id &&
+        candidate.sessionType === sessionType &&
+        candidate.sessionDate.getTime() === startsAt.getTime(),
+    )
+
+    if (enteredByHand >= 0) {
+      const [adopted] = unadopted.splice(enteredByHand, 1)
+      plan.toAdopt.push({ session: adopted, booked })
+      continue
+    }
+
+    plan.toCreate.push({
+      booked,
+      notify: isAhead(startsAt),
+      markScheduled: shouldMarkScheduled(appeal, startsAt),
+    })
   }
 
   for (const session of sessions) {
     if (
       session.bookingId &&
       !bookingIdsOnAgenda.has(session.bookingId) &&
-      isUpcoming(session)
+      session.sessionDate.getTime() >= from.getTime()
     ) {
-      plan.toDelete.push({
-        session,
-        notify: shouldNotify(session),
-        leftAgenda: true,
-      })
+      toDelete(session)
     }
   }
 

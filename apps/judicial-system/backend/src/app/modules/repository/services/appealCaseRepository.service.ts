@@ -1,4 +1,4 @@
-import { Op, Transaction } from 'sequelize'
+import { col, fn, Op, Transaction, where } from 'sequelize'
 
 import {
   Inject,
@@ -130,10 +130,13 @@ export class AppealCaseRepositoryService {
       return await this.appealCaseModel.findAll({
         where: {
           appealType: AppealCaseType.VERDICT,
-          appealCaseNumber: appealCaseNumbers,
           appealState: {
             [Op.notIn]: [AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN],
           },
+          // Nothing trims the number when it is saved
+          [Op.and]: where(fn('TRIM', col('appeal_case_number')), {
+            [Op.in]: appealCaseNumbers,
+          }),
         },
         transaction: options.transaction,
       })

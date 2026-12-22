@@ -14,6 +14,7 @@ import {
   AppealCaseNotificationType,
   AppealCaseState,
   AppealCourtSessionType,
+  VerdictAppealStatus,
 } from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../../middleware/queueMessagesAfterCommit'
@@ -69,12 +70,16 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
   const findOpenVerdictAppealsByAppealCaseNumbers = jest.fn()
   const findByIds = jest.fn()
   const findBookedOnAgenda = jest.fn()
+  const findEnteredByHand = jest.fn()
+  const updateAppealCase = jest.fn()
   const create = jest.fn()
   const update = jest.fn()
   const remove = jest.fn()
   const mockTransaction = jest.fn()
   const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
-  let sync: () => ReturnType<CourtAgendaService['syncCourtOfAppealsAgenda']>
+  let sync: (
+    confirmCancellations?: boolean,
+  ) => ReturnType<CourtAgendaService['syncCourtOfAppealsAgenda']>
 
   beforeEach(() => {
     jest.resetAllMocks()
@@ -88,6 +93,7 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
     findOpenVerdictAppealsByAppealCaseNumbers.mockResolvedValue([appeal])
     findByIds.mockResolvedValue([appeal])
     findBookedOnAgenda.mockResolvedValue([])
+    findEnteredByHand.mockResolvedValue([])
     create.mockResolvedValue({ id: 'created-session' })
 
     // Called bare for the request's transaction, and with a callback for
@@ -104,9 +110,11 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
       {
         findOpenVerdictAppealsByAppealCaseNumbers,
         findByIds,
+        update: updateAppealCase,
       } as unknown as AppealCaseRepositoryService,
       {
         findBookedOnAgenda,
+        findEnteredByHand,
         create,
         update,
         delete: remove,
@@ -115,8 +123,10 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
       logger as unknown as Logger,
     )
 
-    sync = () =>
-      runInRequestContext(() => service.syncCourtOfAppealsAgenda(from))
+    sync = (confirmCancellations) =>
+      runInRequestContext(() =>
+        service.syncCourtOfAppealsAgenda(from, confirmCancellations),
+      )
   })
 
   it('stores what changed on the agenda and tells the parties', async () => {
@@ -133,6 +143,7 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
 
     expect(result).toEqual({
       created: 1,
+      adopted: 0,
       updated: 1,
       deleted: 1,
       skipped: 0,
@@ -167,6 +178,12 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
         sessionDate: tomorrow,
         courtRoom: 'Salur 1',
       },
+      { transaction: savepoint },
+    )
+    // The appeal goes on the calendar, as when a session is booked by hand
+    expect(updateAppealCase).toHaveBeenCalledWith(
+      'appeal-1',
+      { verdictAppealStatus: VerdictAppealStatus.COURT_SESSION_SCHEDULED },
       { transaction: savepoint },
     )
     expect(mockQueueMessagesAfterCommit.mock.calls).toEqual([
@@ -207,6 +224,7 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
 
     expect(result).toEqual({
       created: 1,
+      adopted: 0,
       updated: 0,
       deleted: 0,
       skipped: 0,
@@ -254,6 +272,7 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
 
     expect(result).toEqual({
       created: 1,
+      adopted: 0,
       updated: 0,
       deleted: 0,
       skipped: 0,
@@ -261,5 +280,57 @@ describe('CourtAgendaService - Sync the Court of Appeals agenda', () => {
     })
     expect(remove).not.toHaveBeenCalled()
     expect(logger.error).toHaveBeenCalled()
+  })
+
+  it('cancels what was held back once a person confirms it', async () => {
+    getPublishedBookings.mockResolvedValue([])
+    findBookedOnAgenda.mockResolvedValue([session('session-1', 'booking-1')])
+
+    const result = await sync(true)
+
+    expect(result.deleted).toBe(1)
+    expect(remove).toHaveBeenCalledWith('session-1', 'appeal-1', {
+      transaction: savepoint,
+    })
+  })
+
+  it('ties a session entered by hand to its booking without a mail', async () => {
+    getPublishedBookings.mockResolvedValue([booking('booked', tomorrow)])
+    findEnteredByHand.mockResolvedValue([
+      { ...session('by-hand', 'none'), bookingId: undefined },
+    ])
+
+    const result = await sync()
+
+    expect(result.adopted).toBe(1)
+    expect(findEnteredByHand).toHaveBeenCalledWith(['appeal-1'], {
+      transaction,
+    })
+    expect(update).toHaveBeenCalledWith(
+      'by-hand',
+      'appeal-1',
+      { bookingId: 'booked', courtRoom: 'Salur 1' },
+      { transaction: savepoint },
+    )
+    expect(create).not.toHaveBeenCalled()
+    expect(mockQueueMessagesAfterCommit).not.toHaveBeenCalled()
+  })
+
+  it('keeps a room entered by hand when the booking names none', async () => {
+    getPublishedBookings.mockResolvedValue([
+      { ...booking('booked', tomorrow), courtRoom: undefined },
+    ])
+    findEnteredByHand.mockResolvedValue([
+      { ...session('by-hand', 'none'), bookingId: undefined },
+    ])
+
+    await sync()
+
+    expect(update).toHaveBeenCalledWith(
+      'by-hand',
+      'appeal-1',
+      { bookingId: 'booked' },
+      { transaction: savepoint },
+    )
   })
 })

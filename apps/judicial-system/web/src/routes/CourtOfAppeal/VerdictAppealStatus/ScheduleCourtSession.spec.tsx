@@ -180,4 +180,18 @@ describe('ScheduleCourtSession', () => {
       screen.queryByRole('menuitem', { name: 'Breyta þinghaldi' }),
     ).not.toBeInTheDocument()
   })
+
+  // A session read from the court's published agenda follows the agenda
+  it('offers no menu for a session that came from the agenda', () => {
+    renderSection({
+      bookedSessions: [{ ...bookedSessions[1], bookingId: 'booking-1' }],
+    })
+
+    expect(screen.getByText('Aðalmeðferð').closest('li')).toHaveTextContent(
+      'Af dagskrá Landsréttar',
+    )
+    expect(
+      screen.queryByRole('button', { name: /^Valmynd fyrir/ }),
+    ).not.toBeInTheDocument()
+  })
 })

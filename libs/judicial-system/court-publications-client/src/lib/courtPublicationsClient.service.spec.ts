@@ -102,4 +102,31 @@ describe('CourtPublicationsClientServiceImplementation', () => {
       'IS-DEV/GOV/10014/Judicial-Client',
     )
   })
+
+  it.each([
+    // The service reports three bookings but only ever lists two
+    ['lists fewer bookings than it reports', 3, 3],
+    // A booking was removed between the two page reads
+    ['changes while it is read', 4, 3],
+  ])('refuses an agenda that %s', async (_, firstTotal, laterTotal) => {
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.endsWith('/Token')) {
+        return fakeResponse(200, { access_token: 'token', expires_in: 3599 })
+      }
+
+      return new URL(url).searchParams.get('pageNumber') === '1'
+        ? fakeResponse(200, {
+            items: [booking('1/2026'), booking('2/2026')],
+            total: firstTotal,
+          })
+        : fakeResponse(200, { items: [], total: laterTotal })
+    })
+
+    await expect(
+      service.getPublishedBookings({
+        courts: ['landsrettur'],
+        dateFrom: new Date('2026-12-16T00:00:00Z'),
+      }),
+    ).rejects.toThrow('The court agenda could not be read in full')
+  })
 })

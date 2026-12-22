@@ -12,7 +12,10 @@ import {
   CourtPublicationsClientService,
 } from '@judicial/judicial-system/court-publications-client'
 import { type Message, MessageType } from '@judicial/judicial-system/message'
-import { AppealCaseNotificationType } from '@judicial/judicial-system/types'
+import {
+  AppealCaseNotificationType,
+  VerdictAppealStatus,
+} from '@judicial/judicial-system/types'
 
 import { getOrCreateTransaction } from '../../middleware'
 import { queueMessagesAfterCommit } from '../../middleware/queueMessagesAfterCommit'
@@ -28,6 +31,8 @@ const UNQUESTIONED_CANCELLATIONS = 5
 
 export interface CourtAgendaSyncResult {
   created: number
+  // Sessions entered by hand that were tied to their booking on the agenda
+  adopted: number
   updated: number
   deleted: number
   skipped: number
@@ -81,12 +86,24 @@ export class CourtAgendaService {
     }
   }
 
+  private async markScheduled(appealCaseId: string, transaction: Transaction) {
+    await this.appealCaseRepositoryService.update(
+      appealCaseId,
+      { verdictAppealStatus: VerdictAppealStatus.COURT_SESSION_SCHEDULED },
+      { transaction },
+    )
+  }
+
   // Makes the sessions of the verdict appeals say what the Court of Appeals'
   // published agenda says from the given time on, and tells the parties of
   // each session that was booked, changed or cancelled once the changes have
   // committed. An agenda that cannot be read in full changes nothing.
+  //
+  // A run that would cancel most of what is booked holds the cancellations
+  // back, unless the caller confirms them.
   async syncCourtOfAppealsAgenda(
     dateFrom: Date,
+    confirmCancellations = false,
   ): Promise<CourtAgendaSyncResult> {
     // Read before the transaction opens: the court's service can take
     // minutes to answer, and a database connection should not wait on it
@@ -120,13 +137,20 @@ export class CourtAgendaService {
       [...new Set(sessions.map((session) => session.appealCaseId))],
       { transaction },
     )
+    const sessionsEnteredByHand =
+      await this.appealCourtSessionRepositoryService.findEnteredByHand(
+        appeals.map((appeal) => appeal.id),
+        { transaction },
+      )
 
     const plan = planCourtAgendaSync({
       bookings,
       appeals,
       sessions,
       sessionAppeals,
+      sessionsEnteredByHand,
       from: dateFrom,
+      now: new Date(),
     })
 
     for (const { bookingId, caseNumber, reason } of plan.skipped) {
@@ -135,39 +159,60 @@ export class CourtAgendaService {
       )
     }
 
-    // An agenda that lists nothing, or that has lost most of what is booked,
-    // is far more likely a fault in the court's service than that many
-    // sessions being cancelled at once. Cancelling mails every party, so
-    // those cancellations are left for a person to confirm.
-    const leftAgenda = plan.toDelete.filter(({ leftAgenda }) => leftAgenda)
+    // An agenda that lists nothing, or that would cost most of what is
+    // booked, is far more likely a fault in the court's service than that
+    // many sessions being cancelled at once. Cancelling mails every party,
+    // so those cancellations wait for a person to confirm them.
     const upcoming = sessions.filter(
       (session) => session.sessionDate.getTime() >= dateFrom.getTime(),
     )
     const holdCancellations =
-      leftAgenda.length > 0 &&
+      !confirmCancellations &&
+      plan.toDelete.length > 0 &&
       (bookings.length === 0 ||
-        (leftAgenda.length > UNQUESTIONED_CANCELLATIONS &&
-          leftAgenda.length * 2 > upcoming.length))
+        (plan.toDelete.length > UNQUESTIONED_CANCELLATIONS &&
+          plan.toDelete.length * 2 > upcoming.length))
 
     if (holdCancellations) {
       this.logger.error(
-        `The Court of Appeals' agenda lists ${bookings.length} bookings and is missing ${leftAgenda.length} of the ${upcoming.length} sessions booked from it, not cancelling them`,
+        `The Court of Appeals' agenda lists ${bookings.length} bookings and would cancel ${plan.toDelete.length} of the ${upcoming.length} sessions booked from it, not cancelling them unless confirmed`,
       )
     }
 
-    const toDelete = holdCancellations
-      ? plan.toDelete.filter(({ leftAgenda }) => !leftAgenda)
-      : plan.toDelete
+    const toDelete = holdCancellations ? [] : plan.toDelete
+
+    // A session that stays on one appeal keeps its booking id, so the
+    // booking cannot be stored on another yet
+    const heldBookingIds = new Set(
+      holdCancellations
+        ? plan.toDelete.map(({ session }) => session.bookingId)
+        : [],
+    )
+    const toCreate = plan.toCreate.filter(
+      ({ booked }) => !heldBookingIds.has(booked.bookingId),
+    )
 
     const result: CourtAgendaSyncResult = {
       created: 0,
+      adopted: 0,
       updated: 0,
       deleted: 0,
       skipped: plan.skipped.length,
       failed: 0,
     }
-    const count = (kind: 'created' | 'updated' | 'deleted', stored: boolean) =>
-      stored ? result[kind]++ : result.failed++
+    const count = (
+      kind: 'created' | 'adopted' | 'updated' | 'deleted',
+      stored: boolean,
+    ) => (stored ? result[kind]++ : result.failed++)
+    const notification = (
+      session: { caseId: string; appealCaseId: string },
+      body: Message['body'],
+    ): Message => ({
+      type: MessageType.APPEAL_CASE_NOTIFICATION,
+      caseId: session.caseId,
+      elementId: session.appealCaseId,
+      body,
+    })
 
     // Deletes go first: a booking that moved to another appeal is deleted
     // from the old one before it is created on the new one, and a booking
@@ -186,26 +231,47 @@ export class CourtAgendaService {
             )
 
             return notify
-              ? {
-                  type: MessageType.APPEAL_CASE_NOTIFICATION,
-                  caseId: session.caseId,
-                  elementId: session.appealCaseId,
-                  body: {
-                    type: AppealCaseNotificationType.APPEAL_COURT_SESSION_CANCELLED,
-                    appealCourtSession: {
-                      sessionType: session.sessionType,
-                      sessionDate: session.sessionDate,
-                      courtRoom: session.courtRoom,
-                    },
+              ? notification(session, {
+                  type: AppealCaseNotificationType.APPEAL_COURT_SESSION_CANCELLED,
+                  appealCourtSession: {
+                    sessionType: session.sessionType,
+                    sessionDate: session.sessionDate,
+                    courtRoom: session.courtRoom ?? undefined,
                   },
-                }
+                })
               : undefined
           },
         ),
       )
     }
 
-    for (const { session, booked } of plan.toUpdate) {
+    for (const { session, booked } of plan.toAdopt) {
+      count(
+        'adopted',
+        await this.applyChange(
+          `tie appeal court session ${session.id} to booking ${booked.bookingId}`,
+          transaction,
+          async (transaction) => {
+            await this.appealCourtSessionRepositoryService.update(
+              session.id,
+              session.appealCaseId,
+              {
+                bookingId: booked.bookingId,
+                ...(booked.courtRoom !== null && {
+                  courtRoom: booked.courtRoom,
+                }),
+              },
+              { transaction },
+            )
+
+            // The parties were told when the session was entered
+            return undefined
+          },
+        ),
+      )
+    }
+
+    for (const { session, booked, notify, markScheduled } of plan.toUpdate) {
       count(
         'updated',
         await this.applyChange(
@@ -218,26 +284,29 @@ export class CourtAgendaService {
               {
                 sessionType: booked.sessionType,
                 sessionDate: booked.sessionDate,
-                courtRoom: booked.courtRoom,
+                ...(booked.courtRoom !== null && {
+                  courtRoom: booked.courtRoom,
+                }),
               },
               { transaction },
             )
 
-            return {
-              type: MessageType.APPEAL_CASE_NOTIFICATION,
-              caseId: session.caseId,
-              elementId: session.appealCaseId,
-              body: {
-                type: AppealCaseNotificationType.APPEAL_COURT_SESSION_CHANGED,
-                appealCourtSessionId: session.id,
-              },
+            if (markScheduled) {
+              await this.markScheduled(session.appealCaseId, transaction)
             }
+
+            return notify
+              ? notification(session, {
+                  type: AppealCaseNotificationType.APPEAL_COURT_SESSION_CHANGED,
+                  appealCourtSessionId: session.id,
+                })
+              : undefined
           },
         ),
       )
     }
 
-    for (const booked of plan.toCreate) {
+    for (const { booked, notify, markScheduled } of toCreate) {
       count(
         'created',
         await this.applyChange(
@@ -249,22 +318,23 @@ export class CourtAgendaService {
                 transaction,
               })
 
-            return {
-              type: MessageType.APPEAL_CASE_NOTIFICATION,
-              caseId: booked.caseId,
-              elementId: booked.appealCaseId,
-              body: {
-                type: AppealCaseNotificationType.APPEAL_COURT_SESSION_BOOKED,
-                appealCourtSessionId: session.id,
-              },
+            if (markScheduled) {
+              await this.markScheduled(booked.appealCaseId, transaction)
             }
+
+            return notify
+              ? notification(booked, {
+                  type: AppealCaseNotificationType.APPEAL_COURT_SESSION_BOOKED,
+                  appealCourtSessionId: session.id,
+                })
+              : undefined
           },
         ),
       )
     }
 
     this.logger.info(
-      `Synced the Court of Appeals' agenda: ${result.created} sessions created, ${result.updated} updated, ${result.deleted} deleted, ${result.failed} failed and ${result.skipped} bookings skipped`,
+      `Synced the Court of Appeals' agenda: ${result.created} sessions created, ${result.adopted} tied to their booking, ${result.updated} updated, ${result.deleted} deleted, ${result.failed} failed and ${result.skipped} bookings skipped`,
     )
 
     return result

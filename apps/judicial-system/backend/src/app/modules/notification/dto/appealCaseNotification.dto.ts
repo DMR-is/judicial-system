@@ -31,10 +31,11 @@ export class AppealCourtSessionNotificationDto {
   @ApiProperty({ type: Date })
   readonly sessionDate!: Date
 
+  // Absent when the court had not given the session a room
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  @ApiProperty({ type: String })
-  readonly courtRoom!: string
+  @ApiPropertyOptional({ type: String })
+  readonly courtRoom?: string
 }
 
 export class AppealCaseNotificationDto {
