@@ -66,16 +66,41 @@ type UnannouncedAppealCaseTransition =
   | AppealCaseTransition.MARK_APPEAL_READY_TO_COMPLETE
   | AppealCaseTransition.UNMARK_APPEAL_READY_TO_COMPLETE
 
+// Events of an áfrýjun. The appeal summons and the court of appeals verdict
+// are served through the police like a subpoena and a district court verdict
+// are, and each has events of its own so that an announcement names the
+// document it is about.
+const verdictAppealEvents = [
+  'APPEAL_SUMMONS_DELIVERED_TO_POLICE',
+  'APPEAL_SUMMONS_SERVICE_STATUS',
+  'APPEAL_VERDICT_DELIVERED_TO_POLICE',
+  'APPEAL_VERDICT_SERVICE_STATUS',
+  'COMPLETE_VERDICT_APPEAL',
+] as const
+
+type VerdictAppealEvent = typeof verdictAppealEvents[number]
+
 type AppealCaseEvent =
   | Exclude<AppealCaseTransition, UnannouncedAppealCaseTransition>
-  | 'COMPLETE_VERDICT_APPEAL'
+  | VerdictAppealEvent
   | 'CREATE_APPEAL'
 
 type Event = CaseEvent | AppealCaseEvent
 
+const isVerdictAppealEvent = (event: Event): event is VerdictAppealEvent =>
+  verdictAppealEvents.includes(event as VerdictAppealEvent)
+
 const eventHeading: Record<Event, string> = {
   [CaseTransition.ACCEPT]: ':white_check_mark: Samþykkt',
   [CaseTransition.ACCEPT_REVIEW]: ':white_check_mark: Yfirlestur samþykktur',
+  APPEAL_SUMMONS_DELIVERED_TO_POLICE:
+    ':oncoming_police_car: Áfrýjunarstefna send til RLS',
+  APPEAL_SUMMONS_SERVICE_STATUS:
+    ':page_with_curl: Birtingarstaða á áfrýjunarstefnu uppfærð',
+  APPEAL_VERDICT_DELIVERED_TO_POLICE:
+    ':oncoming_police_car: Dómur Landsréttar sendur til RLS',
+  APPEAL_VERDICT_SERVICE_STATUS:
+    ':mailbox_with_no_mail: Birtingarstaða á dómi Landsréttar uppfærð',
   ARCHIVE: ':file_cabinet: Sett í geymslu',
   [CaseTransition.ASK_FOR_CANCELLATION]: ':interrobang: Beðið um afturköllun',
   [CaseTransition.ASK_FOR_CONFIRMATION]: ':question: Beðið um staðfestingu',
@@ -118,6 +143,10 @@ const eventHeading: Record<Event, string> = {
 
 const caseEventsToLog = [
   'ACCEPT',
+  'APPEAL_SUMMONS_DELIVERED_TO_POLICE',
+  'APPEAL_SUMMONS_SERVICE_STATUS',
+  'APPEAL_VERDICT_DELIVERED_TO_POLICE',
+  'APPEAL_VERDICT_SERVICE_STATUS',
   'CREATE',
   'CREATE_XRD',
   'COMPLETE',
@@ -173,10 +202,9 @@ export class EventService {
         : ''
       // A verdict appeal event is about the verdict appeal, never the ruling
       // appeal the case may also have.
-      const appealCaseNumber =
-        event === 'COMPLETE_VERDICT_APPEAL'
-          ? theCase.verdictAppealCase?.appealCaseNumber
-          : theCase.appealCase?.appealCaseNumber
+      const appealCaseNumber = isVerdictAppealEvent(event)
+        ? theCase.verdictAppealCase?.appealCaseNumber
+        : theCase.appealCase?.appealCaseNumber
       const courtOfAppealsText = appealCaseNumber
         ? `\n>Landsréttur *${appealCaseNumber}*`
         : ''

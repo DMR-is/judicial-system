@@ -38,6 +38,12 @@ describe('InternalAppealVerdictController - updateAppealVerdict', () => {
   ])
 })
 
+describe('InternalAppealVerdictController - getAppealVerdictSupplements', () => {
+  verifyGuards(InternalAppealVerdictController, 'getAppealVerdictSupplements', [
+    ExternalPoliceAppealVerdictExistsGuard,
+  ])
+})
+
 describe('InternalAppealVerdictController - updateAppealVerdictAppeal', () => {
   verifyGuards(
     InternalAppealVerdictController,

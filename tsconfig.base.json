@@ -35,6 +35,9 @@
       "@judicial/judicial-system/court-client": [
         "libs/judicial-system/court-client/src/index.ts"
       ],
+      "@judicial/judicial-system/court-publications-client": [
+        "libs/judicial-system/court-publications-client/src/index.ts"
+      ],
       "@judicial/judicial-system/formatters": [
         "libs/judicial-system/formatters/src/index.ts"
       ],
