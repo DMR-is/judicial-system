@@ -26,12 +26,14 @@ const CaseNameInput: FC<Props> = ({ appealCase }) => {
   const [errorMessage, setErrorMessage] = useState<string>('')
   const { updateAppealCase } = useAppealCase()
   const caseName = getCourtOfAppealsCaseName(appealCase, workingCase.defendants)
-  // The name as the server has it, read when the field is first entered and
-  // kept up with each save. A name left as it was, or typed back to what it
-  // was, is not saved, so an appeal the court has not renamed keeps following
-  // the name of the summons. A save that fails leaves it alone, so the next
-  // time the field is left the name is sent again.
+  // The name as the server has it: read as the field is entered, unless it
+  // holds a change that has not been saved, and moved on as each save is
+  // sent. A name left as it was, or typed back to what it was, is not saved,
+  // so an appeal the court has not renamed keeps following the name of the
+  // summons. A save that fails puts it back, so the next time the field is
+  // left the name is sent again.
   const savedCaseName = useRef<string | undefined>(undefined)
+  const hasUnsavedChange = useRef(false)
 
   return (
     <Input
@@ -41,12 +43,14 @@ const CaseNameInput: FC<Props> = ({ appealCase }) => {
       placeholder="Skráðu inn heiti máls"
       errorMessage={errorMessage}
       onFocus={() => {
-        if (savedCaseName.current === undefined) {
+        if (!hasUnsavedChange.current) {
           savedCaseName.current = caseName.trim()
         }
       }}
       onChange={(event) => {
         const value = replaceTabs(event.target.value)
+
+        hasUnsavedChange.current = true
 
         if (appealCase?.id) {
           setWorkingCase((prev) =>
@@ -72,16 +76,27 @@ const CaseNameInput: FC<Props> = ({ appealCase }) => {
 
         setErrorMessage('')
 
-        if (appealCase?.id && value !== savedCaseName.current) {
-          const savedAppealCase = await updateAppealCase(
-            workingCase.id,
-            appealCase.id,
-            { courtOfAppealsCaseName: value },
-          )
+        if (!appealCase?.id || value === savedCaseName.current) {
+          hasUnsavedChange.current = false
 
-          if (savedAppealCase) {
-            savedCaseName.current = value
-          }
+          return
+        }
+
+        // Moved on before the request returns, so a name changed again while
+        // it is out is compared with the one on its way to the server.
+        const previousCaseName = savedCaseName.current
+        savedCaseName.current = value
+
+        const savedAppealCase = await updateAppealCase(
+          workingCase.id,
+          appealCase.id,
+          { courtOfAppealsCaseName: value },
+        )
+
+        if (savedAppealCase) {
+          hasUnsavedChange.current = false
+        } else if (savedCaseName.current === value) {
+          savedCaseName.current = previousCaseName
         }
       }}
       required

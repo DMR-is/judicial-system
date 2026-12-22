@@ -54,7 +54,10 @@ import {
   appendAppealCaseIdQuery,
   applyAppealCaseUpdate,
 } from '@judicial/judicial-system-web/src/utils/utils'
-import { isVerdictAppealRegistrationStepValid } from '@judicial/judicial-system-web/src/utils/validate'
+import {
+  isVerdictAppealRegistrationStepValid,
+  validate,
+} from '@judicial/judicial-system-web/src/utils/validate'
 
 /**
  * Where the Court of Appeals records its own case number for a verdict appeal
@@ -118,7 +121,12 @@ const VerdictAppealRegistration = () => {
   // for the number. A bench with a gap would be saved with the later judge
   // moved up, so it waits for the gap to be filled.
   const canConfirmRoles =
-    stepIsValid &&
+    validate([
+      [
+        verdictAppealCase?.appealCaseNumber,
+        ['empty', 'appeal-case-number-format'],
+      ],
+    ]).isValid &&
     !hasBenchSeatGap(judges) &&
     hasUnsavedRoleChanges(verdictAppealCase, roles)
 
