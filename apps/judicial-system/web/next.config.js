@@ -21,10 +21,6 @@ const nextConfig = {
   images: {
     maximumDiskCacheSize: 0,
   },
-  // Runtime configuration lives in environments/runtimeEnvironment.ts
-  env: {
-    API_MOCKS: process.env.API_MOCKS ?? '',
-  },
 }
 
 const plugins = [

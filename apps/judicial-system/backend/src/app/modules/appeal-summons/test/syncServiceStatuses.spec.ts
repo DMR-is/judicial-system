@@ -2,6 +2,7 @@ import { Transaction } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
+import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   InstitutionType,
   User,
@@ -11,7 +12,9 @@ import {
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
 
+import { getTransactionContext, TransactionContext } from '../../../middleware'
 import { runInRequestContext } from '../../../test'
+import { EventService } from '../../event'
 import { PoliceService } from '../../police'
 import {
   AppealCase,
@@ -63,22 +66,36 @@ describe('AppealSummonsController - Sync service statuses', () => {
 
   let mockAppealSummonsRepositoryService: AppealSummonsRepositoryService
   let mockPoliceService: PoliceService
+  let mockEventService: EventService
+  let transactionContext: TransactionContext | undefined
   let mockSequelize: Sequelize
   let transaction: Transaction
   let appealSummonsController: AppealSummonsController
 
   const syncServiceStatuses = (caseToSync: Case) =>
-    runInRequestContext(() =>
-      appealSummonsController.syncServiceStatuses(caseId, caseToSync, user),
-    )
+    runInRequestContext(() => {
+      transactionContext = getTransactionContext()
+
+      return appealSummonsController.syncServiceStatuses(
+        caseId,
+        caseToSync,
+        user,
+      )
+    })
 
   beforeEach(async () => {
     const {
       appealSummonsRepositoryService,
       policeService,
+      eventService,
       sequelize,
       appealSummonsController: controller,
     } = await createTestingAppealSummonsModule()
+
+    mockEventService = eventService
+
+    const mockPostEvent = mockEventService.postEvent as jest.Mock
+    mockPostEvent.mockClear()
 
     mockAppealSummonsRepositoryService = appealSummonsRepositoryService
     mockPoliceService = policeService
@@ -136,6 +153,20 @@ describe('AppealSummonsController - Sync service statuses', () => {
     )
     expect(mockFind).toHaveBeenCalledWith(summonsId, caseId, { transaction })
     expect(result).toEqual([reloadedSummons])
+
+    await Promise.all(
+      (transactionContext?.afterCommit ?? []).map((callback) => callback()),
+    )
+
+    expect(mockEventService.postEvent).toHaveBeenCalledWith(
+      'APPEAL_SUMMONS_SERVICE_STATUS',
+      theCase,
+      {
+        Varnaraðili: waitingService.defendantId,
+        Staða: 'Birt persónulega',
+        Birt: formatDate(serviceDate, 'dd.MM.y HH:mm'),
+      },
+    )
   })
 
   it('skips a poll update when the recipient was served during the LOKE round-trip', async () => {
@@ -171,6 +202,7 @@ describe('AppealSummonsController - Sync service statuses', () => {
     )
     expect(mockFind).not.toHaveBeenCalled()
     expect(result).toEqual([])
+    expect(transactionContext?.afterCommit).toHaveLength(0)
   })
 
   it('skips rows that already have a service status', async () => {

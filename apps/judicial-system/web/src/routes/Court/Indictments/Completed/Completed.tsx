@@ -2,7 +2,7 @@ import type { FC } from 'react'
 import { useCallback, useContext, useState } from 'react'
 import router from 'next/router'
 
-import { Box } from '@judicial/island-ui/core'
+import { AlertMessage, Box } from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import { isRulingOrDismissalCase } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
@@ -11,6 +11,7 @@ import {
   AppealRulingModifiedAlert,
   Conclusion,
   CourtCaseInfo,
+  FeatureContext,
   FormContentContainer,
   FormContext,
   FormFooter,
@@ -45,6 +46,7 @@ import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import { isSentToPublicProsecutor } from '@judicial/judicial-system-web/src/utils/utils'
 
+import { showsVerdictAppealFilesRequestBanner } from './Completed.logic'
 import { ConfirmationInformation } from './ConfirmationInformation'
 import { CriminalRecordUpdate } from './CriminalRecordUpdate'
 import { DefendantServiceRequirement } from './DefendantServiceRequirement'
@@ -59,6 +61,7 @@ type modal =
 
 const Completed: FC = () => {
   const { user } = useContext(UserContext)
+  const { features } = useContext(FeatureContext)
   const { workingCase, isLoadingWorkingCase, caseNotFound } =
     useContext(FormContext)
   const { deliverCaseVerdict } = useVerdict()
@@ -215,6 +218,19 @@ const Completed: FC = () => {
         <FormContentContainer>
           <PageTitle>{strings.heading}</PageTitle>
           <CourtCaseInfo workingCase={workingCase} />
+          {showsVerdictAppealFilesRequestBanner(
+            workingCase,
+            user,
+            features,
+          ) && (
+            <Box marginBottom={2}>
+              <AlertMessage
+                type="info"
+                title="Dómi hefur verið áfrýjað til Landsréttar"
+                message="Ríkissaksóknari óskar eftir gögnum máls vegna áfrýjunar."
+              />
+            </Box>
+          )}
           {defendantsWithVerdict?.map(
             (defendant) =>
               defendant.verdict && (
