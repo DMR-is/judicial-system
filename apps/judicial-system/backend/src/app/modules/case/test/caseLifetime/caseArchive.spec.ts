@@ -338,6 +338,16 @@ describe('buildCaseRestore', () => {
       },
     )
 
+    // The expected id was computed by the migration in Postgres
+    it('should derive the same copy id as the migration', () => {
+      expect(
+        collectiveDecisionCopyId(
+          'f7aa40b1-39e2-4f09-84e5-fdb298561670',
+          'd55380eb-aedf-46f0-b440-5db7ebc4a405',
+        ),
+      ).toBe('6a243283-929f-e116-096c-370e226f3397')
+    })
+
     it('should restore each its own announcement from an archive written after the move', () => {
       const result = buildCaseRestore(
         movedCase,
