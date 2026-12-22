@@ -68,7 +68,9 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
     id: defendantId,
     nationalId: '0000000000',
     defenderName: 'District Defender Name',
+    isDefenderChoiceConfirmed: true,
     appealDefenderName: 'Appeal Defender Name',
+    isAppealDefenderConfirmed: true,
     appealVerdicts: [appealVerdict],
   } as Defendant
 
@@ -297,6 +299,36 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       })
       expect(caseSupplements).not.toContainEqual(
         expect.objectContaining({ code: 'PROSECUTOR_NAME' }),
+      )
+    })
+  })
+
+  describe('the defendant waived counsel at the Court of Appeals', () => {
+    beforeEach(async () => {
+      const mockCreateDocument = mockPoliceService.createDocument as jest.Mock
+      mockCreateDocument.mockResolvedValue({ externalPoliceDocumentId: uuid() })
+
+      // Waiving clears the appeal defender and leaves the district court's
+      // defender on the row.
+      await givenWhenThen({
+        ...theCase,
+        defendants: [
+          {
+            ...defendant,
+            appealDefenderName: null,
+            isAppealDefenderWaived: true,
+          },
+        ],
+      } as Case)
+    })
+
+    it('names no defender', () => {
+      const { caseSupplements } = (
+        mockPoliceService.createDocument as jest.Mock
+      ).mock.calls[0][0]
+
+      expect(caseSupplements).not.toContainEqual(
+        expect.objectContaining({ code: 'DEFENDER_NAME' }),
       )
     })
   })

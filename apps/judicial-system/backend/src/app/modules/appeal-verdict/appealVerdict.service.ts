@@ -30,7 +30,10 @@ import {
 
 import { getCaseFileHash } from '../../formatters'
 import { queueMessagesAfterCommit } from '../../middleware'
-import { standingVerdictAppellants } from '../appeal-case'
+import {
+  getVerdictAppealDefender,
+  standingVerdictAppellants,
+} from '../appeal-case'
 import { FileService } from '../file'
 import { LawyerRegistryService } from '../lawyer-registry/lawyerRegistry.service'
 import { isFileTooLargeForPolice, PoliceService } from '../police'
@@ -571,9 +574,11 @@ export class AppealVerdictService {
       const prosecutorOffice = theCase.appealProsecutor
         ? theCase.appealProsecutor.institution?.name
         : theCase.prosecutorsOffice?.name
-      // The defender at the Court of Appeals, as on the service certificate.
-      const defenderName =
-        defendant.appealDefenderName ?? defendant.defenderName
+      // The defender who represents the defendant at the Court of Appeals:
+      // the confirmed appeal defender, the district court's confirmed
+      // defender until the Court of Appeals settles one, and no one once
+      // counsel is waived.
+      const defenderName = getVerdictAppealDefender(defendant)?.name
 
       // Re-read under the row lock after the S3 download. A correction that
       // committed in that gap drains the send. Committing the attempt date in
