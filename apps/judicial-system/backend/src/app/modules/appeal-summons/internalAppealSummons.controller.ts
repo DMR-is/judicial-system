@@ -110,6 +110,10 @@ export class InternalAppealSummonsController {
     }
 
     const transaction = await this.sequelize.transaction()
+    // Sequelize marks a transaction finished even when its commit fails, and
+    // a rollback after that throws an error of its own that would hide the
+    // real one.
+    let commitAttempted = false
 
     try {
       const response = await this.auditTrailService.audit(
@@ -127,11 +131,14 @@ export class InternalAppealSummonsController {
         caseId,
       )
 
+      commitAttempted = true
       await transaction.commit()
 
       return response
     } catch (error) {
-      await transaction.rollback()
+      if (!commitAttempted) {
+        await transaction.rollback()
+      }
 
       if (error instanceof BadRequestException) {
         throw error

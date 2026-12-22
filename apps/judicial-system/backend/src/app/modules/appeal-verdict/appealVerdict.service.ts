@@ -781,9 +781,10 @@ export class AppealVerdictService {
         error,
       )
 
-      // Reported to the Slack error channel on every failed attempt, as the
-      // delivery of a district court verdict is. The delivery is retried by
-      // the message handler, so this fires once per retry.
+      // Reported to the Slack error channel, as a failed delivery of a district
+      // court verdict is: a missing ruling file, S3, the police call or
+      // recording the police id. The delivery is retried by the message
+      // handler, so this fires once per retry.
       void this.eventService.postErrorEvent(
         'Villa við að senda dóm Landsréttar til RLS',
         {
