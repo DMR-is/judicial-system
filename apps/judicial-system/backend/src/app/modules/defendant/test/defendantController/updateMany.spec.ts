@@ -285,8 +285,12 @@ describe('DefendantController - Update many', () => {
         transaction,
         { defendantId: defendantOne.id },
       )
-      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).toHaveBeenCalledTimes(1)
-      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).toHaveBeenCalledWith(
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).toHaveBeenCalledTimes(1)
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({ id: caseId }),
         rulingCase.verdictAppealCase,
         defendantTwo.id,
@@ -323,7 +327,9 @@ describe('DefendantController - Update many', () => {
 
       expect(then.error).toBeUndefined()
       expect(mockAppealCaseService.create).not.toHaveBeenCalled()
-      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).not.toHaveBeenCalled()
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).not.toHaveBeenCalled()
     })
 
     // One defendant's decision can no longer change, so none of them do.
@@ -352,7 +358,9 @@ describe('DefendantController - Update many', () => {
       )
 
       expect(then.error).toBeInstanceOf(Error)
-      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).not.toHaveBeenCalled()
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).not.toHaveBeenCalled()
     })
   })
 })

@@ -824,7 +824,9 @@ describe('DefendantController - Update', () => {
         rulingCase({ verdictAppealCase: appealedVerdictAppealCase }),
       )
 
-      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).toHaveBeenCalledWith(
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({ id: caseId }),
         appealedVerdictAppealCase,
         defendantId,
@@ -853,7 +855,9 @@ describe('DefendantController - Update', () => {
       )
 
       expect(then.error).toBeUndefined()
-      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).not.toHaveBeenCalled()
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).not.toHaveBeenCalled()
     })
 
     // An appeal case exists, but the standing appeal on it is the defendant's
@@ -888,7 +892,9 @@ describe('DefendantController - Update', () => {
       )
 
       expect(then.error).toBeUndefined()
-      expect(mockAppealCaseService.withdrawProsecutionVerdictAppeal).not.toHaveBeenCalled()
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).not.toHaveBeenCalled()
     })
 
     // The appeal is the decision's, so a failure to file it must take the

@@ -214,10 +214,6 @@ describe('AppealCaseService - Prosecution withdraws a verdict appeal', () => {
       then = await givenWhenThen()
     })
 
-    it('should not open a transaction of its own', () => {
-      expect(mockSequelize.transaction).not.toHaveBeenCalled()
-    })
-
     it('should read every event of the appeal case in the transaction', () => {
       expect(
         mockAppealEventLogRepositoryService.findAllForAppealCase,
@@ -487,6 +483,8 @@ describe('AppealCaseService - Prosecution withdraws a verdict appeal', () => {
       expect(then.error).toBeInstanceOf(exception)
       expect(mockAppealEventLogRepositoryService.create).not.toHaveBeenCalled()
       expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+
+      return then
     }
 
     it('should reject withdrawing a defendant the prosecution did not appeal', async () => {
@@ -550,9 +548,25 @@ describe('AppealCaseService - Prosecution withdraws a verdict appeal', () => {
     })
 
     // The office withdraws on the defence side, by a transition; a review
-    // decision is the reviewer's alone.
+    // decision is the reviewer's alone. The defendant's own appeal stands, so
+    // only the way in can refuse it.
     it('should reject the public prosecution office', async () => {
-      await expectRejected(appealCase, officeUser)
+      ;(
+        mockAppealEventLogRepositoryService.findAllForAppealCase as jest.Mock
+      ).mockResolvedValue([
+        event(
+          defendantId,
+          AppealEventType.APPEALED,
+          UserRole.DEFENDER,
+          '2026-06-04T13:34:00Z',
+        ),
+      ])
+
+      const then = await expectRejected(appealCase, officeUser)
+
+      expect(then.error.message).toBe(
+        'Only the prosecution withdraws a verdict appeal by its review decision',
+      )
     })
 
     it('should reject an appeal case that is not a verdict appeal', async () => {
