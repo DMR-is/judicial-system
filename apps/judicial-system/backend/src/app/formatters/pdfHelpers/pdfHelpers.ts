@@ -301,6 +301,31 @@ export const drawConfirmation = (
   doc.fillColor('black')
 }
 
+/**
+ * The stamp a court puts on a document it issues and a named person at the
+ * court confirms: the date in the title bar, then the court and who confirmed.
+ */
+export const drawCourtConfirmation = (
+  doc: PDFKit.PDFDocument,
+  confirmation: Confirmation,
+) =>
+  drawConfirmation(doc, {
+    confirmationText: 'Rafræn staðfesting',
+    date: confirmation.date,
+    boxes: [
+      {
+        title: 'Dómstóll',
+        content: confirmation.institution,
+        widthPercent: 50,
+      },
+      {
+        title: 'Samþykktaraðili',
+        content: formatActor(confirmation.actor, confirmation.title),
+        widthPercent: 50,
+      },
+    ],
+  })
+
 export const setLineGap = (doc: PDFKit.PDFDocument, lineGap: number) => {
   doc.lineGap(lineGap)
 }
