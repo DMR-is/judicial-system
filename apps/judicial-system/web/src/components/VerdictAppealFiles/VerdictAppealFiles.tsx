@@ -337,8 +337,7 @@ const VerdictAppealFiles: FC = () => {
                   <AppealProcessFileRow
                     key={summons.id}
                     title={fileName}
-                    titleIcon={sentTooltip ? 'informationCircle' : undefined}
-                    titleIconTooltip={sentTooltip}
+                    titleTooltip={sentTooltip}
                     onOpen={() => openAppealSummonsPdf(summons.id)}
                     menuAriaLabel={`Valmynd fyrir ${fileName}`}
                     meta={
