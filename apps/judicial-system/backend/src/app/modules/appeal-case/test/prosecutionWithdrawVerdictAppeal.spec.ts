@@ -1,5 +1,4 @@
 import { Transaction } from 'sequelize'
-import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
 import { BadRequestException, ForbiddenException } from '@nestjs/common'
@@ -19,10 +18,7 @@ import {
 
 import { createTestingAppealCaseModule } from './createTestingAppealCaseModule'
 
-import {
-  getOrCreateTransaction,
-  queueMessagesAfterCommit,
-} from '../../../middleware'
+import { queueMessagesAfterCommit } from '../../../middleware'
 import { runInRequestContext } from '../../../test'
 import {
   AppealCase,
@@ -34,8 +30,7 @@ import {
   DefendantRepositoryService,
   VerdictRepositoryService,
 } from '../../repository'
-import { AppealCaseController } from '../appealCase.controller'
-import { TransitionAppealCaseDto } from '../dto/transitionAppealCase.dto'
+import { AppealCaseService } from '../appealCase.service'
 
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 
@@ -121,36 +116,30 @@ describe('AppealCaseService - Prosecution withdraws a verdict appeal', () => {
   let mockCaseRepositoryService: CaseRepositoryService
   let mockDefendantRepositoryService: DefendantRepositoryService
   let mockVerdictRepositoryService: VerdictRepositoryService
-  let mockSequelize: Sequelize
   let transaction: Transaction
   let givenWhenThen: GivenWhenThen
-  let appealCaseController: AppealCaseController
+  let appealCaseService: AppealCaseService
 
   beforeEach(async () => {
     jest.clearAllMocks()
 
     const {
-      appealCaseController: controller,
-      appealCaseService,
+      appealCaseService: service,
       appealCaseRepositoryService,
       appealEventLogRepositoryService,
       caseRepositoryService,
       defendantRepositoryService,
       verdictRepositoryService,
-      sequelize,
     } = await createTestingAppealCaseModule()
 
-    appealCaseController = controller
+    appealCaseService = service
     mockAppealCaseRepositoryService = appealCaseRepositoryService
     mockAppealEventLogRepositoryService = appealEventLogRepositoryService
     mockCaseRepositoryService = caseRepositoryService
     mockDefendantRepositoryService = defendantRepositoryService
     mockVerdictRepositoryService = verdictRepositoryService
 
-    mockSequelize = sequelize
-    const mockTransaction = sequelize.transaction as jest.Mock
     transaction = {} as Transaction
-    mockTransaction.mockResolvedValue(transaction)
     ;(
       mockCaseRepositoryService.lockByIdForUpdate as jest.Mock
     ).mockResolvedValue(true)
@@ -582,11 +571,6 @@ describe('AppealCaseService - Prosecution withdraws a verdict appeal', () => {
   // APPEAL with no appeal behind it. The roles rules already turn the
   // prosecution away; the service refuses too, whoever calls it.
   describe('the prosecution withdraws by a transition', () => {
-    const dto: TransitionAppealCaseDto = {
-      transition: AppealCaseTransition.WITHDRAW_APPEAL,
-      defendantId,
-    }
-
     let then: Then
 
     beforeEach(async () => {
@@ -603,20 +587,18 @@ describe('AppealCaseService - Prosecution withdraws a verdict appeal', () => {
 
       then = {} as Then
 
-      // Guards do not run in controller unit tests, so the transaction
-      // CaseExistsForUpdateGuard would have opened is opened here.
       try {
         await runInRequestContext(async () => {
-          await getOrCreateTransaction(mockSequelize)
-
-          then.result = await appealCaseController.transition(
-            caseId,
-            appealCaseId,
-            reviewer,
+          const result = await appealCaseService.transition(
             theCase,
             appealCase,
-            dto,
+            AppealCaseTransition.WITHDRAW_APPEAL,
+            reviewer,
+            transaction,
+            defendantId,
           )
+
+          then.result = result.appealCase
         })
       } catch (error) {
         then.error = error as Error
