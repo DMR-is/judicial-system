@@ -33,6 +33,11 @@ const courtOfAppealsJudge = {
   institution: { type: InstitutionType.COURT_OF_APPEALS },
 } as InstitutionUser
 
+const districtCourtJudge = {
+  role: UserRole.DISTRICT_COURT_JUDGE,
+  institution: { type: InstitutionType.DISTRICT_COURT },
+} as InstitutionUser
+
 const draft = {}
 const confirmed = { confirmedDate: '2026-06-05T09:15:00.000Z' }
 const inService = {
@@ -175,6 +180,23 @@ describe('canPerformAppealSummonsAction', () => {
       ),
     ).toBe(false)
   })
+
+  it.each([
+    ['sent', sent, true],
+    ['in service', inService, false],
+    ['confirmed', confirmed, false],
+  ])(
+    'lets the district court open a summons only once it has been sent: %s',
+    (_, summons, expected) => {
+      expect(
+        canPerformAppealSummonsAction(
+          AppealSummonsAction.OPEN,
+          summons,
+          districtCourtJudge,
+        ),
+      ).toBe(expected)
+    },
+  )
 
   it('lets staff send a confirmed, in-service or CoA-sent summons to service', () => {
     expect(

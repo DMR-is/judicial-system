@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { useRouter } from 'next/router'
 
@@ -17,6 +17,7 @@ import {
   isCompletedCase,
   isProsecutionUser,
   isRulingOrDismissalCase,
+  isVerdictAppealPastReview,
 } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
 import {
@@ -46,7 +47,6 @@ import {
   VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
 import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
-import { isVerdictAppealPastReview } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppeal.logic'
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
@@ -65,12 +65,17 @@ import {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { ReviewDecision } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision'
 import type { ReviewDecisions } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
-import { getChangedReviewDecisions } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
+import {
+  getChangedReviewDecisions,
+  getDefendantsOpenToReview,
+} from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecision.logic'
 import { ReviewDecisionModal } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/ReviewDecision/ReviewDecisionModal'
 import type { ModalId } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
 import {
+  CONFIRM_APPEAL_VERDICT_DECISION,
   CONFIRM_PROSECUTOR_DECISION,
   DUPLICATE_INDICTMENT,
+  isConfirmAppealVerdictDecisionModal,
   isConfirmProsecutorDecisionModal,
   isDuplicateIndictmentModal,
 } from '@judicial/judicial-system-web/src/routes/PublicProsecutor/components/utils'
@@ -85,6 +90,7 @@ import {
   getAppealVerdictReviewDecisions,
   getAppealVerdictTitle,
   getChangedAppealVerdictReviewDecisions,
+  getDefendantsKeepingDistrictCourtVerdict,
   getDefendantsRequiringAppealVerdictReview,
   isAppealVerdictReader,
   isAppealVerdictReviewer,
@@ -113,7 +119,11 @@ const IndictmentOverview: FC = () => {
   // at the public prosecutor's office. The page is then about that court's
   // verdict: what it shows of the district court round - the service of its
   // verdict, the reviewer's card and decision, the penalties note - steps
-  // aside, also when this user reviewed the district court verdict.
+  // aside for the defendants the court of appeals verdict counts for, also
+  // when this user reviewed the district court verdict. For a co-defendant
+  // the appeal did not concern the district court round goes on, and its
+  // reviewer still has their card and decision - see
+  // defendantsRequiringReview.
   const isAppealVerdictReaderOfClosedCase =
     caseIsClosed && isAppealVerdictReader(workingCase, user)
 
@@ -144,13 +154,27 @@ const IndictmentOverview: FC = () => {
   const isWaitingForFeatures =
     isLoadingFeatures && isVerdictAppealFollowerOfClosedCase
 
+  // Defendants whose indictment was cancelled or dismissed (completed for some)
+  // do not receive a verdict, so no review decision is required for them.
+  //
+  // Once the page is about the court of appeals verdict, neither is one
+  // required for the defendants that verdict counts for: the district court
+  // round is over for them. It goes on for a co-defendant the appeal did not
+  // concern, and those are the ones left.
+  const defendantsRequiringReview = getDefendantsKeepingDistrictCourtVerdict(
+    workingCase.defendants,
+    isShowingAppealVerdict ? workingCase.verdictAppealCase : undefined,
+  )
+
   const shouldDisplayReviewDecision =
     caseIsClosed &&
-    !isShowingAppealVerdict &&
-    workingCase.indictmentReviewer?.id === user?.id
+    workingCase.indictmentReviewer?.id === user?.id &&
+    (!isShowingAppealVerdict || defendantsRequiringReview.length > 0)
 
-  // The verdict cards are read by everyone following the appeal; only the
-  // decision under them is the reviewer's.
+  // While the appeal is under way the verdict cards are read by everyone
+  // following it; only the decision under them is the reviewer's. Once the
+  // page is about the court of appeals verdict they are the reviewer's alone,
+  // for the co-defendants still in the district court round.
   const shouldDisplayVerdictTimelineCards =
     shouldDisplayReviewDecision || isFollowingVerdictAppeal
 
@@ -164,29 +188,67 @@ const IndictmentOverview: FC = () => {
     workingCase.indictmentVerdictAppealDeadlineExpired ?? false
 
   // Once the appeal has moved past the reviewer - received by the court of
-  // appeals, and completed after it - the decision that made it is no longer
-  // theirs to change. The backend refuses it too; this keeps the page from
-  // offering what would be refused.
-  const isReviewDecisionLocked = isVerdictAppealPastReview(
+  // appeals, and completed after it - the prosecution can no longer appeal,
+  // and the decision that made the appeal is no longer the reviewer's to
+  // change. The backend refuses both; this keeps the page from offering what
+  // would be refused.
+  //
+  // The decision is locked for the defendants the appeal concerns only. A
+  // co-defendant is still decided on, with accepting the verdict as the one
+  // choice left - so one already accepted is settled too.
+  const isPastVerdictAppealReview = isVerdictAppealPastReview(
     workingCase.verdictAppealCase,
   )
 
-  // Defendants whose indictment was cancelled or dismissed (completed for some)
-  // do not receive a verdict, so no review decision is required for them.
-  const defendantsRequiringReview = useMemo(
-    () =>
-      workingCase.defendants?.filter(
-        (defendant) => !defendant.indictmentCancelledOrDismissedState,
+  // The decisions the page loaded with, kept to tell which of them change and
+  // which of them a co-defendant is settled by. Kept with the case they belong
+  // to, and set while rendering, like the decisions on the court of appeals
+  // verdict below: a first paint against no decisions would offer a change to
+  // a co-defendant who is already settled.
+  const [loadedReviewDecisions, setLoadedReviewDecisions] = useState<{
+    caseId: string
+    decisions: ReviewDecisions
+  }>()
+
+  const originalReviewDecisions: ReviewDecisions =
+    loadedReviewDecisions?.caseId === workingCase.id
+      ? loadedReviewDecisions.decisions
+      : {}
+
+  if (
+    loadedReviewDecisions?.caseId !== workingCase.id &&
+    workingCase.defendants?.length
+  ) {
+    setLoadedReviewDecisions({
+      caseId: workingCase.id,
+      decisions: Object.fromEntries(
+        workingCase.defendants.map((defendant) => [
+          defendant.id,
+          defendant.indictmentReviewDecision,
+        ]),
       ),
-    [workingCase.defendants],
+    })
+  }
+
+  const defendantsOpenToReview = getDefendantsOpenToReview(
+    defendantsRequiringReview,
+    workingCase.verdictAppealCase,
+    originalReviewDecisions,
   )
 
-  const isReviewMissing = defendantsRequiringReview?.some(
+  const isEveryReviewDecisionLocked = defendantsOpenToReview.length === 0
+
+  // A locked defendant can be left without a decision - the defence can
+  // appeal before the reviewer decides - and must not hold up the others.
+  const isReviewMissing = defendantsOpenToReview.some(
     (defendant) => !defendant.indictmentReviewDecision,
   )
 
   const defendantsRequiringAppealVerdictReview =
-    getDefendantsRequiringAppealVerdictReview(workingCase.defendants)
+    getDefendantsRequiringAppealVerdictReview(
+      workingCase.defendants,
+      workingCase.verdictAppealCase,
+    )
 
   // The decisions the page loaded with, kept to tell which of them change.
   // Kept with the case they belong to: the page can stay mounted while the
@@ -274,34 +336,22 @@ const IndictmentOverview: FC = () => {
       workingCase.appealCase?.appealState === AppealCaseState.COMPLETED ||
       workingCase.appealCase?.appealState === AppealCaseState.WITHDRAWN)
 
-  const [originalReviewDecisions, setOriginalReviewDecisions] =
-    useState<ReviewDecisions>({})
-
-  // Store original review decisions when workingCase loads to see if they
-  // change
-  useEffect(() => {
-    if (
-      defendantsRequiringReview?.length &&
-      defendantsRequiringReview.every((d) => d.id) &&
-      !Object.keys(originalReviewDecisions).length
-    ) {
-      const decisions = defendantsRequiringReview.reduce<ReviewDecisions>(
-        (acc, defendant) => {
-          acc[defendant.id] = defendant.indictmentReviewDecision
-          return acc
-        },
-        {},
-      )
-      setOriginalReviewDecisions(decisions)
-    }
-  }, [defendantsRequiringReview, originalReviewDecisions])
-
   // Confirming saves only the decisions that changed since the page loaded.
   const changedReviewDecisions = getChangedReviewDecisions(
     defendantsRequiringReview,
     originalReviewDecisions,
   )
   const hasReviewDecisionChanged = changedReviewDecisions.length > 0
+
+  // What the footer offers. The court of appeals verdict is decided on where
+  // it counts for a defendant; a completed appeal every appellant withdrew
+  // from first leaves nobody. The district court verdict is decided on while
+  // a defendant's decision is still the reviewer's to change.
+  const isOfferingAppealVerdictReview =
+    isReviewingAppealVerdict &&
+    defendantsRequiringAppealVerdictReview.length > 0
+  const isOfferingReview =
+    shouldDisplayReviewDecision && !isEveryReviewDecisionLocked
 
   const handleNavigationTo = useCallback(
     (destination: string) => router.push(`${destination}/${workingCase.id}`),
@@ -411,22 +461,20 @@ const IndictmentOverview: FC = () => {
             <AppealCourtSessionScheduledCard
               verdictAppealCase={workingCase.verdictAppealCase}
             />
-            {shouldDisplayVerdictTimelineCards &&
-              isRuling &&
-              defendantsRequiringReview && (
-                <div className={stack({ gap: 2 })}>
-                  {defendantsRequiringReview.map((defendant) => (
-                    <ReviewerVerdictTimelineCard
-                      key={`${defendant.id}_verdict_timeline`}
-                      defendant={defendant}
-                      verdictAppealCase={workingCase.verdictAppealCase}
-                      indictmentAppealDeadline={
-                        workingCase.indictmentAppealDeadline
-                      }
-                    />
-                  ))}
-                </div>
-              )}
+            {shouldDisplayVerdictTimelineCards && isRuling && (
+              <div className={stack({ gap: 2 })}>
+                {defendantsRequiringReview.map((defendant) => (
+                  <ReviewerVerdictTimelineCard
+                    key={`${defendant.id}_verdict_timeline`}
+                    defendant={defendant}
+                    verdictAppealCase={workingCase.verdictAppealCase}
+                    indictmentAppealDeadline={
+                      workingCase.indictmentAppealDeadline
+                    }
+                  />
+                ))}
+              </div>
+            )}
             {isShowingAppealVerdict && appealVerdictReviewCards.length > 0 && (
               <div className={stack({ gap: 2 })}>
                 {appealVerdictReviewCards.map(({ defendant, items }) => (
@@ -514,7 +562,7 @@ const IndictmentOverview: FC = () => {
                     </div>
                   </AccordionItem>
                 </Accordion>
-                {isReviewingAppealVerdict && (
+                {isOfferingAppealVerdictReview && (
                   <section>
                     <SectionHeading
                       title="Ákvörðun um áfrýjun"
@@ -561,7 +609,11 @@ const IndictmentOverview: FC = () => {
             {shouldDisplayReviewDecision && (
               <section>
                 <SectionHeading
-                  title={`Ákvörðun um ${isFine ? 'kæru' : 'áfrýjun'}`}
+                  title={`Ákvörðun um ${isFine ? 'kæru' : 'áfrýjun'}${
+                    // Beside the decision on the court of appeals verdict,
+                    // which has the same heading.
+                    isOfferingAppealVerdictReview ? ' héraðsdóms' : ''
+                  }`}
                   description={
                     <Text variant="eyebrow" as="span">
                       {`Frestur til að ${
@@ -572,26 +624,25 @@ const IndictmentOverview: FC = () => {
                     </Text>
                   }
                 />
-                {defendantsRequiringReview && (
-                  <div className={stack({ gap: 3 })}>
-                    {defendantsRequiringReview.map((defendant) => (
-                      <BlueBox key={`${defendant.id}_review_decision`}>
-                        <SectionHeading
-                          title={defendant.name ?? ''}
-                          variant="h4"
-                          marginBottom={2}
-                          required
-                        />
-                        <ReviewDecision
-                          caseId={workingCase.id}
-                          defendant={defendant}
-                          isFine={isFine}
-                          disabled={isReviewDecisionLocked}
-                        />
-                      </BlueBox>
-                    ))}
-                  </div>
-                )}
+                <div className={stack({ gap: 3 })}>
+                  {defendantsRequiringReview.map((defendant) => (
+                    <BlueBox key={`${defendant.id}_review_decision`}>
+                      <SectionHeading
+                        title={defendant.name ?? ''}
+                        variant="h4"
+                        marginBottom={2}
+                        required
+                      />
+                      <ReviewDecision
+                        caseId={workingCase.id}
+                        defendant={defendant}
+                        isFine={isFine}
+                        disabled={!defendantsOpenToReview.includes(defendant)}
+                        isAppealDisabled={isPastVerdictAppealReview}
+                      />
+                    </BlueBox>
+                  ))}
+                </div>
               </section>
             )}
           </div>
@@ -599,8 +650,10 @@ const IndictmentOverview: FC = () => {
         <FormContentContainer isFooter>
           <FormFooter
             previousUrl={getStandardUserDashboardRoute(user)}
-            actions={
-              isReviewingAppealVerdict
+            actions={[
+              // The decision on the court of appeals verdict, for the
+              // prosecutor who argued the appeal.
+              ...(isOfferingAppealVerdictReview
                 ? [
                     {
                       text: wasAppealVerdictReviewed(
@@ -610,7 +663,7 @@ const IndictmentOverview: FC = () => {
                         ? 'Breyta ákvörðun'
                         : 'Ljúka yfirlestri',
                       onClick: () =>
-                        setModalVisible(CONFIRM_PROSECUTOR_DECISION),
+                        setModalVisible(CONFIRM_APPEAL_VERDICT_DECISION),
                       disabled:
                         isAppealVerdictReviewMissing(
                           defendantsRequiringAppealVerdictReview,
@@ -618,16 +671,23 @@ const IndictmentOverview: FC = () => {
                       testId: 'continueButton',
                     },
                   ]
-                : !canDuplicateIndictment &&
-                  (!shouldDisplayReviewDecision || isReviewDecisionLocked)
-                ? []
-                : [
+                : []),
+              // The decision on the district court verdict, for its
+              // reviewer - or the copy of a revoked indictment. A reviewer
+              // who also argued the appeal can have both decisions to make on
+              // one case, and the second is then named for its verdict.
+              ...(canDuplicateIndictment || isOfferingReview
+                ? [
                     {
                       text: canDuplicateIndictment
                         ? 'Afrita mál í drög'
-                        : workingCase.indictmentReviewedDate
-                        ? 'Breyta ákvörðun'
-                        : 'Ljúka yfirlestri',
+                        : `${
+                            workingCase.indictmentReviewedDate
+                              ? 'Breyta ákvörðun'
+                              : 'Ljúka yfirlestri'
+                          }${
+                            isOfferingAppealVerdictReview ? ' héraðsdóms' : ''
+                          }`,
                       onClick: () =>
                         setModalVisible(
                           canDuplicateIndictment
@@ -636,39 +696,35 @@ const IndictmentOverview: FC = () => {
                         ),
                       disabled:
                         !canDuplicateIndictment &&
-                        shouldDisplayReviewDecision &&
                         (isReviewMissing || !hasReviewDecisionChanged),
-                      testId: 'continueButton',
+                      testId: isOfferingAppealVerdictReview
+                        ? 'reviewDistrictCourtVerdictButton'
+                        : 'continueButton',
                     },
                   ]
-            }
+                : []),
+            ]}
           />
         </FormContentContainer>
         {appealModals}
-        {isConfirmProsecutorDecisionModal(modalVisible) &&
-          isReviewingAppealVerdict && (
-            <AppealVerdictReviewDecisionModal
-              caseId={workingCase.id}
-              changedDefendants={changedAppealVerdictReviewDecisions}
-              onClose={() => setModalVisible(undefined)}
-              onConfirmed={() =>
-                router.push(getStandardUserDashboardRoute(user))
-              }
-            />
-          )}
-        {isConfirmProsecutorDecisionModal(modalVisible) &&
-          !isReviewingAppealVerdict && (
-            <ReviewDecisionModal
-              caseId={workingCase.id}
-              changedDefendants={changedReviewDecisions}
-              isFine={isFine}
-              indictmentAppealDeadline={workingCase.indictmentAppealDeadline}
-              onClose={() => setModalVisible(undefined)}
-              onConfirmed={() =>
-                router.push(getStandardUserDashboardRoute(user))
-              }
-            />
-          )}
+        {isConfirmAppealVerdictDecisionModal(modalVisible) && (
+          <AppealVerdictReviewDecisionModal
+            caseId={workingCase.id}
+            changedDefendants={changedAppealVerdictReviewDecisions}
+            onClose={() => setModalVisible(undefined)}
+            onConfirmed={() => router.push(getStandardUserDashboardRoute(user))}
+          />
+        )}
+        {isConfirmProsecutorDecisionModal(modalVisible) && (
+          <ReviewDecisionModal
+            caseId={workingCase.id}
+            changedDefendants={changedReviewDecisions}
+            isFine={isFine}
+            indictmentAppealDeadline={workingCase.indictmentAppealDeadline}
+            onClose={() => setModalVisible(undefined)}
+            onConfirmed={() => router.push(getStandardUserDashboardRoute(user))}
+          />
+        )}
         {isDuplicateIndictmentModal(modalVisible) && (
           <DuplicateIndictmentModal
             onClose={() => setModalVisible(undefined)}

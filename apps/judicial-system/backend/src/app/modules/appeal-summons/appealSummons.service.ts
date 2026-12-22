@@ -784,15 +784,28 @@ export class AppealSummonsService {
       { transaction },
     )
 
-    queueMessagesAfterCommit({
-      type: MessageType.APPEAL_CASE_NOTIFICATION,
-      user,
-      caseId: theCase.id,
-      elementId: appealCase.id,
-      body: {
-        type: AppealCaseNotificationType.APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS,
+    // Each summons sent to the court of appeals also asks the district court
+    // for the files of the appeal.
+    queueMessagesAfterCommit(
+      {
+        type: MessageType.APPEAL_CASE_NOTIFICATION,
+        user,
+        caseId: theCase.id,
+        elementId: appealCase.id,
+        body: {
+          type: AppealCaseNotificationType.APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS,
+        },
       },
-    })
+      {
+        type: MessageType.APPEAL_CASE_NOTIFICATION,
+        user,
+        caseId: theCase.id,
+        elementId: appealCase.id,
+        body: {
+          type: AppealCaseNotificationType.VERDICT_APPEAL_FILES_REQUESTED,
+        },
+      },
+    )
 
     // The court of appeals robot files the summons with the appeal. Without a
     // case number there is nothing to file it with yet, and registering the
