@@ -314,6 +314,18 @@ describe('getVerdictAppealDefenderHeaderLines', () => {
     ).toEqual(['Málsnr. héraðsdóms S-123/2026'])
   })
 
+  it('leads with what the court calls the appeal', () => {
+    expect(
+      getVerdictAppealDefenderHeaderLines({
+        courtCaseNumber: 'S-123/2026',
+        verdictAppealCase: {
+          caseName: 'Ákæruvaldið gegn A',
+          courtOfAppealsCaseName: 'Ákæruvaldið gegn A o.fl.',
+        },
+      } as WorkingCase),
+    ).toEqual(['Ákæruvaldið gegn A o.fl.', 'Málsnr. héraðsdóms S-123/2026'])
+  })
+
   // The design also carries a line naming who appealed and when. Left out
   // until it is settled what it says when several parties appealed.
   it('does not yet say who appealed', () => {

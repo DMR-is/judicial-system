@@ -126,6 +126,7 @@ const theCase = {
     appealState: AppealCaseState.RECEIVED,
     appealType: AppealCaseType.VERDICT,
     appealCaseNumber: '555/2026',
+    caseName: 'Ákæruvaldið gegn Gervimanni',
     appealAssistant: null,
     appealJudges: [],
   },
@@ -222,6 +223,36 @@ describe('VerdictAppealRegistration', () => {
     await pick('Velja aðstoðarmann', 'Aðstoð Aðstoðardóttir')
 
     expect(isDisabled(confirmButton())).toBe(true)
+  })
+
+  // The field opens on the name of the appeal summons. Leaving it as it is
+  // saves nothing, so the appeal keeps following the summons; a change is
+  // saved as the court's own name and never as the name of the summons.
+  it('opens on the name of the summons and saves a change as its own', async () => {
+    renderPage()
+
+    const caseName = screen.getByLabelText(/Heiti máls/)
+
+    expect(caseName).toHaveValue('Ákæruvaldið gegn Gervimanni')
+
+    await userEvent.click(caseName)
+    await userEvent.tab()
+
+    expect(mockUpdateAppealCase).not.toHaveBeenCalled()
+
+    // The working case is mocked, so the field keeps its value and the
+    // change is made on the input itself.
+    fireEvent.blur(caseName, {
+      target: { value: ' Ákæruvaldið gegn X o.fl. ' },
+    })
+
+    await waitFor(() =>
+      expect(mockUpdateAppealCase).toHaveBeenCalledWith(
+        'case-id',
+        'verdict-appeal',
+        { courtOfAppealsCaseName: 'Ákæruvaldið gegn X o.fl.' },
+      ),
+    )
   })
 
   it('moves on to the defender step without a bench', async () => {

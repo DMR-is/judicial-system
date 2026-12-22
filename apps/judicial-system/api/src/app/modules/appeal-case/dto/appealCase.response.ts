@@ -86,6 +86,11 @@ export class AppealCase {
   @Field(() => String, { nullable: true })
   readonly caseName?: string
 
+  // The name the court of appeals gave the appeal. Null while the court goes
+  // by the name the appeal summons was issued with.
+  @Field(() => String, { nullable: true })
+  readonly courtOfAppealsCaseName?: string
+
   @Field(() => String, { nullable: true })
   readonly appealReceivedByCourtDate?: string
 

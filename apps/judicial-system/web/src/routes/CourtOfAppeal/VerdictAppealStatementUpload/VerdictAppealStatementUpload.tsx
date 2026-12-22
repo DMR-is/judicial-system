@@ -21,6 +21,7 @@ import {
   SectionHeading,
 } from '@judicial/judicial-system-web/src/components'
 import type { CaseFileCategory } from '@judicial/judicial-system-web/src/graphql/schema'
+import { getCourtOfAppealsCaseName } from '@judicial/judicial-system-web/src/utils/courtOfAppealsCaseName'
 import {
   useFileList,
   useS3Upload,
@@ -172,6 +173,10 @@ const VerdictAppealStatementUpload = () => {
   }
 
   const caseNumber = getVerdictAppealDefenderCaseNumber(workingCase)
+  const caseName = getCourtOfAppealsCaseName(
+    workingCase.verdictAppealCase,
+    workingCase.defendants,
+  )
   const uploadBox = {
     accept: 'application/pdf',
     title: core.uploadBoxTitle,
@@ -210,6 +215,11 @@ const VerdictAppealStatementUpload = () => {
               {caseNumber && (
                 <Text as="h2" variant="h2">
                   {caseNumber}
+                </Text>
+              )}
+              {caseName && (
+                <Text as="p" variant="h5">
+                  {caseName}
                 </Text>
               )}
               <Text as="p" variant="h5">
