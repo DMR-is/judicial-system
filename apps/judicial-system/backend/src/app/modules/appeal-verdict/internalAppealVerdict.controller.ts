@@ -4,6 +4,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Inject,
   Param,
   Patch,
@@ -147,6 +148,28 @@ export class InternalAppealVerdictController {
       update,
       transaction,
     )
+  }
+
+  // Called through the xrd-api when the police show a delivered COA verdict
+  // in the digital mailbox, to fetch what the defendant must be told with it.
+  @UseGuards(ExternalPoliceAppealVerdictExistsGuard)
+  @Get('appeal-verdict/:policeDocumentId')
+  @ApiOkResponse({
+    description:
+      'Gets the defendant service information of a COA verdict delivered to the police',
+  })
+  getAppealVerdictSupplements(
+    @Param('policeDocumentId') policeDocumentId: string,
+    @CurrentAppealVerdict() appealVerdict: AppealVerdict,
+  ): Pick<AppealVerdict, 'serviceInformationForDefendant'> {
+    this.logger.debug(
+      `Get appeal verdict supplements for police document id ${policeDocumentId}`,
+    )
+
+    return {
+      serviceInformationForDefendant:
+        appealVerdict.serviceInformationForDefendant,
+    }
   }
 
   // The appeal decision is validated against the Court of Appeals ruling date
