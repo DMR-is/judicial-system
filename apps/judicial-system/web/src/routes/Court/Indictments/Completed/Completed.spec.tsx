@@ -32,14 +32,36 @@ jest.mock('next/router', () => {
 window.scrollTo = jest.fn()
 
 describe('Court Indictments Completed', () => {
+  const renderCompleted = (theCase: WorkingCase, features: Feature[] = []) =>
+    render(
+      <MockedProvider
+        mocks={[...mockCaseTableMembershipQuery('test_id')]}
+        addTypename={false}
+      >
+        <FeatureContext.Provider value={{ features, isLoading: false }}>
+          <UserContextWrapper userRole={UserRole.DISTRICT_COURT_JUDGE}>
+            <IntlProviderWrapper>
+              <FormContextWrapper theCase={theCase}>
+                <Completed />
+              </FormContextWrapper>
+            </IntlProviderWrapper>
+          </UserContextWrapper>
+        </FeatureContext.Provider>
+      </MockedProvider>,
+    )
+
+  const completedCase: WorkingCase = {
+    ...mockCase(CaseType.INDICTMENT),
+    state: CaseState.COMPLETED,
+    indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
+    defendants: [{ id: 'defendant_id', name: 'Gervi Sakborningur' }],
+  }
+
   describe('the concluding words of the court of appeals', () => {
     const conclusion = 'Hinn áfrýjaði dómur skal vera óraskaður.'
 
-    const completedCase = (appealState: AppealCaseState): WorkingCase => ({
-      ...mockCase(CaseType.INDICTMENT),
-      state: CaseState.COMPLETED,
-      indictmentRulingDecision: CaseIndictmentRulingDecision.RULING,
-      defendants: [{ id: 'defendant_id', name: 'Gervi Sakborningur' }],
+    const appealedCase = (appealState: AppealCaseState): WorkingCase => ({
+      ...completedCase,
       verdictAppealCase: {
         id: 'verdict_appeal_case_id',
         appealState,
@@ -47,47 +69,29 @@ describe('Court Indictments Completed', () => {
       },
     })
 
-    const renderCompleted = (theCase: WorkingCase, features: Feature[] = []) =>
-      render(
-        <MockedProvider
-          mocks={[...mockCaseTableMembershipQuery('test_id')]}
-          addTypename={false}
-        >
-          <FeatureContext.Provider value={{ features, isLoading: false }}>
-            <UserContextWrapper userRole={UserRole.DISTRICT_COURT_JUDGE}>
-              <IntlProviderWrapper>
-                <FormContextWrapper theCase={theCase}>
-                  <Completed />
-                </FormContextWrapper>
-              </IntlProviderWrapper>
-            </UserContextWrapper>
-          </FeatureContext.Provider>
-        </MockedProvider>,
-      )
-
     it('shows them once the verdict appeal is completed', async () => {
-      renderCompleted(completedCase(AppealCaseState.COMPLETED))
+      renderCompleted(appealedCase(AppealCaseState.COMPLETED))
 
       expect(await screen.findByText('Dómsorð Landsréttar')).toBeInTheDocument()
       expect(screen.getByText(conclusion)).toBeInTheDocument()
     })
 
     it('does not show them before the verdict appeal is completed', async () => {
-      renderCompleted(completedCase(AppealCaseState.READY_TO_COMPLETE))
+      renderCompleted(appealedCase(AppealCaseState.READY_TO_COMPLETE))
 
       await screen.findAllByText('Gervi Sakborningur')
       expect(screen.queryByText('Dómsorð Landsréttar')).not.toBeInTheDocument()
       expect(screen.queryByText(conclusion)).not.toBeInTheDocument()
     })
+  })
 
-    // When the banner shows is covered in Completed.logic.spec.ts; what is
-    // left here is that it reaches the page.
-    it('asks for the appeal files once a summons has been sent', async () => {
-      const appealed = completedCase(AppealCaseState.RECEIVED)
-
+  // When the banner shows is covered in Completed.logic.spec.ts; what is left
+  // here is that it reaches the page.
+  describe('the request for the files of a verdict appeal', () => {
+    it('shows once a summons has been sent', async () => {
       renderCompleted(
         {
-          ...appealed,
+          ...completedCase,
           verdictAppealCase: {
             id: 'verdict_appeal_case_id',
             appealState: AppealCaseState.RECEIVED,

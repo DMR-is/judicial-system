@@ -67,6 +67,18 @@ describe('showsVerdictAppealFilesRequestBanner', () => {
       features,
       true,
     ],
+    [
+      'the appeal was withdrawn',
+      theCase([summons(3)], [], AppealCaseState.WITHDRAWN),
+      features,
+      false,
+    ],
+    [
+      'the appeal is completed',
+      theCase([summons(3)], [], AppealCaseState.COMPLETED),
+      features,
+      false,
+    ],
     ['the feature is hidden', theCase([summons(3)]), [], false],
   ])('when %s', (_name, workingCase, enabled, shown) => {
     expect(
