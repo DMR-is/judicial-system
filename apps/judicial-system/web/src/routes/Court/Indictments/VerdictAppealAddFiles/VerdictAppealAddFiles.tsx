@@ -36,16 +36,16 @@ import {
   TrackedNotificationType,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
-  getEarliestStandingAppealDate,
-  getStandingAppealSummonsDefendants,
-} from '@judicial/judicial-system-web/src/routes/PublicProsecutor/Indictments/AppealSummons/AppealSummons.logic'
-import {
   useCase,
   useFileList,
   useS3Upload,
   useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
 import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
+import {
+  getEarliestStandingAppealDate,
+  getStandingAppealSummonsDefendants,
+} from '@judicial/judicial-system-web/src/utils/standingVerdictAppeals'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
@@ -173,8 +173,9 @@ const VerdictAppealAddFiles = () => {
   }
 
   const isReady = !isLoadingWorkingCase && !isLoadingFeatures
-  // When the verdict was first appealed, the same date the appeal summons
-  // screen shows: the earliest standing appeal of any defendant.
+  // The same date the appeal summons screen shows: the earliest of the
+  // defendants' standing appeal dates. Where both sides appealed for a
+  // defendant, the prosecution's date is the one that counts for them.
   const appealDate = getEarliestStandingAppealDate(
     getStandingAppealSummonsDefendants(workingCase),
   )

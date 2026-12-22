@@ -104,6 +104,7 @@ const requestedCase = (
     sentAppealSummonses,
     appealEventLogs: [
       {
+        id: 'appeal_event_id',
         eventType: AppealEventType.APPEALED,
         defendantId: 'defendant_id',
         created: '2026-05-20T10:00:00.000Z',
