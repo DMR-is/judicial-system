@@ -290,7 +290,6 @@ query Case($input: CaseQueryInput!) {
         sessionType
         sessionDate
         courtRoom
-        bookingId
       }
       statementDeadlines {
         id
