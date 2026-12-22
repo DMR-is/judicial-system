@@ -223,9 +223,8 @@ describe('setParentCheckboxAndSendToServer', () => {
     // Arrange
     const setWorkingCase = jest.fn()
     const updateCase = jest.fn()
-    const id = caseId
     const theCase = {
-      id,
+      id: caseId,
       legalProvisions: [CaseLegalProvisions._95_1_A],
     } as WorkingCase
 
@@ -240,7 +239,7 @@ describe('setParentCheckboxAndSendToServer', () => {
     )
 
     // Assert
-    expect(updateCase).toHaveBeenCalledWith(id, {
+    expect(updateCase).toHaveBeenCalledWith(caseId, {
       legalProvisions: [
         CaseLegalProvisions._95_1_A,
         CaseLegalProvisions._115_1,
@@ -252,9 +251,8 @@ describe('setParentCheckboxAndSendToServer', () => {
     // Arrange
     const setWorkingCase = jest.fn()
     const updateCase = jest.fn()
-    const id = caseId
     const theCase = {
-      id,
+      id: caseId,
       legalProvisions: [
         CaseLegalProvisions._95_1_A,
         CaseLegalProvisions._115_1,
@@ -274,7 +272,7 @@ describe('setParentCheckboxAndSendToServer', () => {
     )
 
     // Assert
-    expect(updateCase).toHaveBeenCalledWith(id, {
+    expect(updateCase).toHaveBeenCalledWith(caseId, {
       legalProvisions: [CaseLegalProvisions._95_1_A],
     })
   })
@@ -307,8 +305,7 @@ describe('validateAndSendToServer', () => {
     const spy = jest.fn()
     const fieldToUpdate = 'courtCaseNumber'
     const value = '1234/1234'
-    const id = caseId
-    const theCase = { id } as WorkingCase
+    const theCase = { id: caseId } as WorkingCase
     const update = {
       courtCaseNumber: value,
     }
@@ -323,7 +320,7 @@ describe('validateAndSendToServer', () => {
     )
 
     // Assert
-    expect(spy).toHaveBeenCalledWith(id, update)
+    expect(spy).toHaveBeenCalledWith(caseId, update)
   })
 
   test('should not call the updateCase function if the value is invalid', () => {
@@ -331,8 +328,7 @@ describe('validateAndSendToServer', () => {
     const spy = jest.fn()
     const fieldToUpdate = 'courtCaseNumber'
     const value = '12341234'
-    const id = caseId
-    const theCase = { id } as WorkingCase
+    const theCase = { id: caseId } as WorkingCase
 
     // Act
     validateAndSendToServer(
@@ -371,13 +367,12 @@ describe('validateAndSendToServer', () => {
   test('should persist a whitespace-only value as an empty string for an optional field', () => {
     // Arrange
     const spy = jest.fn()
-    const id = caseId
-    const theCase = { id } as WorkingCase
+    const theCase = { id: caseId } as WorkingCase
 
     // Act
     validateAndSendToServer('comments', '   ', [], theCase, spy)
 
     // Assert
-    expect(spy).toHaveBeenCalledWith(id, { comments: '' })
+    expect(spy).toHaveBeenCalledWith(caseId, { comments: '' })
   })
 })

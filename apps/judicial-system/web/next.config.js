@@ -21,8 +21,6 @@ const nextConfig = {
   images: {
     maximumDiskCacheSize: 0,
   },
-  // Runtime configuration lives in environments/runtimeEnvironment.ts
-  env: {},
 }
 
 const plugins = [
