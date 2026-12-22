@@ -23,8 +23,11 @@ import {
   DefendantNotificationType,
   DefenderChoice,
   IndictmentCaseReviewDecision,
+  isAppealVerdictInEffect,
   isIndictmentCase,
   isPrisonAdminUser,
+  isReviewDecisionLocked,
+  isVerdictAppealPastReview,
   RequestCaseNotificationType,
   RequestSharedWithDefender,
 } from '@judicial/judicial-system/types'
@@ -702,16 +705,35 @@ export class DefendantService {
     // appeal or its absence. Once the court of appeals has received the verdict
     // appeal the decision is made; the web creates and withdraws the appeal
     // from the decision, and this keeps the two from drifting apart.
+    //
+    // Made for the defendants the appeal concerns, that is - see
+    // isReviewDecisionLocked, which the web disables the decision with. A
+    // co-defendant who neither appealed nor was appealed against is still the
+    // reviewer's to decide on, and would otherwise be left undecided for good.
     if (
       update.indictmentReviewDecision !== undefined &&
       update.indictmentReviewDecision !== defendant.indictmentReviewDecision &&
-      theCase.verdictAppealCase &&
-      theCase.verdictAppealCase.appealState !== AppealCaseState.APPEALED &&
-      theCase.verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN
+      isVerdictAppealPastReview(theCase.verdictAppealCase)
     ) {
-      throw new BadRequestException(
-        'The review decision cannot change once the court of appeals has received the verdict appeal',
-      )
+      if (isReviewDecisionLocked(theCase.verdictAppealCase, defendant.id)) {
+        throw new BadRequestException(
+          'The review decision cannot change once the court of appeals has received the verdict appeal',
+        )
+      }
+
+      // What is closed for a co-defendant is the decision to appeal: the court
+      // of appeals has the case as it stands. Filing that appeal is refused
+      // where it is filed, but it is only filed when the API asks for it, and
+      // a decision saved as an appeal with none behind it would list the
+      // defendant as appealed for as long as the appeal of the others lasts,
+      // and nowhere after.
+      if (
+        update.indictmentReviewDecision === IndictmentCaseReviewDecision.APPEAL
+      ) {
+        throw new BadRequestException(
+          `The prosecution cannot appeal regarding defendant ${defendant.id} once the court of appeals has received the verdict appeal`,
+        )
+      }
     }
 
     // The decision on the court of appeals verdict belongs to the prosecutor
@@ -736,6 +758,15 @@ export class DefendantService {
       ) {
         throw new BadRequestException(
           'The court of appeals verdict cannot be reviewed before the court has completed the verdict appeal',
+        )
+      }
+
+      // A co-defendant the appeal did not concern has no court of appeals
+      // verdict: the district court verdict still counts for them, and that
+      // is the one reviewed.
+      if (!isAppealVerdictInEffect(theCase.verdictAppealCase, defendant.id)) {
+        throw new BadRequestException(
+          `The court of appeals verdict does not concern defendant ${defendant.id}`,
         )
       }
     }

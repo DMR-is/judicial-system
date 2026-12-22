@@ -24,7 +24,8 @@ export class InstitutionContactRepositoryService {
     notificationType:
       | IndictmentCaseNotificationType
       | DefendantNotificationType
-      | AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      | AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT
+      | AppealCaseNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
   ): Promise<string | null> {
     if (!institutionId) {
       this.logger.debug('No institution ID provided')

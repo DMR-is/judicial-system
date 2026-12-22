@@ -1,8 +1,10 @@
-import { Sequelize } from 'sequelize-typescript'
+import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
 import { createTestingFileModule } from '../createTestingFileModule'
 
+import { getOrCreateTransaction } from '../../../../middleware'
+import { runInRequestContext } from '../../../../test'
 import { Case } from '../../../repository'
 import { UpdatePoliceDigitalCaseFilesDto } from '../../dto/updatePoliceDigitalCaseFiles.dto'
 import { PoliceDigitalCaseFileService } from '../../policeDigitalCaseFiles/policeDigitalCaseFile.service'
@@ -19,16 +21,19 @@ type GivenWhenThen = (
 ) => Promise<Then>
 
 describe('FileController - Update police digital case files', () => {
-  let mockSequelize: Sequelize
   let mockPoliceDigitalCaseFileService: PoliceDigitalCaseFileService
+  let mockTransaction: jest.Mock
+  let transaction: Transaction
   let givenWhenThen: GivenWhenThen
 
   beforeEach(async () => {
     const { sequelize, policeDigitalCaseFileService, fileController } =
       await createTestingFileModule()
 
-    mockSequelize = sequelize
     mockPoliceDigitalCaseFileService = policeDigitalCaseFileService
+    mockTransaction = sequelize.transaction as jest.Mock
+    transaction = {} as Transaction
+    mockTransaction.mockResolvedValue(transaction)
 
     givenWhenThen = async (
       caseId: string,
@@ -37,10 +42,24 @@ describe('FileController - Update police digital case files', () => {
     ): Promise<Then> => {
       const then = {} as Then
 
-      await fileController
-        .updatePoliceDigitalCaseFiles(caseId, theCase, updateDto)
-        .then((result) => (then.result = result))
-        .catch((error) => (then.error = error))
+      // The route is guarded by CaseExistsForUpdateGuard, so the request
+      // transaction is already open - and holding a lock on the case row in
+      // the url - by the time the handler runs. Guards do not execute in
+      // controller unit tests, so the request context and that transaction
+      // are set up here instead.
+      try {
+        then.result = await runInRequestContext(async () => {
+          await getOrCreateTransaction(sequelize)
+
+          return fileController.updatePoliceDigitalCaseFiles(
+            caseId,
+            theCase,
+            updateDto,
+          )
+        })
+      } catch (error) {
+        then.error = error as Error
+      }
 
       return then
     }
@@ -49,16 +68,12 @@ describe('FileController - Update police digital case files', () => {
   describe('orders updated', () => {
     const caseId = uuid()
     const theCase = { id: uuid() } as Case
-    const transaction = {}
     const updateDto = {
       files: [{ id: uuid(), orderWithinChapter: 2 }],
     } as UpdatePoliceDigitalCaseFilesDto
     let then: Then
 
     beforeEach(async () => {
-      const mockTransaction = mockSequelize.transaction as jest.Mock
-      mockTransaction.mockImplementationOnce((fn) => fn(transaction))
-
       then = await givenWhenThen(caseId, theCase, updateDto)
     })
 
@@ -67,6 +82,13 @@ describe('FileController - Update police digital case files', () => {
         mockPoliceDigitalCaseFileService.updatePoliceDigitalCaseFileOrders,
       ).toHaveBeenCalledWith(theCase.id, updateDto.files, transaction)
       expect(then.result).toEqual({})
+    })
+
+    it('should update in the transaction the guard opened', () => {
+      // Once, by the stand-in for the guard above. A second call would be the
+      // handler opening a transaction of its own, which takes a second pool
+      // connection while the request holds the lock on the case row.
+      expect(mockTransaction).toHaveBeenCalledTimes(1)
     })
   })
 })

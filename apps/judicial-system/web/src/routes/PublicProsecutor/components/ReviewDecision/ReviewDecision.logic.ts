@@ -1,5 +1,12 @@
-import { hasDatePassed } from '@judicial/judicial-system/types'
-import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import {
+  hasDatePassed,
+  isReviewDecisionLocked,
+  isVerdictAppealPastReview,
+} from '@judicial/judicial-system/types'
+import type {
+  AppealCase,
+  Defendant,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import { IndictmentCaseReviewDecision } from '@judicial/judicial-system-web/src/graphql/schema'
 
 export type ReviewDecisions = Record<
@@ -20,6 +27,30 @@ export const getChangedReviewDecisions = (
       defendant.indictmentReviewDecision !== undefined &&
       defendant.indictmentReviewDecision !== null &&
       defendant.indictmentReviewDecision !== originalDecisions[defendant.id],
+  )
+
+// The defendants whose decision on the district court verdict the reviewer can
+// still change. The verdict appeal settles it for the defendants it concerns
+// once the court of appeals has received it. A co-defendant is left with
+// accepting the verdict as the one choice, so one the page loaded as accepted
+// has nothing left to change either. Asked of the loaded decision, not the
+// one being made, so picking it does not take the defendant off the page
+// before it is confirmed.
+export const getDefendantsOpenToReview = (
+  defendants: Defendant[],
+  verdictAppealCase:
+    | Pick<AppealCase, 'appealState' | 'appealEventLogs'>
+    | null
+    | undefined,
+  loadedDecisions: ReviewDecisions,
+): Defendant[] =>
+  defendants.filter(
+    (defendant) =>
+      !isReviewDecisionLocked(verdictAppealCase, defendant.id) &&
+      !(
+        isVerdictAppealPastReview(verdictAppealCase) &&
+        loadedDecisions[defendant.id] === IndictmentCaseReviewDecision.ACCEPT
+      ),
   )
 
 // The decision as the confirmation spells it out, in the same words as the
