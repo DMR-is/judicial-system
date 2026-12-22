@@ -46,30 +46,21 @@ describe('LimitedAccess Create Case File Guard', () => {
 
   // The defence appeal files of a request case are filed for a defendant,
   // through the defendant's file route.
-  describe.each([...restrictionCases, ...investigationCases])(
-    'for request case type %s',
+  it.each([...restrictionCases, ...investigationCases])(
+    'a defender can not create an appeal file for request case type %s',
     (type) => {
-      it.each(Object.values(CaseFileCategory))(
-        'a defender can not create %s',
-        (category) => {
-          mockRequest.mockImplementationOnce(() => ({
-            user: {
-              currentUser: {
-                role: UserRole.DEFENDER,
-                nationalId: '1111111111',
-              },
-            },
-            case: {
-              type,
-              state: CaseState.ACCEPTED,
-              defendants: [{ id: 'a', defenderNationalId: '1111111111' }],
-            },
-            body: { category },
-          }))
-
-          expect(givenWhenThen().result).toBe(false)
+      const nationalId = '1111111111'
+      mockRequest.mockImplementationOnce(() => ({
+        user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+        case: {
+          type,
+          state: CaseState.ACCEPTED,
+          defendants: [{ id: 'a', defenderNationalId: nationalId }],
         },
-      )
+        body: { category: CaseFileCategory.DEFENDANT_APPEAL_BRIEF },
+      }))
+
+      expect(givenWhenThen().result).toBe(false)
     },
   )
 

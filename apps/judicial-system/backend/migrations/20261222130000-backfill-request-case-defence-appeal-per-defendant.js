@@ -202,8 +202,9 @@ module.exports = {
 
       const [[leftovers]] = await run(countLeftovers)
 
-      // NOT VALID holds for every write from now on, and accepts a leftover
-      // that is already there
+      // NOT VALID lets a leftover stay, but holds for every write from now
+      // on - also an update of the leftover, which has to be given a
+      // defendant first
       await run(dropPartyCheck)
       await run(`${addPartyCheck('defendant_id IS NOT NULL')} NOT VALID`)
 

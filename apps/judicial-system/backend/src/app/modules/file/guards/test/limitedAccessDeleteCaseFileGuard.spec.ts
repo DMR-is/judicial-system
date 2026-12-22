@@ -61,7 +61,7 @@ describe('LimitedAccess Delete Case File Guard', () => {
       const completedCase = { type, state: CaseState.ACCEPTED, defendants }
 
       describe.each(allowedCaseFileCategories)(
-        'a defender can delete %s',
+        'a defender can delete %s filed for their defendant',
         (category) => {
           let then: Then
 
@@ -123,18 +123,8 @@ describe('LimitedAccess Delete Case File Guard', () => {
       )
 
       describe.each(allowedCaseFileCategories)(
-        'a defender and a file filed for a defendant: %s',
+        'a defender and a %s not filed for their defendant',
         (category) => {
-          it('should activate for the defender of that defendant', () => {
-            mockRequest.mockImplementationOnce(() => ({
-              user: { currentUser: defender },
-              case: completedCase,
-              caseFile: { category, defendantId: 'b' },
-            }))
-
-            expect(givenWhenThen().result).toBe(true)
-          })
-
           it('should not activate for a file that names no defendant', () => {
             mockRequest.mockImplementationOnce(() => ({
               user: { currentUser: defender },

@@ -249,6 +249,55 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
     })
   })
 
+  describe('completing a request case where the prosecution and both defendants appealed in court', () => {
+    const theCase = {
+      id: caseId,
+      type: CaseType.CUSTODY,
+      state: CaseState.RECEIVED,
+      courtEndTime: randomDate(),
+      appealDecisions: [
+        {
+          partyRole: AppealDecisionPartyRole.PROSECUTOR,
+          decision: CaseAppealDecision.APPEAL,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId1,
+          decision: CaseAppealDecision.APPEAL,
+        },
+        {
+          partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId2,
+          decision: CaseAppealDecision.APPEAL,
+        },
+      ],
+      defendants: [{ id: defendantId1 }, { id: defendantId2 }],
+    } as Case
+
+    beforeEach(async () => {
+      await accept(theCase)
+    })
+
+    it('should register one APPEALED event for each of them', () => {
+      expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledTimes(
+        3,
+      )
+      for (const appellant of [
+        { userRole: UserRole.PROSECUTOR, defendantId: undefined },
+        { userRole: UserRole.DEFENDER, defendantId: defendantId1 },
+        { userRole: UserRole.DEFENDER, defendantId: defendantId2 },
+      ]) {
+        expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            eventType: AppealEventType.APPEALED,
+            ...appellant,
+          }),
+          { transaction },
+        )
+      }
+    })
+  })
+
   describe('re-completing a request case where one defendant was corrected away', () => {
     const eventId1 = uuid()
     const eventId2 = uuid()
@@ -727,6 +776,7 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
           eventType: AppealEventType.APPEALED,
           appealOrigin: AppealOrigin.OUT_OF_COURT,
           userRole: UserRole.DEFENDER,
+          defendantId: defendantId1,
         },
       ])
 
@@ -787,6 +837,7 @@ describe('CaseController - Request-case appeal on (re-)completion', () => {
           eventType: AppealEventType.APPEALED,
           appealOrigin: AppealOrigin.OUT_OF_COURT,
           userRole: UserRole.DEFENDER,
+          defendantId: defendantId1,
         },
       ])
 

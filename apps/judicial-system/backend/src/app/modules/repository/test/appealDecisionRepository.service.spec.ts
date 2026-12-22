@@ -17,7 +17,6 @@ describe('AppealDecisionRepositoryService', () => {
     findAll: jest.Mock
     findOne: jest.Mock
     upsert: jest.Mock
-    bulkCreate: jest.Mock
     destroy: jest.Mock
   }
 
@@ -26,7 +25,6 @@ describe('AppealDecisionRepositoryService', () => {
       findAll: jest.fn().mockResolvedValue([]),
       findOne: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue([{ id: 'some-decision-id' }, true]),
-      bulkCreate: jest.fn().mockResolvedValue([]),
       destroy: jest.fn().mockResolvedValue(1),
     }
 

@@ -522,6 +522,7 @@ describe('AppealSections', () => {
         appealDecisions: [
           {
             partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId: 'defendant_id',
             rulingFileId: null,
             decision: CaseAppealDecision.POSTPONE,
           },
@@ -542,6 +543,7 @@ describe('AppealSections', () => {
         caseLevelAppealDecision(
           workingCase().appealDecisions,
           AppealDecisionPartyRole.DEFENDANT,
+          'defendant_id',
         ),
       ).toBe(CaseAppealDecision.POSTPONE)
     })
