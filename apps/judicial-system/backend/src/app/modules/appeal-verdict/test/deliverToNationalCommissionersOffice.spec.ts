@@ -7,6 +7,7 @@ import {
   AppealCaseState,
   CaseFileCategory,
   HashAlgorithm,
+  InstitutionType,
   PoliceFileTypeCode,
   ServiceRequirement,
 } from '@judicial/judicial-system/types'
@@ -14,6 +15,7 @@ import {
 import { createTestingAppealVerdictModule } from './createTestingAppealVerdictModule'
 
 import { getCaseFileHash } from '../../../formatters'
+import { EventService } from '../../event'
 import { FileService } from '../../file'
 import { PoliceService } from '../../police/police.service'
 import {
@@ -21,6 +23,7 @@ import {
   Case,
   CaseRepositoryService,
   Defendant,
+  InstitutionRepositoryService,
 } from '../../repository'
 import { DeliverDto } from '../dto/deliver.dto'
 import { InternalAppealVerdictController } from '../internalAppealVerdict.controller'
@@ -65,6 +68,10 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
   const defendant = {
     id: defendantId,
     nationalId: '0000000000',
+    defenderName: 'District Defender Name',
+    isDefenderChoiceConfirmed: true,
+    appealDefenderName: 'Appeal Defender Name',
+    isAppealDefenderConfirmed: true,
     appealVerdicts: [appealVerdict],
   } as Defendant
 
@@ -79,16 +86,23 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       appealCaseNumber,
       appealRulingDate,
       appealState: AppealCaseState.COMPLETED,
+      appealConclusion: 'Héraðsdómur skal vera óraskaður.',
     },
     prosecutorsOffice: { name: 'Lögreglustjórinn á höfuðborgarsvæðinu' },
+    appealProsecutor: {
+      name: 'Appeal Prosecutor',
+      institution: { name: 'Ríkissaksóknari' },
+    },
   } as Case
 
   const user = { id: uuid() }
   const dto = { user } as DeliverDto
 
   let mockPoliceService: PoliceService
+  let mockEventService: EventService
   let mockFileService: FileService
   let mockCaseRepositoryService: CaseRepositoryService
+  let mockInstitutionRepositoryService: InstitutionRepositoryService
   let mockAppealVerdictRepositoryService: {
     findByIdForUpdate: jest.Mock
     update: jest.Mock
@@ -101,7 +115,14 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
     const testingModule = await createTestingAppealVerdictModule()
 
     mockPoliceService = testingModule.policeService
+    mockEventService = testingModule.eventService
+
+    const mockPostEvent = mockEventService.postEvent as jest.Mock
+    mockPostEvent.mockClear()
+
     mockCaseRepositoryService = testingModule.caseRepositoryService
+    mockInstitutionRepositoryService =
+      testingModule.institutionRepositoryService
     mockAppealVerdictRepositoryService =
       testingModule.appealVerdictRepositoryService as unknown as {
         findByIdForUpdate: jest.Mock
@@ -166,6 +187,11 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
     beforeEach(async () => {
       const mockCreateDocument = mockPoliceService.createDocument as jest.Mock
       mockCreateDocument.mockResolvedValue(createDocumentResponse)
+      ;(
+        mockInstitutionRepositoryService.findAllActive as jest.Mock
+      ).mockResolvedValue([
+        { name: 'Landsréttur', address: 'Court Address 1, 200 Kópavogur' },
+      ])
 
       await givenWhenThen()
     })
@@ -212,10 +238,18 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
           { code: 'POLICE_CASE_NUMBERS', value: '007-2025-1' },
           {
             code: 'PROSECUTOR_OFFICE',
-            value: 'Lögreglustjórinn á höfuðborgarsvæðinu',
+            value: 'Ríkissaksóknari',
           },
+          { code: 'RULING', value: 'Héraðsdómur skal vera óraskaður.' },
+          { code: 'COURT_INSTITUTION', value: 'Landsréttur' },
+          { code: 'COURT_ADDRESS', value: 'Court Address 1, 200 Kópavogur' },
+          { code: 'PROSECUTOR_NAME', value: 'Appeal Prosecutor' },
+          { code: 'DEFENDER_NAME', value: 'Appeal Defender Name' },
         ],
       })
+      expect(
+        mockInstitutionRepositoryService.findAllActive,
+      ).toHaveBeenCalledWith([InstitutionType.COURT_OF_APPEALS])
     })
 
     it('should persist the police document id and hash of the sent buffer', () => {
@@ -250,6 +284,76 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       expect(attemptOrder).toBeLessThan(policeCallOrder)
       expect(policeCallOrder).toBeLessThan(idWriteOrder)
       expect(hashAlgorithm).toBe(HashAlgorithm.SHA256)
+    })
+
+    it('should announce the delivery once the police document id is saved', () => {
+      const mockUpdate = mockAppealVerdictRepositoryService.update as jest.Mock
+      const mockPostEvent = mockEventService.postEvent as jest.Mock
+
+      expect(mockPostEvent).toHaveBeenCalledWith(
+        'APPEAL_VERDICT_DELIVERED_TO_POLICE',
+        theCase,
+        {
+          Varnaraðili: defendantId,
+          'RLS auðkenni': createDocumentResponse.externalPoliceDocumentId,
+        },
+      )
+      expect(mockUpdate.mock.invocationCallOrder[1]).toBeLessThan(
+        mockPostEvent.mock.invocationCallOrder[0],
+      )
+    })
+  })
+
+  describe('no appeal prosecutor is assigned', () => {
+    beforeEach(async () => {
+      const mockCreateDocument = mockPoliceService.createDocument as jest.Mock
+      mockCreateDocument.mockResolvedValue({ externalPoliceDocumentId: uuid() })
+
+      await givenWhenThen({ ...theCase, appealProsecutor: undefined } as Case)
+    })
+
+    it('names the office that prosecuted the case and no prosecutor', () => {
+      const { caseSupplements } = (
+        mockPoliceService.createDocument as jest.Mock
+      ).mock.calls[0][0]
+
+      expect(caseSupplements).toContainEqual({
+        code: 'PROSECUTOR_OFFICE',
+        value: 'Lögreglustjórinn á höfuðborgarsvæðinu',
+      })
+      expect(caseSupplements).not.toContainEqual(
+        expect.objectContaining({ code: 'PROSECUTOR_NAME' }),
+      )
+    })
+  })
+
+  describe('the defendant waived counsel at the Court of Appeals', () => {
+    beforeEach(async () => {
+      const mockCreateDocument = mockPoliceService.createDocument as jest.Mock
+      mockCreateDocument.mockResolvedValue({ externalPoliceDocumentId: uuid() })
+
+      // Waiving clears the appeal defender and leaves the district court's
+      // defender on the row.
+      await givenWhenThen({
+        ...theCase,
+        defendants: [
+          {
+            ...defendant,
+            appealDefenderName: null,
+            isAppealDefenderWaived: true,
+          },
+        ],
+      } as Case)
+    })
+
+    it('names no defender', () => {
+      const { caseSupplements } = (
+        mockPoliceService.createDocument as jest.Mock
+      ).mock.calls[0][0]
+
+      expect(caseSupplements).not.toContainEqual(
+        expect.objectContaining({ code: 'DEFENDER_NAME' }),
+      )
     })
   })
 
@@ -441,6 +545,14 @@ describe('InternalAppealVerdictController - Deliver appeal verdict to national c
       expect(updates[0][2].transaction.rollback).not.toHaveBeenCalled()
       expect(then.error).toBeDefined()
       expect(then.result).toBeUndefined()
+    })
+
+    it('reports the failure to the error channel', () => {
+      expect(mockEventService.postErrorEvent).toHaveBeenCalledWith(
+        'Villa við að senda dóm Landsréttar til RLS',
+        { caseId, defendantId, appealVerdictId },
+        then.error,
+      )
     })
   })
 
