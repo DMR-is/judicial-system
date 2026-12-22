@@ -31,6 +31,8 @@ import VerdictAppealAddFiles from './VerdictAppealAddFiles'
 const mockReplace = jest.fn()
 const mockHandleUpload = jest.fn()
 const mockSendAppealNotification = jest.fn()
+const mockToastError = jest.fn()
+const mockRefreshCase = jest.fn()
 
 jest.mock('next/router', () => ({
   useRouter() {
@@ -40,6 +42,15 @@ jest.mock('next/router', () => ({
       replace: mockReplace,
       push: jest.fn(),
     }
+  },
+}))
+
+jest.mock('../../../../utils/toast', () => ({
+  toast: {
+    error: (message: string) => mockToastError(message),
+    success: jest.fn(),
+    info: jest.fn(),
+    warning: jest.fn(),
   },
 }))
 
@@ -105,20 +116,21 @@ const renderPage = (
   theCase: WorkingCase,
   userRole = UserRole.DISTRICT_COURT_JUDGE,
   features = [Feature.INDICTMENT_APPEAL],
+  isLoading = false,
 ) =>
   render(
     <MockedProvider mocks={[]} addTypename={false}>
-      <FeatureContext.Provider value={{ features, isLoading: false }}>
+      <FeatureContext.Provider value={{ features, isLoading }}>
         <UserContext.Provider value={{ user: mockUser(userRole) }}>
           <IntlProviderWrapper>
             <FormContext.Provider
               value={{
                 workingCase: theCase,
                 setWorkingCase: jest.fn(),
-                isLoadingWorkingCase: false,
+                isLoadingWorkingCase: isLoading,
                 caseNotFound: false,
                 isCaseUpToDate: true,
-                refreshCase: jest.fn(),
+                refreshCase: mockRefreshCase,
                 getCase: jest.fn(),
                 isCreating: false,
               }}
@@ -139,6 +151,8 @@ describe('VerdictAppealAddFiles', () => {
     mockReplace.mockReset()
     mockHandleUpload.mockReset()
     mockSendAppealNotification.mockReset()
+    mockToastError.mockReset()
+    mockRefreshCase.mockReset()
     mockSendAppealNotification.mockResolvedValue(true)
   })
 
@@ -170,6 +184,54 @@ describe('VerdictAppealAddFiles', () => {
       TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
       'verdict_appeal_id',
     )
+  })
+
+  it('tells the public prosecution office again, without uploading again, when telling it failed', async () => {
+    mockHandleUpload.mockImplementation(async (files, updateFile) => {
+      files.forEach((file: { name: string }) =>
+        updateFile(
+          { ...file, key: `s3/${file.name}`, percent: 100 },
+          `id-${file.name}`,
+        ),
+      )
+
+      return 'ALL_SUCCEEDED'
+    })
+    mockSendAppealNotification.mockResolvedValueOnce(false)
+    const { container } = renderPage(requestedCase())
+
+    await screen.findByTestId('continueButton')
+    const input = container.querySelector(
+      'input[name="verdictAppealDistrictCourtCaseFiles"]',
+    )
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error('No upload input')
+    }
+
+    await userEvent.upload(
+      input,
+      new File(['%PDF'], 'gogn.pdf', { type: 'application/pdf' }),
+    )
+    await userEvent.click(screen.getByTestId('continueButton'))
+
+    await waitFor(() =>
+      expect(mockToastError).toHaveBeenCalledWith(
+        'Ekki tókst að senda tilkynningu um gögnin',
+      ),
+    )
+    expect(screen.queryByText('Gögn hafa verið send')).not.toBeInTheDocument()
+    expect(mockRefreshCase).not.toHaveBeenCalled()
+    expect(screen.getByTestId('continueButton')).toHaveTextContent(
+      'Reyna aftur',
+    )
+
+    await userEvent.click(screen.getByTestId('continueButton'))
+
+    expect(await screen.findByText('Gögn hafa verið send')).toBeInTheDocument()
+    expect(mockSendAppealNotification).toHaveBeenCalledTimes(2)
+    expect(mockHandleUpload).toHaveBeenCalledTimes(1)
+    expect(mockRefreshCase).toHaveBeenCalledTimes(1)
   })
 
   it('heads the page with the district court case number and the case dates', async () => {
@@ -222,4 +284,13 @@ describe('VerdictAppealAddFiles', () => {
       expect(screen.queryByTestId('continueButton')).not.toBeInTheDocument()
     },
   )
+
+  it('waits, not sends the user back, while the case and features are loading', async () => {
+    renderPage(requestedCase(), UserRole.DISTRICT_COURT_JUDGE, [], true)
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('continueButton')).not.toBeInTheDocument(),
+    )
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
 })

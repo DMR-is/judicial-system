@@ -4,10 +4,7 @@ import router from 'next/router'
 
 import { AlertMessage, Box } from '@judicial/island-ui/core'
 import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
-import {
-  Feature,
-  isRulingOrDismissalCase,
-} from '@judicial/judicial-system/types'
+import { isRulingOrDismissalCase } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
 import {
   AllIndictmentCaseFiles,
@@ -276,9 +273,7 @@ const Completed: FC = () => {
                 />
               )}
             <VerdictAppealConclusion />
-            {features.includes(Feature.INDICTMENT_APPEAL) && (
-              <VerdictAppealFiles />
-            )}
+            <VerdictAppealFiles />
             <AllIndictmentCaseFiles />
             {isRulingOrFine && (
               <Box component="section">
