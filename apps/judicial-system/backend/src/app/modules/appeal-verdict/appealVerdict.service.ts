@@ -13,12 +13,17 @@ import { InjectConnection } from '@nestjs/sequelize'
 import type { Logger } from '@judicial/logging'
 import { LOGGER_PROVIDER } from '@judicial/logging'
 
+import {
+  formatDate,
+  getVerdictServiceStatusText,
+} from '@judicial/judicial-system/formatters'
 import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
   CaseFileCategory,
   DocumentDeliveryReceiverType,
   DocumentDeliverySupplementCode,
+  InstitutionType,
   isStandingVerdictAppellant,
   isVerdictInfoChanged,
   PoliceFileTypeCode,
@@ -28,8 +33,12 @@ import {
 } from '@judicial/judicial-system/types'
 
 import { getCaseFileHash } from '../../formatters'
-import { queueMessagesAfterCommit } from '../../middleware'
-import { standingVerdictAppellants } from '../appeal-case'
+import { queueMessagesAfterCommit, registerAfterCommit } from '../../middleware'
+import {
+  getVerdictAppealDefender,
+  standingVerdictAppellants,
+} from '../appeal-case'
+import { EventService } from '../event'
 import { FileService } from '../file'
 import { LawyerRegistryService } from '../lawyer-registry/lawyerRegistry.service'
 import { isFileTooLargeForPolice, PoliceService } from '../police'
@@ -39,6 +48,7 @@ import {
   Case,
   CaseRepositoryService,
   Defendant,
+  InstitutionRepositoryService,
 } from '../repository'
 import { InternalUpdateAppealVerdictDto } from './dto/internalUpdateAppealVerdict.dto'
 import { PoliceUpdateAppealVerdictDto } from './dto/policeUpdateAppealVerdict.dto'
@@ -71,12 +81,34 @@ export class AppealVerdictService {
   constructor(
     private readonly appealVerdictRepositoryService: AppealVerdictRepositoryService,
     private readonly caseRepositoryService: CaseRepositoryService,
+    private readonly institutionRepositoryService: InstitutionRepositoryService,
     private readonly fileService: FileService,
     private readonly policeService: PoliceService,
     private readonly lawyerRegistryService: LawyerRegistryService,
+    private readonly eventService: EventService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
     @InjectConnection() private readonly sequelize: Sequelize,
   ) {}
+
+  // The event announces a service status the database has accepted, so it is
+  // posted after the request's transaction has committed and never for an
+  // update that rolled back. A failed announcement is logged, not returned to
+  // the caller.
+  private announceServiceStatus(theCase: Case, appealVerdict: AppealVerdict) {
+    const { serviceStatus, serviceDate } = appealVerdict
+
+    if (!serviceStatus) {
+      return
+    }
+
+    registerAfterCommit(() =>
+      this.eventService.postEvent('APPEAL_VERDICT_SERVICE_STATUS', theCase, {
+        Varnaraðili: appealVerdict.defendantId,
+        Staða: getVerdictServiceStatusText(serviceStatus),
+        Birt: formatDate(serviceDate, 'dd.MM.y HH:mm') ?? 'ekki skráð',
+      }),
+    )
+  }
 
   findById(appealVerdictId: string, transaction?: Transaction) {
     return this.appealVerdictRepositoryService.findById(appealVerdictId, {
@@ -547,6 +579,33 @@ export class AppealVerdictService {
 
       const policeCaseNumbers = theCase.policeCaseNumbers?.filter(Boolean) ?? []
 
+      // The court that delivered the verdict, which the police show as its
+      // issuer. There is a single Court of Appeals institution.
+      const [courtOfAppeals] =
+        await this.institutionRepositoryService.findAllActive([
+          InstitutionType.COURT_OF_APPEALS,
+        ])
+
+      if (!courtOfAppeals) {
+        this.logger.warn(
+          `No active Court of Appeals institution, so COA verdict ${locked.id} is delivered without court supplements`,
+        )
+      }
+
+      const appealConclusion =
+        theCase.verdictAppealCase?.appealConclusion?.trim()
+      // The office of the prosecutor named below, so that the two belong to
+      // the same institution. Without an appeal prosecutor, the office that
+      // prosecuted the case.
+      const prosecutorOffice = theCase.appealProsecutor
+        ? theCase.appealProsecutor.institution?.name
+        : theCase.prosecutorsOffice?.name
+      // The defender who represents the defendant at the Court of Appeals:
+      // the confirmed appeal defender, the district court's confirmed
+      // defender until the Court of Appeals settles one, and no one once
+      // counsel is waived.
+      const defenderName = getVerdictAppealDefender(defendant)?.name
+
       // Re-read under the row lock after the S3 download. A correction that
       // committed in that gap drains the send. Committing the attempt date in
       // this same transaction means LOKE is only called once a correction can
@@ -647,13 +706,28 @@ export class AppealVerdictService {
                 },
               ]
             : []),
-          ...(theCase.prosecutorsOffice?.name
+          ...(prosecutorOffice
+            ? [{ code: 'PROSECUTOR_OFFICE', value: prosecutorOffice }]
+            : []),
+          ...(appealConclusion
+            ? [{ code: 'RULING', value: appealConclusion }]
+            : []),
+          ...(courtOfAppeals?.name
+            ? [{ code: 'COURT_INSTITUTION', value: courtOfAppeals.name }]
+            : []),
+          ...(courtOfAppeals?.address
+            ? [{ code: 'COURT_ADDRESS', value: courtOfAppeals.address }]
+            : []),
+          ...(theCase.appealProsecutor?.name
             ? [
                 {
-                  code: 'PROSECUTOR_OFFICE',
-                  value: theCase.prosecutorsOffice.name,
+                  code: 'PROSECUTOR_NAME',
+                  value: theCase.appealProsecutor.name,
                 },
               ]
+            : []),
+          ...(defenderName
+            ? [{ code: 'DEFENDER_NAME', value: defenderName }]
             : []),
         ],
       })
@@ -670,6 +744,17 @@ export class AppealVerdictService {
           },
           { transaction: writeTransaction },
         ),
+      )
+
+      // Posted once the police document id is committed, and not awaited: a
+      // failed announcement is logged and must not fail the delivery.
+      this.eventService.postEvent(
+        'APPEAL_VERDICT_DELIVERED_TO_POLICE',
+        theCase,
+        {
+          Varnaraðili: defendant.id,
+          'RLS auðkenni': createdDocument.externalPoliceDocumentId,
+        },
       )
 
       return { delivered: true }
@@ -694,6 +779,20 @@ export class AppealVerdictService {
       this.logger.error(
         'Error delivering appeal verdict to the national commissioners office',
         error,
+      )
+
+      // Reported to the Slack error channel, as a failed delivery of a district
+      // court verdict is: a missing ruling file, S3, the police call or
+      // recording the police id. The delivery is retried by the message
+      // handler, so this fires once per retry.
+      void this.eventService.postErrorEvent(
+        'Villa við að senda dóm Landsréttar til RLS',
+        {
+          caseId: theCase.id,
+          defendantId: defendant.id,
+          appealVerdictId: locked.id,
+        },
+        error instanceof Error ? error : new Error(String(error)),
       )
 
       throw error
@@ -735,13 +834,14 @@ export class AppealVerdictService {
   }
 
   async updatePoliceDelivery(
+    theCase: Case,
     appealVerdict: AppealVerdict,
     update: PoliceUpdateAppealVerdictDto,
     transaction: Transaction,
   ): Promise<AppealVerdict> {
     // Same as district verdict police update: persist appealDecision from the
     // police payload without inventing an appealDate here.
-    return this.appealVerdictRepositoryService.update(
+    const updated = await this.appealVerdictRepositoryService.update(
       appealVerdict.id,
       {
         serviceStatus: update.serviceStatus,
@@ -753,6 +853,12 @@ export class AppealVerdictService {
       },
       { transaction },
     )
+
+    if (updated.serviceStatus !== appealVerdict.serviceStatus) {
+      this.announceServiceStatus(theCase, updated)
+    }
+
+    return updated
   }
 
   // The defendant's own decision from the app. Unlike update, which staff use
@@ -855,6 +961,9 @@ export class AppealVerdictService {
         )
 
       if (recorded) {
+        // The row had no service status until now, so any status is news.
+        this.announceServiceStatus(theCase, recorded)
+
         updated.push(recorded)
       }
     }

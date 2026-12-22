@@ -4,6 +4,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Inject,
   Param,
   Patch,
@@ -21,10 +22,7 @@ import {
   AuditTrailService,
 } from '@judicial/judicial-system/audit-trail'
 import { TokenGuard } from '@judicial/judicial-system/auth'
-import {
-  messageEndpoint,
-  MessageType,
-} from '@judicial/judicial-system/message'
+import { messageEndpoint, MessageType } from '@judicial/judicial-system/message'
 import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { getOrCreateTransaction } from '../../middleware'
@@ -145,10 +143,33 @@ export class InternalAppealVerdictController {
     const transaction = await getOrCreateTransaction(this.sequelize)
 
     return this.appealVerdictService.updatePoliceDelivery(
+      theCase,
       appealVerdict,
       update,
       transaction,
     )
+  }
+
+  // Called through the xrd-api when the police show a delivered COA verdict
+  // in the digital mailbox, to fetch what the defendant must be told with it.
+  @UseGuards(ExternalPoliceAppealVerdictExistsGuard)
+  @Get('appeal-verdict/:policeDocumentId')
+  @ApiOkResponse({
+    description:
+      'Gets the defendant service information of a COA verdict delivered to the police',
+  })
+  getAppealVerdictSupplements(
+    @Param('policeDocumentId') policeDocumentId: string,
+    @CurrentAppealVerdict() appealVerdict: AppealVerdict,
+  ): Pick<AppealVerdict, 'serviceInformationForDefendant'> {
+    this.logger.debug(
+      `Get appeal verdict supplements for police document id ${policeDocumentId}`,
+    )
+
+    return {
+      serviceInformationForDefendant:
+        appealVerdict.serviceInformationForDefendant,
+    }
   }
 
   // The appeal decision is validated against the Court of Appeals ruling date
