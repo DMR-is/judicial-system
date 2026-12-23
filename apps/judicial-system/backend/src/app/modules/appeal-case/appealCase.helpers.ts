@@ -91,8 +91,9 @@ export const getVerdictAppealOutcomeOverride = (
       }
 
 // What is frozen once a verdict appeal is completed: what the court of appeals
-// recorded about how it ended, and the court's case number, bench and
-// assistant under which it was decided.
+// recorded about how it ended, and the court's case number, name for the
+// case, bench and assistant under which it was decided. The name is on the
+// letters of appointment, which are written anew each time they are fetched.
 const lockedCompletedVerdictAppealFields = [
   'appealRulingDecision',
   'appealRulingType',
@@ -101,6 +102,7 @@ const lockedCompletedVerdictAppealFields = [
   'appealRulingModifiedHistory',
   'verdictAppealStatus',
   'appealCaseNumber',
+  'courtOfAppealsCaseName',
   'appealAssistantId',
   'appealJudgeIds',
 ] as const

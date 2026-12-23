@@ -1391,6 +1391,17 @@ export class AppealCaseService {
       )
     }
 
+    // Only a verdict appeal is named by the court of appeals: its name is for
+    // the letters of appointment and the court's own screens of that appeal.
+    if (
+      update.courtOfAppealsCaseName !== undefined &&
+      appealCase.appealType !== AppealCaseType.VERDICT
+    ) {
+      throw new BadRequestException(
+        `Appeal case ${appealCase.id} is not a verdict appeal and has no case name of the court of appeals`,
+      )
+    }
+
     // The date an appeal ended is never cleared: a completed appeal and the
     // stamp on its ruling document both rest on it.
     if (update.appealRulingDate === null) {
@@ -1482,6 +1493,22 @@ export class AppealCaseService {
     if (receivesVerdictAppeal) {
       data.appealState = AppealCaseState.RECEIVED
       data.appealReceivedByCourtDate = nowFactory()
+    }
+
+    // The court registers a verdict appeal under the name the appeal summons
+    // gave it, unless it names the appeal itself. The name is kept as the
+    // court's own from the first case number on, so the appeal does not take
+    // a new name at the court when the public prosecution office goes on to
+    // draft or issue another summons.
+    if (
+      isVerdictAppeal &&
+      !appealCase.appealCaseNumber &&
+      Boolean(update.appealCaseNumber) &&
+      update.courtOfAppealsCaseName === undefined &&
+      !appealCase.courtOfAppealsCaseName &&
+      appealCase.caseName
+    ) {
+      data.courtOfAppealsCaseName = appealCase.caseName
     }
 
     let updatedAppealCase = appealCase

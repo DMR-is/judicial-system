@@ -7,11 +7,13 @@ import type {
 /**
  * What the Court of Appeals calls a verdict appeal.
  *
- * The court can give the appeal a name of its own. Until it does, the appeal
- * goes by the name the public prosecution office issued the appeal summons
- * with, and an older appeal that has none by every accused in the case - the
- * same fallback the letter of appointment uses. The court's name is only ever
- * read here: the summons keeps the name it was issued with.
+ * The court has a name of its own for the appeal from the moment it registers
+ * its case number: the name of the appeal summons, kept as the court's, or
+ * the one the court gives instead. Before that, and for an appeal registered
+ * without one, the appeal goes by the name the public prosecution office
+ * issued the summons with, and an older appeal that has none by every accused
+ * in the case - the same fallback the letter of appointment uses. The court's
+ * name is only ever read here: the summons keeps the name it was issued with.
  *
  * An empty name of the court's own is returned as it is rather than read
  * through. It is never stored, so it is the field cleared on the registration

@@ -226,8 +226,8 @@ describe('VerdictAppealRegistration', () => {
   })
 
   // The field opens on the name of the appeal summons. Leaving it as it is
-  // saves nothing, so the appeal keeps following the summons; a change is
-  // saved as the court's own name and never as the name of the summons.
+  // saves nothing; a change is saved as the court's own name and never as
+  // the name of the summons.
   it('opens on the name of the summons and saves a change as its own', async () => {
     renderPage()
 
@@ -253,6 +253,46 @@ describe('VerdictAppealRegistration', () => {
         { courtOfAppealsCaseName: 'Ákæruvaldið gegn X o.fl.' },
       ),
     )
+  })
+
+  // The server ends on whichever save reaches it last, so a name put back
+  // while its change is still out has to follow that change.
+  it('saves the name again when it is put back while a change is being saved', async () => {
+    mockUpdateAppealCase.mockReturnValueOnce(new Promise(() => undefined))
+    renderPage()
+
+    const caseName = screen.getByLabelText(/Heiti máls/)
+
+    await userEvent.click(caseName)
+    fireEvent.blur(caseName, { target: { value: 'Ákæruvaldið gegn X' } })
+    fireEvent.blur(caseName, {
+      target: { value: 'Ákæruvaldið gegn Gervimanni' },
+    })
+
+    await waitFor(() =>
+      expect(mockUpdateAppealCase).toHaveBeenLastCalledWith(
+        'case-id',
+        'verdict-appeal',
+        { courtOfAppealsCaseName: 'Ákæruvaldið gegn Gervimanni' },
+      ),
+    )
+    expect(mockUpdateAppealCase).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends a name again when saving it failed', async () => {
+    mockUpdateAppealCase.mockResolvedValueOnce(undefined)
+    renderPage()
+
+    const caseName = screen.getByLabelText(/Heiti máls/)
+
+    await userEvent.click(caseName)
+    fireEvent.blur(caseName, { target: { value: 'Ákæruvaldið gegn X' } })
+
+    await waitFor(() => expect(mockUpdateAppealCase).toHaveBeenCalledTimes(1))
+
+    fireEvent.blur(caseName, { target: { value: 'Ákæruvaldið gegn X' } })
+
+    await waitFor(() => expect(mockUpdateAppealCase).toHaveBeenCalledTimes(2))
   })
 
   it('moves on to the defender step without a bench', async () => {

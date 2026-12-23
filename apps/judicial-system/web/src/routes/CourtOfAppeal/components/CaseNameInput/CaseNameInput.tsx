@@ -18,8 +18,9 @@ interface Props {
 
 /**
  * The name the Court of Appeals gives a verdict appeal. It opens on the name
- * the public prosecution office issued the appeal summons with, and what the
- * court saves here stays at the court: the summons keeps its own name.
+ * the public prosecution office issued the appeal summons with, which the
+ * court keeps as its own once it registers its case number. What the court
+ * saves here stays at the court: the summons keeps its own name.
  */
 const CaseNameInput: FC<Props> = ({ appealCase }) => {
   const { workingCase, setWorkingCase } = useContext(FormContext)
@@ -28,9 +29,8 @@ const CaseNameInput: FC<Props> = ({ appealCase }) => {
   const caseName = getCourtOfAppealsCaseName(appealCase, workingCase.defendants)
   // The name as the server has it: read as the field is entered, unless it
   // holds a change that has not been saved, and moved on as each save is
-  // sent. A name left as it was, or typed back to what it was, is not saved,
-  // so an appeal the court has not renamed keeps following the name of the
-  // summons. A save that fails puts it back, so the next time the field is
+  // sent. A name left as it was, or typed back to what it was, is not sent
+  // again. A save that fails puts it back, so the next time the field is
   // left the name is sent again.
   const savedCaseName = useRef<string | undefined>(undefined)
   const hasUnsavedChange = useRef(false)
