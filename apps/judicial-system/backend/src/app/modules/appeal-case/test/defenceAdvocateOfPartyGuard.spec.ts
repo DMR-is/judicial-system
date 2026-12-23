@@ -20,24 +20,23 @@ describe('DefenceAdvocateOfPartyGuard', () => {
 
   const ownDefendant = {
     id: 'own-defendant-id',
-    isDefenderChoiceConfirmed: true,
-    defenderNationalId: '0101302989',
+    isAppealDefenderConfirmed: true,
+    appealDefenderNationalId: '0101302989',
   }
 
   const ownClaimant = {
     id: 'own-claimant-id',
-    hasSpokesperson: true,
-    isSpokespersonConfirmed: true,
-    spokespersonNationalId: '0101302989',
+    isAppealSpokespersonConfirmed: true,
+    appealSpokespersonNationalId: '0101302989',
   }
 
-  it('lets a defender at their own client', () => {
+  it('lets a confirmed appeal defender at their own client', () => {
     expect(
       activate({ user: { currentUser: defender }, defendant: ownDefendant }),
     ).toBe(true)
   })
 
-  it('lets a spokesperson at their own claimant', () => {
+  it('lets a confirmed appeal spokesperson at their own claimant', () => {
     expect(
       activate({ user: { currentUser: defender }, civilClaimant: ownClaimant }),
     ).toBe(true)
@@ -47,66 +46,58 @@ describe('DefenceAdvocateOfPartyGuard', () => {
     expect(() =>
       activate({
         user: { currentUser: defender },
-        defendant: { ...ownDefendant, defenderNationalId: '0909713459' },
+        defendant: { ...ownDefendant, appealDefenderNationalId: '0909713459' },
       }),
     ).toThrow(ForbiddenException)
   })
 
-  // A defender picked but not yet confirmed by either court does not act
-  // for the party.
-  it('keeps an unconfirmed defender away', () => {
+  // The letter is the court of appeals' own: an advocate who only had the
+  // party's case in the district court is not let at it.
+  it('keeps a defender the district court confirmed away', () => {
     expect(() =>
       activate({
         user: { currentUser: defender },
-        defendant: { ...ownDefendant, isDefenderChoiceConfirmed: false },
-      }),
-    ).toThrow(ForbiddenException)
-  })
-
-  it('lets a confirmed appeal defender at their own client', () => {
-    expect(
-      activate({
-        user: { currentUser: defender },
         defendant: {
-          id: 'appeal-defendant-id',
+          id: 'district-defendant-id',
+          isDefenderChoiceConfirmed: true,
+          defenderNationalId: '0101302989',
           isAppealDefenderConfirmed: true,
-          appealDefenderNationalId: '0101302989',
-        },
-      }),
-    ).toBe(true)
-  })
-
-  it('keeps an unconfirmed appeal defender away', () => {
-    expect(() =>
-      activate({
-        user: { currentUser: defender },
-        defendant: {
-          id: 'appeal-defendant-id',
-          isAppealDefenderConfirmed: false,
-          appealDefenderNationalId: '0101302989',
+          appealDefenderNationalId: '0909713459',
         },
       }),
     ).toThrow(ForbiddenException)
   })
 
-  it('keeps a waived appeal defender away', () => {
+  it('keeps a spokesperson the district court confirmed away', () => {
     expect(() =>
       activate({
         user: { currentUser: defender },
-        defendant: {
-          id: 'appeal-defendant-id',
-          isAppealDefenderConfirmed: true,
-          isAppealDefenderWaived: true,
-          appealDefenderNationalId: '0101302989',
+        civilClaimant: {
+          id: 'district-claimant-id',
+          hasSpokesperson: true,
+          isSpokespersonConfirmed: true,
+          spokespersonNationalId: '0101302989',
         },
       }),
     ).toThrow(ForbiddenException)
   })
 
   it.each([
-    ['not confirmed', { isSpokespersonConfirmed: false }],
-    ['not recorded', { hasSpokesperson: false }],
-  ])('keeps a spokesperson away when they are %s', (_name, fields) => {
+    ['unconfirmed', { isAppealDefenderConfirmed: false }],
+    ['waived', { isAppealDefenderWaived: true }],
+  ])('keeps an appeal defender away when they are %s', (_name, fields) => {
+    expect(() =>
+      activate({
+        user: { currentUser: defender },
+        defendant: { ...ownDefendant, ...fields },
+      }),
+    ).toThrow(ForbiddenException)
+  })
+
+  it.each([
+    ['unconfirmed', { isAppealSpokespersonConfirmed: false }],
+    ['removed', { hasAppealSpokesperson: false }],
+  ])('keeps an appeal spokesperson away when they are %s', (_name, fields) => {
     expect(() =>
       activate({
         user: { currentUser: defender },
@@ -119,65 +110,40 @@ describe('DefenceAdvocateOfPartyGuard', () => {
     expect(() =>
       activate({
         user: { currentUser: defender },
-        civilClaimant: { ...ownClaimant, spokespersonNationalId: '0909713459' },
-      }),
-    ).toThrow(ForbiddenException)
-  })
-
-  it('lets a confirmed appeal spokesperson at their own claimant', () => {
-    expect(
-      activate({
-        user: { currentUser: defender },
         civilClaimant: {
-          id: 'appeal-claimant-id',
-          isAppealSpokespersonConfirmed: true,
-          appealSpokespersonNationalId: '0101302989',
-        },
-      }),
-    ).toBe(true)
-  })
-
-  it('keeps a removed appeal spokesperson away', () => {
-    expect(() =>
-      activate({
-        user: { currentUser: defender },
-        civilClaimant: {
-          id: 'appeal-claimant-id',
-          hasAppealSpokesperson: false,
-          isAppealSpokespersonConfirmed: true,
-          appealSpokespersonNationalId: '0101302989',
+          ...ownClaimant,
+          appealSpokespersonNationalId: '0909713459',
         },
       }),
     ).toThrow(ForbiddenException)
   })
 
-  // The defence answers every civil claim on the case, so any defender on
-  // the case sees every spokesperson's letter, whoever the claim is against.
-  it("lets any defender on the case at a spokesperson's letter", () => {
+  // The defence answers every civil claim in the appeal, so any defender
+  // confirmed for it sees every spokesperson's letter, whoever the claim is
+  // against.
+  it("lets any appeal defender on the case at a spokesperson's letter", () => {
     expect(
       activate({
         user: { currentUser: defender },
         case: { defendants: [ownDefendant] },
         civilClaimant: {
           ...ownClaimant,
-          spokespersonNationalId: '0909713459',
-          defendantIds: ['other-defendant-id'],
+          appealSpokespersonNationalId: '0909713459',
         },
       }),
     ).toBe(true)
   })
 
   it.each([
-    ['an unconfirmed defender', { isDefenderChoiceConfirmed: false }],
     [
-      'a waived appeal defender',
+      'a defender the district court confirmed',
       {
-        isDefenderChoiceConfirmed: false,
-        isAppealDefenderConfirmed: true,
-        isAppealDefenderWaived: true,
-        appealDefenderNationalId: '0101302989',
+        isDefenderChoiceConfirmed: true,
+        defenderNationalId: '0101302989',
+        appealDefenderNationalId: '0909713459',
       },
     ],
+    ['a waived appeal defender', { isAppealDefenderWaived: true }],
   ])(
     "keeps %s on the case away from a spokesperson's letter",
     (_name, fields) => {
@@ -187,7 +153,7 @@ describe('DefenceAdvocateOfPartyGuard', () => {
           case: { defendants: [{ ...ownDefendant, ...fields }] },
           civilClaimant: {
             ...ownClaimant,
-            spokespersonNationalId: '0909713459',
+            appealSpokespersonNationalId: '0909713459',
           },
         }),
       ).toThrow(ForbiddenException)
@@ -214,7 +180,10 @@ describe('DefenceAdvocateOfPartyGuard', () => {
     expect(
       activate({
         user: { currentUser: { role: UserRole.PUBLIC_PROSECUTOR_STAFF } },
-        defendant: { ...ownDefendant, defenderNationalId: '0909713459' },
+        defendant: {
+          ...ownDefendant,
+          appealDefenderNationalId: '0909713459',
+        },
       }),
     ).toBe(true)
   })

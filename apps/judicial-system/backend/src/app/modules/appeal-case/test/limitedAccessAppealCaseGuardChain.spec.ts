@@ -129,9 +129,10 @@ const receivedCustodyCase = (caseId: string) =>
     decision: undefined,
   } as Case)
 
-// A completed indictment case with a confirmed defender on its defendant and
-// a confirmed spokesperson on its civil claimant: each reads it, and each
-// reads their own party's appointment letter.
+// A completed indictment case with a defender on its defendant and a
+// spokesperson on its civil claimant, both confirmed by the district court
+// and by the court of appeals: each reads it, and each reads the letter the
+// court of appeals appointed them by.
 const completedIndictmentCase = (caseId: string) =>
   ({
     id: caseId,
@@ -143,6 +144,8 @@ const completedIndictmentCase = (caseId: string) =>
         caseId,
         isDefenderChoiceConfirmed: true,
         defenderNationalId,
+        isAppealDefenderConfirmed: true,
+        appealDefenderNationalId: defenderNationalId,
       } as Defendant,
     ],
     civilClaimants: [
@@ -152,6 +155,8 @@ const completedIndictmentCase = (caseId: string) =>
         hasSpokesperson: true,
         isSpokespersonConfirmed: true,
         spokespersonNationalId,
+        isAppealSpokespersonConfirmed: true,
+        appealSpokespersonNationalId: spokespersonNationalId,
       } as CivilClaimant,
     ],
   } as Case)

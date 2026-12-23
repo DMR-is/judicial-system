@@ -726,22 +726,24 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
       )
     })
 
-    it('should still request the letter for a district defender without case-file access', async () => {
-      const representedDefendant = makeDefendant({
-        id: 'defendant-1',
-        caseFilesSharedWithDefender: false,
-      })
+    // The letters are the court of appeals' own, so the zip of an advocate
+    // who only had the case in the district court carries none of them.
+    it('should leave every letter out for a defender who only had the case in the district court', async () => {
       const theCase = makeIndictmentCase({
-        defendants: [representedDefendant],
+        defendants: [
+          makeDefendant({
+            id: 'defendant-1',
+            appealDefenderNationalId: '0202020202',
+            isAppealDefenderConfirmed: true,
+            appealDefenderName: 'Other Defender',
+          }),
+        ],
+        civilClaimants: [{ id: 'claimant-1' } as CivilClaimant],
       })
 
       await limitedAccessCaseService.getAllFilesZip(theCase, user, transaction)
 
-      expect(mockPdfService.getIndictmentPdf).not.toHaveBeenCalled()
-      expect(mockAppealAppointmentLetterService.getPdf).toHaveBeenCalledWith(
-        theCase,
-        { defendant: representedDefendant },
-      )
+      expect(mockAppealAppointmentLetterService.getPdf).not.toHaveBeenCalled()
     })
 
     it("should not request another defendant's appointment letter", async () => {
@@ -772,10 +774,9 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
       ).not.toHaveBeenCalledWith(theCase, { defendant: otherDefendant })
     })
 
-    // The defence answers every civil claim on the case, so every
-    // spokesperson's letter goes in a defender's zip - but only a defender
-    // the court has confirmed.
-    it("should request every spokesperson's letter for a defender on the case", async () => {
+    // The defence answers every civil claim in the appeal, so every
+    // spokesperson's letter goes in the zip of a defender confirmed for it.
+    it("should request every spokesperson's letter for an appeal defender on the case", async () => {
       const claimOnClient = {
         id: 'claimant-1',
         defendantIds: ['defendant-1'],
@@ -785,7 +786,13 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
         defendantIds: ['defendant-2'],
       } as CivilClaimant
       const theCase = makeIndictmentCase({
-        defendants: [makeDefendant({ id: 'defendant-1' })],
+        defendants: [
+          makeDefendant({
+            id: 'defendant-1',
+            appealDefenderNationalId: defenderNationalId,
+            isAppealDefenderConfirmed: true,
+          }),
+        ],
         civilClaimants: [claimOnClient, claimOnOther],
       })
 
@@ -799,17 +806,6 @@ describe('LimitedAccessCaseService - getAllFilesZip', () => {
         theCase,
         { civilClaimant: claimOnOther },
       )
-    })
-
-    it("should not request a spokesperson's letter for a defender the court has not confirmed", async () => {
-      const theCase = makeIndictmentCase({
-        defendants: [makeDefendant({ isDefenderChoiceConfirmed: false })],
-        civilClaimants: [{ id: 'claimant-1' } as CivilClaimant],
-      })
-
-      await limitedAccessCaseService.getAllFilesZip(theCase, user, transaction)
-
-      expect(mockAppealAppointmentLetterService.getPdf).not.toHaveBeenCalled()
     })
   })
 })

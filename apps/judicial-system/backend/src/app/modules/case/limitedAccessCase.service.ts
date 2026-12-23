@@ -538,16 +538,19 @@ export class LimitedAccessCaseService {
       }
     }
 
-    // Outside the indictment case-file gate: a district defender without
-    // shared case files can still download their appointment letter alone,
-    // so the zip should include it too. Same party predicates as the
-    // limited-access appointment-letter route.
+    // Outside the indictment case-file gate, on the same party predicates as
+    // the limited-access appointment-letter route: the letter goes to the
+    // advocates the court of appeals confirmed, not to those who only had the
+    // case in the district court.
     if (isIndictmentCase(theCase.type)) {
+      const isAppealDefenderOnCase =
+        Defendant.isConfirmedAppealDefenderOfDefendant(
+          user.nationalId,
+          theCase.defendants,
+        )
+
       for (const defendant of theCase.defendants ?? []) {
         if (
-          Defendant.isConfirmedDefenderOfDefendant(user.nationalId, [
-            defendant,
-          ]) ||
           Defendant.isConfirmedAppealDefenderOfDefendant(user.nationalId, [
             defendant,
           ])
@@ -564,18 +567,11 @@ export class LimitedAccessCaseService {
 
       for (const civilClaimant of theCase.civilClaimants ?? []) {
         if (
-          CivilClaimant.isConfirmedSpokespersonOfCivilClaimant(
-            user.nationalId,
-            [civilClaimant],
-          ) ||
           CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
             user.nationalId,
             [civilClaimant],
           ) ||
-          Defendant.isConfirmedDefenderOnCase(
-            user.nationalId,
-            theCase.defendants,
-          )
+          isAppealDefenderOnCase
         ) {
           promises.push(
             this.tryAddAppealAppointmentLetterToFilesToZip(

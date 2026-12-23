@@ -1578,7 +1578,16 @@ describe('CaseInterceptor - verdict appeal outcome', () => {
     mockRequest.mockImplementationOnce(() => ({ user: { currentUser } }))
     mockHandle.mockReturnValueOnce(
       of({
-        ...makeCase([]),
+        // The defence user is the appeal defender: a defender who only had
+        // the case in the district court is not presented with the appeal.
+        ...makeCase([
+          {
+            ...makeDefendant(nationalId),
+            id: 'defendant',
+            isAppealDefenderConfirmed: true,
+            appealDefenderNationalId: nationalId,
+          },
+        ]),
         verdictAppealCase: {
           ...verdictAppealCase,
           toJSON: () => verdictAppealCase,
@@ -2066,6 +2075,102 @@ describe('CaseInterceptor - verdictAppealCase party filter', () => {
       defendantId: undefined,
       civilClaimantId: undefined,
     })
+  })
+
+  // The district defender follows whether the verdict was appealed, and may
+  // ask for the appeal to be withdrawn. What the appeal produces before the
+  // court of appeals is for the advocates that court confirmed.
+  it('tells a defender who only had the case in the district court that the verdict was appealed, and nothing of the appeal itself', async () => {
+    const ownAppeal = {
+      id: 'own_appeal',
+      defendantId: 'own_defendant',
+      eventType: AppealEventType.APPEALED,
+      created: new Date('2026-11-01T12:00:00.000Z'),
+    }
+    const ownWithdrawalRequest = {
+      id: 'own_withdrawal_request',
+      defendantId: 'own_defendant',
+      eventType: AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+      created: new Date('2026-11-02T12:00:00.000Z'),
+    }
+    // Confirmed by the court but not released: read as received, as it is
+    // for everyone outside the court.
+    const theCase = makeIndictmentWithVerdictAppeal(
+      AppealCaseState.READY_TO_COMPLETE,
+    )
+    theCase.defendants[0] = {
+      ...makeDefendant(nationalId),
+      id: 'own_defendant',
+    } as typeof theCase.defendants[number]
+    theCase.verdictAppealCase.appealEventLogs.push(
+      ownAppeal,
+      ownWithdrawalRequest,
+    )
+    mockRequest.mockImplementationOnce(() => ({
+      user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+    }))
+    mockHandle.mockReturnValueOnce(of(theCase))
+
+    const interceptor = new CaseInterceptor({
+      findOriginalAncestorId: (c: { id?: string }) => Promise.resolve(c.id),
+    } as unknown as CaseRepositoryService)
+
+    const result = (await firstValueFrom(
+      interceptor.intercept(
+        {
+          switchToHttp: () => ({ getRequest: mockRequest }),
+        } as unknown as ExecutionContext,
+        { handle: mockHandle } as unknown as CallHandler,
+      ),
+    )) as { verdictAppealCase: unknown }
+
+    expect(result.verdictAppealCase).toEqual({
+      id: 'verdict_appeal_case_id',
+      appealState: AppealCaseState.RECEIVED,
+      appealEventLogs: [ownAppeal, ownWithdrawalRequest],
+    })
+  })
+
+  // Confirmed for one defendant's appeal, and the district defender of
+  // another: the second defendant's deadline is not theirs, while the appeal
+  // of that defendant's verdict still is, in full.
+  it('scopes deadlines to the parties the court of appeals confirmed the defender for', async () => {
+    const theCase = makeIndictmentWithVerdictAppeal()
+    theCase.defendants[1] = {
+      ...makeDefendant(nationalId),
+      id: 'other_defendant',
+      isAppealDefenderConfirmed: true,
+      appealDefenderNationalId: otherNationalId,
+    }
+    mockRequest.mockImplementationOnce(() => ({
+      user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+    }))
+    mockHandle.mockReturnValueOnce(of(theCase))
+
+    const interceptor = new CaseInterceptor({
+      findOriginalAncestorId: (c: { id?: string }) => Promise.resolve(c.id),
+    } as unknown as CaseRepositoryService)
+
+    const result = (await firstValueFrom(
+      interceptor.intercept(
+        {
+          switchToHttp: () => ({ getRequest: mockRequest }),
+        } as unknown as ExecutionContext,
+        { handle: mockHandle } as unknown as CallHandler,
+      ),
+    )) as {
+      verdictAppealCase: {
+        statementDeadlines: { id: string }[]
+        appealEventLogs: { id: string }[]
+      }
+    }
+
+    expect(
+      result.verdictAppealCase.statementDeadlines.map((d) => d.id),
+    ).toEqual(['own_deadline'])
+    expect(result.verdictAppealCase.appealEventLogs).toContainEqual(
+      coDefendantProsecutionAppeal,
+    )
   })
 
   it('strips filer identity from co-party verdict-appeal statement files', async () => {
