@@ -29,6 +29,7 @@ import {
 import {
   AppealSummonsAction,
   canPerformAppealSummonsAction,
+  canSeeAppealSummonsServiceCertificate,
   indictmentCases,
   type User,
 } from '@judicial/judicial-system/types'
@@ -53,12 +54,20 @@ import {
   CurrentCase,
   PdfService,
 } from '../case'
-import { AppealSummons, Case } from '../repository'
+import {
+  AppealSummons,
+  AppealSummonsServiceRecipient,
+  Case,
+} from '../repository'
 import { CreateAppealSummonsDto } from './dto/createAppealSummons.dto'
 import { PreviewAppealSummonsDto } from './dto/previewAppealSummons.dto'
 import { SendAppealSummonsToServiceDto } from './dto/sendAppealSummonsToService.dto'
-import { CurrentAppealSummons } from './guards/appealSummons.decorator'
+import {
+  CurrentAppealSummons,
+  CurrentAppealSummonsService,
+} from './guards/appealSummons.decorator'
 import { AppealSummonsExistsGuard } from './guards/appealSummonsExists.guard'
+import { AppealSummonsServiceExistsGuard } from './guards/appealSummonsServiceExists.guard'
 import { DeleteAppealSummonsResponse } from './models/deleteAppealSummons.response'
 import { AppealSummonsService } from './appealSummons.service'
 
@@ -71,8 +80,8 @@ import { AppealSummonsService } from './appealSummons.service'
 // until the request's transaction commits.
 //
 // That guard cannot sit at class level: confirm awaits an upload to S3 inside
-// a transaction of its own, and getPdf and preview only read, so those three
-// keep the plain exists guard - a lock held across an external call, or taken
+// a transaction of its own, and the pdf routes only read, so those keep the
+// plain exists guard - a lock held across an external call, or taken
 // for a read, is exactly what the locking guard must not do. Every route
 // therefore lists its own exists guard first, and CaseTypeGuard and the access
 // guard move with it: both decide from request.case, so they have to follow
@@ -82,7 +91,7 @@ import { AppealSummonsService } from './appealSummons.service'
 // every rule on this controller is a bare user role with no canActivate: none
 // reads request.case, so a caller a route has no rule for is turned away
 // before any case row is locked. appealSummonsGuardChain.spec.ts runs the
-// seven chains.
+// chains.
 @Controller('api/case/:caseId/appealSummons')
 @ApiTags('appeal summonses')
 @UseGuards(JwtAuthUserGuard, RolesGuard)
@@ -394,6 +403,57 @@ export class AppealSummonsController {
       theCase,
       user,
       summons,
+    )
+
+    res.end(pdf)
+  }
+
+  // A read: no lock. prosecutorRule admits every prosecutor and is narrowed to
+  // the public prosecutor's office in the handler.
+  @UseGuards(
+    CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    CaseReadGuard,
+    AppealSummonsExistsGuard,
+    AppealSummonsServiceExistsGuard,
+  )
+  @RolesRules(
+    publicProsecutorStaffRule,
+    prosecutorRule,
+    courtOfAppealsJudgeRule,
+    courtOfAppealsRegistrarRule,
+    courtOfAppealsAssistantRule,
+  )
+  @Get(':appealSummonsId/service/:serviceId/serviceCertificate')
+  @Header('Content-Type', 'application/pdf')
+  @ApiOkResponse({
+    content: { 'application/pdf': {} },
+    description:
+      'Gets the service certificate of an appeal summons for a given recipient as a pdf document',
+  })
+  async getServiceCertificatePdf(
+    @Param('caseId') caseId: string,
+    @Param('appealSummonsId') appealSummonsId: string,
+    @Param('serviceId') serviceId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentAppealSummons() summons: AppealSummons,
+    @CurrentAppealSummonsService() service: AppealSummonsServiceRecipient,
+    @CurrentHttpUser() user: User,
+    @Res() res: Response,
+  ): Promise<void> {
+    this.logger.debug(
+      `Getting the certificate of service ${serviceId} of appeal summons ${appealSummonsId} of case ${caseId} as a pdf document`,
+    )
+
+    if (!canSeeAppealSummonsServiceCertificate(summons, service, user)) {
+      throw new ForbiddenException(
+        `User ${user.id} cannot open the certificate of service ${serviceId} of appeal summons ${appealSummonsId}`,
+      )
+    }
+
+    const pdf = await this.pdfService.getAppealSummonsServiceCertificatePdf(
+      theCase,
+      service,
     )
 
     res.end(pdf)

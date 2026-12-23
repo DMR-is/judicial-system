@@ -8,6 +8,7 @@ import {
   AppealSummonsAppellantSide,
   InstitutionType,
   UserRole,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
@@ -16,6 +17,7 @@ import { PdfService } from '../../case'
 import {
   AppealEventLog,
   AppealSummons,
+  AppealSummonsServiceRecipient,
   Case,
   Defendant,
 } from '../../repository'
@@ -124,6 +126,66 @@ describe('AppealSummonsController - PDF', () => {
       sentSummons,
     )
     expect(res.end).toHaveBeenCalledWith(pdf)
+  })
+
+  describe('service certificate', () => {
+    const serviceId = uuid()
+    const service = {
+      id: serviceId,
+      defendantId,
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate: new Date(),
+    } as AppealSummonsServiceRecipient
+    const certificate = Buffer.from('service certificate')
+
+    const getServiceCertificatePdf = (institutionType: InstitutionType) => {
+      const end = jest.fn()
+
+      ;(
+        mockPdfService.getAppealSummonsServiceCertificatePdf as jest.Mock
+      ).mockResolvedValue(certificate)
+
+      const request = appealSummonsController.getServiceCertificatePdf(
+        caseId,
+        summonsId,
+        serviceId,
+        theCase,
+        summons,
+        service,
+        {
+          id: uuid(),
+          name: 'Test Sækjandi',
+          title: 'saksóknari',
+          role: UserRole.PROSECUTOR,
+          institution: { type: institutionType },
+        } as never,
+        { end } as unknown as Response,
+      )
+
+      return { request, end }
+    }
+
+    it('rejects a prosecutor of a district prosecutor office', async () => {
+      const { request } = getServiceCertificatePdf(
+        InstitutionType.DISTRICT_PROSECUTORS_OFFICE,
+      )
+
+      await expect(request).rejects.toThrow(ForbiddenException)
+
+      expect(
+        mockPdfService.getAppealSummonsServiceCertificatePdf,
+      ).not.toHaveBeenCalled()
+    })
+
+    it('returns the pdf to a prosecutor of the public prosecutor office', async () => {
+      const { request, end } = getServiceCertificatePdf(
+        InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+      )
+
+      await request
+
+      expect(end).toHaveBeenCalledWith(certificate)
+    })
   })
 
   it('re-derives appellant side for preview, even if the client sends defence', async () => {

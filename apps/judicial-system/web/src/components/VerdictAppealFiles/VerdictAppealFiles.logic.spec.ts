@@ -31,6 +31,7 @@ import {
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
   getAppealSummonsServiceBanners,
+  getAppealSummonsServiceCertificateRows,
   getAppealSummonsServiceRecipientOptions,
   getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
@@ -1467,6 +1468,62 @@ describe('getAppealSummonsServiceBanners', () => {
         type: 'error',
         title: 'Birting áfrýjunarstefnu mistókst – Jón Jónsson',
         message: 'Fannst ekki',
+      },
+    ])
+  })
+})
+
+describe('getAppealSummonsServiceCertificateRows', () => {
+  const workingCase = {
+    defendants: [
+      { id: 'd1', name: 'Fyrri Prófunarson' },
+      { id: 'd2', name: 'Seinni Prófunarson' },
+      { id: 'd3', name: 'Þriðji Prófunarson' },
+    ],
+    civilClaimants: [{ id: 'c1', name: 'Krafa Kröfudóttir' }],
+  } as WorkingCase
+
+  const summons = {
+    services: [
+      {
+        id: 'failed',
+        defendantId: 'd1',
+        serviceStatus: VerdictServiceStatus.FAILED,
+        serviceDate: '2026-06-06T10:00:00.000Z',
+      },
+      { id: 'pending', defendantId: 'd3' },
+      {
+        id: 'served',
+        defendantId: 'd2',
+        serviceStatus: VerdictServiceStatus.IN_PERSON,
+        serviceDate: '2026-06-06T10:00:00.000Z',
+      },
+      {
+        id: 'legal_paper',
+        civilClaimantId: 'c1',
+        serviceStatus: VerdictServiceStatus.LEGAL_PAPER,
+        serviceDate: '2026-06-10T12:00:00.000Z',
+      },
+    ],
+  }
+
+  it('lists a certificate per recipient the summons was served on', () => {
+    expect(
+      getAppealSummonsServiceCertificateRows(
+        workingCase,
+        summons,
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      ),
+    ).toEqual([
+      {
+        serviceId: 'served',
+        title: 'Birtingarvottorð áfrýjunarstefnu Seinni Prófunarson.pdf',
+        servedAt: expect.stringMatching(/^06\.06\.2026 kl\. \d{2}:\d{2}$/),
+      },
+      {
+        serviceId: 'legal_paper',
+        title: 'Birtingarvottorð áfrýjunarstefnu Krafa Kröfudóttir.pdf',
+        servedAt: '10.06.2026',
       },
     ])
   })
