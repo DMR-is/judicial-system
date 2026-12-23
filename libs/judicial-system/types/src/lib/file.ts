@@ -39,6 +39,8 @@ export enum CaseFileCategory {
   DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE = 'DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE', // Verjandi / réttargæslumaður: Fylgigögn greinargerðar í áfrýjun
   DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE = 'DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE', // Héraðsdómur: Gögn til ríkissaksóknara í áfrýjun
   PROSECUTOR_VERDICT_APPEAL_CASE_FILE = 'PROSECUTOR_VERDICT_APPEAL_CASE_FILE', // Ríkissaksóknari: Gögn í áfrýjun til Landsréttar
+  PROSECUTOR_VERDICT_APPEAL_ADDITIONAL_FILE = 'PROSECUTOR_VERDICT_APPEAL_ADDITIONAL_FILE', // Ákæruvald: Viðbótargögn í áfrýjun til Landsréttar
+  DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE = 'DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE', // Verjandi / réttargæslumaður: Viðbótargögn í áfrýjun til Landsréttar
   INDEPENDENT_DEFENDANT_CASE_FILE = 'INDEPENDENT_DEFENDANT_CASE_FILE', // Varnaraðili: Innsend gögn í dómsal
   CIVIL_CLAIMANT_LEGAL_SPOKESPERSON_CASE_FILE = 'CIVIL_CLAIMANT_LEGAL_SPOKESPERSON_CASE_FILE', // Lögmaður: Innsend gögn í dómsal
   CIVIL_CLAIMANT_SPOKESPERSON_CASE_FILE = 'CIVIL_CLAIMANT_SPOKESPERSON_CASE_FILE', // Réttargæslumaður: Innsend gögn í dómsal
@@ -132,6 +134,23 @@ export const isProsecutionVerdictAppealCaseFileCategory = (
     category as CaseFileCategory,
   )
 
+// The additional files (viðbótargögn) the parties to a verdict appeal add
+// while the court of appeals has it: the appeal prosecutor's, and those of the
+// advocates the court of appeals has confirmed. They belong to the appeal as a
+// whole and everyone on it sees them all. The DEFENDANT_ category serves the
+// civil claimants too; the file's party ids say whose advocate added it. Once
+// added a file stays: nobody deletes one.
+export const verdictAppealAdditionalFileCategories = [
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ADDITIONAL_FILE,
+  CaseFileCategory.DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE,
+]
+
+export const isVerdictAppealAdditionalFileCategory = (
+  category?: string | null,
+): boolean =>
+  Boolean(category) &&
+  verdictAppealAdditionalFileCategories.includes(category as CaseFileCategory)
+
 // Everything a party, or the public prosecution office on the appeal's
 // behalf, files in a verdict appeal. The files the district court sends the
 // office, such as the court record with transcribed depositions, are for the
@@ -140,6 +159,7 @@ export const verdictAppealFileCategories = [
   ...verdictAppealDeclarationFileCategories,
   ...verdictAppealStatementFileCategories,
   ...prosecutionVerdictAppealCaseFileCategories,
+  ...verdictAppealAdditionalFileCategories,
 ]
 
 // Kæra files are delivered to the court of appeals as soon as it registers its

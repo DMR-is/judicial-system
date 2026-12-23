@@ -13,6 +13,7 @@ import {
   getAppealFileDeletionLockReason,
   isProsecutionVerdictAppealCaseFileCategory,
   isPublicProsecutionOfficeUser,
+  isVerdictAppealAdditionalFileCategory,
 } from '@judicial/judicial-system/types'
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
@@ -92,6 +93,16 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     ) {
       throw new ForbiddenException(
         'Only the public prosecution office can delete the files it sent in a verdict appeal',
+      )
+    }
+
+    // The additional files the parties add to a verdict appeal stay once
+    // added, as additional files do before the district court: everyone on
+    // the appeal has them from then on, so not even the one who added a file
+    // takes it back.
+    if (isVerdictAppealAdditionalFileCategory(caseFile.category)) {
+      throw new ForbiddenException(
+        'Forbidden to delete an additional file of a verdict appeal',
       )
     }
 

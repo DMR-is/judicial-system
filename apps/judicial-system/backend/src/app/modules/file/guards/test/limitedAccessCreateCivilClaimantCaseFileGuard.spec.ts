@@ -75,6 +75,7 @@ describe('LimitedAccess Create Civil Claimant Case File Guard', () => {
   describe.each([
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
     CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+    CaseFileCategory.DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE,
   ])('appeal-confirmed spokesperson creating %s', (category) => {
     it('activates', () => {
       const then = givenWhenThen({

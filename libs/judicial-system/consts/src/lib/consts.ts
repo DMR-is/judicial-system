@@ -107,6 +107,8 @@ export const DEFENDER_REQUEST_CASE_ROUTE = '/verjandi/krafa'
 export const DEFENDER_INDICTMENT_CASE_ROUTE = '/verjandi/akaera'
 export const DEFENDER_INDICTMENT_CASE_ADD_FILES_ROUTE = '/verjandi/akaera/gogn'
 export const DEFENDER_INDICTMENT_CASE_APPEAL_ROUTE = '/verjandi/akaera/afryjun'
+export const DEFENDER_INDICTMENT_CASE_APPEAL_ADD_FILES_ROUTE =
+  '/verjandi/akaera/vidbotargogn'
 export const DEFENDER_INDICTMENT_CASE_STATEMENT_ROUTE =
   '/verjandi/akaera/greinargerd'
 
@@ -258,6 +260,8 @@ export const PROSECUTION_INDICTMENT_CASE_INDICTMENT_ROUTE = '/akaera/akaera'
 export const PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE = '/akaera/stadfesta'
 export const PROSECUTION_INDICTMENT_CASE_OVERVIEW_ROUTE = '/akaera/yfirlit'
 export const PROSECUTION_INDICTMENT_CASE_ADD_FILES_ROUTE = '/akaera/gogn'
+export const PROSECUTION_INDICTMENT_CASE_APPEAL_ADD_FILES_ROUTE =
+  '/akaera/vidbotargogn'
 
 export const PROSECUTION_APPEAL_CASE_APPEAL_ROUTE = '/kaera'
 export const PROSECUTION_APPEAL_CASE_STATEMENT_ROUTE = '/kaera/greinargerd'
