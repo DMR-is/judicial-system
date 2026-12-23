@@ -167,7 +167,7 @@
     "pg": "8.1.0",
     "pg-hstore": "2.3.4",
     "prom-client": "14.1.0",
-    "qs": "6.14.0",
+    "qs": "6.16.1",
     "react": "19.2.7",
     "react-animate-height": "3.1.2",
     "react-datepicker": "9.1.0",
