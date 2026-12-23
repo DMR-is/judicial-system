@@ -35,6 +35,9 @@
       "@judicial/judicial-system/court-client": [
         "libs/judicial-system/court-client/src/index.ts"
       ],
+      "@judicial/judicial-system/court-publications-client": [
+        "libs/judicial-system/court-publications-client/src/index.ts"
+      ],
       "@judicial/judicial-system/formatters": [
         "libs/judicial-system/formatters/src/index.ts"
       ],
@@ -53,7 +56,6 @@
       "@judicial/next/utils": ["libs/next/utils/src/index.ts"],
       "@judicial/nova-sms": ["libs/nova-sms/src/index.ts"],
       "@judicial/shared/constants": ["libs/shared/constants/src/index.ts"],
-      "@judicial/shared/mocking": ["libs/shared/mocking/src/index.ts"],
       "@judicial/shared/pii": ["libs/shared/pii/src/index.ts"],
       "@judicial/shared/problem": ["libs/shared/problem/src/index.ts"],
       "@judicial/shared/types": ["libs/shared/types/src/index.ts"],

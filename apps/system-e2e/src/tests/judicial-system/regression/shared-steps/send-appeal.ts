@@ -108,7 +108,7 @@ export const defenderAppealsCaseTest = async (page: Page, caseId: string) => {
   )
   await Promise.all([
     page.getByTestId('continueButton').click(),
-    verifyUpload(page, true),
+    verifyUpload(page, true, true),
     verifyRequestCompletion(
       page,
       '/api/graphql',

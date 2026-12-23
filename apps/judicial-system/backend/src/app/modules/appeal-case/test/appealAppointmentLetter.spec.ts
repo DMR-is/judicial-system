@@ -22,6 +22,7 @@ const confirmation = (fields: Partial<AppealEventLog> = {}): AppealEventLog =>
     eventType: AppealEventType.ADVOCATE_CONFIRMED,
     userName: 'Some Person',
     userTitle: 'aðstoðarmaður dómara',
+    institutionName: 'Landsréttur',
     created: new Date('2026-08-13'),
     ...fields,
   } as AppealEventLog)
@@ -87,6 +88,7 @@ describe('buildAppealAppointmentLetter', () => {
       appointedBy: {
         name: 'Some Person',
         title: 'aðstoðarmaður dómara',
+        institution: 'Landsréttur',
       },
       appointedDate: new Date('2026-08-13'),
       copyTo: ['Prufa Prufudóttir saksóknari'],
