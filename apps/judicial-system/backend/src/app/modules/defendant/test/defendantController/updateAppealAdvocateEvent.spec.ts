@@ -97,11 +97,19 @@ describe('DefendantController - Update writes an advocate confirmed event', () =
     }
   })
 
-  it('records who confirmed, when, and for which defendant', async () => {
-    await update({ isAppealDefenderConfirmed: true })
+  it('records who confirmed whom, and for which defendant', async () => {
+    await update(
+      { isAppealDefenderConfirmed: true },
+      {
+        appealDefenderName: 'Nýr Verjandi',
+        appealDefenderNationalId: '2222222229',
+        appealDefenderEmail: 'nyr@example.is',
+      },
+    )
 
     expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
       {
+        id: expect.any(String),
         caseId,
         appealCaseId,
         eventType: AppealEventType.ADVOCATE_CONFIRMED,
@@ -113,7 +121,34 @@ describe('DefendantController - Update writes an advocate confirmed event', () =
         userName: actor.name,
         userTitle: actor.title,
         institutionName: 'Landsréttur',
+        advocateName: 'Nýr Verjandi',
+        advocateNationalId: '2222222229',
+        advocateEmail: 'nyr@example.is',
       },
+      { transaction },
+    )
+  })
+
+  // Wanting no counsel is confirmed too. Whatever the row still holds, that
+  // confirmation names nobody, so nobody is later taken to have been replaced
+  // by it or after it.
+  it('names no advocate when the defendant waived counsel', async () => {
+    await update(
+      { isAppealDefenderConfirmed: true },
+      {
+        isAppealDefenderWaived: true,
+        appealDefenderName: 'Fyrri Verjandi',
+        appealDefenderNationalId: '1111111119',
+        appealDefenderEmail: 'fyrri@example.is',
+      },
+    )
+
+    expect(mockAppealEventLogRepositoryService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        advocateName: undefined,
+        advocateNationalId: undefined,
+        advocateEmail: undefined,
+      }),
       { transaction },
     )
   })
@@ -309,6 +344,7 @@ describe('DefendantController - Update notifies a confirmed appeal defender', ()
   const defendant = { id: defendantId, caseId } as Defendant
 
   let queuedMessages: { type: MessageType; body?: unknown }[]
+  let mockAppealEventLogRepositoryService: AppealEventLogRepositoryService
   let update: (
     defendantUpdate: Partial<Defendant>,
     existing?: Partial<Defendant>,
@@ -328,10 +364,12 @@ describe('DefendantController - Update notifies a confirmed appeal defender', ()
       sequelize,
       defendantRepositoryService,
       defendantController,
+      appealEventLogRepositoryService,
       queuedMessagesAfterCommit,
     } = await createTestingDefendantModule()
 
     queuedMessages = queuedMessagesAfterCommit
+    mockAppealEventLogRepositoryService = appealEventLogRepositoryService
     ;(sequelize.transaction as jest.Mock).mockResolvedValue({} as Transaction)
 
     update = (defendantUpdate, existing = {}, caseOverrides = {}) => {
@@ -398,4 +436,61 @@ describe('DefendantController - Update notifies a confirmed appeal defender', ()
 
     expect(appealDefenderNotifications()).toEqual([])
   })
+
+  // The defender an earlier confirmation named may be somebody else by now,
+  // and has to hear that the appointment lapsed. Who it was is read off the
+  // confirmations when the message is handled.
+  it.each([
+    ['an earlier confirmation recorded an address', 'fyrri@example.is', true],
+    ['no confirmation came before', undefined, false],
+  ])(
+    'asks for the replaced defender to be told only when %s',
+    async (_, advocateEmail, expected) => {
+      await update(
+        { isAppealDefenderConfirmed: true },
+        {},
+        {
+          verdictAppealCase: {
+            id: appealCaseId,
+            appealEventLogs: advocateEmail
+              ? [
+                  {
+                    eventType: AppealEventType.ADVOCATE_CONFIRMED,
+                    defendantId,
+                    created: new Date(),
+                    advocateEmail,
+                  },
+                ]
+              : [],
+          } as AppealCase,
+        },
+      )
+
+      // The message names the confirmation just written, so that it still
+      // answers for this one if another has followed by the time it is
+      // handled.
+      const [[confirmation]] = (
+        mockAppealEventLogRepositoryService.create as jest.Mock
+      ).mock.calls
+
+      expect(
+        queuedMessages.filter(
+          (message) =>
+            (message.body as { type?: string })?.type ===
+            DefendantNotificationType.APPEAL_ADVOCATE_REPLACED,
+        ),
+      ).toEqual(
+        expected
+          ? [
+              expect.objectContaining({
+                body: {
+                  type: DefendantNotificationType.APPEAL_ADVOCATE_REPLACED,
+                  appealEventLogId: confirmation.id,
+                },
+              }),
+            ]
+          : [],
+      )
+    },
+  )
 })

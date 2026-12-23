@@ -16,7 +16,6 @@ import { MessageType } from '@judicial/judicial-system/message'
 import type { User } from '@judicial/judicial-system/types'
 import {
   AppealCaseState,
-  AppealCaseTransition,
   AppealCaseType,
   CaseIndictmentRulingDecision,
   DefendantEventType,
@@ -36,6 +35,7 @@ import { queueMessagesAfterCommit } from '../../middleware'
 import {
   buildAdvocateConfirmedEvent,
   getVerdictAppealDefender,
+  hasConfirmedAdvocateToTell,
   hasStandingVerdictAppeal,
   namesADifferentAdvocate,
   presentValue,
@@ -424,15 +424,25 @@ export class DefendantService {
       !defendant.isAppealDefenderConfirmed &&
       verdictAppealCase
     ) {
-      await this.appealEventLogRepositoryService.create(
-        buildAdvocateConfirmedEvent({
-          theCase,
-          appealCase: verdictAppealCase,
-          party: { defendantId: defendant.id },
-          actor: user,
-        }),
-        { transaction },
-      )
+      const confirmation = buildAdvocateConfirmedEvent({
+        theCase,
+        appealCase: verdictAppealCase,
+        party: { defendantId: defendant.id },
+        actor: user,
+        // A defendant who wants no counsel is confirmed too, and that
+        // confirmation names nobody.
+        advocate: updatedDefendant.isAppealDefenderWaived
+          ? undefined
+          : {
+              name: updatedDefendant.appealDefenderName,
+              nationalId: updatedDefendant.appealDefenderNationalId,
+              email: updatedDefendant.appealDefenderEmail,
+            },
+      })
+
+      await this.appealEventLogRepositoryService.create(confirmation, {
+        transaction,
+      })
 
       // Telling the defender the court of appeals has recorded them. Queued
       // after commit, so a confirmation that rolls back sends nothing.
@@ -442,6 +452,25 @@ export class DefendantService {
         elementId: defendant.id,
         body: { type: DefendantNotificationType.APPEAL_DEFENDER_ASSIGNED },
       })
+
+      // An earlier confirmation that recorded an address may have named a
+      // defender this one replaces. Whether it did is decided when the
+      // message is handled, from this confirmation and the one before it.
+      if (
+        hasConfirmedAdvocateToTell(verdictAppealCase, {
+          defendantId: defendant.id,
+        })
+      ) {
+        queueMessagesAfterCommit({
+          type: MessageType.DEFENDANT_NOTIFICATION,
+          caseId: theCase.id,
+          elementId: defendant.id,
+          body: {
+            type: DefendantNotificationType.APPEAL_ADVOCATE_REPLACED,
+            appealEventLogId: confirmation.id,
+          },
+        })
+      }
     }
   }
 
@@ -506,13 +535,12 @@ export class DefendantService {
       return
     }
 
-    await this.appealCaseService.transition(
+    await this.appealCaseService.withdrawProsecutionVerdictAppeal(
       theCase,
       theCase.verdictAppealCase,
-      AppealCaseTransition.WITHDRAW_APPEAL,
+      defendant.id,
       user,
       transaction,
-      defendant.id,
     )
   }
 
