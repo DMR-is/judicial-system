@@ -24,14 +24,16 @@ import {
 } from '@judicial/judicial-system-web/src/components'
 import { hasStandingVerdictAppeal } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
 import useAppealSummons from '@judicial/judicial-system-web/src/utils/hooks/useAppealSummons'
+import {
+  getEarliestStandingAppealDate,
+  getStandingAppealSummonsDefendants,
+} from '@judicial/judicial-system-web/src/utils/standingVerdictAppeals'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import {
   type AppealSummonsFormSection,
   appellantSideLabel,
   buildAppealSummonsFormSections,
-  getEarliestStandingAppealDate,
-  getStandingAppealSummonsDefendants,
   isAppealSummonsFormReady,
   prefillAppealCaseName,
   resolveAppealSummonsCaseName,

@@ -28,6 +28,7 @@ import {
   SectionHeading,
   UserContext,
   VerdictAppealConclusion,
+  VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
 import VerdictStatusAlert from '@judicial/judicial-system-web/src/components/VerdictStatusAlert/VerdictStatusAlert'
 import {
@@ -272,6 +273,7 @@ const Completed: FC = () => {
                 />
               )}
             <VerdictAppealConclusion />
+            <VerdictAppealFiles />
             <AllIndictmentCaseFiles />
             {isRulingOrFine && (
               <Box component="section">
