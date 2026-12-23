@@ -21,14 +21,15 @@ import {
 } from '../../case'
 import { AppealSummonsController } from '../appealSummons.controller'
 import { AppealSummonsExistsGuard } from '../guards/appealSummonsExists.guard'
+import { AppealSummonsServiceExistsGuard } from '../guards/appealSummonsServiceExists.guard'
 
 const indictmentCaseType = [
   { guard: CaseTypeGuard, prop: { allowedCaseTypes: indictmentCases } },
 ]
 
 // The exists guard sits on each route rather than on the class: the four
-// routes that change a summons lock the case row, and the three that do not
-// must not. The declared order is pinned here; appealSummonsGuardChain.spec.ts
+// routes that change a summons lock the case row, and those that do not must
+// not. The declared order is pinned here; appealSummonsGuardChain.spec.ts
 // runs it.
 describe('AppealSummonsController - Top-level guards', () => {
   verifyGuards(AppealSummonsController, undefined, [
@@ -125,6 +126,22 @@ describe('AppealSummonsController - getPdf guards', () => {
 })
 
 // A read: no lock.
+describe('AppealSummonsController - getServiceCertificatePdf guards', () => {
+  verifyGuards(
+    AppealSummonsController,
+    'getServiceCertificatePdf',
+    [
+      CaseExistsGuard,
+      CaseTypeGuard,
+      CaseReadGuard,
+      AppealSummonsExistsGuard,
+      AppealSummonsServiceExistsGuard,
+    ],
+    indictmentCaseType,
+  )
+})
+
+// A read: no lock.
 describe('AppealSummonsController - preview guards', () => {
   verifyGuards(
     AppealSummonsController,
@@ -178,6 +195,16 @@ describe('AppealSummonsController - getPdf roles', () => {
     districtCourtJudgeRule,
     districtCourtRegistrarRule,
     districtCourtAssistantRule,
+  ])
+})
+
+describe('AppealSummonsController - getServiceCertificatePdf roles', () => {
+  verifyRolesRules(AppealSummonsController, 'getServiceCertificatePdf', [
+    publicProsecutorStaffRule,
+    prosecutorRule,
+    courtOfAppealsJudgeRule,
+    courtOfAppealsRegistrarRule,
+    courtOfAppealsAssistantRule,
   ])
 })
 

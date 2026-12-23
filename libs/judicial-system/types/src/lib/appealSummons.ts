@@ -1,3 +1,7 @@
+import {
+  isSuccessfulVerdictServiceStatus,
+  type VerdictServiceStatus,
+} from './defendant'
 import type { InstitutionUser } from './user'
 import {
   isCourtOfAppealsUser,
@@ -112,4 +116,31 @@ export const canPerformAppealSummonsAction = (
   }
 
   return false
+}
+
+export interface AppealSummonsServiceFields {
+  serviceStatus?: VerdictServiceStatus | null
+  serviceDate?: Date | string | null
+}
+
+// A service certificate exists for each recipient the summons was served on.
+// The public prosecutor's office opens all of them, the court of appeals those
+// of a summons that has been sent to it, and no one else any.
+export const canSeeAppealSummonsServiceCertificate = (
+  summons: AppealSummonsStatusFields,
+  service: AppealSummonsServiceFields,
+  user: InstitutionUser | undefined,
+): boolean => {
+  if (
+    !isSuccessfulVerdictServiceStatus(service.serviceStatus) ||
+    !service.serviceDate
+  ) {
+    return false
+  }
+
+  if (isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user)) {
+    return true
+  }
+
+  return isCourtOfAppealsUser(user) && Boolean(summons.sentToCourtOfAppealsDate)
 }

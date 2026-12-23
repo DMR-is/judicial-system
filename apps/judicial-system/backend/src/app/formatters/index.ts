@@ -56,6 +56,7 @@ export { createFineSentToPrisonAdminPdf } from './generatedPdfs/fineSentToPrison
 export { getCaseFileHash } from './confirmation/getCaseFileHash'
 export type { Confirmation } from './pdfHelpers/pdfHelpers'
 export {
+  createAppealSummonsServiceCertificate,
   createAppealVerdictServiceCertificate,
   createVerdictServiceCertificate,
 } from './generatedPdfs/verdictServiceCertificatePdf'

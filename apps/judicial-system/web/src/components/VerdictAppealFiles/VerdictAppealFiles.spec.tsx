@@ -13,6 +13,7 @@ import {
   CaseFileCategory,
   CaseType,
   UserRole,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   mockCase,
@@ -266,6 +267,48 @@ describe('VerdictAppealFiles', () => {
       expect(
         screen.queryByRole('button', { name: 'Gefa út áfrýjunarstefnu' }),
       ).not.toBeInTheDocument()
+    })
+
+    describe('served on a defendant', () => {
+      const certificateName =
+        'Birtingarvottorð áfrýjunarstefnu Eigin sakborningur.pdf'
+      const served = (): WorkingCase => ({
+        ...appealed(
+          [declaration],
+          [
+            {
+              id: 'summons_id',
+              created: '2026-10-07T12:00:00.000Z',
+              services: [
+                {
+                  id: 'service_id',
+                  defendantId: 'own_client_id',
+                  serviceStatus: VerdictServiceStatus.IN_PERSON,
+                  serviceDate: '2026-10-08T12:00:00.000Z',
+                },
+              ],
+            },
+          ],
+        ),
+        id: 'case_id',
+      })
+
+      it('should open the service certificate for the public prosecution office', async () => {
+        const open = jest.spyOn(window, 'open').mockReturnValue(null)
+
+        renderSection(served(), UserRole.PUBLIC_PROSECUTOR_STAFF)
+
+        await userEvent.click(await screen.findByText(certificateName))
+
+        expect(open).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /\/api\/case\/case_id\/appealSummonsServiceCertificate\/summons_id\/service_id$/,
+          ),
+          '_blank',
+        )
+
+        open.mockRestore()
+      })
     })
 
     it('should not show it to the court of appeals', async () => {

@@ -15,8 +15,10 @@ import {
 
 import { serviceCertificate as strings } from '../../messages'
 import {
+  AppealSummonsServiceRecipient,
   AppealVerdict,
   Case,
+  CivilClaimant,
   Defendant,
   Verdict,
 } from '../../modules/repository'
@@ -68,28 +70,37 @@ type ServiceFields = Pick<
   'serviceDate' | 'serviceStatus' | 'servedBy' | 'comment'
 >
 
+type PartyFields = Pick<Defendant, 'name' | 'nationalId' | 'noNationalId'>
+
+const formatAddress = (address?: string) => address ?? 'Ekki skráð'
+
+const formatServedOnDefender = (defenderName?: string) =>
+  `Birt fyrir verjanda ${defenderName ? `- ${defenderName}` : ''}`
+
 const createServiceCertificate = ({
-  caseNumber,
+  heading,
   courtName,
   service,
-  deliveredToDefenderName,
-  defendant,
+  servedOnDefenderNote,
+  partyLabel,
+  party,
+  address,
   prosecutorName,
   judgesLine,
   closingSentence,
-  appealDecision,
-  appealDate,
+  decision,
 }: {
-  caseNumber?: string
+  heading: string
   courtName?: string
   service: ServiceFields
-  deliveredToDefenderName?: string
-  defendant: Defendant
+  servedOnDefenderNote: string
+  partyLabel: string
+  party: PartyFields
+  address?: string
   prosecutorName?: string
-  judgesLine: { label: string; value: string }
-  closingSentence: string
-  appealDecision?: VerdictAppealDecision
-  appealDate?: Date
+  judgesLine?: { label: string; value: string }
+  closingSentence?: string
+  decision?: { appealDecision?: VerdictAppealDecision; appealDate?: Date }
 }): Promise<Buffer> => {
   const doc = new PDFDocument({
     size: 'A4',
@@ -109,11 +120,7 @@ const createServiceCertificate = ({
   setTitle(doc, strings.title)
 
   addLargeHeading(doc, strings.title.toUpperCase(), 'Times-Bold')
-  addMediumCenteredText(
-    doc,
-    `Dómur í máli nr. ${caseNumber || ''}`,
-    'Times-Bold',
-  )
+  addMediumCenteredText(doc, heading, 'Times-Bold')
   addNormalCenteredText(doc, courtName || '', 'Times-Bold')
 
   addEmptyLines(doc, 3)
@@ -157,9 +164,7 @@ const createServiceCertificate = ({
     addNormalText(
       doc,
       service.serviceStatus === VerdictServiceStatus.DEFENDER
-        ? `Birt fyrir verjanda ${
-            deliveredToDefenderName ? `- ${deliveredToDefenderName}` : ''
-          }`
+        ? servedOnDefenderNote
         : service.comment || 'Ekki skráð',
       'Times-Roman',
     )
@@ -167,52 +172,51 @@ const createServiceCertificate = ({
 
   addEmptyLines(doc, 3)
 
-  const defendantLabel = 'Dómþoli: '
-
-  addNormalText(doc, defendantLabel, 'Times-Bold', true)
+  addNormalText(doc, partyLabel, 'Times-Bold', true)
   addNormalText(
     doc,
-    defendant.name && defendant.nationalId
-      ? `${defendant.name}, ${formatDOB(
-          defendant.nationalId,
-          defendant.noNationalId,
-        )}`
+    party.name && party.nationalId
+      ? `${party.name}, ${formatDOB(party.nationalId, party.noNationalId)}`
       : 'Ekki skráður',
     'Times-Roman',
   )
 
-  doc.text(
-    ` ${defendant.address ?? 'Ekki skráð'}`,
-    50 + doc.widthOfString(defendantLabel),
-    doc.y + 5,
-  )
-  doc.text('', 50)
+  if (address !== undefined) {
+    doc.text(` ${address}`, 50 + doc.widthOfString(partyLabel), doc.y + 5)
+    doc.text('', 50)
+  }
 
   addEmptyLines(doc, 3)
 
   addNormalText(doc, 'Ákærandi: ', 'Times-Bold', true)
   addNormalText(doc, prosecutorName || 'Ekki skráður', 'Times-Roman')
 
-  addEmptyLines(doc)
+  if (judgesLine) {
+    addEmptyLines(doc)
 
-  addNormalText(doc, `${judgesLine.label}: `, 'Times-Bold', true)
-  addNormalText(doc, judgesLine.value, 'Times-Roman')
+    addNormalText(doc, `${judgesLine.label}: `, 'Times-Bold', true)
+    addNormalText(doc, judgesLine.value, 'Times-Roman')
+  }
 
-  addEmptyLines(doc, 3)
+  if (closingSentence) {
+    addEmptyLines(doc, 3)
 
-  addNormalText(doc, closingSentence, 'Times-Bold', true)
+    addNormalText(doc, closingSentence, 'Times-Bold', true)
+  }
 
-  addEmptyLines(doc)
-  addEmptyLines(doc)
+  if (decision) {
+    addEmptyLines(doc)
+    addEmptyLines(doc)
 
-  addNormalText(doc, 'Ákvörðun dómþola: ', 'Times-Bold', true)
-  addNormalText(
-    doc,
-    `${getVerdictAppealDecision(appealDecision)} ${
-      appealDate ? formatDate(appealDate, 'PPPp') : ''
-    }`,
-    'Times-Roman',
-  )
+    addNormalText(doc, 'Ákvörðun dómþola: ', 'Times-Bold', true)
+    addNormalText(
+      doc,
+      `${getVerdictAppealDecision(decision.appealDecision)} ${
+        decision.appealDate ? formatDate(decision.appealDate, 'PPPp') : ''
+      }`,
+      'Times-Roman',
+    )
+  }
 
   doc.end()
 
@@ -220,6 +224,11 @@ const createServiceCertificate = ({
     doc.on('end', () => resolve(Buffer.concat(sinc))),
   )
 }
+
+const formatVerdictHeading = (caseNumber?: string) =>
+  `Dómur í máli nr. ${caseNumber || ''}`
+
+const VERDICT_PARTY_LABEL = 'Dómþoli: '
 
 const APPEAL_INSTRUCTIONS_SENTENCE =
   'Dómur ásamt leiðbeiningum um áfrýjun og áfrýjunarfrest hefur verið birt fyrir dómfellda.'
@@ -236,11 +245,13 @@ export const createVerdictServiceCertificate = ({
   deliveredToDefenderName?: string
 }): Promise<Buffer> =>
   createServiceCertificate({
-    caseNumber: theCase.courtCaseNumber,
+    heading: formatVerdictHeading(theCase.courtCaseNumber),
     courtName: theCase.court?.name,
     service: verdict,
-    deliveredToDefenderName,
-    defendant,
+    servedOnDefenderNote: formatServedOnDefender(deliveredToDefenderName),
+    partyLabel: VERDICT_PARTY_LABEL,
+    party: defendant,
+    address: formatAddress(defendant.address),
     prosecutorName: theCase.prosecutor?.institution?.name,
     judgesLine: {
       label: getRole(theCase.judge?.role),
@@ -249,8 +260,7 @@ export const createVerdictServiceCertificate = ({
     closingSentence: verdict.isDefaultJudgement
       ? 'Dómur ásamt leiðbeiningum um rétt til endurupptöku málsins hefur verið birt fyrir dómfellda.'
       : APPEAL_INSTRUCTIONS_SENTENCE,
-    appealDecision: verdict.appealDecision,
-    appealDate: verdict.appealDate,
+    decision: verdict,
   })
 
 export const createAppealVerdictServiceCertificate = ({
@@ -266,12 +276,15 @@ export const createAppealVerdictServiceCertificate = ({
 }): Promise<Buffer> =>
   createServiceCertificate({
     // Same fallback as the court of appeals verdict sent to the police
-    caseNumber:
+    heading: formatVerdictHeading(
       theCase.verdictAppealCase?.appealCaseNumber ?? theCase.courtCaseNumber,
+    ),
     courtName: COURT_OF_APPEALS_NAME,
     service: appealVerdict,
-    deliveredToDefenderName,
-    defendant,
+    servedOnDefenderNote: formatServedOnDefender(deliveredToDefenderName),
+    partyLabel: VERDICT_PARTY_LABEL,
+    party: defendant,
+    address: formatAddress(defendant.address),
     prosecutorName: PUBLIC_PROSECUTORS_OFFICE_NAME,
     judgesLine: getAppealJudgesLine(
       (theCase.verdictAppealCase?.appealJudges ?? [])
@@ -283,6 +296,45 @@ export const createAppealVerdictServiceCertificate = ({
     // The district wording does not name a court, so it reads correctly for
     // the court of appeals verdict as well
     closingSentence: APPEAL_INSTRUCTIONS_SENTENCE,
-    appealDecision: appealVerdict.appealDecision,
-    appealDate: appealVerdict.appealDate,
+    decision: appealVerdict,
+  })
+
+export type AppealSummonsRecipientParty =
+  | { defendant: Defendant }
+  | { civilClaimant: CivilClaimant }
+
+// The police do not say which lawyer was served, so none is named
+const getAppealSummonsRecipientFields = (
+  recipient: AppealSummonsRecipientParty,
+) =>
+  'defendant' in recipient
+    ? {
+        partyLabel: 'Ákærði: ',
+        party: recipient.defendant,
+        address: formatAddress(recipient.defendant.address),
+        servedOnDefenderNote: 'Birt fyrir verjanda',
+      }
+    : {
+        partyLabel: 'Kröfuhafi: ',
+        party: recipient.civilClaimant,
+        servedOnDefenderNote: 'Birt fyrir lögmanni',
+      }
+
+export const createAppealSummonsServiceCertificate = ({
+  theCase,
+  recipient,
+  service,
+}: {
+  theCase: Case
+  recipient: AppealSummonsRecipientParty
+  service: AppealSummonsServiceRecipient
+}): Promise<Buffer> =>
+  createServiceCertificate({
+    // The district court's number and name, so that the certificate stays the
+    // same when the court of appeals registers its own number
+    heading: `Áfrýjunarstefna í máli nr. ${theCase.courtCaseNumber || ''}`,
+    courtName: theCase.court?.name,
+    service,
+    ...getAppealSummonsRecipientFields(recipient),
+    prosecutorName: PUBLIC_PROSECUTORS_OFFICE_NAME,
   })

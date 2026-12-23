@@ -8,6 +8,7 @@ import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSeeAppealSummonsServiceCertificate,
   canSendVerdictAppealCaseFiles,
   Feature,
   findFiledAppealStatementEvent,
@@ -493,6 +494,45 @@ export const formatAppealSummonsFileName = (
 
   return date ? `Áfrýjunarstefna ${date}.pdf` : 'Áfrýjunarstefna.pdf'
 }
+
+export type AppealSummonsServiceCertificateRow = {
+  serviceId: string
+  title: string
+  servedAt?: string
+}
+
+/**
+ * The service certificates of one summons this user may open, one per
+ * recipient it was served on.
+ */
+export const getAppealSummonsServiceCertificateRows = (
+  workingCase: Pick<WorkingCase, 'defendants' | 'civilClaimants'>,
+  summons: Pick<AppealSummons, 'sentToCourtOfAppealsDate' | 'services'>,
+  user: User | undefined,
+): AppealSummonsServiceCertificateRow[] =>
+  (summons.services ?? [])
+    .filter((service) =>
+      canSeeAppealSummonsServiceCertificate(summons, service, user),
+    )
+    .map((service) => {
+      const recipient = service.defendantId
+        ? workingCase.defendants?.find(({ id }) => id === service.defendantId)
+        : workingCase.civilClaimants?.find(
+            ({ id }) => id === service.civilClaimantId,
+          )
+
+      return {
+        serviceId: service.id,
+        title: `${`Birtingarvottorð áfrýjunarstefnu ${
+          recipient?.name ?? ''
+        }`.trim()}.pdf`,
+        // A service in the legal paper has a date but no time of day
+        servedAt:
+          service.serviceStatus === VerdictServiceStatus.LEGAL_PAPER
+            ? formatDate(service.serviceDate, 'dd.MM.y')
+            : formatAppealProcessDateTime(service.serviceDate),
+      }
+    })
 
 export const getAppealSummonsMenuItems = (
   summons: Pick<
