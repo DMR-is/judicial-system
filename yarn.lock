@@ -19281,7 +19281,7 @@ __metadata:
     nest-winston: "npm:1.10.2"
     next: "patch:next@npm%3A16.2.10#~/.yarn/patches/next-npm-16.2.10-b49a746f8d.patch"
     node-fetch: "npm:2.6.7"
-    nodemailer: "npm:6.10.0"
+    nodemailer: "npm:10.1.4"
     nx: "npm:22.7.5"
     oidc-client-ts: "npm:2.4.0"
     opentracing: "npm:0.14.7"
@@ -21326,10 +21326,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:6.10.0":
-  version: 6.10.0
-  resolution: "nodemailer@npm:6.10.0"
-  checksum: 10/2e28961c264501e2621860d912e1ab59788825c5aea5ce71041c5b5b52c7470b63e7ab290003d755f647f25048552c6eec256f468292f454d4d6a68c93dd0659
+"nodemailer@npm:10.1.4":
+  version: 10.1.4
+  resolution: "nodemailer@npm:10.1.4"
+  checksum: 10/512356b0eae46b08a146c4f3f54d4f863928a9403e95d0c32aff4cb3948e24aab0fbf2819cd3c3404ccb817e2e3d8ff4c16e36d8212bc33c0ea86bf55fee97d3
   languageName: node
   linkType: hard
 
