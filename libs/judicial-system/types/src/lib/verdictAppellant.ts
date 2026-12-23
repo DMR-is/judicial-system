@@ -150,6 +150,19 @@ export const isAppealVerdictInEffect = (
   verdictAppealCase?.appealState === AppealCaseState.COMPLETED &&
   isStandingVerdictAppellant(verdictAppealCase.appealEventLogs, defendantId)
 
+// Whether a verdict appeal is in progress: it exists and has been neither
+// completed nor withdrawn. The backend refuses to reopen a case with it, and
+// the web decides with it whether to offer reopening and the actions that
+// need an open appeal, so the two cannot drift apart.
+export const isVerdictAppealOpen = (
+  verdictAppealCase: { appealState?: string | null } | null | undefined,
+): boolean =>
+  Boolean(
+    verdictAppealCase &&
+      verdictAppealCase.appealState !== AppealCaseState.COMPLETED &&
+      verdictAppealCase.appealState !== AppealCaseState.WITHDRAWN,
+  )
+
 // Whether a verdict appeal has gone past the prosecution's review of the
 // district court verdict: the court of appeals has received it, or any later
 // state. From then on the prosecution can no longer appeal regarding any

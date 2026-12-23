@@ -8,6 +8,7 @@ import {
   isCompletedCase,
   isDistrictCourtUser,
   isIndictmentCase,
+  isVerdictAppealOpen,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { Modal } from '@judicial/judicial-system-web/src/components'
@@ -46,7 +47,8 @@ export const canReopenCase = (workingCase: WorkingCase, user?: User) => {
       isSentToPublicProsecutor(workingCase)) &&
     (!workingCase.appealCase ||
       workingCase.appealCase.appealState === AppealCaseState.COMPLETED ||
-      workingCase.appealCase.appealState === AppealCaseState.WITHDRAWN)
+      workingCase.appealCase.appealState === AppealCaseState.WITHDRAWN) &&
+    !isVerdictAppealOpen(workingCase.verdictAppealCase)
   )
 }
 

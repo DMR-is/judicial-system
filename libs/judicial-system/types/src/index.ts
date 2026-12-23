@@ -151,6 +151,7 @@ export {
   isAppealVerdictInEffect,
   isReviewDecisionLocked,
   isStandingVerdictAppellant,
+  isVerdictAppealOpen,
   isVerdictAppealPastReview,
 } from './lib/verdictAppellant'
 export type {

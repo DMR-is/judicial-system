@@ -1504,6 +1504,37 @@ describe('Transition Case', () => {
         // Act and assert
         expect(act).toThrow(ForbiddenException)
       })
+
+      it.each([
+        { appealState: AppealCaseState.APPEALED, reopens: false },
+        { appealState: AppealCaseState.RECEIVED, reopens: false },
+        { appealState: AppealCaseState.READY_TO_COMPLETE, reopens: false },
+        { appealState: AppealCaseState.COMPLETED, reopens: true },
+        { appealState: AppealCaseState.WITHDRAWN, reopens: true },
+      ])(
+        'verdict appeal $appealState - should reopen: $reopens',
+        ({ appealState, reopens }) => {
+          // Arrange
+          const act = () =>
+            transitionCase(
+              CaseTransition.REOPEN,
+              {
+                id: uuid(),
+                state: fromState,
+                type,
+                verdictAppealCase: { appealState },
+              } as Case,
+              { id: uuid() } as User,
+            )
+
+          // Act and assert
+          if (reopens) {
+            expect(act()).toMatchObject({ state: CaseState.RECEIVED })
+          } else {
+            expect(act).toThrow(ForbiddenException)
+          }
+        },
+      )
     })
 
     describe.each(
@@ -1595,6 +1626,23 @@ describe('Transition Case', () => {
           expect(act).toThrow(ForbiddenException)
         },
       )
+
+      it('should correct while a verdict appeal is in progress', () => {
+        // Act
+        const res = transitionCase(
+          CaseTransition.CORRECT,
+          {
+            id: uuid(),
+            state: fromState,
+            type,
+            verdictAppealCase: { appealState: AppealCaseState.RECEIVED },
+          } as Case,
+          { id: uuid() } as User,
+        )
+
+        // Assert
+        expect(res).toMatchObject({ state: CaseState.CORRECTING })
+      })
     })
 
     describe.each(

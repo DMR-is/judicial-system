@@ -78,6 +78,26 @@ describe('canReopenCase', () => {
     expect(canReopenCase(caseWithWithdrawnAppeal, districtCourtUser)).toBe(true)
   })
 
+  it.each([
+    { appealState: AppealCaseState.APPEALED, expected: false },
+    { appealState: AppealCaseState.RECEIVED, expected: false },
+    { appealState: AppealCaseState.READY_TO_COMPLETE, expected: false },
+    { appealState: AppealCaseState.COMPLETED, expected: true },
+    { appealState: AppealCaseState.WITHDRAWN, expected: true },
+  ])(
+    'returns $expected when the verdict appeal is in $appealState state',
+    ({ appealState, expected }) => {
+      const caseWithVerdictAppeal = {
+        ...completedIndictmentCase,
+        verdictAppealCase: { id: 'verdict_appeal_id', appealState },
+      }
+
+      expect(canReopenCase(caseWithVerdictAppeal, districtCourtUser)).toBe(
+        expected,
+      )
+    },
+  )
+
   it('disallows reopening when the indictment ruling decision is withdrawal', () => {
     const withdrawnCase = {
       ...completedIndictmentCase,

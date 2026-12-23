@@ -23,6 +23,7 @@ import {
   isRulingOrDismissalCase,
   isStandingVerdictAppellant,
   isSuccessfulServiceStatus,
+  isVerdictAppealOpen,
 } from '@judicial/judicial-system/types'
 import { titles } from '@judicial/judicial-system-web/messages'
 import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components'
@@ -89,7 +90,6 @@ import {
   getAppealSpokespersonCivilClaimants,
   getVerdictAppealActions,
   isConfirmedAppealDefenderOf,
-  isVerdictAppealOpen,
 } from './verdictAppealActions.logic'
 
 interface ServiceAnnouncementProps {
