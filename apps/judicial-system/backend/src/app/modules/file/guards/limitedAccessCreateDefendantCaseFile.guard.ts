@@ -38,9 +38,12 @@ const districtConfirmedCaseFileCategories = [
 
 // Verdict-appeal greinargerð (and its attachments) requires Landsréttur's
 // confirmation of the appeal advocate — distinct from the district defender.
+// So do the additional files of the appeal: an advocate who was replaced or
+// waived is no longer the confirmed one and adds nothing more.
 const appealConfirmedCaseFileCategories = [
   CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
   CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+  CaseFileCategory.DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE,
 ]
 
 @Injectable()

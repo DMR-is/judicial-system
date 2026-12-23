@@ -43,6 +43,7 @@ import {
   SectionHeading,
   ServiceStatusBanner,
   UserContext,
+  VerdictAppealAdditionalFiles,
   VerdictAppealConclusion,
   VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
@@ -562,6 +563,7 @@ const IndictmentOverview: FC = () => {
                     </div>
                   </AccordionItem>
                 </Accordion>
+                <VerdictAppealAdditionalFiles />
                 {isOfferingAppealVerdictReview && (
                   <section>
                     <SectionHeading
@@ -600,6 +602,7 @@ const IndictmentOverview: FC = () => {
             ) : (
               <>
                 {isFollowingVerdictAppeal && <VerdictAppealFiles />}
+                {isFollowingVerdictAppeal && <VerdictAppealAdditionalFiles />}
                 <AllIndictmentCaseFiles />
                 <Box component="section">
                   <InputPenalties />

@@ -9,6 +9,7 @@ import {
   InstitutionType,
   User,
   UserRole,
+  verdictAppealAdditionalFileCategories,
 } from '@judicial/judicial-system/types'
 
 import { CivilClaimant, CourtSession, Defendant } from '../../repository'
@@ -1271,9 +1272,14 @@ describe('canLimitedAccessUserViewCaseFile - incomplete verdict statements', () 
   })
 })
 
-describe('canLimitedAccessUserViewCaseFile - prosecution verdict appeal case file', () => {
+// The files of a verdict appeal that belong to the appeal as a whole: what the
+// public prosecution office sends, and the additional files the parties add.
+// Nothing about them is hidden per party.
+describe.each([
+  CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE,
+  ...verdictAppealAdditionalFileCategories,
+])('canLimitedAccessUserViewCaseFile - %s', (category) => {
   const nationalId = '1234567890'
-  const category = CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_CASE_FILE
   const defender = {
     nationalId,
     name: 'Defender',

@@ -17,6 +17,7 @@ import {
   PageHeader,
   PageLayout,
   PageTitle,
+  VerdictAppealAdditionalFiles,
   VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
 import FileNotFoundModal from '@judicial/judicial-system-web/src/components/Modals/FileNotFoundModal/FileNotFoundModal'
@@ -299,6 +300,7 @@ const VerdictAppealSummary = () => {
             )}
             <VerdictAppealConclusionBoxes workingCase={workingCase} />
             <VerdictAppealFiles />
+            <VerdictAppealAdditionalFiles />
             <VerdictAppealRulingDocument workingCase={workingCase} />
             <VerdictAppealRulingDate />
           </div>

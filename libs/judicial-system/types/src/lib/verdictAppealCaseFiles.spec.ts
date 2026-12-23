@@ -2,7 +2,10 @@ import { AppealCaseState } from './appealCase'
 import { InstitutionType } from './institution'
 import type { InstitutionUser } from './user'
 import { UserRole } from './user'
-import { canSendVerdictAppealCaseFiles } from './verdictAppealCaseFiles'
+import {
+  canProsecutorAddVerdictAppealAdditionalFiles,
+  canSendVerdictAppealCaseFiles,
+} from './verdictAppealCaseFiles'
 
 const staff = {
   role: UserRole.PUBLIC_PROSECUTOR_STAFF,
@@ -99,6 +102,63 @@ describe('canSendVerdictAppealCaseFiles', () => {
         appealState: AppealCaseState.RECEIVED,
         appealSummonses: [sentSummons],
       }),
+    ).toBe(false)
+  })
+})
+
+describe('canProsecutorAddVerdictAppealAdditionalFiles', () => {
+  const appealProsecutor = { id: 'appeal-prosecutor-id' }
+  const registered = {
+    appealState: AppealCaseState.RECEIVED,
+    appealCaseNumber: '555/2026',
+  }
+
+  it('lets the appeal prosecutor add files once the court of appeals has registered its case number', () => {
+    expect(
+      canProsecutorAddVerdictAppealAdditionalFiles(
+        appealProsecutor,
+        appealProsecutor.id,
+        registered,
+      ),
+    ).toBe(true)
+  })
+
+  it.each([
+    ['another user', { id: 'someone-else' }, appealProsecutor.id, registered],
+    ['no user', undefined, appealProsecutor.id, registered],
+    // No user id must not match a case without an appeal prosecutor.
+    ['a case without an appeal prosecutor', {}, undefined, registered],
+    [
+      'a case without a verdict appeal',
+      appealProsecutor,
+      appealProsecutor.id,
+      undefined,
+    ],
+    [
+      'an appeal the court of appeals has not registered',
+      appealProsecutor,
+      appealProsecutor.id,
+      { appealState: AppealCaseState.RECEIVED },
+    ],
+    [
+      'a completed appeal',
+      appealProsecutor,
+      appealProsecutor.id,
+      { ...registered, appealState: AppealCaseState.COMPLETED },
+    ],
+    [
+      'a withdrawn appeal',
+      appealProsecutor,
+      appealProsecutor.id,
+      { ...registered, appealState: AppealCaseState.WITHDRAWN },
+    ],
+  ])('refuses %s', (_, user, appealProsecutorId, verdictAppealCase) => {
+    expect(
+      canProsecutorAddVerdictAppealAdditionalFiles(
+        user,
+        appealProsecutorId,
+        verdictAppealCase,
+      ),
     ).toBe(false)
   })
 })

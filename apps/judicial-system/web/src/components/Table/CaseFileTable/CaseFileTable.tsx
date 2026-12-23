@@ -41,6 +41,9 @@ interface Props {
   onOpenFile: (fileId: string) => void
   canRejectFiles: boolean
   loading?: boolean
+  // Who a file's "sendi inn" line names, for a list whose categories do not
+  // say it by themselves. Defaults to the role the category belongs to.
+  getRoleTitle?: (file: CaseFile) => string
 }
 
 const CaseFileTable: FC<Props> = ({
@@ -48,6 +51,8 @@ const CaseFileTable: FC<Props> = ({
   onOpenFile,
   canRejectFiles,
   loading = false,
+  getRoleTitle = (file) =>
+    getRoleTitleFromCaseFileCategory(file.category ?? null),
 }) => {
   const { setWorkingCase, refreshCase } = useContext(FormContext)
   const {
@@ -161,9 +166,9 @@ const CaseFileTable: FC<Props> = ({
                   <Text variant="small">
                     {file.category === CaseFileCategory.COURT_CASE_FILE
                       ? 'Dómari lagði fram'
-                      : `${getRoleTitleFromCaseFileCategory(
-                          file.category ?? null,
-                        )} ${initials ? `(${initials})` : ''} ${
+                      : `${getRoleTitle(file)} ${
+                          initials ? `(${initials})` : ''
+                        } ${
                           file.fileRepresentative ? 'lagði fram' : 'sendi inn'
                         }`}
                   </Text>

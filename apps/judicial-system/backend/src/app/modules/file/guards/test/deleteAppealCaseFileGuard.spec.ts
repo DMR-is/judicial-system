@@ -17,6 +17,7 @@ import {
   prosecutionAppealFileCategories,
   prosecutionVerdictAppealCaseFileCategories,
   UserRole,
+  verdictAppealAdditionalFileCategories,
 } from '@judicial/judicial-system/types'
 
 import { DeleteAppealCaseFileGuard } from '../deleteAppealCaseFile.guard'
@@ -102,6 +103,7 @@ describe('Delete Appeal Case File Guard', () => {
       (category) =>
         !partyAppealFileCategories.includes(category) &&
         !prosecutionVerdictAppealCaseFileCategories.includes(category) &&
+        !verdictAppealAdditionalFileCategories.includes(category) &&
         category !== CaseFileCategory.VERDICT_APPEAL_RULING &&
         category !== CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE &&
         category !== CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT &&
@@ -453,6 +455,30 @@ describe('Delete Appeal Case File Guard', () => {
       )
     })
   })
+
+  // The additional files of a verdict appeal stay once added. The appeal
+  // prosecutor reaches this route and would otherwise pass every other check
+  // before the court of appeals has registered its case number.
+  describe.each(verdictAppealAdditionalFileCategories)(
+    'verdict appeal additional file %s',
+    (category) => {
+      it('should throw ForbiddenException for the appeal prosecutor', () => {
+        mockRequest.mockImplementationOnce(() => ({
+          user: {
+            currentUser: {
+              id: appealProsecutorId,
+              role: UserRole.PROSECUTOR,
+              institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+            },
+          },
+          case: { appealProsecutorId, verdictAppealCase: { id: uuid() } },
+          caseFile: { category },
+        }))
+
+        expect(givenWhenThen().error).toBeInstanceOf(ForbiddenException)
+      })
+    },
+  )
 
   // The files the public prosecution office sends in a verdict appeal are its
   // own to remove, and are locked on the verdict appeal's number, not on that

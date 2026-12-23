@@ -49,6 +49,7 @@ import {
   serviceAnnouncementsStrings,
   SpokespersonVerdictTimelineCard,
   UserContext,
+  VerdictAppealAdditionalFiles,
   VerdictAppealConclusion,
   VerdictAppealFiles,
   ZipButton,
@@ -638,6 +639,7 @@ const IndictmentOverview: FC = () => {
               )}
             <VerdictAppealConclusion />
             {displayVerdictTimeline && <VerdictAppealFiles />}
+            {displayVerdictTimeline && <VerdictAppealAdditionalFiles />}
             <AllIndictmentCaseFiles
               displayGeneratedPDFs={displayGeneratedPDFs}
               forceDisplayAdditionalFiles={canAddFiles}

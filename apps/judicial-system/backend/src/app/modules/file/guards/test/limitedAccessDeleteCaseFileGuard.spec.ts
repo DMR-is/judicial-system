@@ -406,6 +406,32 @@ describe('LimitedAccess Delete Case File Guard', () => {
       },
     )
 
+    // An additional file of a verdict appeal stays once added: not even the
+    // confirmed appeal advocate who added it takes it back.
+    it('should not activate for a confirmed appeal defender deleting a verdict appeal additional file', () => {
+      const nationalId = uuid()
+      const defendantId = uuid()
+      mockRequest.mockImplementationOnce(() => ({
+        user: { currentUser: { role: UserRole.DEFENDER, nationalId } },
+        case: {
+          type,
+          defendants: [
+            {
+              id: defendantId,
+              isAppealDefenderConfirmed: true,
+              appealDefenderNationalId: nationalId,
+            },
+          ],
+        },
+        caseFile: {
+          category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE,
+          defendantId,
+        },
+      }))
+
+      expect(givenWhenThen().result).toBe(false)
+    })
+
     describe.each(
       Object.keys(CaseFileCategory).filter(
         (category) =>
