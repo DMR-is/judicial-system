@@ -2,11 +2,16 @@ import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
 import { formatDate } from '@judicial/judicial-system/formatters'
+import { MessageType } from '@judicial/judicial-system/message'
 import { VerdictServiceStatus } from '@judicial/judicial-system/types'
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
 
-import { getTransactionContext, TransactionContext } from '../../../middleware'
+import {
+  getTransactionContext,
+  queueMessagesAfterCommit,
+  TransactionContext,
+} from '../../../middleware'
 import { runInRequestContext } from '../../../test'
 import { EventService } from '../../event'
 import {
@@ -16,6 +21,8 @@ import {
 } from '../../repository'
 import { AppealSummonsService } from '../appealSummons.service'
 import { PoliceUpdateAppealSummonsServiceDto } from '../dto/policeUpdateAppealSummonsService.dto'
+
+jest.mock('../../../middleware/queueMessagesAfterCommit')
 
 describe('AppealSummonsService - Update police delivery', () => {
   const summonsId = uuid()
@@ -41,12 +48,13 @@ describe('AppealSummonsService - Update police delivery', () => {
   const updatePoliceDelivery = (
     current: AppealSummonsServiceRecipient,
     update: PoliceUpdateAppealSummonsServiceDto,
+    onCase: Case = theCase,
   ) =>
     runInRequestContext(() => {
       transactionContext = getTransactionContext()
 
       return appealSummonsService.updatePoliceDelivery(
-        theCase,
+        onCase,
         current,
         update,
         transaction,
@@ -66,6 +74,7 @@ describe('AppealSummonsService - Update police delivery', () => {
 
     const mockPostEvent = mockEventService.postEvent as jest.Mock
     mockPostEvent.mockClear()
+    ;(queueMessagesAfterCommit as jest.Mock).mockClear()
   })
 
   it('persists the mapped police delivery fields on the service row', async () => {
@@ -134,5 +143,88 @@ describe('AppealSummonsService - Update police delivery', () => {
     })
 
     expect(transactionContext?.afterCommit).toHaveLength(0)
+  })
+
+  describe('service certificate to the court of appeals robot', () => {
+    const appealCaseId = uuid()
+    const numberedCase = {
+      id: uuid(),
+      verdictAppealCase: {
+        id: appealCaseId,
+        appealCaseNumber: '100/2026',
+        appealSummonses: [
+          { id: summonsId, sentToCourtOfAppealsDate: new Date() },
+        ],
+      },
+    } as Case
+
+    const served = {
+      ...service,
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate: new Date('2026-06-06T10:00:00.000Z'),
+      servedBy: 'Lögreglumaður',
+      comment: 'Athugasemd',
+    } as AppealSummonsServiceRecipient
+
+    const certificateMessage = {
+      type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+      caseId: numberedCase.id,
+      elementId: [appealCaseId, summonsId, serviceId],
+    }
+
+    it.each([
+      ['the recipient is served', service, {}, [[certificateMessage]]],
+      [
+        'the service date is corrected',
+        served,
+        { serviceDate: new Date('2026-06-07T10:00:00.000Z') },
+        [[certificateMessage]],
+      ],
+      [
+        'the server is corrected',
+        served,
+        { servedBy: 'Annar lögreglumaður' },
+        [[certificateMessage]],
+      ],
+      [
+        'the comment is corrected',
+        served,
+        { comment: 'Önnur athugasemd' },
+        [[certificateMessage]],
+      ],
+      [
+        'the same service is reported again',
+        served,
+        { serviceDate: new Date('2026-06-06T10:00:00.000Z') },
+        [],
+      ],
+      [
+        'the service is corrected to failed',
+        served,
+        { serviceStatus: VerdictServiceStatus.FAILED },
+        [],
+      ],
+    ])('when %s', async (_, current, changes, expectedCalls) => {
+      const updated = { ...served, ...changes } as AppealSummonsServiceRecipient
+
+      ;(
+        mockAppealSummonsRepositoryService.updateServiceRecipient as jest.Mock
+      ).mockResolvedValue(updated)
+
+      await updatePoliceDelivery(
+        current,
+        {
+          serviceStatus: updated.serviceStatus,
+          serviceDate: updated.serviceDate,
+          servedBy: updated.servedBy,
+          comment: updated.comment,
+        },
+        numberedCase,
+      )
+
+      expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual(
+        expectedCalls,
+      )
+    })
   })
 })

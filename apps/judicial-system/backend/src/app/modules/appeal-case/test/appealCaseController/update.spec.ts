@@ -20,6 +20,7 @@ import {
   User,
   UserRole,
   VerdictAppealStatus,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import { createTestingAppealCaseModule } from '../createTestingAppealCaseModule'
@@ -992,6 +993,7 @@ describe('AppealCaseController - Update', () => {
     const civilClaimantId = uuid()
     const sentSummonsId = uuid()
     const unsentSummonsId = uuid()
+    const servedServiceId = uuid()
 
     const file = (
       category: CaseFileCategory,
@@ -1091,8 +1093,25 @@ describe('AppealCaseController - Update', () => {
           id: sentSummonsId,
           confirmedDate: new Date(),
           sentToCourtOfAppealsDate: new Date(),
+          services: [
+            {
+              id: servedServiceId,
+              serviceStatus: VerdictServiceStatus.IN_PERSON,
+              serviceDate: new Date('2026-06-06T10:00:00.000Z'),
+            },
+            { id: uuid() },
+          ],
         },
-        { id: unsentSummonsId },
+        {
+          id: unsentSummonsId,
+          services: [
+            {
+              id: uuid(),
+              serviceStatus: VerdictServiceStatus.IN_PERSON,
+              serviceDate: new Date('2026-06-06T10:00:00.000Z'),
+            },
+          ],
+        },
       ] as AppealSummons[],
     } as AppealCase
     const update = { appealCaseNumber: '100/2026' }
@@ -1101,7 +1120,7 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, update)
     })
 
-    it('should queue each document, the summonses sent to the court, the district court info, the appeal summons issued date, the prosecution and the defendants, and nothing else', () => {
+    it('should queue each document, the summonses sent to the court, the service certificates of their served recipients, the district court info, the appeal summons issued date, the prosecution and the defendants, and nothing else', () => {
       const fileMessage = (caseFile: CaseFile) => [
         {
           type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_CASE_FILE,
@@ -1125,6 +1144,14 @@ describe('AppealCaseController - Update', () => {
             user,
             caseId,
             elementId: [appealCaseId, sentSummonsId],
+          },
+        ],
+        [
+          {
+            type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+            user,
+            caseId,
+            elementId: [appealCaseId, sentSummonsId, servedServiceId],
           },
         ],
         [
@@ -1354,6 +1381,8 @@ describe('AppealCaseController - Update', () => {
   })
 
   describe('the case number of a verdict appeal is changed', () => {
+    const summonsId = uuid()
+    const servedServiceId = uuid()
     const theCase = { id: caseId, type: CaseType.INDICTMENT } as Case
     const appealCase = {
       id: appealCaseId,
@@ -1362,9 +1391,16 @@ describe('AppealCaseController - Update', () => {
       appealCaseNumber: '100/2026',
       appealSummonses: [
         {
-          id: uuid(),
+          id: summonsId,
           confirmedDate: new Date(),
           sentToCourtOfAppealsDate: new Date(),
+          services: [
+            {
+              id: servedServiceId,
+              serviceStatus: VerdictServiceStatus.IN_PERSON,
+              serviceDate: new Date('2026-06-06T10:00:00.000Z'),
+            },
+          ],
         },
       ] as AppealSummons[],
     } as AppealCase
@@ -1373,11 +1409,25 @@ describe('AppealCaseController - Update', () => {
       await givenWhenThen(theCase, appealCase, { appealCaseNumber: '101/2026' })
     })
 
-    it('should queue the district court info and the appeal summons issued date again', () => {
+    it('should queue the service certificate, the district court info and the appeal summons issued date again', () => {
       const queuedMessages = (
         queueMessagesAfterCommit as jest.Mock
       ).mock.calls.map(([message]) => message)
 
+      expect(
+        queuedMessages.filter(
+          (message) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+        ),
+      ).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+          user,
+          caseId,
+          elementId: [appealCaseId, summonsId, servedServiceId],
+        },
+      ])
       expect(
         queuedMessages.filter(
           (message) =>

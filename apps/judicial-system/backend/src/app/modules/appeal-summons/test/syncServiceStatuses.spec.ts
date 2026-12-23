@@ -3,6 +3,7 @@ import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
 import { formatDate } from '@judicial/judicial-system/formatters'
+import { MessageType } from '@judicial/judicial-system/message'
 import {
   InstitutionType,
   User,
@@ -12,18 +13,25 @@ import {
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
 
-import { getTransactionContext, TransactionContext } from '../../../middleware'
+import {
+  getTransactionContext,
+  queueMessagesAfterCommit,
+  TransactionContext,
+} from '../../../middleware'
 import { runInRequestContext } from '../../../test'
 import { EventService } from '../../event'
 import { PoliceService } from '../../police'
 import {
   AppealCase,
+  AppealCaseRepositoryService,
   AppealSummons,
   AppealSummonsRepositoryService,
   AppealSummonsServiceRecipient,
   Case,
 } from '../../repository'
 import { AppealSummonsController } from '../appealSummons.controller'
+
+jest.mock('../../../middleware/queueMessagesAfterCommit')
 
 describe('AppealSummonsController - Sync service statuses', () => {
   const caseId = uuid()
@@ -65,6 +73,7 @@ describe('AppealSummonsController - Sync service statuses', () => {
   } as Case
 
   let mockAppealSummonsRepositoryService: AppealSummonsRepositoryService
+  let mockAppealCaseRepositoryService: AppealCaseRepositoryService
   let mockPoliceService: PoliceService
   let mockEventService: EventService
   let transactionContext: TransactionContext | undefined
@@ -86,6 +95,7 @@ describe('AppealSummonsController - Sync service statuses', () => {
   beforeEach(async () => {
     const {
       appealSummonsRepositoryService,
+      appealCaseRepositoryService,
       policeService,
       eventService,
       sequelize,
@@ -96,8 +106,13 @@ describe('AppealSummonsController - Sync service statuses', () => {
 
     const mockPostEvent = mockEventService.postEvent as jest.Mock
     mockPostEvent.mockClear()
+    ;(queueMessagesAfterCommit as jest.Mock).mockClear()
 
     mockAppealSummonsRepositoryService = appealSummonsRepositoryService
+    mockAppealCaseRepositoryService = appealCaseRepositoryService
+    ;(
+      mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+    ).mockResolvedValue(theCase.verdictAppealCase)
     mockPoliceService = policeService
     mockSequelize = sequelize
     appealSummonsController = controller
@@ -167,6 +182,120 @@ describe('AppealSummonsController - Sync service statuses', () => {
         Birt: formatDate(serviceDate, 'dd.MM.y HH:mm'),
       },
     )
+  })
+
+  it('queues the service certificate of the newly served recipient only', async () => {
+    const appealCaseId = uuid()
+    const serviceDate = new Date('2026-06-06T10:00:00.000Z')
+    const servedEarlier = {
+      id: uuid(),
+      appealSummonsId: summonsId,
+      defendantId: uuid(),
+      externalPoliceDocumentId: 'other-police-document-id',
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate,
+    } as AppealSummonsServiceRecipient
+    const sentSummons = {
+      ...summons,
+      sentToCourtOfAppealsDate: new Date(),
+      services: [servedEarlier, waitingService],
+    } as AppealSummons
+    const updatedService = {
+      ...waitingService,
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate,
+    } as AppealSummonsServiceRecipient
+
+    ;(
+      mockPoliceService.getVerdictDocumentStatus as jest.Mock
+    ).mockResolvedValue({
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate,
+    })
+    ;(
+      mockAppealSummonsRepositoryService.recordServiceStatusIfUnset as jest.Mock
+    ).mockResolvedValue(updatedService)
+    ;(
+      mockAppealSummonsRepositoryService.findByIdAndCaseId as jest.Mock
+    ).mockResolvedValue({
+      ...sentSummons,
+      services: [servedEarlier, updatedService],
+    })
+
+    const appealCase = {
+      id: appealCaseId,
+      appealCaseNumber: '100/2026',
+      appealSummonses: [sentSummons],
+    } as AppealCase
+
+    ;(
+      mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+    ).mockResolvedValue(appealCase)
+
+    await syncServiceStatuses({
+      id: caseId,
+      verdictAppealCase: appealCase,
+    } as Case)
+
+    expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+      [
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+          user,
+          caseId,
+          elementId: [appealCaseId, summonsId, serviceId],
+        },
+      ],
+    ])
+  })
+
+  it('queues the service certificate when the case number is registered during the LOKE round-trip', async () => {
+    const appealCaseId = uuid()
+    const serviceDate = new Date('2026-06-06T10:00:00.000Z')
+    const sentSummons = {
+      ...summons,
+      sentToCourtOfAppealsDate: new Date('2026-06-08T10:00:00.000Z'),
+    } as AppealSummons
+    const updatedService = {
+      ...waitingService,
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate,
+    } as AppealSummonsServiceRecipient
+
+    ;(
+      mockPoliceService.getVerdictDocumentStatus as jest.Mock
+    ).mockResolvedValue({
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate,
+    })
+    ;(
+      mockAppealSummonsRepositoryService.recordServiceStatusIfUnset as jest.Mock
+    ).mockResolvedValue(updatedService)
+    ;(
+      mockAppealSummonsRepositoryService.findByIdAndCaseId as jest.Mock
+    ).mockResolvedValue({ ...sentSummons, services: [updatedService] })
+    ;(
+      mockAppealCaseRepositoryService.findVerdictAppealByCaseId as jest.Mock
+    ).mockResolvedValue({ id: appealCaseId, appealCaseNumber: '100/2026' })
+
+    await syncServiceStatuses({
+      id: caseId,
+      verdictAppealCase: {
+        id: appealCaseId,
+        appealSummonses: [sentSummons],
+      } as AppealCase,
+    } as Case)
+
+    expect((queueMessagesAfterCommit as jest.Mock).mock.calls).toEqual([
+      [
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+          user,
+          caseId,
+          elementId: [appealCaseId, summonsId, serviceId],
+        },
+      ],
+    ])
   })
 
   it('skips a poll update when the recipient was served during the LOKE round-trip', async () => {

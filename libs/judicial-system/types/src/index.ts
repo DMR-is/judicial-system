@@ -87,6 +87,8 @@ export {
   canPerformAppealSummonsAction,
   canSeeAppealSummonsServiceCertificate,
   getAppealSummonsStatus,
+  hasAppealSummonsServiceCertificate,
+  isAppealSummonsServiceCertificateDue,
 } from './lib/appealSummons'
 export type {
   AppealSummonsServiceFields,

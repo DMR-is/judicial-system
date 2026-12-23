@@ -124,17 +124,33 @@ export interface AppealSummonsServiceFields {
 }
 
 // A service certificate exists for each recipient the summons was served on.
-// The public prosecutor's office opens all of them, the court of appeals those
-// of a summons that has been sent to it, and no one else any.
+export const hasAppealSummonsServiceCertificate = (
+  service: AppealSummonsServiceFields,
+): boolean =>
+  isSuccessfulVerdictServiceStatus(service.serviceStatus) &&
+  Boolean(service.serviceDate)
+
+// The court of appeals robot files a service certificate under the court's
+// case number, next to the summons it belongs to. It is therefore due once the
+// certificate exists, the summons has been sent to the court and the court has
+// registered its number.
+export const isAppealSummonsServiceCertificateDue = (
+  appealCase: { appealCaseNumber?: string | null },
+  summons: AppealSummonsStatusFields,
+  service: AppealSummonsServiceFields,
+): boolean =>
+  hasAppealSummonsServiceCertificate(service) &&
+  Boolean(summons.sentToCourtOfAppealsDate) &&
+  Boolean(appealCase.appealCaseNumber)
+
+// The public prosecutor's office opens every service certificate, the court of
+// appeals those of a summons that has been sent to it, and no one else any.
 export const canSeeAppealSummonsServiceCertificate = (
   summons: AppealSummonsStatusFields,
   service: AppealSummonsServiceFields,
   user: InstitutionUser | undefined,
 ): boolean => {
-  if (
-    !isSuccessfulVerdictServiceStatus(service.serviceStatus) ||
-    !service.serviceDate
-  ) {
+  if (!hasAppealSummonsServiceCertificate(service)) {
     return false
   }
 

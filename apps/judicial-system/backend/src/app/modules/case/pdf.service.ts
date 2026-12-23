@@ -734,6 +734,14 @@ export class PdfService {
     )
   }
 
+  async uploadAppealSummonsServiceCertificatePdf(
+    theCase: Case,
+    key: string,
+    pdf: Buffer,
+  ): Promise<void> {
+    await this.uploadPdfToS3(theCase, key, pdf)
+  }
+
   private getDefenceAppealDate(
     theCase: Case,
     defendantId: string,

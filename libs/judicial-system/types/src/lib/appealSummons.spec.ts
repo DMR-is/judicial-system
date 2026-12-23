@@ -5,6 +5,7 @@ import {
   canPerformAppealSummonsAction,
   canSeeAppealSummonsServiceCertificate,
   getAppealSummonsStatus,
+  isAppealSummonsServiceCertificateDue,
 } from './appealSummons'
 import { VerdictServiceStatus } from './defendant'
 import { InstitutionType } from './institution'
@@ -350,12 +351,27 @@ describe('canPerformAppealSummonsAction', () => {
   })
 })
 
-describe('canSeeAppealSummonsServiceCertificate', () => {
-  const serviceDate = '2026-06-06T10:00:00.000Z'
-  const served = { serviceStatus: VerdictServiceStatus.IN_PERSON, serviceDate }
-  const failed = { serviceStatus: VerdictServiceStatus.FAILED, serviceDate }
-  const undated = { serviceStatus: VerdictServiceStatus.IN_PERSON }
+const serviceDate = '2026-06-06T10:00:00.000Z'
+const served = { serviceStatus: VerdictServiceStatus.IN_PERSON, serviceDate }
+const failed = { serviceStatus: VerdictServiceStatus.FAILED, serviceDate }
+const undated = { serviceStatus: VerdictServiceStatus.IN_PERSON }
 
+describe('isAppealSummonsServiceCertificateDue', () => {
+  const numbered = { appealCaseNumber: '100/2026' }
+
+  it.each([
+    ['served, sent and numbered', numbered, sent, served, true],
+    ['no case number', {}, sent, served, false],
+    ['summons not sent', numbered, confirmed, served, false],
+    ['failed service', numbered, sent, failed, false],
+  ])('%s', (_, appealCase, summons, service, expected) => {
+    expect(
+      isAppealSummonsServiceCertificateDue(appealCase, summons, service),
+    ).toBe(expected)
+  })
+})
+
+describe('canSeeAppealSummonsServiceCertificate', () => {
   it.each([
     ['office staff, unsent summons', confirmed, served, staff, true],
     [

@@ -34,6 +34,7 @@ import { CaseWriteGuard } from '../../case/guards/caseWrite.guard'
 import {
   AppealCase,
   AppealSummons,
+  AppealSummonsServiceRecipient,
   Case,
   CaseRepositoryService,
   Defendant,
@@ -610,11 +611,15 @@ describe('AppealSummonsController - confirm admitted through the appealed-verdic
   })
 })
 
-// The message handler's route that delivers a sent summons to the court of
-// appeals robot. It names the verdict appeal and the summons, and both are
-// resolved from the case the guard reads - so the verdict appeal has to be one
-// AppealCaseExistsGuard knows about, or the message is never handled.
-describe('InternalAppealSummonsController - deliverAppealSummonsToCourtOfAppeals guard chain', () => {
+// The message handler's routes that deliver a sent summons, and the service
+// certificate of one of its recipients, to the court of appeals robot. They
+// name the verdict appeal and the summons, and both are resolved from the case
+// the guard reads - so the verdict appeal has to be one AppealCaseExistsGuard
+// knows about, or the message is never handled.
+describe.each([
+  ['deliverAppealSummonsToCourtOfAppeals', false],
+  ['deliverAppealSummonsServiceCertificateToCourtOfAppeals', true],
+])('InternalAppealSummonsController - %s', (methodName, namesService) => {
   const secretToken = 'secret-token'
 
   let mockCaseRepositoryService: CaseRepositoryService
@@ -622,12 +627,14 @@ describe('InternalAppealSummonsController - deliverAppealSummonsToCourtOfAppeals
     case?: Case
     appealCase?: AppealCase
     appealSummons?: AppealSummons
+    appealSummonsService?: AppealSummonsServiceRecipient
   }
   let runChain: (
     caseId: string,
     appealCaseId: string,
     requestedSummonsId?: string,
     authorization?: string,
+    requestedServiceId?: string,
   ) => Promise<{ allowed: boolean; rejectedBy?: string; error?: Error }>
 
   beforeEach(async () => {
@@ -644,6 +651,7 @@ describe('InternalAppealSummonsController - deliverAppealSummonsToCourtOfAppeals
       new CaseExistsForUpdateGuard(caseService, sequelize),
       new AppealCaseExistsGuard(),
       new AppealSummonsExistsGuard(),
+      new AppealSummonsServiceExistsGuard(),
     ]
 
     runChain = (
@@ -651,12 +659,14 @@ describe('InternalAppealSummonsController - deliverAppealSummonsToCourtOfAppeals
       appealCaseId,
       requestedSummonsId = appealSummonsId,
       authorization = `Bearer ${secretToken}`,
+      requestedServiceId = serviceId,
     ) => {
       request = {
         params: {
           caseId,
           appealCaseId,
           appealSummonsId: requestedSummonsId,
+          ...(namesService ? { serviceId: requestedServiceId } : {}),
         },
         headers: { authorization },
         body: {},
@@ -666,7 +676,7 @@ describe('InternalAppealSummonsController - deliverAppealSummonsToCourtOfAppeals
       return runInRequestContext(() =>
         runGuardChain(
           InternalAppealSummonsController,
-          'deliverAppealSummonsToCourtOfAppeals',
+          methodName,
           guards,
           request,
         ),
@@ -713,7 +723,39 @@ describe('InternalAppealSummonsController - deliverAppealSummonsToCourtOfAppeals
         request.case?.verdictAppealCase?.appealSummonses?.[0],
       )
     })
+
+    if (namesService) {
+      it('should hand the handler the service of the summons', () => {
+        expect(request.appealSummonsService?.id).toBe(serviceId)
+      })
+    }
   })
+
+  if (namesService) {
+    describe('a service the summons does not have', () => {
+      const caseId = uuid()
+      const theCase = verdictAppealedIndictmentCase(caseId)
+      let then: Awaited<ReturnType<typeof runChain>>
+
+      beforeEach(async () => {
+        primeCase(theCase)
+
+        then = await runChain(
+          caseId,
+          theCase.verdictAppealCase?.id ?? '',
+          appealSummonsId,
+          undefined,
+          uuid(),
+        )
+      })
+
+      it('should be rejected by AppealSummonsServiceExistsGuard', () => {
+        expect(then.allowed).toBe(false)
+        expect(then.rejectedBy).toBe(AppealSummonsServiceExistsGuard.name)
+        expect(then.error).toBeInstanceOf(NotFoundException)
+      })
+    })
+  }
 
   describe('an appeal the case does not have', () => {
     const caseId = uuid()

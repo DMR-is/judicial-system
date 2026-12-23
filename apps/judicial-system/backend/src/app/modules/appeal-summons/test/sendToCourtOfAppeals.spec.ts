@@ -11,6 +11,7 @@ import {
   InstitutionType,
   User,
   UserRole,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
@@ -25,6 +26,7 @@ import {
   AppealEventLogRepositoryService,
   AppealSummons,
   AppealSummonsRepositoryService,
+  AppealSummonsServiceRecipient,
   Case,
 } from '../../repository'
 import { AppealSummonsController } from '../appealSummons.controller'
@@ -169,9 +171,12 @@ describe('AppealSummonsController - Send to court of appeals', () => {
   })
 
   describe('delivery to the court of appeals robot', () => {
-    const primeSend = () => {
+    const primeSend = (
+      services: Partial<AppealSummonsServiceRecipient>[] = [],
+    ) => {
       const afterSend = {
         ...confirmed,
+        services,
         sentToCourtOfAppealsDate: new Date(),
       } as AppealSummons
 
@@ -219,6 +224,46 @@ describe('AppealSummonsController - Send to court of appeals', () => {
         caseId,
         elementId: [appealCaseId, summonsId],
       })
+    })
+
+    it('includes the service certificate of each recipient already served', async () => {
+      const servedId = uuid()
+
+      primeSend([
+        {
+          id: servedId,
+          serviceStatus: VerdictServiceStatus.IN_PERSON,
+          serviceDate: new Date('2026-06-06T10:00:00.000Z'),
+        },
+        { id: uuid() },
+      ])
+
+      await sendToCourtOfAppeals(confirmed, user, {
+        ...theCase,
+        verdictAppealCase: {
+          id: appealCaseId,
+          appealCaseNumber: '100/2026',
+        } as AppealCase,
+      } as Case)
+
+      const certificateMessages = (
+        queueMessagesAfterCommit as jest.Mock
+      ).mock.calls
+        .flat()
+        .filter(
+          (message) =>
+            message.type ===
+            MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+        )
+
+      expect(certificateMessages).toEqual([
+        {
+          type: MessageType.DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE,
+          user,
+          caseId,
+          elementId: [appealCaseId, summonsId, servedId],
+        },
+      ])
     })
   })
 
