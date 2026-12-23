@@ -114,10 +114,11 @@ export interface VerdictAppealFileGroup {
 const byCreatedAsc = (a: CaseFile, b: CaseFile): number =>
   new Date(a.created ?? 0).getTime() - new Date(b.created ?? 0).getTime()
 
-// Same gate the limited-access signed-URL guard uses for indictment appeal
-// files: district defenders/spokespersons with case-file access, or confirmed
-// appeal advocates. Broader isDefenceUser alone would list rows the download
-// guard then refuses.
+// Same gate the limited-access signed-URL guard uses for what a verdict appeal
+// produces before the court of appeals - the statements and the prosecution's
+// appeal files: advocates that court has confirmed. One who only had the case
+// in the district court is not shown them, and broader isDefenceUser alone
+// would list rows the download guard then refuses.
 export const canDefenceUserAccessVerdictAppealFiles = (
   workingCase: Pick<WorkingCase, 'defendants' | 'civilClaimants'>,
   user: User | undefined,
@@ -131,26 +132,17 @@ export const canDefenceUserAccessVerdictAppealFiles = (
   return Boolean(
     workingCase.defendants?.some(
       (defendant) =>
-        (defendant.isDefenderChoiceConfirmed &&
-          defendant.caseFilesSharedWithDefender &&
-          defendant.defenderNationalId &&
-          ownIds.includes(defendant.defenderNationalId)) ||
-        (defendant.isAppealDefenderConfirmed &&
-          !defendant.isAppealDefenderWaived &&
-          defendant.appealDefenderNationalId &&
-          ownIds.includes(defendant.appealDefenderNationalId)),
+        defendant.isAppealDefenderConfirmed &&
+        !defendant.isAppealDefenderWaived &&
+        defendant.appealDefenderNationalId &&
+        ownIds.includes(defendant.appealDefenderNationalId),
     ) ||
       workingCase.civilClaimants?.some(
         (civilClaimant) =>
-          (civilClaimant.hasSpokesperson &&
-            civilClaimant.isSpokespersonConfirmed &&
-            civilClaimant.caseFilesSharedWithSpokesperson &&
-            civilClaimant.spokespersonNationalId &&
-            ownIds.includes(civilClaimant.spokespersonNationalId)) ||
-          (civilClaimant.hasAppealSpokesperson !== false &&
-            civilClaimant.isAppealSpokespersonConfirmed &&
-            civilClaimant.appealSpokespersonNationalId &&
-            ownIds.includes(civilClaimant.appealSpokespersonNationalId)),
+          civilClaimant.hasAppealSpokesperson !== false &&
+          civilClaimant.isAppealSpokespersonConfirmed &&
+          civilClaimant.appealSpokespersonNationalId &&
+          ownIds.includes(civilClaimant.appealSpokespersonNationalId),
       ),
   )
 }

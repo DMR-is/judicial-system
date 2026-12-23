@@ -355,24 +355,63 @@ describe('getVerdictAppealFileGroups', () => {
     expect(groups).toEqual([])
   })
 
-  it('should show another defendants greinargerð to a defence user', () => {
+  it('should show another defendants greinargerð to an appeal defender', () => {
+    const filed = withFiledStatement(
+      [
+        file(
+          'other-statement',
+          'other_client_id',
+          CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+          '2026-06-05T13:34:00.000Z',
+        ),
+      ],
+      { defendantId: 'other_client_id' },
+    )
     const groups = getVerdictAppealFileGroups(
-      withFiledStatement(
-        [
-          file(
-            'other-statement',
-            'other_client_id',
-            CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
-            '2026-06-05T13:34:00.000Z',
-          ),
-        ],
-        { defendantId: 'other_client_id' },
-      ),
+      {
+        ...filed,
+        defendants: filed.defendants?.map((defendant) =>
+          defendant.id === 'own_client_id'
+            ? {
+                ...defendant,
+                isAppealDefenderConfirmed: true,
+                appealDefenderNationalId: defenderNationalId,
+              }
+            : defendant,
+        ),
+      },
       user,
     )
 
     expect(groups.map((g) => g.defendant?.id)).toEqual(['other_client_id'])
     expect(groups[0].files.map((f) => f.id)).toEqual(['other-statement'])
+  })
+
+  // The declaration is the appeal their client made, so it stays. The
+  // greinargerð was written for the court of appeals by whoever defends the
+  // client there.
+  it('should show a defender who only had the case in the district court the declaration of their client and no greinargerð', () => {
+    const groups = getVerdictAppealFileGroups(
+      withFiledStatement([
+        file(
+          'declaration',
+          'own_client_id',
+          CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+          '2026-06-04T13:34:00.000Z',
+        ),
+        file(
+          'statement',
+          'own_client_id',
+          CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+          '2026-06-05T13:34:00.000Z',
+        ),
+      ]),
+      user,
+    )
+
+    expect(groups.map((g) => g.files.map((f) => f.id))).toEqual([
+      ['declaration'],
+    ])
   })
 
   it('should keep a co-defendant greinargerð when that defendant is absent from the list', () => {
@@ -883,7 +922,7 @@ describe('getProsecutionVerdictAppealCaseFiles', () => {
 
   const theCase = (
     caseFiles: CaseFile[],
-    caseFilesSharedWithDefender = true,
+    isAppealDefender = true,
   ): WorkingCase =>
     ({
       id: 'case_id',
@@ -893,8 +932,12 @@ describe('getProsecutionVerdictAppealCaseFiles', () => {
           id: 'defendant_id',
           name: 'Gervimaður Prófsson',
           isDefenderChoiceConfirmed: true,
-          caseFilesSharedWithDefender,
+          caseFilesSharedWithDefender: true,
           defenderNationalId,
+          isAppealDefenderConfirmed: true,
+          appealDefenderNationalId: isAppealDefender
+            ? defenderNationalId
+            : '2222222222',
         },
       ],
       caseFiles,
@@ -919,7 +962,7 @@ describe('getProsecutionVerdictAppealCaseFiles', () => {
     ['a prosecutor of the public prosecution office', publicProsecutorUser()],
     ['a district prosecutor', mockUser(UserRole.PROSECUTOR)],
     ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE)],
-    ['a defender with access to the case files', defender],
+    ['a defender confirmed for the appeal', defender],
   ])(
     'lists the prosecution case files, oldest first, for %s',
     (_name, user) => {
@@ -932,7 +975,7 @@ describe('getProsecutionVerdictAppealCaseFiles', () => {
     },
   )
 
-  it('lists nothing for a defender without access to the case files', () => {
+  it('lists nothing for a defender who only had the case in the district court', () => {
     expect(
       getProsecutionVerdictAppealCaseFiles(
         theCase(prosecutionCaseFiles, false),
@@ -1683,8 +1726,9 @@ describe('getAppealAppointmentLetters', () => {
   )
 
   describe('for a defence user', () => {
-    // A defence user is tied to a party by district confirmation or by the
-    // court of appeals' confirmed appeal appointment for that party.
+    // A defence user is tied to a party's letter by the court of appeals'
+    // confirmed appointment for that party. Having had the party's case in
+    // the district court is not enough.
     const defender = {
       ...mockUser(UserRole.DEFENDER),
       nationalId: '0101302989',
@@ -1695,40 +1739,37 @@ describe('getAppealAppointmentLetters', () => {
         {
           id: 'own_client_id',
           isDefenderChoiceConfirmed: true,
-          defenderNationalId: '0101302989',
+          defenderNationalId: '0909713459',
           isAppealDefenderConfirmed: true,
-          appealDefenderName: 'Þórður Prufuson',
+          appealDefenderNationalId: '0101302989',
+          appealDefenderName: 'Defender One',
         },
         {
           id: 'other_client_id',
-          isDefenderChoiceConfirmed: true,
-          defenderNationalId: '0909713459',
           isAppealDefenderConfirmed: true,
-          appealDefenderName: 'Lára Lögmann',
+          appealDefenderNationalId: '0909713459',
+          appealDefenderName: 'Defender Two',
         },
       ],
       civilClaimants: [
         {
           id: 'own_claimant_id',
-          hasSpokesperson: true,
-          isSpokespersonConfirmed: true,
-          spokespersonNationalId: '0101302989',
           isAppealSpokespersonConfirmed: true,
-          appealSpokespersonName: 'Brynjar Sveinsson',
+          appealSpokespersonNationalId: '0101302989',
+          appealSpokespersonName: 'Spokesperson One',
         },
         {
           id: 'other_claimant_id',
-          hasSpokesperson: true,
-          isSpokespersonConfirmed: true,
-          spokespersonNationalId: '0909713459',
           isAppealSpokespersonConfirmed: true,
-          appealSpokespersonName: 'Sólveig Hreinsdóttir',
+          appealSpokespersonNationalId: '0909713459',
+          appealSpokespersonName: 'Spokesperson Two',
         },
       ],
     } as Partial<WorkingCase>)
 
-    // The defence answers every civil claim on the case, so a defender sees
-    // every spokesperson's letter - but not another accused's defender's.
+    // The defence answers every civil claim in the appeal, so an appeal
+    // defender sees every spokesperson's letter - but not another accused's
+    // defender's.
     it("offers their client's letter and every spokesperson's, and no other", () => {
       expect(
         getAppealAppointmentLetters(twoParties, defender).map((row) => row.key),
@@ -1740,16 +1781,15 @@ describe('getAppealAppointmentLetters', () => {
     })
 
     it.each([
-      ['an unconfirmed defender', { isDefenderChoiceConfirmed: false }],
       [
-        'a waived appeal defender',
+        'only the district court confirmed as a defender',
         {
-          isDefenderChoiceConfirmed: false,
-          isAppealDefenderConfirmed: true,
-          isAppealDefenderWaived: true,
-          appealDefenderNationalId: '0101302989',
+          isDefenderChoiceConfirmed: true,
+          defenderNationalId: '0101302989',
+          appealDefenderNationalId: '0909713459',
         },
       ],
+      ['a waived appeal defender', { isAppealDefenderWaived: true }],
     ])(
       "offers a spokesperson who is %s on the case only their own claimant's letter",
       (_name, fields) => {
@@ -1770,55 +1810,7 @@ describe('getAppealAppointmentLetters', () => {
       },
     )
 
-    it('offers nothing to a defender neither court has confirmed for the party', () => {
-      expect(
-        getAppealAppointmentLetters(
-          appealedCase({
-            defendants: [
-              {
-                id: 'defendant_id',
-                isDefenderChoiceConfirmed: false,
-                defenderNationalId: '0101302989',
-                isAppealDefenderConfirmed: true,
-                appealDefenderName: 'Þórður Prufuson',
-                appealDefenderNationalId: '0909713459',
-              },
-            ],
-          } as Partial<WorkingCase>),
-          defender,
-        ),
-      ).toEqual([])
-    })
-
-    it.each([
-      ['not confirmed', { isSpokespersonConfirmed: false }],
-      ['not recorded', { hasSpokesperson: false }],
-    ])(
-      'offers nothing to a spokesperson the district court has %s without an appeal appointment',
-      (_name, fields) => {
-        expect(
-          getAppealAppointmentLetters(
-            appealedCase({
-              defendants: [],
-              civilClaimants: [
-                {
-                  id: 'claimant_id',
-                  hasSpokesperson: true,
-                  isSpokespersonConfirmed: true,
-                  spokespersonNationalId: '0101302989',
-                  isAppealSpokespersonConfirmed: false,
-                  appealSpokespersonName: 'Brynjar Sveinsson',
-                  ...fields,
-                },
-              ],
-            } as Partial<WorkingCase>),
-            defender,
-          ),
-        ).toEqual([])
-      },
-    )
-
-    it('offers the letter on the court of appeals appointment alone', () => {
+    it('offers nothing to a defender and spokesperson who only had the case in the district court', () => {
       expect(
         getAppealAppointmentLetters(
           appealedCase({
@@ -1826,35 +1818,27 @@ describe('getAppealAppointmentLetters', () => {
               {
                 id: 'defendant_id',
                 isDefenderChoiceConfirmed: true,
-                defenderNationalId: '0909713459',
+                defenderNationalId: '0101302989',
                 isAppealDefenderConfirmed: true,
-                appealDefenderName: 'Þórður Prufuson',
-                appealDefenderNationalId: '0101302989',
+                appealDefenderNationalId: '0909713459',
+                appealDefenderName: 'Defender Two',
               },
             ],
-          } as Partial<WorkingCase>),
-          defender,
-        ).map((row) => row.key),
-      ).toEqual(['defendant-defendant_id'])
-    })
-
-    it('offers the letter to a confirmed appeal spokesperson alone', () => {
-      expect(
-        getAppealAppointmentLetters(
-          appealedCase({
-            defendants: [],
             civilClaimants: [
               {
                 id: 'claimant_id',
+                hasSpokesperson: true,
+                isSpokespersonConfirmed: true,
+                spokespersonNationalId: '0101302989',
                 isAppealSpokespersonConfirmed: true,
-                appealSpokespersonNationalId: '0101302989',
-                appealSpokespersonName: 'Brynjar Sveinsson',
+                appealSpokespersonNationalId: '0909713459',
+                appealSpokespersonName: 'Spokesperson Two',
               },
             ],
           } as Partial<WorkingCase>),
           defender,
-        ).map((row) => row.key),
-      ).toEqual(['civilClaimant-claimant_id'])
+        ),
+      ).toEqual([])
     })
   })
 

@@ -274,8 +274,9 @@ const canDefenceUserViewCaseFileOfIndictmentCase = (
   return allowedCaseFileCategories.includes(caseFileCategory)
 }
 
-// Incomplete greinargerð uploads stay private to the party's own confirmed
-// defender/advocate until APPEAL_STATEMENT_SENT. Co-parties and prosecution
+// Incomplete greinargerð uploads stay private to the advocate the court of
+// appeals confirmed for the party until APPEAL_STATEMENT_SENT. The party's
+// district court advocate is a co-party here. Co-parties and prosecution
 // drafts must not leak through limited-access listing or download, and files
 // uploaded after that party's SENT are treated as orphans (same cutoff as the
 // overview).
@@ -299,18 +300,13 @@ const canDefenceUserViewVerdictAppealStatementFile = (
 
   const isOwnParty = Boolean(
     (defendant &&
-      (Defendant.isConfirmedDefenderOfDefendant(nationalId, [defendant]) ||
-        Defendant.isConfirmedAppealDefenderOfDefendant(nationalId, [
-          defendant,
-        ]))) ||
+      Defendant.isConfirmedAppealDefenderOfDefendant(nationalId, [
+        defendant,
+      ])) ||
       (civilClaimant &&
-        (CivilClaimant.isConfirmedSpokespersonOfCivilClaimant(nationalId, [
+        CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(nationalId, [
           civilClaimant,
-        ]) ||
-          CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
-            nationalId,
-            [civilClaimant],
-          ))),
+        ])),
   )
 
   if (isOwnParty) {
@@ -370,10 +366,8 @@ const canDefenceUserViewCaseFile = ({
 
     // District dismissal cutoff must not hide verdict-appeal greinargerðir or
     // the prosecution's appeal case files from a confirmed appeal advocate
-    // (including co-defendant filings they may open). A district-only defender
-    // of a dismissed client keeps the cutoff — they must not see later
-    // co-defendant statements or the prosecution's files through this exemption
-    // alone.
+    // (including co-defendant filings they may open). Nobody else on the
+    // defence gets these files at all.
     const isCutoffExemptVerdictAppealFile =
       verdictAppealStatementFileCategories.includes(caseFileCategory) ||
       prosecutionVerdictAppealCaseFileCategories.includes(caseFileCategory)
@@ -392,11 +386,19 @@ const canDefenceUserViewCaseFile = ({
       return Boolean(hasConfirmedAppealAppointment)
     }
 
+    // So do the statements filed in the verdict appeal and the files the
+    // prosecution sends in for it: they are produced before the court of
+    // appeals, for the advocates it has confirmed. A defender or spokesperson
+    // who only had the case in the district court keeps what they had there.
+    if (isCutoffExemptVerdictAppealFile && !hasConfirmedAppealAppointment) {
+      return false
+    }
+
     if (
       cutoffDate &&
       fileCreated &&
       fileCreated > cutoffDate &&
-      !(isCutoffExemptVerdictAppealFile && hasConfirmedAppealAppointment)
+      !isCutoffExemptVerdictAppealFile
     ) {
       return false
     }
