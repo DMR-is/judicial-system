@@ -1,5 +1,6 @@
 export enum TrackedNotificationType {
   ADVOCATE_ASSIGNED = 'ADVOCATE_ASSIGNED',
+  APPEAL_ADVOCATE_REPLACED = 'APPEAL_ADVOCATE_REPLACED',
   APPEAL_CASE_FILES_UPDATED = 'APPEAL_CASE_FILES_UPDATED',
   APPEAL_COMPLETED = 'APPEAL_COMPLETED',
   APPEAL_COURT_SESSION_BOOKED = 'APPEAL_COURT_SESSION_BOOKED',
@@ -120,6 +121,10 @@ export enum AppealCaseNotificationType {
 }
 
 export enum DefendantNotificationType {
+  // The court of appeals confirming a defender in place of one it had
+  // confirmed before. Goes to the one replaced, who would otherwise never
+  // hear the appointment has lapsed.
+  APPEAL_ADVOCATE_REPLACED = TrackedNotificationType.APPEAL_ADVOCATE_REPLACED,
   // The court of appeals confirming this defendant's defender for the appeal.
   // Distinct from DEFENDER_ASSIGNED, which is the district court doing the
   // same for the case below: they are two appointments, and a defender who
@@ -137,6 +142,8 @@ export enum DefendantNotificationType {
 }
 
 export enum CivilClaimantNotificationType {
+  // The same for a claimant's advocate the court of appeals has replaced.
+  APPEAL_ADVOCATE_REPLACED = TrackedNotificationType.APPEAL_ADVOCATE_REPLACED,
   // The court of appeals confirming this claimant's advocate for the appeal.
   // One type for both: a lögmaður and a réttargæslumaður get the same mail
   // with the role named differently, and only the latter is also appointed by

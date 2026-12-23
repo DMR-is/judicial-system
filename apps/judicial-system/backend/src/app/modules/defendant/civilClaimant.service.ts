@@ -19,6 +19,7 @@ import {
 import { queueMessagesAfterCommit } from '../../middleware'
 import {
   buildAdvocateConfirmedEvent,
+  hasConfirmedAdvocateToTell,
   namesADifferentAdvocate,
 } from '../appeal-case/appealCase.helpers'
 import { CourtService } from '../court'
@@ -247,15 +248,24 @@ export class CivilClaimantService {
       !civilClaimant.isAppealSpokespersonConfirmed &&
       theCase.verdictAppealCase
     ) {
-      await this.appealEventLogRepositoryService.create(
-        buildAdvocateConfirmedEvent({
-          theCase,
-          appealCase: theCase.verdictAppealCase,
-          party: { civilClaimantId: civilClaimant.id },
-          actor: user,
-        }),
-        { transaction },
-      )
+      const confirmation = buildAdvocateConfirmedEvent({
+        theCase,
+        appealCase: theCase.verdictAppealCase,
+        party: { civilClaimantId: civilClaimant.id },
+        actor: user,
+        advocate:
+          updatedCivilClaimant.hasAppealSpokesperson === false
+            ? undefined
+            : {
+                name: updatedCivilClaimant.appealSpokespersonName,
+                nationalId: updatedCivilClaimant.appealSpokespersonNationalId,
+                email: updatedCivilClaimant.appealSpokespersonEmail,
+              },
+      })
+
+      await this.appealEventLogRepositoryService.create(confirmation, {
+        transaction,
+      })
 
       // Telling the advocate the court of appeals has recorded them. A
       // lögmaður hears the same way a réttargæslumaður does; only the letter
@@ -268,6 +278,25 @@ export class CivilClaimantService {
           type: CivilClaimantNotificationType.APPEAL_SPOKESPERSON_ASSIGNED,
         },
       })
+
+      // An earlier confirmation that recorded an address may have named an
+      // advocate this one replaces. Whether it did is decided when the
+      // message is handled, from this confirmation and the one before it.
+      if (
+        hasConfirmedAdvocateToTell(theCase.verdictAppealCase, {
+          civilClaimantId: civilClaimant.id,
+        })
+      ) {
+        queueMessagesAfterCommit({
+          type: MessageType.CIVIL_CLAIMANT_NOTIFICATION,
+          caseId: theCase.id,
+          elementId: civilClaimant.id,
+          body: {
+            type: CivilClaimantNotificationType.APPEAL_ADVOCATE_REPLACED,
+            appealEventLogId: confirmation.id,
+          },
+        })
+      }
     }
 
     this.addMessagesForUpdateCivilClaimantToQueue(
