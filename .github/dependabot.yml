@@ -23,6 +23,12 @@ updates:
         update-types:
           - minor
           - patch
+      # Security updates otherwise open one PR each, and each PR's CI run
+      # starts about 25 jobs against the org's shared 20-job limit.
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - '*'
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
@@ -48,6 +54,12 @@ updates:
         update-types:
           - minor
           - patch
+      # Security updates otherwise open one PR each, and each PR's CI run
+      # starts about 25 jobs against the org's shared 20-job limit.
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - '*'
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
