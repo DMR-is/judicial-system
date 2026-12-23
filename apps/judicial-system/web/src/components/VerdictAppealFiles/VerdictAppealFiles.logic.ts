@@ -406,13 +406,6 @@ export const showsAppealSummonses = (
   return false
 }
 
-// The line above the summons rows says whether a summons has been issued and
-// holds the button that issues one. That is the public prosecutor's office's
-// business; the court of appeals only gets the summonses sent to it, each
-// already named as one, so it gets the rows without the line.
-export const showsAppealSummonsHeading = (user: User | undefined): boolean =>
-  isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user)
-
 export const getAppealSummonsRows = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
   user: User | undefined,

@@ -40,7 +40,6 @@ import {
   getVerdictAppealFileGroups,
   getVerdictAppealFileSentInBy,
   showsAppealSummonses,
-  showsAppealSummonsHeading,
 } from './VerdictAppealFiles.logic'
 
 /**
@@ -292,7 +291,10 @@ const VerdictAppealFiles: FC = () => {
       <div>
         {showSummonses && (
           <Box dataTestId="appealSummonses">
-            {showsAppealSummonsHeading(user) && (
+            {/* The line holds the button that issues a summons, and says so
+            while none has been issued. Once there is one, the rows speak for
+            themselves and only those who can issue another keep the line. */}
+            {(showIssueButton || summonses.length === 0) && (
               <Box
                 display="flex"
                 justifyContent="spaceBetween"
