@@ -6,7 +6,6 @@ import { BadRequestException } from '@nestjs/common'
 import { Message, MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseState,
-  AppealCaseTransition,
   AppealEventType,
   CaseIndictmentRulingDecision,
   CaseType,
@@ -825,13 +824,14 @@ describe('DefendantController - Update', () => {
         rulingCase({ verdictAppealCase: appealedVerdictAppealCase }),
       )
 
-      expect(mockAppealCaseService.transition).toHaveBeenCalledWith(
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({ id: caseId }),
         appealedVerdictAppealCase,
-        AppealCaseTransition.WITHDRAW_APPEAL,
+        defendantId,
         user,
         transaction,
-        defendantId,
       )
     })
 
@@ -855,7 +855,9 @@ describe('DefendantController - Update', () => {
       )
 
       expect(then.error).toBeUndefined()
-      expect(mockAppealCaseService.transition).not.toHaveBeenCalled()
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).not.toHaveBeenCalled()
     })
 
     // An appeal case exists, but the standing appeal on it is the defendant's
@@ -890,7 +892,9 @@ describe('DefendantController - Update', () => {
       )
 
       expect(then.error).toBeUndefined()
-      expect(mockAppealCaseService.transition).not.toHaveBeenCalled()
+      expect(
+        mockAppealCaseService.withdrawProsecutionVerdictAppeal,
+      ).not.toHaveBeenCalled()
     })
 
     // The appeal is the decision's, so a failure to file it must take the
