@@ -229,8 +229,12 @@ module.exports = {
       const run = (sql) => queryInterface.sequelize.query(sql, { transaction })
 
       // Every new backend task runs the migrations, so two can run this one at
-      // the same time. The lock makes the second wait, and then find nothing
-      // left to do. It is the one the constraint needs, taken up front.
+      // the same time. The lock makes the second wait, and then find no rows
+      // left to move. Its run still fails, as any migration run twice at once
+      // does, when it records a migration the first has already recorded.
+      //
+      // The lock is the one the constraint needs. Taking a weaker one first
+      // deadlocks with a request that has read the table and goes on to write.
       await run('LOCK TABLE appeal_decision IN ACCESS EXCLUSIVE MODE')
 
       await run(copyDecisions)
