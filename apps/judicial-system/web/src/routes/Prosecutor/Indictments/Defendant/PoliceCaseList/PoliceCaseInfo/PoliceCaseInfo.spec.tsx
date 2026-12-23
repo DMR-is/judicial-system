@@ -1,5 +1,6 @@
 import type { ApolloClient } from '@apollo/client'
 import { useApolloClient } from '@apollo/client'
+import type { MockedResponse } from '@apollo/client/testing'
 import { MockedProvider } from '@apollo/client/testing'
 import { act, render, waitFor } from '@testing-library/react'
 
@@ -44,7 +45,46 @@ const secondCase = {
   subtypes: null,
 }
 
+const renderPoliceCaseInfo = (
+  mocks: MockedResponse[],
+  onPoliceCaseInfoLoaded: jest.Mock,
+) => (
+  <MockedProvider mocks={mocks}>
+    <IntlProviderWrapper>
+      <FormContextWrapper theCase={theCase}>
+        <PoliceCaseInfo
+          onPoliceCaseInfoLoaded={onPoliceCaseInfoLoaded}
+          onAddPoliceCaseInfo={jest.fn()}
+        />
+      </FormContextWrapper>
+    </IntlProviderWrapper>
+  </MockedProvider>
+)
+
 describe('PoliceCaseInfo', () => {
+  it('does not pass the police cases on again when only the callback changes', async () => {
+    const mocks = [
+      {
+        request: {
+          query: PoliceCaseInfoDocument,
+          variables: { input: { caseId: 'case-1' } },
+        },
+        result: { data: { policeCaseInfo: [firstCase] } },
+      },
+    ]
+    const firstCallback = jest.fn()
+    const secondCallback = jest.fn()
+
+    const { rerender } = render(renderPoliceCaseInfo(mocks, firstCallback))
+
+    await waitFor(() => expect(firstCallback).toHaveBeenCalledWith([firstCase]))
+
+    rerender(renderPoliceCaseInfo(mocks, secondCallback))
+
+    expect(firstCallback).toHaveBeenCalledTimes(1)
+    expect(secondCallback).not.toHaveBeenCalled()
+  })
+
   it('passes on the police cases of a refetch', async () => {
     const request = {
       query: PoliceCaseInfoDocument,

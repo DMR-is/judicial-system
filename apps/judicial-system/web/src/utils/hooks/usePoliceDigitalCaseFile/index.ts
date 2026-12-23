@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef } from 'react'
+import { useCallback, useContext, useEffect } from 'react'
 
 import { CaseOrigin } from '@judicial/judicial-system/types'
 import {
@@ -35,15 +35,6 @@ const usePoliceDigitalCaseFile = () => {
     errorPolicy: 'all',
   })
 
-  // The form provider passes a new refreshCase on every render, and refreshing
-  // the case renders it again, so the latest one is kept in a ref and only a
-  // new result calls it.
-  const refreshCaseRef = useRef(refreshCase)
-
-  useEffect(() => {
-    refreshCaseRef.current = refreshCase
-  })
-
   // Runs for every result without an error, the refetch after a delete
   // included. `data` and `error` keep their identity until the query delivers
   // a new result.
@@ -52,9 +43,9 @@ const usePoliceDigitalCaseFile = () => {
       !digitalCaseFilesError &&
       data?.policeDigitalCaseFiles?.some((file) => file.isNew)
     ) {
-      refreshCaseRef.current()
+      refreshCase()
     }
-  }, [data, digitalCaseFilesError])
+  }, [data, digitalCaseFilesError, refreshCase])
 
   const [deleteMutation, { loading: isDeleting }] =
     useDeletePoliceDigitalCaseFileMutation()

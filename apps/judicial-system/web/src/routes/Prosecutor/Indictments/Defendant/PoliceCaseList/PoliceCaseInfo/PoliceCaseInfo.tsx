@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { useContext, useEffect, useMemo, useRef } from 'react'
+import { useContext, useEffect, useMemo } from 'react'
 
 import { Box } from '@judicial/island-ui/core'
 import type { Item } from '@judicial/judicial-system-web/src/components'
@@ -31,14 +31,6 @@ export const PoliceCaseInfo: FC<Props> = ({
     errorPolicy: 'all',
   })
 
-  // The parent passes a new callback on every render, so the latest one is
-  // kept in a ref and only a new result calls it.
-  const onPoliceCaseInfoLoadedRef = useRef(onPoliceCaseInfoLoaded)
-
-  useEffect(() => {
-    onPoliceCaseInfoLoadedRef.current = onPoliceCaseInfoLoaded
-  })
-
   // Runs for every result without an error, refetched ones included. `data`
   // and `error` keep their identity until the query delivers a new result.
   useEffect(() => {
@@ -46,7 +38,11 @@ export const PoliceCaseInfo: FC<Props> = ({
       return
     }
 
-    onPoliceCaseInfoLoadedRef.current(data.policeCaseInfo)
+    onPoliceCaseInfoLoaded(data.policeCaseInfo)
+    // The callback is left out on purpose. The parent passes a new one on
+    // every render, and it fills in an empty place, date or subtypes, so
+    // listing it would refill a field as soon as the prosecutor clears it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, error])
 
   const policeCaseInfo = useMemo(() => {
