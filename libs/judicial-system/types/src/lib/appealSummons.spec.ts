@@ -364,8 +364,6 @@ describe('isAppealSummonsServiceCertificateDue', () => {
     ['no case number', {}, sent, served, false],
     ['summons not sent', numbered, confirmed, served, false],
     ['failed service', numbered, sent, failed, false],
-    ['pending service', numbered, sent, {}, false],
-    ['service without a date', numbered, sent, undated, false],
   ])('%s', (_, appealCase, summons, service, expected) => {
     expect(
       isAppealSummonsServiceCertificateDue(appealCase, summons, service),

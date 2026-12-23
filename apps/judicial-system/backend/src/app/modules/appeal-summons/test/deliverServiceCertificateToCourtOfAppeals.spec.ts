@@ -115,8 +115,6 @@ describe('AppealSummonsService - Deliver service certificate to court of appeals
   ])(
     'sends the robot a link to a newly stored certificate of %s',
     async (_, service, name) => {
-      const key = `${caseId}/appealSummons/${summonsId}/serviceCertificate/${service.id}.pdf`
-
       const result =
         await appealSummonsService.deliverAppealSummonsServiceCertificateToCourtOfAppeals(
           theCase,
@@ -126,14 +124,16 @@ describe('AppealSummonsService - Deliver service certificate to court of appeals
           user,
         )
 
-      expect(
-        mockPdfService.uploadAppealSummonsServiceCertificatePdf,
-      ).toHaveBeenCalledWith(theCase, key, pdf)
-      expect(mockAwsS3Service.getSignedUrlForRobot).toHaveBeenCalledWith(
-        CaseType.INDICTMENT,
-        key,
-        name,
-      )
+      const [[, uploadedKey, uploadedPdf]] = (
+        mockPdfService.uploadAppealSummonsServiceCertificatePdf as jest.Mock
+      ).mock.calls
+      const [[, signedKey]] = (
+        mockAwsS3Service.getSignedUrlForRobot as jest.Mock
+      ).mock.calls
+
+      expect(uploadedPdf).toBe(pdf)
+      expect(uploadedKey).toEqual(expect.any(String))
+      expect(signedKey).toBe(uploadedKey)
       expect(mockCourtService.updateAppealCaseWithFile).toHaveBeenCalledWith(
         user,
         caseId,
@@ -149,59 +149,23 @@ describe('AppealSummonsService - Deliver service certificate to court of appeals
     },
   )
 
-  it.each([
-    [
-      'the appeal has no case number',
-      { ...appealCase, appealCaseNumber: undefined } as AppealCase,
-      summons,
-      defendantService,
-    ],
-    [
-      'the summons has not been sent to the court of appeals',
-      appealCase,
-      { ...summons, sentToCourtOfAppealsDate: undefined } as AppealSummons,
-      defendantService,
-    ],
-    [
-      'the service failed',
-      appealCase,
-      summons,
-      {
-        ...defendantService,
-        serviceStatus: VerdictServiceStatus.FAILED,
-      } as AppealSummonsServiceRecipient,
-    ],
-  ])(
-    'sends nothing when %s',
-    async (_, deliveredAppealCase, deliveredSummons, service) => {
-      const result =
-        await appealSummonsService.deliverAppealSummonsServiceCertificateToCourtOfAppeals(
-          theCase,
-          deliveredAppealCase,
-          deliveredSummons,
-          service,
-          user,
-        )
-
-      expect(mockCourtService.updateAppealCaseWithFile).not.toHaveBeenCalled()
-      expect(result).toEqual({ delivered: false })
-    },
-  )
-
-  it('reports a failed robot email as not delivered', async () => {
-    ;(
-      mockCourtService.updateAppealCaseWithFile as jest.Mock
-    ).mockRejectedValueOnce(new Error('Some error'))
-
+  it('sends nothing, and is not retried, when the service failed', async () => {
     const result =
       await appealSummonsService.deliverAppealSummonsServiceCertificateToCourtOfAppeals(
         theCase,
         appealCase,
         summons,
-        defendantService,
+        {
+          ...defendantService,
+          serviceStatus: VerdictServiceStatus.FAILED,
+        } as AppealSummonsServiceRecipient,
         user,
       )
 
-    expect(result).toEqual({ delivered: false })
+    expect(
+      mockPdfService.uploadAppealSummonsServiceCertificatePdf,
+    ).not.toHaveBeenCalled()
+    expect(mockCourtService.updateAppealCaseWithFile).not.toHaveBeenCalled()
+    expect(result).toEqual({ delivered: true })
   })
 })

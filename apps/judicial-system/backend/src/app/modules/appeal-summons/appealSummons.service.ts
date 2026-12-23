@@ -1035,7 +1035,10 @@ export class AppealSummonsService {
 
   // Sends the court of appeals robot the service certificate of one recipient
   // of a summons. The certificate is generated again for each delivery, since
-  // the police can correct the service after it was first sent.
+  // the police can correct the service after it was first sent. A certificate
+  // is only queued when it is due, so one that is not due here was overtaken by
+  // a correction, for example to a failed service. Trying again cannot change
+  // that, so it counts as delivered and nothing is sent.
   async deliverAppealSummonsServiceCertificateToCourtOfAppeals(
     theCase: Case,
     appealCase: AppealCase,
@@ -1050,11 +1053,11 @@ export class AppealSummonsService {
     }
 
     if (!isAppealSummonsServiceCertificateDue(appealCase, summons, service)) {
-      this.logger.error(
-        `The service certificate of service ${service.id} of appeal summons ${summons.id} of case ${theCase.id} cannot be delivered to the court of appeals: the summons must be served and sent, and the appeal must have a case number`,
+      this.logger.info(
+        `The service certificate of service ${service.id} of appeal summons ${summons.id} of case ${theCase.id} is no longer due, so nothing was sent to the court of appeals`,
       )
 
-      return { delivered: false }
+      return { delivered: true }
     }
 
     const recipient = service.defendantId
@@ -1248,8 +1251,9 @@ export class AppealSummonsService {
       ({ id }) => id === service.appealSummonsId,
     )
 
-    // The police can correct a service they have already reported, and the
-    // court of appeals is then sent the corrected certificate.
+    // The police can correct a service they have already reported. When the
+    // summons still counts as served, the court of appeals is sent the
+    // corrected certificate. A service corrected to failed sends nothing.
     if (
       appealCase &&
       summons &&
@@ -1358,6 +1362,14 @@ export class AppealSummonsService {
       return []
     }
 
+    // The court of appeals can have registered its case number during the LOKE
+    // round-trips, after theCase was read.
+    const appealCase =
+      await this.appealCaseRepositoryService.findVerdictAppealByCaseId(
+        theCase.id,
+        { transaction },
+      )
+
     const results: AppealSummons[] = []
 
     for (const summonsId of updatedSummonsIds) {
@@ -1371,10 +1383,10 @@ export class AppealSummonsService {
       if (reloaded) {
         results.push(reloaded)
 
-        if (theCase.verdictAppealCase) {
+        if (appealCase) {
           queueAppealSummonsServiceCertificateDeliveries(
             theCase.id,
-            theCase.verdictAppealCase,
+            appealCase,
             reloaded,
             (reloaded.services ?? []).filter(({ id }) =>
               updatedServiceIds.has(id),
