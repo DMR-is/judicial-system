@@ -410,8 +410,10 @@ const AddFiles: FC<Props> = ({ isVerdictAppeal = false }) => {
                 : strings.nextButtonText,
               colorScheme: someFilesError ? 'destructive' : 'default',
               onClick: () => setVisibleModal('confirmation'),
+              // An owed mail can still be sent after its rows are cleared
+              // from the list: the files themselves are on the appeal.
               disabled:
-                uploadFiles.length === 0 ||
+                (uploadFiles.length === 0 && !isNotificationOwed) ||
                 !allFilesDoneOrError ||
                 editCount > 0 ||
                 !hasValidFileRepresentativeSelection,

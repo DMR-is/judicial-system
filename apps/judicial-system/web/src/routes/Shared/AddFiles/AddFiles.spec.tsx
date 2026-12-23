@@ -201,6 +201,22 @@ describe('AddFiles', () => {
       await sendFiles(true)
 
       expect(mockPush).not.toHaveBeenCalled()
+
+      // Clearing the list does not take the files off the appeal, so the
+      // mail must still be sendable.
+      mockUploadFiles.mockReturnValue({
+        ...mockUploadFiles(),
+        uploadFiles: [],
+      })
+      mockSendAppealNotification.mockResolvedValue(true)
+
+      await userEvent.click(screen.getByTestId('continueButton'))
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Já, hlaða upp' }),
+      )
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalled())
+      expect(mockSendAppealNotification).toHaveBeenCalledTimes(2)
     })
   })
 })
