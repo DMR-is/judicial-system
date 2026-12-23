@@ -11,7 +11,11 @@ import {
 
 import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { sanitizeZipEntryName } from '@judicial/judicial-system/formatters'
+import {
+  formatDate,
+  getVerdictServiceStatusText,
+  sanitizeZipEntryName,
+} from '@judicial/judicial-system/formatters'
 import { MessageType } from '@judicial/judicial-system/message'
 import {
   AppealCaseNotificationType,
@@ -28,11 +32,12 @@ import {
 } from '@judicial/judicial-system/types'
 
 import { getCaseFileHash } from '../../formatters'
-import { queueMessagesAfterCommit } from '../../middleware'
+import { queueMessagesAfterCommit, registerAfterCommit } from '../../middleware'
 import { standingVerdictAppellants } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import { PdfService } from '../case'
 import { APPEAL_SUMMONS_ROBOT_CATEGORY, CourtService } from '../court'
+import { EventService } from '../event'
 import { PoliceService } from '../police'
 import {
   AppealCase,
@@ -50,6 +55,13 @@ import { PreviewAppealSummonsDto } from './dto/previewAppealSummons.dto'
 import { SendAppealSummonsToServiceDto } from './dto/sendAppealSummonsToService.dto'
 import { DeliverResponse } from './models/deliver.response'
 
+// Names the recipient a service row is for, so that the announcements of one
+// summons served on several recipients can be told apart.
+const getRecipientEventInfo = (service: AppealSummonsServiceRecipient) =>
+  service.defendantId
+    ? { Varnaraðili: service.defendantId }
+    : { Kröfuhafi: service.civilClaimantId }
+
 @Injectable()
 export class AppealSummonsService {
   constructor(
@@ -61,8 +73,32 @@ export class AppealSummonsService {
     private readonly awsS3Service: AwsS3Service,
     private readonly policeService: PoliceService,
     private readonly courtService: CourtService,
+    private readonly eventService: EventService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
+
+  // The event announces a service status the database has accepted, so it is
+  // posted after the request's transaction has committed and never for an
+  // update that rolled back. A failed announcement is logged, not returned to
+  // the caller.
+  private announceServiceStatus(
+    theCase: Case,
+    service: AppealSummonsServiceRecipient,
+  ) {
+    const { serviceStatus, serviceDate } = service
+
+    if (!serviceStatus) {
+      return
+    }
+
+    registerAfterCommit(() =>
+      this.eventService.postEvent('APPEAL_SUMMONS_SERVICE_STATUS', theCase, {
+        ...getRecipientEventInfo(service),
+        Staða: getVerdictServiceStatusText(serviceStatus),
+        Birt: formatDate(serviceDate, 'dd.MM.y HH:mm') ?? 'ekki skráð',
+      }),
+    )
+  }
 
   private appealSummonsPdfKey(caseId: string, summonsId: string): string {
     return `${caseId}/appealSummons/${summonsId}.pdf`
@@ -732,6 +768,23 @@ export class AppealSummonsService {
       { transaction },
     )
 
+    // The police hold the document from here on, so the delivery is announced
+    // when the caller ends the transaction that records it on the service
+    // row. Sequelize runs the hook even when the commit itself fails; the
+    // announcement is still true then, and the retry announces it again. It is
+    // not awaited: a slow announcement must not hold up the delivery, and a
+    // failed one is logged.
+    transaction.afterCommit(() => {
+      this.eventService.postEvent(
+        'APPEAL_SUMMONS_DELIVERED_TO_POLICE',
+        theCase,
+        {
+          ...getRecipientEventInfo(lockedService),
+          'RLS auðkenni': createdDocument.externalPoliceDocumentId,
+        },
+      )
+    })
+
     return { delivered: true }
   }
 
@@ -1041,21 +1094,29 @@ export class AppealSummonsService {
   }
 
   async updatePoliceDelivery(
+    theCase: Case,
     service: AppealSummonsServiceRecipient,
     update: PoliceUpdateAppealSummonsServiceDto,
     transaction: Transaction,
   ): Promise<AppealSummonsServiceRecipient> {
-    return this.appealSummonsRepositoryService.updateServiceRecipient(
-      service.id,
-      service.appealSummonsId,
-      {
-        serviceStatus: update.serviceStatus,
-        serviceDate: update.serviceDate,
-        servedBy: update.servedBy,
-        comment: update.comment,
-      },
-      { transaction },
-    )
+    const updated =
+      await this.appealSummonsRepositoryService.updateServiceRecipient(
+        service.id,
+        service.appealSummonsId,
+        {
+          serviceStatus: update.serviceStatus,
+          serviceDate: update.serviceDate,
+          servedBy: update.servedBy,
+          comment: update.comment,
+        },
+        { transaction },
+      )
+
+    if (updated.serviceStatus !== service.serviceStatus) {
+      this.announceServiceStatus(theCase, updated)
+    }
+
+    return updated
   }
 
   async syncServiceStatusesForCase(
@@ -1137,6 +1198,9 @@ export class AppealSummonsService {
       if (!updated) {
         continue
       }
+
+      // The row had no service status until now, so any status is news.
+      this.announceServiceStatus(theCase, updated)
 
       updatedSummonsIds.add(pull.summons.id)
     }

@@ -220,6 +220,30 @@ describe('VerdictAppealFiles', () => {
       ).toBeInTheDocument()
     })
 
+    it('should say in an info bubble when a summons was sent to the court of appeals', async () => {
+      renderSection(
+        appealed(
+          [],
+          [
+            {
+              id: 'summons_id',
+              created: '2026-05-28T12:00:00.000Z',
+              sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z',
+              defendants: [],
+            },
+          ],
+        ),
+        UserRole.PUBLIC_PROSECUTOR_STAFF,
+      )
+
+      expect(
+        await screen.findByText('Áfrýjunarstefna 28.05.2026.pdf'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+        'Sent til Landsréttar 01.06.2026',
+      )
+    })
+
     it('should list the empty summons line above the declarations', async () => {
       renderSection(appealed([declaration]), UserRole.PUBLIC_PROSECUTOR_STAFF)
 

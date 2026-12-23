@@ -144,11 +144,14 @@ export type {
 
 export {
   getEnforcedVerdict,
+  getPendingVerdictAppealWithdrawalRequest,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
   isAppealVerdictInEffect,
+  isReviewDecisionLocked,
   isStandingVerdictAppellant,
+  isVerdictAppealPastReview,
 } from './lib/verdictAppellant'
 export type {
   EnforcedVerdict,

@@ -79,7 +79,19 @@ export const chooseDocument = async (
   await fileChooser.setFiles(createFakePdf(fileName))
 }
 
-export const verifyUpload = async (page: Page, isLimitedAccess = false) => {
+// A defender files request-case appeal files for a defendant, on the
+// defendant file route, so those uploads end in a different mutation.
+export const verifyUpload = async (
+  page: Page,
+  isLimitedAccess = false,
+  isForDefendant = false,
+) => {
+  const createFileOperation = isLimitedAccess
+    ? isForDefendant
+      ? 'LimitedAccessCreateDefendantFile'
+      : 'LimitedAccessCreateFile'
+    : 'CreateFile'
+
   await Promise.all([
     verifyRequestCompletion(
       page,
@@ -88,11 +100,7 @@ export const verifyUpload = async (page: Page, isLimitedAccess = false) => {
         ? 'LimitedAccessCreatePresignedPost'
         : 'CreatePresignedPost',
     ),
-    verifyRequestCompletion(
-      page,
-      '/api/graphql',
-      isLimitedAccess ? 'LimitedAccessCreateFile' : 'CreateFile',
-    ),
+    verifyRequestCompletion(page, '/api/graphql', createFileOperation),
   ])
 }
 

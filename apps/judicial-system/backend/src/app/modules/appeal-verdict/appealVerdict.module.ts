@@ -8,6 +8,7 @@ import {
 
 import {
   CaseModule,
+  EventModule,
   FileModule,
   LawyerRegistryModule,
   PoliceModule,
@@ -22,6 +23,7 @@ import { InternalAppealVerdictController } from './internalAppealVerdict.control
     AuditTrailModule,
     forwardRef(() => CaseModule),
     forwardRef(() => PoliceModule),
+    forwardRef(() => EventModule),
     forwardRef(() => FileModule),
     forwardRef(() => LawyerRegistryModule),
     forwardRef(() => RepositoryModule),

@@ -72,8 +72,9 @@ export class LimitedAccessAppealCaseResolver {
     const { caseId, appealCaseId, eventType, defendantId, civilClaimantId } =
       input
 
-    // Backend only accepts party IDs on verdict-appeal statement events, so a
-    // party id is enough to know this write is behind the feature flag.
+    // Backend only accepts party IDs on verdict-appeal events - a statement,
+    // or a defender's request to withdraw the appeal - so a party id is
+    // enough to know this write is behind the feature flag.
     if (
       (defendantId || civilClaimantId) &&
       this.featureService.isHidden(Feature.INDICTMENT_APPEAL)

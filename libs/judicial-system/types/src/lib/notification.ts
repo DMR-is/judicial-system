@@ -1,5 +1,6 @@
 export enum TrackedNotificationType {
   ADVOCATE_ASSIGNED = 'ADVOCATE_ASSIGNED',
+  APPEAL_ADVOCATE_REPLACED = 'APPEAL_ADVOCATE_REPLACED',
   APPEAL_CASE_FILES_UPDATED = 'APPEAL_CASE_FILES_UPDATED',
   APPEAL_COMPLETED = 'APPEAL_COMPLETED',
   APPEAL_COURT_SESSION_BOOKED = 'APPEAL_COURT_SESSION_BOOKED',
@@ -55,6 +56,7 @@ export enum TrackedNotificationType {
   SPOKESPERSON_COURT_DATE_FOLLOW_UP = 'SPOKESPERSON_COURT_DATE_FOLLOW_UP',
   VERDICT_APPEAL_FILES_REQUESTED = 'VERDICT_APPEAL_FILES_REQUESTED',
   VERDICT_APPEAL_FILES_SENT = 'VERDICT_APPEAL_FILES_SENT',
+  VERDICT_APPEAL_WITHDRAWAL_REQUESTED = 'VERDICT_APPEAL_WITHDRAWAL_REQUESTED',
 }
 
 export enum RequestCaseNotificationType {
@@ -113,9 +115,16 @@ export enum AppealCaseNotificationType {
   VERDICT_APPEAL_FILES_REQUESTED = TrackedNotificationType.VERDICT_APPEAL_FILES_REQUESTED,
   DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT = TrackedNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
   VERDICT_APPEAL_FILES_SENT = TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
+  // A defender asked the public prosecution office to withdraw a defendant's
+  // verdict appeal. Only the office is told.
+  VERDICT_APPEAL_WITHDRAWAL_REQUESTED = TrackedNotificationType.VERDICT_APPEAL_WITHDRAWAL_REQUESTED,
 }
 
 export enum DefendantNotificationType {
+  // The court of appeals confirming a defender in place of one it had
+  // confirmed before. Goes to the one replaced, who would otherwise never
+  // hear the appointment has lapsed.
+  APPEAL_ADVOCATE_REPLACED = TrackedNotificationType.APPEAL_ADVOCATE_REPLACED,
   // The court of appeals confirming this defendant's defender for the appeal.
   // Distinct from DEFENDER_ASSIGNED, which is the district court doing the
   // same for the case below: they are two appointments, and a defender who
@@ -133,6 +142,8 @@ export enum DefendantNotificationType {
 }
 
 export enum CivilClaimantNotificationType {
+  // The same for a claimant's advocate the court of appeals has replaced.
+  APPEAL_ADVOCATE_REPLACED = TrackedNotificationType.APPEAL_ADVOCATE_REPLACED,
   // The court of appeals confirming this claimant's advocate for the appeal.
   // One type for both: a lögmaður and a réttargæslumaður get the same mail
   // with the role named differently, and only the latter is also appointed by
