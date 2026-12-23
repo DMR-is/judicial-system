@@ -32,6 +32,7 @@ import {
   getAppealSummonsRows,
   getAppealSummonsServiceBanners,
   getAppealSummonsServiceRecipientOptions,
+  getDistrictCourtVerdictAppealCaseFiles,
   getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
@@ -310,6 +311,29 @@ describe('getVerdictAppealFileGroups', () => {
         ],
       },
     } as WorkingCase)
+
+  // The district court is asked for the appeal's files, not shown the parties'.
+  it('should show the district court no declaration or greinargerð', () => {
+    expect(
+      getVerdictAppealFileGroups(
+        withFiledStatement([
+          file(
+            'declaration',
+            'own_client_id',
+            CaseFileCategory.DEFENDANT_APPEAL_DECLARATION,
+            '2026-06-04T13:34:00.000Z',
+          ),
+          file(
+            'statement',
+            'own_client_id',
+            CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+            '2026-06-05T13:34:00.000Z',
+          ),
+        ]),
+        mockUser(UserRole.DISTRICT_COURT_JUDGE),
+      ),
+    ).toEqual([])
+  })
 
   // Greinargerð mirrors kærumál: CoA / prosecution / defence see every party's
   // statement on the overview, not only the client's the defender represents.
@@ -773,44 +797,51 @@ describe('showsAppealSummonses', () => {
     },
   )
 
-  it('shows sent summonses to the court of appeals', () => {
-    expect(
-      showsAppealSummonses(
-        {
-          verdictAppealCase: {
-            ...appealed.verdictAppealCase,
-            sentAppealSummonses: [{ id: 'sent' }],
-          },
-        } as WorkingCase,
-        mockUser(UserRole.COURT_OF_APPEALS_JUDGE),
-      ),
-    ).toBe(true)
-  })
+  it.each([UserRole.COURT_OF_APPEALS_JUDGE, UserRole.DISTRICT_COURT_JUDGE])(
+    'shows sent summonses to %s',
+    (role) => {
+      expect(
+        showsAppealSummonses(
+          {
+            verdictAppealCase: {
+              ...appealed.verdictAppealCase,
+              sentAppealSummonses: [{ id: 'sent' }],
+            },
+          } as WorkingCase,
+          mockUser(role),
+        ),
+      ).toBe(true)
+    },
+  )
 
-  it('hides the summons block from the court of appeals when none have been sent', () => {
-    expect(
-      showsAppealSummonses(appealed, mockUser(UserRole.COURT_OF_APPEALS_JUDGE)),
-    ).toBe(false)
-  })
+  it.each([UserRole.COURT_OF_APPEALS_JUDGE, UserRole.DISTRICT_COURT_JUDGE])(
+    'hides the summons block from %s when none have been sent',
+    (role) => {
+      expect(showsAppealSummonses(appealed, mockUser(role))).toBe(false)
+    },
+  )
 })
 
 describe('getAppealSummonsRows', () => {
-  it('returns sent summonses for the court of appeals', () => {
-    const sent = [{ id: 'sent' }]
-    const draft = [{ id: 'draft' }]
+  it.each([UserRole.COURT_OF_APPEALS_JUDGE, UserRole.DISTRICT_COURT_JUDGE])(
+    'returns only the sent summonses for %s',
+    (role) => {
+      const sent = [{ id: 'sent' }]
+      const draft = [{ id: 'draft' }]
 
-    expect(
-      getAppealSummonsRows(
-        {
-          verdictAppealCase: {
-            appealSummonses: draft,
-            sentAppealSummonses: sent,
-          },
-        } as WorkingCase,
-        mockUser(UserRole.COURT_OF_APPEALS_JUDGE),
-      ),
-    ).toEqual(sent)
-  })
+      expect(
+        getAppealSummonsRows(
+          {
+            verdictAppealCase: {
+              appealSummonses: draft,
+              sentAppealSummonses: sent,
+            },
+          } as WorkingCase,
+          mockUser(role),
+        ),
+      ).toEqual(sent)
+    },
+  )
 
   it('returns all summonses for staff', () => {
     const summonses = [{ id: 'draft' }]
@@ -1155,18 +1186,22 @@ describe('getAppealSummonsMenuItems', () => {
     ).toEqual(['Opna í nýjum flipa'])
   })
 
-  it('offers only open to the court of appeals once sent', () => {
-    expect(
-      getAppealSummonsMenuItems(
-        { sentToCourtOfAppealsDate: '2026-06-10T10:00:00.000Z' },
-        mockUser(UserRole.COURT_OF_APPEALS_JUDGE),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-      ).map((item) => item.title),
-    ).toEqual(['Opna í nýjum flipa'])
-  })
+  it.each([UserRole.COURT_OF_APPEALS_JUDGE, UserRole.DISTRICT_COURT_JUDGE])(
+    'offers only open to %s once sent',
+    (role) => {
+      expect(
+        getAppealSummonsMenuItems(
+          { sentToCourtOfAppealsDate: '2026-06-10T10:00:00.000Z' },
+          mockUser(role),
+          jest.fn(),
+          jest.fn(),
+          jest.fn(),
+          jest.fn(),
+          jest.fn(),
+        ).map((item) => item.title),
+      ).toEqual(['Opna í nýjum flipa'])
+    },
+  )
 })
 
 describe('getAppealSummonsServiceRecipientOptions', () => {
@@ -1859,14 +1894,69 @@ describe('getAppealAppointmentLetters', () => {
   })
 
   // A district prosecutor has no appeal section to show it in, and the court
-  // of appeals' route does not admit them.
-  it('offers nothing to a prosecutor', () => {
+  // of appeals' route does not admit them; nor does it admit the district
+  // court.
+  it.each([UserRole.PROSECUTOR, UserRole.DISTRICT_COURT_JUDGE])(
+    'offers nothing to %s',
+    (role) => {
+      expect(
+        getAppealAppointmentLetters(appealedCase(), mockUser(role)),
+      ).toEqual([])
+    },
+  )
+})
+
+describe('getDistrictCourtVerdictAppealCaseFiles', () => {
+  const file = (
+    id: string,
+    created: string,
+    overrides: Partial<CaseFile> = {},
+  ): CaseFile => ({
+    id,
+    name: `${id}.pdf`,
+    category: CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+    created,
+    ...overrides,
+  })
+
+  const theCase = {
+    caseFiles: [
+      file('later', '2026-06-05T13:34:00.000Z'),
+      file('earlier', '2026-06-04T13:34:00.000Z'),
+      file('other_category', '2026-06-04T13:35:00.000Z', {
+        category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+      }),
+      file('ruling_order_appeal', '2026-06-04T13:36:00.000Z', {
+        rulingFileId: 'ruling_file_id',
+      }),
+    ],
+  } as WorkingCase
+
+  const defender = {
+    id: 'user_id',
+    role: UserRole.DEFENDER,
+    nationalId: '1111111111',
+  } as User
+
+  it.each([
+    ['the district court', mockUser(UserRole.DISTRICT_COURT_REGISTRAR), true],
+    [
+      'public prosecution office staff',
+      mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      true,
+    ],
+    [
+      'a prosecutor of the public prosecution office',
+      publicProsecutorUser(),
+      true,
+    ],
+    ['a district prosecutor', mockUser(UserRole.PROSECUTOR), false],
+    ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE), false],
+    ['a defender', defender, false],
+  ])('lists them, oldest first, for %s: %s', (_name, user, listed) => {
     expect(
-      getAppealAppointmentLetters(
-        appealedCase(),
-        mockUser(UserRole.PROSECUTOR),
-      ),
-    ).toEqual([])
+      getDistrictCourtVerdictAppealCaseFiles(theCase, user).map((f) => f.id),
+    ).toEqual(listed ? ['earlier', 'later'] : [])
   })
 })
 
