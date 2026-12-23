@@ -101,7 +101,7 @@
     "aws-sdk": "2.814.0",
     "axios": "1.15.0",
     "beygla": "1.5.2",
-    "body-parser": "2.3.0",
+    "body-parser": "2.4.0",
     "bull": "4.10.4",
     "cache-manager": "6.4.3",
     "class-transformer": "0.5.1",
