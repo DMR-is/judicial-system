@@ -1,5 +1,6 @@
 export { CurrentAppealCase } from './guards/appealCase.decorator'
 export { AppealCaseExistsGuard } from './guards/appealCaseExists.guard'
+export { queueAppealSummonsServiceCertificateDeliveries } from './appealSummonsServiceCertificateDelivery'
 export { transitionAppealCase } from './state/appealCase.state'
 export {
   appellantRepresentativeNationalIds,

@@ -43,12 +43,14 @@ import {
   Case,
 } from '../repository'
 import { DeliverDto } from './dto/deliver.dto'
+import { DeliverServiceCertificateDto } from './dto/deliverServiceCertificate.dto'
 import { PoliceUpdateAppealSummonsServiceDto } from './dto/policeUpdateAppealSummonsService.dto'
 import {
   CurrentAppealSummons,
   CurrentAppealSummonsService,
 } from './guards/appealSummons.decorator'
 import { AppealSummonsExistsGuard } from './guards/appealSummonsExists.guard'
+import { AppealSummonsServiceExistsGuard } from './guards/appealSummonsServiceExists.guard'
 import { AppealSummonsServiceOnCaseGuard } from './guards/appealSummonsServiceOnCase.guard'
 import { ExternalPoliceAppealSummonsServiceExistsGuard } from './guards/externalPoliceAppealSummonsServiceExists.guard'
 import { DeliverResponse } from './models/deliver.response'
@@ -198,6 +200,50 @@ export class InternalAppealSummonsController {
       theCase,
       appealCase,
       summons,
+      deliverDto.user,
+    )
+  }
+
+  @UseGuards(
+    CaseExistsGuard,
+    new CaseTypeGuard(indictmentCases),
+    AppealCaseExistsGuard,
+    AppealSummonsExistsGuard,
+    AppealSummonsServiceExistsGuard,
+  )
+  @Post(
+    `case/:caseId/${
+      messageEndpoint[
+        MessageType
+          .DELIVERY_TO_COURT_OF_APPEALS_APPEAL_SUMMONS_SERVICE_CERTIFICATE
+      ]
+    }/:appealCaseId/:appealSummonsId/:serviceId`,
+  )
+  @ApiOkResponse({
+    type: DeliverResponse,
+    description:
+      'Delivers the service certificate of an appeal summons for one recipient to the court of appeals',
+  })
+  deliverAppealSummonsServiceCertificateToCourtOfAppeals(
+    @Param('caseId') caseId: string,
+    @Param('appealCaseId') appealCaseId: string,
+    @Param('appealSummonsId') appealSummonsId: string,
+    @Param('serviceId') serviceId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentAppealCase() appealCase: AppealCase,
+    @CurrentAppealSummons() summons: AppealSummons,
+    @CurrentAppealSummonsService() service: AppealSummonsServiceRecipient,
+    @Body() deliverDto: DeliverServiceCertificateDto,
+  ): Promise<DeliverResponse> {
+    this.logger.debug(
+      `Delivering the service certificate of service ${serviceId} of appeal summons ${appealSummonsId} of appeal case ${appealCaseId} of case ${caseId} to the court of appeals`,
+    )
+
+    return this.appealSummonsService.deliverAppealSummonsServiceCertificateToCourtOfAppeals(
+      theCase,
+      appealCase,
+      summons,
+      service,
       deliverDto.user,
     )
   }

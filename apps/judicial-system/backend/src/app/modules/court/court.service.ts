@@ -83,9 +83,15 @@ enum RobotEmailType {
 // category of its own.
 export const APPEAL_SUMMONS_ROBOT_CATEGORY = 'APPEAL_SUMMONS'
 
+// The category the robot receives for the service certificate
+// (birtingarvottorð) of an appeal summons, also a generated document.
+export const APPEAL_SUMMONS_SERVICE_CERTIFICATE_ROBOT_CATEGORY =
+  'APPEAL_SUMMONS_SERVICE_CERTIFICATE'
+
 export type AppealCaseRobotFileCategory =
   | CaseFileCategory
   | typeof APPEAL_SUMMONS_ROBOT_CATEGORY
+  | typeof APPEAL_SUMMONS_SERVICE_CERTIFICATE_ROBOT_CATEGORY
 
 // Who a statement deadline in a verdict appeal was granted to, as the robot
 // reads it: the prosecution, a defendant or a civil claimant.
@@ -1117,7 +1123,7 @@ export class CourtService {
   // The email with a document of a verdict appeal is also logged with a robot
   // email type of its own.
   async updateAppealCaseWithFile(
-    user: User,
+    user: User | undefined,
     caseId: string,
     fileId: string,
     appealType: AppealCaseType,
@@ -1155,8 +1161,8 @@ export class CourtService {
         'Failed to update appeal case with file',
         {
           caseId,
-          actor: user.name,
-          institution: user.institution?.name,
+          actor: user?.name,
+          institution: user?.institution?.name,
           appealType,
           appealCaseNumber,
           category,

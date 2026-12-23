@@ -103,6 +103,7 @@ import {
   verdictAppealConcernedDefendantIds,
   type VerdictAppellantSide,
 } from './appealCase.helpers'
+import { queueAppealSummonsServiceCertificateDeliveries } from './appealSummonsServiceCertificateDelivery'
 import { queueVerdictAppealStatementDelivery } from './verdictAppealStatementDelivery'
 
 // What a verdict appeal is filed with, beyond the case and the user. A defender
@@ -484,15 +485,19 @@ export class AppealCaseService {
     })
   }
 
+  // The appeal case is the one read before the update, so the number it is
+  // given is passed along with it.
   private addMessagesForNewAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
+    appealCaseNumber: string,
     user: User,
   ): void {
     if (appealCase.appealType === AppealCaseType.VERDICT) {
       this.addMessagesForNewVerdictAppealCaseNumberToQueue(
         theCase,
         appealCase,
+        appealCaseNumber,
         user,
       )
     } else {
@@ -550,7 +555,8 @@ export class AppealCaseService {
 
   // Each document of a verdict appeal goes to the court of appeals robot as an
   // email of its own: the files the appeal has so far, and every appeal
-  // summons that has been sent to the court of appeals. The robot also gets
+  // summons that has been sent to the court of appeals, along with the service
+  // certificate of each recipient it was served on. The robot also gets
   // the district court info of the case and, when a summons has been sent,
   // the date the appeal summons was issued. Nothing else triggers those two.
   // It also gets one email describing the prosecution party of the appeal and
@@ -563,6 +569,7 @@ export class AppealCaseService {
   private addMessagesForNewVerdictAppealCaseNumberToQueue(
     theCase: Case,
     appealCase: AppealCase,
+    appealCaseNumber: string,
     user: User,
   ): void {
     for (const caseFile of getVerdictAppealFilesForCourtOfAppeals(
@@ -586,6 +593,14 @@ export class AppealCaseService {
           elementId: [appealCase.id, summons.id],
         })
       }
+
+      queueAppealSummonsServiceCertificateDeliveries(
+        theCase.id,
+        { id: appealCase.id, appealCaseNumber },
+        summons,
+        summons.services ?? [],
+        user,
+      )
     }
 
     for (const civilClaimant of theCase.civilClaimants ?? []) {
@@ -1570,7 +1585,12 @@ export class AppealCaseService {
       update.appealCaseNumber !== appealCase.appealCaseNumber
     ) {
       // Queue messages for new appeal case number
-      this.addMessagesForNewAppealCaseNumberToQueue(theCase, appealCase, user)
+      this.addMessagesForNewAppealCaseNumberToQueue(
+        theCase,
+        appealCase,
+        update.appealCaseNumber,
+        user,
+      )
     } else if (
       appealCase.appealCaseNumber &&
       this.allAppealRolesAssigned(nextAssistantId, nextJudgeIds) &&

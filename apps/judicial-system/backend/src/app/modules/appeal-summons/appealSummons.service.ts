@@ -25,6 +25,7 @@ import {
   canPerformAppealSummonsAction,
   DocumentDeliveryReceiverType,
   DocumentDeliverySupplementCode,
+  isAppealSummonsServiceCertificateDue,
   isVerdictInfoChanged,
   PoliceFileTypeCode,
   type User,
@@ -33,10 +34,18 @@ import {
 
 import { getCaseFileHash } from '../../formatters'
 import { queueMessagesAfterCommit, registerAfterCommit } from '../../middleware'
-import { standingVerdictAppellants } from '../appeal-case'
+import {
+  queueAppealSummonsServiceCertificateDeliveries,
+  standingVerdictAppellants,
+} from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import { PdfService } from '../case'
-import { APPEAL_SUMMONS_ROBOT_CATEGORY, CourtService } from '../court'
+import {
+  APPEAL_SUMMONS_ROBOT_CATEGORY,
+  APPEAL_SUMMONS_SERVICE_CERTIFICATE_ROBOT_CATEGORY,
+  type AppealCaseRobotFileCategory,
+  CourtService,
+} from '../court'
 import { EventService } from '../event'
 import { PoliceService } from '../police'
 import {
@@ -61,6 +70,16 @@ const getRecipientEventInfo = (service: AppealSummonsServiceRecipient) =>
   service.defendantId
     ? { Varnaraðili: service.defendantId }
     : { Kröfuhafi: service.civilClaimantId }
+
+// Whether a police update changed anything the service certificate shows.
+const isServiceCertificateChanged = (
+  before: AppealSummonsServiceRecipient,
+  after: AppealSummonsServiceRecipient,
+): boolean =>
+  before.serviceStatus !== after.serviceStatus ||
+  before.serviceDate?.getTime() !== after.serviceDate?.getTime() ||
+  before.servedBy !== after.servedBy ||
+  before.comment !== after.comment
 
 @Injectable()
 export class AppealSummonsService {
@@ -102,6 +121,14 @@ export class AppealSummonsService {
 
   private appealSummonsPdfKey(caseId: string, summonsId: string): string {
     return `${caseId}/appealSummons/${summonsId}.pdf`
+  }
+
+  private appealSummonsServiceCertificatePdfKey(
+    caseId: string,
+    summonsId: string,
+    serviceId: string,
+  ): string {
+    return `${caseId}/appealSummons/${summonsId}/serviceCertificate/${serviceId}.pdf`
   }
 
   // Same key as pdf.service getAppealSummonsPdf. deleteObject already
@@ -884,7 +911,65 @@ export class AppealSummonsService {
       )
     }
 
+    // A recipient can have been served before the summons is sent to the court.
+    queueAppealSummonsServiceCertificateDeliveries(
+      theCase.id,
+      appealCase,
+      result,
+      result.services ?? [],
+      user,
+    )
+
     return result
+  }
+
+  // Stores a document of a verdict appeal and sends the court of appeals robot
+  // a link to it. Returns delivered false, for the message to be retried, when
+  // any of it fails.
+  private async deliverDocumentToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User | undefined,
+    document: {
+      id: string
+      description: string
+      key: string
+      name: string
+      category: AppealCaseRobotFileCategory
+      dateSent?: Date
+      store: () => Promise<void>
+    },
+  ): Promise<DeliverResponse> {
+    try {
+      await document.store()
+
+      const url = await this.awsS3Service.getSignedUrlForRobot(
+        theCase.type,
+        document.key,
+        document.name,
+      )
+
+      await this.courtService.updateAppealCaseWithFile(
+        user,
+        theCase.id,
+        document.id,
+        appealCase.appealType,
+        appealCase.appealCaseNumber,
+        document.category,
+        document.name,
+        url,
+        document.dateSent,
+      )
+
+      return { delivered: true }
+    } catch (reason) {
+      this.logger.error(
+        `Failed to deliver ${document.description} ${document.id} of case ${theCase.id} to the court of appeals`,
+        { reason },
+      )
+
+      return { delivered: false }
+    }
   }
 
   // Sends a summons that has been sent to the court of appeals to its robot,
@@ -914,59 +999,101 @@ export class AppealSummonsService {
       return { delivered: false }
     }
 
-    try {
-      const key = this.appealSummonsPdfKey(theCase.id, summons.id)
+    const key = this.appealSummonsPdfKey(theCase.id, summons.id)
 
-      // A confirmation uploads the PDF after its transaction commits, so the
-      // upload can have failed. Getting the PDF regenerates it, checked
-      // against the frozen hash, and it is stored before the robot is sent a
-      // link to it.
-      const isStored = await this.awsS3Service.objectExists(theCase.type, key)
-
-      if (!isStored) {
-        const pdf = await this.pdfService.getAppealSummonsPdf(
-          theCase,
-          user,
-          summons,
-        )
-
-        await this.pdfService.uploadAppealSummonsPdf(theCase, summons.id, pdf)
-      }
-
+    return this.deliverDocumentToCourtOfAppeals(theCase, appealCase, user, {
+      id: summons.id,
+      description: 'appeal summons',
+      key,
       // A court case number carries a slash, which a file name cannot.
-      const name = sanitizeZipEntryName(
+      name: sanitizeZipEntryName(
         theCase.courtCaseNumber
           ? `Áfrýjunarstefna í máli ${theCase.courtCaseNumber}.pdf`
           : 'Áfrýjunarstefna.pdf',
-      )
+      ),
+      category: APPEAL_SUMMONS_ROBOT_CATEGORY,
+      dateSent: summons.sentToCourtOfAppealsDate,
+      store: async () => {
+        // A confirmation uploads the PDF after its transaction commits, so the
+        // upload can have failed. Getting the PDF regenerates it, checked
+        // against the frozen hash, and it is stored before the robot is sent a
+        // link to it.
+        const isStored = await this.awsS3Service.objectExists(theCase.type, key)
 
-      const url = await this.awsS3Service.getSignedUrlForRobot(
-        theCase.type,
-        key,
-        name,
-      )
+        if (!isStored) {
+          const pdf = await this.pdfService.getAppealSummonsPdf(
+            theCase,
+            user,
+            summons,
+          )
 
-      await this.courtService.updateAppealCaseWithFile(
-        user,
-        theCase.id,
-        summons.id,
-        appealCase.appealType,
-        appealCase.appealCaseNumber,
-        APPEAL_SUMMONS_ROBOT_CATEGORY,
-        name,
-        url,
-        summons.sentToCourtOfAppealsDate,
-      )
+          await this.pdfService.uploadAppealSummonsPdf(theCase, summons.id, pdf)
+        }
+      },
+    })
+  }
 
-      return { delivered: true }
-    } catch (reason) {
+  // Sends the court of appeals robot the service certificate of one recipient
+  // of a summons. The certificate is generated again for each delivery, since
+  // the police can correct the service after it was first sent.
+  async deliverAppealSummonsServiceCertificateToCourtOfAppeals(
+    theCase: Case,
+    appealCase: AppealCase,
+    summons: AppealSummons,
+    service: AppealSummonsServiceRecipient,
+    user?: User,
+  ): Promise<DeliverResponse> {
+    if (summons.appealCaseId !== appealCase.id) {
+      throw new BadRequestException(
+        `Appeal summons ${summons.id} does not belong to appeal case ${appealCase.id} of case ${theCase.id}`,
+      )
+    }
+
+    if (!isAppealSummonsServiceCertificateDue(appealCase, summons, service)) {
       this.logger.error(
-        `Failed to deliver appeal summons ${summons.id} of case ${theCase.id} to the court of appeals`,
-        { reason },
+        `The service certificate of service ${service.id} of appeal summons ${summons.id} of case ${theCase.id} cannot be delivered to the court of appeals: the summons must be served and sent, and the appeal must have a case number`,
       )
 
       return { delivered: false }
     }
+
+    const recipient = service.defendantId
+      ? theCase.defendants?.find(({ id }) => id === service.defendantId)
+      : theCase.civilClaimants?.find(({ id }) => id === service.civilClaimantId)
+    const inCase = theCase.courtCaseNumber
+      ? ` í máli ${theCase.courtCaseNumber}`
+      : ''
+    const forRecipient = recipient?.name ? ` - ${recipient.name}` : ''
+
+    const key = this.appealSummonsServiceCertificatePdfKey(
+      theCase.id,
+      summons.id,
+      service.id,
+    )
+
+    return this.deliverDocumentToCourtOfAppeals(theCase, appealCase, user, {
+      id: service.id,
+      description: 'the service certificate of appeal summons service',
+      key,
+      // A court case number carries a slash, which a file name cannot.
+      name: sanitizeZipEntryName(
+        `Birtingarvottorð áfrýjunarstefnu${inCase}${forRecipient}.pdf`,
+      ),
+      category: APPEAL_SUMMONS_SERVICE_CERTIFICATE_ROBOT_CATEGORY,
+      dateSent: service.serviceDate,
+      store: async () => {
+        const pdf = await this.pdfService.getAppealSummonsServiceCertificatePdf(
+          theCase,
+          service,
+        )
+
+        await this.pdfService.uploadAppealSummonsServiceCertificatePdf(
+          theCase,
+          key,
+          pdf,
+        )
+      },
+    })
   }
 
   async resolvePreviewDefendants(
@@ -1116,6 +1243,26 @@ export class AppealSummonsService {
       this.announceServiceStatus(theCase, updated)
     }
 
+    const appealCase = theCase.verdictAppealCase
+    const summons = appealCase?.appealSummonses?.find(
+      ({ id }) => id === service.appealSummonsId,
+    )
+
+    // The police can correct a service they have already reported, and the
+    // court of appeals is then sent the corrected certificate.
+    if (
+      appealCase &&
+      summons &&
+      isServiceCertificateChanged(service, updated)
+    ) {
+      queueAppealSummonsServiceCertificateDeliveries(
+        theCase.id,
+        appealCase,
+        summons,
+        [updated],
+      )
+    }
+
     return updated
   }
 
@@ -1183,6 +1330,7 @@ export class AppealSummonsService {
     // first getOrCreateTransaction call on the route.
     const transaction = await getTransaction()
     const updatedSummonsIds = new Set<string>()
+    const updatedServiceIds = new Set<string>()
 
     for (const pull of pulls) {
       // Only applied while the row is still waiting. A police push that
@@ -1203,6 +1351,7 @@ export class AppealSummonsService {
       this.announceServiceStatus(theCase, updated)
 
       updatedSummonsIds.add(pull.summons.id)
+      updatedServiceIds.add(updated.id)
     }
 
     if (updatedSummonsIds.size === 0) {
@@ -1221,6 +1370,18 @@ export class AppealSummonsService {
 
       if (reloaded) {
         results.push(reloaded)
+
+        if (theCase.verdictAppealCase) {
+          queueAppealSummonsServiceCertificateDeliveries(
+            theCase.id,
+            theCase.verdictAppealCase,
+            reloaded,
+            (reloaded.services ?? []).filter(({ id }) =>
+              updatedServiceIds.has(id),
+            ),
+            user,
+          )
+        }
       }
     }
 
