@@ -1995,7 +1995,9 @@ export class AppealCaseService {
     }
 
     // Withdrawing a verdict appeal is per defendant, the same way filing one
-    // is.
+    // is. Only the defence side is withdrawn by a transition; the
+    // prosecution's is withdrawn by its review decision
+    // (withdrawProsecutionVerdictAppeal).
     if (
       transition === AppealCaseTransition.WITHDRAW_APPEAL &&
       appealCase.appealType === AppealCaseType.VERDICT
@@ -2006,6 +2008,7 @@ export class AppealCaseService {
         defendantId,
         user,
         transaction,
+        'TRANSITION',
       )
     }
 
@@ -2244,6 +2247,34 @@ export class AppealCaseService {
     return { caseUpdate: {}, appealCaseUpdate: {}, appealCase }
   }
 
+  // The prosecution's verdict appeal is its reviewer's review decision, so it
+  // is withdrawn only when that decision changes away from APPEAL, in the same
+  // transaction that saves the decision (handleVerdictAppealUpdates in the
+  // defendant service). A transition withdrawing it is refused, since it would
+  // leave the decision at APPEAL with no appeal behind it.
+  async withdrawProsecutionVerdictAppeal(
+    theCase: Case,
+    appealCase: AppealCase,
+    defendantId: string,
+    user: User,
+    transaction: Transaction,
+  ): Promise<AppealTransitionResult & { appealCase: AppealCase }> {
+    if (appealCase.appealType !== AppealCaseType.VERDICT) {
+      throw new BadRequestException(
+        `Appeal case ${appealCase.id} is not a verdict appeal`,
+      )
+    }
+
+    return this.withdrawVerdictAppeal(
+      theCase,
+      appealCase,
+      defendantId,
+      user,
+      transaction,
+      'REVIEW_DECISION',
+    )
+  }
+
   // A verdict appeal is withdrawn for one defendant. Only that appeal ends:
   // the appeal case stands until every appellant has withdrawn, at which point
   // it is withdrawn itself and the notification goes out - the same shape as
@@ -2255,11 +2286,27 @@ export class AppealCaseService {
     defendantId: string | undefined,
     user: User,
     transaction: Transaction,
+    via: 'TRANSITION' | 'REVIEW_DECISION',
   ): Promise<AppealTransitionResult & { appealCase: AppealCase }> {
     // Two of the three actors that file withdraw: the office the defendant's
     // appeal, on the defendant's behalf, so it is not held to being their
     // defender; the reviewer the prosecution's.
     const { actor, side } = this.verdictAppealActor(user)
+
+    // Each side has one way in. The reviewer withdraws by changing the review
+    // decision, and a changed review decision withdraws only the
+    // prosecution's appeal.
+    if (actor === 'REVIEWER' && via !== 'REVIEW_DECISION') {
+      throw new ForbiddenException(
+        'The prosecution withdraws a verdict appeal by changing its review decision',
+      )
+    }
+
+    if (actor !== 'REVIEWER' && via === 'REVIEW_DECISION') {
+      throw new ForbiddenException(
+        'Only the prosecution withdraws a verdict appeal by its review decision',
+      )
+    }
 
     // The defence does not withdraw its own verdict appeal: it asks the office
     // to (requestVerdictAppealWithdrawal), and the office decides.

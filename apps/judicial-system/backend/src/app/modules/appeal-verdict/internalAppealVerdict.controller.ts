@@ -22,10 +22,7 @@ import {
   AuditTrailService,
 } from '@judicial/judicial-system/audit-trail'
 import { TokenGuard } from '@judicial/judicial-system/auth'
-import {
-  messageEndpoint,
-  MessageType,
-} from '@judicial/judicial-system/message'
+import { messageEndpoint, MessageType } from '@judicial/judicial-system/message'
 import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { getOrCreateTransaction } from '../../middleware'
@@ -146,6 +143,7 @@ export class InternalAppealVerdictController {
     const transaction = await getOrCreateTransaction(this.sequelize)
 
     return this.appealVerdictService.updatePoliceDelivery(
+      theCase,
       appealVerdict,
       update,
       transaction,
