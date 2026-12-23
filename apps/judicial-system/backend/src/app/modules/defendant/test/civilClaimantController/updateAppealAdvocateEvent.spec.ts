@@ -339,6 +339,7 @@ describe('CivilClaimantController - Update notifies a confirmed appeal advocate'
   } as User
 
   let queuedMessages: { type: MessageType; body?: unknown }[]
+  let mockAppealEventLogRepositoryService: AppealEventLogRepositoryService
   let update: (
     civilClaimantUpdate: Partial<CivilClaimant>,
     existing?: Partial<CivilClaimant>,
@@ -358,10 +359,12 @@ describe('CivilClaimantController - Update notifies a confirmed appeal advocate'
       sequelize,
       civilClaimantRepositoryService,
       civilClaimantController,
+      appealEventLogRepositoryService,
       queuedMessagesAfterCommit,
     } = await createTestingDefendantModule()
 
     queuedMessages = queuedMessagesAfterCommit
+    mockAppealEventLogRepositoryService = appealEventLogRepositoryService
     ;(sequelize.transaction as jest.Mock).mockResolvedValue({} as Transaction)
 
     update = (civilClaimantUpdate, existing = {}, caseOverrides = {}) => {
@@ -421,8 +424,8 @@ describe('CivilClaimantController - Update notifies a confirmed appeal advocate'
   // and has to hear about it. Who it was is read off the confirmations when
   // the message is handled.
   it.each([
-    ['an earlier confirmation recorded an address', 'fyrri@example.is', 1],
-    ['no confirmation came before', undefined, 0],
+    ['an earlier confirmation recorded an address', 'fyrri@example.is', true],
+    ['no confirmation came before', undefined, false],
   ])(
     'asks for the replaced advocate to be told only when %s',
     async (_, advocateEmail, expected) => {
@@ -446,13 +449,31 @@ describe('CivilClaimantController - Update notifies a confirmed appeal advocate'
         },
       )
 
+      // The message names the confirmation just written, so that it still
+      // answers for this one if another has followed by the time it is
+      // handled.
+      const [[confirmation]] = (
+        mockAppealEventLogRepositoryService.create as jest.Mock
+      ).mock.calls
+
       expect(
         queuedMessages.filter(
           (message) =>
             (message.body as { type?: string })?.type ===
             CivilClaimantNotificationType.APPEAL_ADVOCATE_REPLACED,
         ),
-      ).toHaveLength(expected)
+      ).toEqual(
+        expected
+          ? [
+              expect.objectContaining({
+                body: {
+                  type: CivilClaimantNotificationType.APPEAL_ADVOCATE_REPLACED,
+                  appealEventLogId: confirmation.id,
+                },
+              }),
+            ]
+          : [],
+      )
     },
   )
 

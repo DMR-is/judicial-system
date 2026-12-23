@@ -50,7 +50,7 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
   let mockNotificationRepositoryService: NotificationRepositoryService
   let sendForDefendant: (
     advocates: Partial<AppealEventLog>[],
-    defendant?: Partial<Defendant>,
+    parties?: Pick<Case, 'defendants' | 'civilClaimants'>,
   ) => Promise<unknown>
   let sendForCivilClaimant: (
     advocates: Partial<AppealEventLog>[],
@@ -69,14 +69,17 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
     const buildCase = (
       party: { defendantId?: string; civilClaimantId?: string },
       advocates: Partial<AppealEventLog>[],
-      defendant: Partial<Defendant> = {},
+      parties: Pick<Case, 'defendants' | 'civilClaimants'> = {},
     ) =>
       ({
         id: caseId,
         type: CaseType.INDICTMENT,
         courtCaseNumber: 'S-4275/2025',
-        defendants: [{ id: defendantId, ...defendant }],
-        civilClaimants: [{ id: civilClaimantId }],
+        defendants: [{ id: defendantId }, ...(parties.defendants ?? [])],
+        civilClaimants: [
+          { id: civilClaimantId },
+          ...(parties.civilClaimants ?? []),
+        ],
         verdictAppealCase: {
           appealCaseNumber: '555/2026',
           appealEventLogs: advocates.map((advocate, index) => ({
@@ -89,8 +92,8 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
         },
       } as Case)
 
-    sendForDefendant = (advocates, defendant) => {
-      const theCase = buildCase({ defendantId }, advocates, defendant)
+    sendForDefendant = (advocates, parties) => {
+      const theCase = buildCase({ defendantId }, advocates, parties)
 
       return internalNotificationController.sendDefendantNotification(
         caseId,
@@ -139,23 +142,71 @@ describe('InternalNotificationController - Send appeal advocate replaced notific
     })
   })
 
-  // The district court's part of the case stays theirs to read.
-  it('links to the case for a former defender who defended at the district court', async () => {
-    await sendForDefendant([former, successor], {
-      isDefenderChoiceConfirmed: true,
-      defenderNationalId: former.advocateNationalId,
-    })
+  // The district court's part of the case stays theirs to read, and so does
+  // the appeal while they still act on it for another party. Each row is one
+  // other party the former defender is still confirmed for.
+  it.each<[string, Pick<Case, 'defendants' | 'civilClaimants'>]>([
+    [
+      'defended at the district court',
+      {
+        defendants: [
+          {
+            isDefenderChoiceConfirmed: true,
+            defenderNationalId: former.advocateNationalId,
+          } as Defendant,
+        ],
+      },
+    ],
+    [
+      'spoke for a claimant at the district court',
+      {
+        civilClaimants: [
+          {
+            hasSpokesperson: true,
+            isSpokespersonConfirmed: true,
+            spokespersonNationalId: former.advocateNationalId,
+          } as CivilClaimant,
+        ],
+      },
+    ],
+    [
+      'still defends another defendant on the appeal',
+      {
+        defendants: [
+          {
+            isAppealDefenderConfirmed: true,
+            appealDefenderNationalId: former.advocateNationalId,
+          } as Defendant,
+        ],
+      },
+    ],
+    [
+      'still acts for a claimant on the appeal',
+      {
+        civilClaimants: [
+          {
+            isAppealSpokespersonConfirmed: true,
+            appealSpokespersonNationalId: former.advocateNationalId,
+          } as CivilClaimant,
+        ],
+      },
+    ],
+  ])(
+    'links to the case for a former defender who %s',
+    async (_, parties) => {
+      await sendForDefendant([former, successor], parties)
 
-    expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
-      expect.objectContaining({
-        html: expect.stringMatching(
-          new RegExp(
-            `Yfirlit málsins má nálgast á <a href="[^"]*${DEFENDER_INDICTMENT_CASE_ROUTE}/${caseId}">Réttarvörslugátt</a>\\.$`,
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          html: expect.stringMatching(
+            new RegExp(
+              `Yfirlit málsins má nálgast á <a href="[^"]*${DEFENDER_INDICTMENT_CASE_ROUTE}/${caseId}">Réttarvörslugátt</a>\\.$`,
+            ),
           ),
-        ),
-      }),
-    )
-  })
+        }),
+      )
+    },
+  )
 
   it('writes to nobody when the same defender was confirmed again', async () => {
     await sendForDefendant([former, former])

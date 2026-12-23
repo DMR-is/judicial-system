@@ -1074,8 +1074,14 @@ export const latestAdvocateConfirmedEvent = (
   party: { defendantId?: string; civilClaimantId?: string },
 ): AppealEventLog | undefined => advocateConfirmedEvents(appealCase, party)[0]
 
+// An address alone counts: the court's mail recording an advocate goes out
+// on an address alone, so whoever got it is somebody to tell later.
 const namesAnAdvocate = (eventLog: AppealEventLog): boolean =>
-  Boolean(eventLog.advocateName || eventLog.advocateNationalId)
+  Boolean(
+    eventLog.advocateName ||
+      eventLog.advocateNationalId ||
+      eventLog.advocateEmail,
+  )
 
 /**
  * Whether an earlier confirmation recorded an advocate with an address, which
@@ -1139,7 +1145,9 @@ export const replacedAppealAdvocate = (
       normalizeAddress(previous.advocateEmail) ||
     (confirmation.advocateNationalId && previous.advocateNationalId
       ? confirmation.advocateNationalId === previous.advocateNationalId
-      : confirmation.advocateName === previous.advocateName)
+      : // Two advocates with no name on record are not thereby the same.
+        Boolean(confirmation.advocateName) &&
+        confirmation.advocateName === previous.advocateName)
 
   return isSameAdvocate
     ? undefined

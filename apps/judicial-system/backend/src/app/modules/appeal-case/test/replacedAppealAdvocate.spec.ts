@@ -101,6 +101,17 @@ describe('replacedAppealAdvocate', () => {
     )
   })
 
+  // The mail that records an advocate needs only an address, so an advocate
+  // with nothing else on record was told once and has to be told again.
+  it('names an advocate recorded by address alone', () => {
+    expect(
+      replacedByLatest(
+        { advocateEmail: 'fyrri@example.is' },
+        { advocateEmail: 'nyr@example.is' },
+      ),
+    ).toEqual(expect.objectContaining({ email: 'fyrri@example.is' }))
+  })
+
   // A message handled late must still tell the advocate its own confirmation
   // replaced, whoever has been confirmed since.
   it('answers for the confirmation asked about, not the latest', () => {
