@@ -39,6 +39,7 @@ import {
   getVerdictAppealAdditionalFilesRoutes,
   getVerdictAppealAdditionalFilesUpload,
 } from '@judicial/judicial-system-web/src/components/VerdictAppealAdditionalFiles/VerdictAppealAdditionalFiles.logic'
+import { submitVerdictAppealFiles } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFilesSubmit.logic'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseFileCategory,
@@ -50,6 +51,8 @@ import {
   useS3Upload,
   useUploadFiles,
 } from '@judicial/judicial-system-web/src/utils/hooks'
+import { getPendingUploadFiles } from '@judicial/judicial-system-web/src/utils/hooks/useS3Upload/useS3Upload.logic'
+import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 import {
   isCaseCivilClaimantLegalSpokesperson,
   isCaseCivilClaimantSpokesperson,
@@ -105,8 +108,8 @@ const getUserProps = (user: User | undefined, workingCase: WorkingCase) => {
 
 interface Props {
   // Adds additional files to the verdict appeal of a completed case rather
-  // than to the case before the district court. Who may, and in which
-  // category, is then the appeal's to say, and nobody is notified.
+  // than to the case before the district court. Who may, in which category,
+  // and who is told about the files, is then the appeal's to say.
   isVerdictAppeal?: boolean
 }
 
@@ -116,6 +119,8 @@ const AddFiles: FC<Props> = ({ isVerdictAppeal = false }) => {
   const { features, isLoading: isLoadingFeatures } = useContext(FeatureContext)
   const [editCount, setEditCount] = useState(0)
   const [visibleModal, setVisibleModal] = useState<'confirmation'>()
+  // A mail about files already added to a verdict appeal that did not go out.
+  const [isNotificationOwed, setIsNotificationOwed] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const router = useRouter()
   const { user } = useContext(UserContext)
@@ -177,7 +182,7 @@ const AddFiles: FC<Props> = ({ isVerdictAppeal = false }) => {
     uploadPendingFiles,
   } = useUploadFiles()
   const { handleUpload } = useS3Upload(workingCase.id)
-  const { sendNotification } = useCase()
+  const { sendNotification, sendAppealNotification } = useCase()
 
   const addFiles = (files: FileWithPreviewURL[]) => {
     addUploadFiles(
@@ -256,11 +261,45 @@ const AddFiles: FC<Props> = ({ isVerdictAppeal = false }) => {
   )
 
   const handleNextButtonClick = useCallback(async () => {
+    // Files added to a verdict appeal are announced to those on the appeal,
+    // not to the parties of the case before the district court. They cannot
+    // be taken back, so a mail that failed stays owed: the page keeps the
+    // user here, and the next press sends it without uploading anything.
+    if (isVerdictAppeal) {
+      const verdictAppealCaseId = workingCase.verdictAppealCase?.id
+      const result = await submitVerdictAppealFiles({
+        upload: () =>
+          getPendingUploadFiles(uploadFiles).length > 0
+            ? uploadPendingFiles(handleUpload)
+            : undefined,
+        notify: async () =>
+          Boolean(verdictAppealCaseId) &&
+          sendAppealNotification(
+            workingCase.id,
+            TrackedNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+            verdictAppealCaseId ?? '',
+          ),
+        isNotificationOwed,
+      })
+
+      setIsNotificationOwed(result.isNotificationOwed)
+      setVisibleModal(undefined)
+
+      if (result.hasNotificationFailed) {
+        toast.error('Ekki tókst að senda tilkynningu um gögnin')
+      }
+
+      if (result.isComplete) {
+        router.push(previousRoute)
+      }
+
+      return
+    }
+
     const uploadResult = await uploadPendingFiles(handleUpload)
 
     if (
       uploadResult !== 'NONE_SUCCEEDED' &&
-      !isVerdictAppeal &&
       canSendCaseFilesUpdatedNotification(user)
     ) {
       // Some files were added successfully so we send a notification
@@ -279,7 +318,11 @@ const AddFiles: FC<Props> = ({ isVerdictAppeal = false }) => {
     handleUpload,
     uploadPendingFiles,
     sendNotification,
+    sendAppealNotification,
     isVerdictAppeal,
+    isNotificationOwed,
+    uploadFiles,
+    workingCase.verdictAppealCase?.id,
     user,
     workingCase.id,
     router,

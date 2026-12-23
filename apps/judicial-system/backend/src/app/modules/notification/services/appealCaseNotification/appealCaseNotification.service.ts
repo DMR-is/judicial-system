@@ -2381,16 +2381,53 @@ export class AppealCaseNotificationService extends BaseNotificationService {
   // at the case on their own pages. A defence recipient without a national id
   // cannot sign in, so they are told of the files without a link to them. Each
   // address is mailed once.
-  private async sendVerdictAppealFilesSentNotifications(
+  private sendVerdictAppealFilesSentNotifications(
     theCase: Case,
     appealCase: AppealCase,
+  ): Promise<DeliverResponse> {
+    return this.sendVerdictAppealNewFilesNotifications(theCase, appealCase, {
+      type: TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
+      announcement: 'Ríkissaksóknari hefur sent ný gögn',
+    })
+  }
+
+  // The additional files a party adds are for everyone on the appeal: the
+  // court of appeals, the confirmed advocates and the appeal prosecutor.
+  // The one who added them is not told about their own files.
+  private sendVerdictAppealAdditionalFilesSentNotifications(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): Promise<DeliverResponse> {
+    return this.sendVerdictAppealNewFilesNotifications(theCase, appealCase, {
+      type: TrackedNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+      announcement: 'Ný gögn hafa borist',
+      withAppealProsecutor: true,
+      senderEmail: user.email,
+    })
+  }
+
+  private async sendVerdictAppealNewFilesNotifications(
+    theCase: Case,
+    appealCase: AppealCase,
+    {
+      type,
+      announcement,
+      withAppealProsecutor = false,
+      senderEmail,
+    }: {
+      type: TrackedNotificationType
+      announcement: string
+      withAppealProsecutor?: boolean
+      senderEmail?: string | null
+    },
   ): Promise<DeliverResponse> {
     const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
     const appealCaseNumber = appealCase.appealCaseNumber
     const subject = `Gögn vegna áfrýjunar í máli ${courtCaseNumber}${
       appealCaseNumber ? ` (${appealCaseNumber})` : ''
     }`
-    const details = `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}${
+    const details = `${announcement} vegna áfrýjunar í máli ${courtCaseNumber}${
       appealCaseNumber ? ` (Landsréttarmál nr. ${appealCaseNumber})` : ''
     }.`
     const html = (url?: string) =>
@@ -2398,7 +2435,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         ? `${details}<br/><br/>Hægt er að nálgast gögnin á <a href="${url}">yfirliti málsins í Réttarvörslugátt</a>.`
         : details
 
-    const seen = new Set<string>()
+    const seen = new Set<string>(senderEmail ? [senderEmail] : [])
     const promises: Promise<Recipient>[] = []
 
     const courtOfAppealsRecipients =
@@ -2407,6 +2444,10 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         : []
 
     for (const recipient of courtOfAppealsRecipients) {
+      if (seen.has(recipient.email)) {
+        continue
+      }
+
       seen.add(recipient.email)
       promises.push(
         this.sendEmail({
@@ -2439,17 +2480,31 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       )
     }
 
+    const appealProsecutor = withAppealProsecutor
+      ? theCase.appealProsecutor
+      : undefined
+
+    if (appealProsecutor?.email && !seen.has(appealProsecutor.email)) {
+      seen.add(appealProsecutor.email)
+      promises.push(
+        this.sendEmail({
+          subject,
+          html: html(
+            `${this.config.clientUrl}${ROUTE_HANDLER_ROUTE}/${theCase.id}`,
+          ),
+          recipientName: appealProsecutor.name,
+          recipientEmail: appealProsecutor.email,
+        }),
+      )
+    }
+
     if (promises.length === 0) {
       return { delivered: false }
     }
 
     const recipients = await Promise.all(promises)
 
-    return this.recordNotification(
-      theCase.id,
-      TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
-      recipients,
-    )
+    return this.recordNotification(theCase.id, type, recipients)
   }
   //#endregion
 
@@ -2706,6 +2761,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         )
       case AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT:
         return this.sendVerdictAppealFilesSentNotifications(theCase, appealCase)
+      case AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT:
+        return this.sendVerdictAppealAdditionalFilesSentNotifications(
+          theCase,
+          appealCase,
+          user,
+        )
       case AppealCaseNotificationType.APPEAL_STATEMENT_DEADLINE_SET:
       case AppealCaseNotificationType.APPEAL_STATEMENT_DEADLINE_EXTENDED:
         return this.sendAppealStatementDeadlineNotifications(

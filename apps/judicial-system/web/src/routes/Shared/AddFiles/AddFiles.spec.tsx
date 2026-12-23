@@ -22,6 +22,7 @@ import AddFiles from './AddFiles'
 
 const mockPush = jest.fn()
 const mockSendNotification = jest.fn()
+const mockSendAppealNotification = jest.fn()
 const mockUploadFiles = jest.fn()
 
 jest.mock('next/router', () => ({
@@ -48,6 +49,7 @@ jest.mock('@judicial/judicial-system-web/src/utils/hooks/useCase', () => {
     default: () => ({
       ...actual.default(),
       sendNotification: mockSendNotification,
+      sendAppealNotification: mockSendAppealNotification,
     }),
   }
 })
@@ -136,7 +138,12 @@ describe('AddFiles', () => {
     const sendFiles = async (isVerdictAppeal: boolean) => {
       mockUploadFiles.mockReturnValue({
         uploadFiles: [
-          { id: 'file_id', name: 'skjal.pdf', status: FileUploadStatus.done },
+          {
+            id: 'file_id',
+            name: 'skjal.pdf',
+            percent: 0,
+            status: FileUploadStatus.done,
+          },
         ],
         allFilesDoneOrError: true,
         someFilesError: false,
@@ -152,8 +159,16 @@ describe('AddFiles', () => {
       await userEvent.click(
         screen.getByRole('button', { name: 'Já, hlaða upp' }),
       )
-      await waitFor(() => expect(mockPush).toHaveBeenCalled())
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'Já, hlaða upp' }),
+        ).not.toBeInTheDocument(),
+      )
     }
+
+    beforeEach(() => {
+      mockSendAppealNotification.mockResolvedValue(true)
+    })
 
     it('should tell the district court case of the new files', async () => {
       await sendFiles(false)
@@ -162,14 +177,30 @@ describe('AddFiles', () => {
         theCase.id,
         TrackedNotificationType.CASE_FILES_UPDATED,
       )
+      expect(mockSendAppealNotification).not.toHaveBeenCalled()
     })
 
-    // The notification belongs to the case before the district court. A
-    // verdict appeal has none to send.
-    it('should notify nobody of files added to a verdict appeal', async () => {
+    // The district court notification goes to the parties of the case
+    // before that court, who have no part in the appeal.
+    it('should tell those on the verdict appeal, and only them, of files added to it', async () => {
       await sendFiles(true)
 
+      expect(mockSendAppealNotification).toHaveBeenCalledWith(
+        theCase.id,
+        TrackedNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+        theCase.verdictAppealCase.id,
+      )
       expect(mockSendNotification).not.toHaveBeenCalled()
+    })
+
+    // The files are on the appeal for good, so leaving would lose the only
+    // chance to tell anyone about them.
+    it('should keep the user on the page while the mail about the files is owed', async () => {
+      mockSendAppealNotification.mockResolvedValue(false)
+
+      await sendFiles(true)
+
+      expect(mockPush).not.toHaveBeenCalled()
     })
   })
 })

@@ -97,9 +97,8 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     }
 
     // The additional files the parties add to a verdict appeal stay once
-    // added, as additional files do before the district court: everyone on
-    // the appeal has them from then on, so not even the one who added a file
-    // takes it back.
+    // added: everyone on the appeal has been told about them, so not even
+    // the one who added a file takes it back.
     if (isVerdictAppealAdditionalFileCategory(caseFile.category)) {
       throw new ForbiddenException(
         'Forbidden to delete an additional file of a verdict appeal',

@@ -6,15 +6,18 @@ import {
 
 import { MessageType } from '@judicial/judicial-system/message'
 import {
+  canProsecutorAddVerdictAppealAdditionalFiles,
   canSendDistrictCourtVerdictAppealCaseFiles,
   canSendVerdictAppealCaseFiles,
   CaseFileCategory,
   CaseState,
+  isDefenceUser,
+  isVerdictAppealOpenForAdditionalFiles,
   type User,
 } from '@judicial/judicial-system/types'
 
 import { queueMessagesAfterCommit } from '../../../middleware'
-import { type Case } from '../../repository'
+import { type Case, CivilClaimant, Defendant } from '../../repository'
 import { UserInitiatedAppealNotificationType } from '../dto/appealNotification.dto'
 import { UserInitiatedNotificationType } from '../dto/notification.dto'
 import { SendNotificationResponse } from '../models/sendNotification.response'
@@ -32,6 +35,31 @@ export class NotificationService {
       caseId: theCase.id,
       body: { type },
     })
+  }
+
+  // The appeal prosecutor once the court of appeals has registered its case
+  // number, and an advocate the court of appeals has confirmed, while the
+  // appeal is open.
+  private canAddVerdictAppealAdditionalFiles(theCase: Case, user: User) {
+    if (isDefenceUser(user)) {
+      return (
+        isVerdictAppealOpenForAdditionalFiles(theCase.verdictAppealCase) &&
+        (Defendant.isConfirmedAppealDefenderOfDefendant(
+          user.nationalId,
+          theCase.defendants,
+        ) ||
+          CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
+            user.nationalId,
+            theCase.civilClaimants,
+          ))
+      )
+    }
+
+    return canProsecutorAddVerdictAppealAdditionalFiles(
+      user,
+      theCase.appealProsecutorId,
+      theCase.verdictAppealCase,
+    )
   }
 
   // The appeal case is resolved and validated against the case by
@@ -67,6 +95,31 @@ export class NotificationService {
         if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
           throw new BadRequestException(
             `Verdict appeal ${appealCaseId} of case ${theCase.id} does not take files`,
+          )
+        }
+
+        queueMessagesAfterCommit({
+          type: MessageType.APPEAL_CASE_NOTIFICATION,
+          user,
+          caseId: theCase.id,
+          elementId: appealCaseId,
+          body: { type },
+        })
+        break
+      case UserInitiatedAppealNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT:
+        // The route resolves any appeal of the case, and only a verdict appeal
+        // takes additional files.
+        if (appealCaseId !== theCase.verdictAppealCase?.id) {
+          throw new BadRequestException(
+            `Appeal case ${appealCaseId} is not the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
+        // The same rule the upload follows: only someone who may add the
+        // files has any to announce.
+        if (!this.canAddVerdictAppealAdditionalFiles(theCase, user)) {
+          throw new BadRequestException(
+            `User ${user.id} adds no additional files to verdict appeal ${appealCaseId} of case ${theCase.id}`,
           )
         }
 

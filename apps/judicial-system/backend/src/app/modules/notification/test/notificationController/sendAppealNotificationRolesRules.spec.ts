@@ -41,26 +41,38 @@ describe('NotificationController - Send appeal notification rules', () => {
 
   // The rules are run through RolesGuard with the route's own metadata, so a
   // role is held to the notification types its rule names.
-  describe.each([
-    [UserRole.PROSECUTOR, AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
-    [UserRole.DEFENDER, AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
+  describe.each<[UserRole, AppealCaseNotificationType[]]>([
+    [
+      UserRole.PROSECUTOR,
+      [
+        AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
+        AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+      ],
+    ],
+    [
+      UserRole.DEFENDER,
+      [
+        AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
+        AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+      ],
+    ],
     [
       UserRole.PUBLIC_PROSECUTOR_STAFF,
-      AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
+      [AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT],
     ],
     [
       UserRole.DISTRICT_COURT_JUDGE,
-      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      [AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT],
     ],
     [
       UserRole.DISTRICT_COURT_REGISTRAR,
-      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      [AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT],
     ],
     [
       UserRole.DISTRICT_COURT_ASSISTANT,
-      AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
+      [AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT],
     ],
-  ])('%s', (role, allowedType) => {
+  ])('%s', (role, allowedTypes) => {
     const canSend = (type: AppealCaseNotificationType) =>
       new RolesGuard(new Reflector()).canActivate({
         getHandler: () =>
@@ -73,8 +85,8 @@ describe('NotificationController - Send appeal notification rules', () => {
         }),
       } as unknown as ExecutionContext)
 
-    it(`may send ${allowedType}`, () => {
-      expect(canSend(allowedType)).toBe(true)
+    it.each(allowedTypes)('may send %s', (type) => {
+      expect(canSend(type)).toBe(true)
     })
 
     it.each(
@@ -82,7 +94,8 @@ describe('NotificationController - Send appeal notification rules', () => {
         AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
         AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT,
         AppealCaseNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT,
-      ].filter((type) => type !== allowedType),
+        AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+      ].filter((type) => !allowedTypes.includes(type)),
     )('may not send %s', (type) => {
       expect(canSend(type)).toBe(false)
     })
