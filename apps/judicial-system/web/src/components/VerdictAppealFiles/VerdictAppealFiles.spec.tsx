@@ -12,6 +12,7 @@ import {
   AppealCaseType,
   CaseFileCategory,
   CaseType,
+  InstitutionType,
   UserRole,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -279,6 +280,34 @@ describe('VerdictAppealFiles', () => {
         screen.queryByRole('button', { name: 'Gefa út áfrýjunarstefnu' }),
       ).not.toBeInTheDocument()
     })
+
+    it('should list a sent summons for the court of appeals without a line above it', async () => {
+      const theCase = appealed([declaration])
+
+      renderSection(
+        {
+          ...theCase,
+          verdictAppealCase: {
+            ...theCase.verdictAppealCase,
+            sentAppealSummonses: [
+              {
+                id: 'summons_id',
+                created: '2026-10-07T12:00:00.000Z',
+                defendants: [],
+              },
+            ],
+          },
+        } as WorkingCase,
+        UserRole.COURT_OF_APPEALS_JUDGE,
+      )
+
+      expect(
+        await screen.findByText('Áfrýjunarstefna 07.10.2026.pdf'),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByText('Áfrýjunarstefna', { exact: true }),
+      ).not.toBeInTheDocument()
+    })
   })
 
   // Who sees the prosecution's appeal case files and the button is covered in
@@ -331,6 +360,54 @@ describe('VerdictAppealFiles', () => {
 
     beforeEach(() => {
       mockPush.mockClear()
+    })
+
+    // A prosecutor at the public prosecutor's office reads summonses but
+    // cannot issue one, so the line above the rows has nothing to hold for
+    // them once a summons is there to read.
+    describe('for a prosecutor at the public prosecutor office', () => {
+      const prosecutor = mockUser(UserRole.PROSECUTOR)
+      const publicProsecutor = {
+        ...prosecutor,
+        institution: {
+          ...prosecutor.institution,
+          type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        },
+      } as User
+
+      it('should say that no summons has been issued', async () => {
+        renderAs(appealed([]), publicProsecutor)
+
+        expect(
+          await screen.findByText('Áfrýjunarstefna hefur ekki verið gefin út'),
+        ).toBeInTheDocument()
+        expect(
+          screen.queryByRole('button', { name: 'Gefa út áfrýjunarstefnu' }),
+        ).not.toBeInTheDocument()
+      })
+
+      it('should list an issued summons without a line above it', async () => {
+        renderAs(
+          appealed(
+            [],
+            [
+              {
+                id: 'summons_id',
+                created: '2026-10-07T12:00:00.000Z',
+                defendants: [],
+              },
+            ],
+          ),
+          publicProsecutor,
+        )
+
+        expect(
+          await screen.findByText('Áfrýjunarstefna 07.10.2026.pdf'),
+        ).toBeInTheDocument()
+        expect(
+          screen.queryByText('Áfrýjunarstefna', { exact: true }),
+        ).not.toBeInTheDocument()
+      })
     })
 
     it('should list a prosecution case file with its time and that the prosecution sent it in', async () => {

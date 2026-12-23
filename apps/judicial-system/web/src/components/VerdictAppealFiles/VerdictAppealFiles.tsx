@@ -39,7 +39,6 @@ import {
   getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
-  getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   showsAppealSummonses,
 } from './VerdictAppealFiles.logic'
@@ -294,34 +293,40 @@ const VerdictAppealFiles: FC = () => {
         <div>
           {showSummonses && (
             <Box dataTestId="appealSummonses">
-              <Box
-                display="flex"
-                justifyContent="spaceBetween"
-                alignItems="center"
-                paddingX={2}
-                paddingBottom={2}
-                borderBottomWidth="standard"
-                borderColor="blue200"
-              >
-                <Text variant="small">
-                  {summonses.length === 0
-                    ? 'Áfrýjunarstefna hefur ekki verið gefin út'
-                    : 'Áfrýjunarstefna'}
-                </Text>
-                {showIssueButton && (
-                  <Button
-                    variant="text"
-                    size="small"
-                    onClick={() =>
-                      router.push(
-                        `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}`,
-                      )
-                    }
-                  >
-                    Gefa út áfrýjunarstefnu
-                  </Button>
-                )}
-              </Box>
+              {/* The line holds the button that issues a summons, and says
+              so while none has been issued. Once there is one, the rows speak
+              for themselves and only those who can issue another keep the
+              line. */}
+              {(showIssueButton || summonses.length === 0) && (
+                <Box
+                  display="flex"
+                  justifyContent="spaceBetween"
+                  alignItems="center"
+                  paddingX={2}
+                  paddingBottom={2}
+                  borderBottomWidth="standard"
+                  borderColor="blue200"
+                >
+                  <Text variant="small">
+                    {summonses.length === 0
+                      ? 'Áfrýjunarstefna hefur ekki verið gefin út'
+                      : 'Áfrýjunarstefna'}
+                  </Text>
+                  {showIssueButton && (
+                    <Button
+                      variant="text"
+                      size="small"
+                      onClick={() =>
+                        router.push(
+                          `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}`,
+                        )
+                      }
+                    >
+                      Gefa út áfrýjunarstefnu
+                    </Button>
+                  )}
+                </Box>
+              )}
               {summonses.map((summons) => {
                 const fileName = formatAppealSummonsFileName(summons)
                 const confirmedLabel = formatAppealProcessDateTime(
@@ -397,19 +402,8 @@ const VerdictAppealFiles: FC = () => {
               })}
             </Box>
           )}
-          {groups.map((group, index) => (
+          {groups.map((group) => (
             <Box key={getVerdictAppealFileGroupKey(group)}>
-              {groups.length > 1 && (
-                <Box
-                  paddingX={2}
-                  marginTop={index > 0 || showSummonses ? 2 : 0}
-                  marginBottom={1}
-                >
-                  <Text variant="eyebrow">
-                    {getVerdictAppealFileGroupTitle(group)}
-                  </Text>
-                </Box>
-              )}
               {group.files.map((file) => (
                 <AppealProcessFileRow
                   key={file.id}

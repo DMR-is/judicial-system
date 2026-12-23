@@ -334,22 +334,6 @@ export const getVerdictAppealFileGroupKey = (
   group: VerdictAppealFileGroup,
 ): string => group.defendant?.id ?? group.civilClaimant?.id ?? 'prosecution'
 
-export const getVerdictAppealFileGroupTitle = (
-  group: VerdictAppealFileGroup,
-): string | undefined => {
-  if (group.defendant) {
-    // Appeal-only advocates get id-only stubs for co-defendants; still show a
-    // heading so the eyebrow is not empty when several parties have filed.
-    return group.defendant.name?.trim() || 'Dómfelldi'
-  }
-
-  if (group.civilClaimant) {
-    return group.civilClaimant.name?.trim() || 'Bótakröfuhafi'
-  }
-
-  return 'Ákæruvaldið'
-}
-
 // Who sent the row in. Prefer the filer stored on the file so a later
 // advocate replacement does not re-attribute an earlier upload. Fall back to
 // the party's current representative only for declarations registered without
