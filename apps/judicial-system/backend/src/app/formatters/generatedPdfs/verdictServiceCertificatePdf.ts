@@ -70,18 +70,21 @@ type ServiceFields = Pick<
   'serviceDate' | 'serviceStatus' | 'servedBy' | 'comment'
 >
 
-type PartyFields = Pick<
-  Defendant,
-  'name' | 'nationalId' | 'noNationalId' | 'address'
->
+type PartyFields = Pick<Defendant, 'name' | 'nationalId' | 'noNationalId'>
+
+const formatAddress = (address?: string) => address ?? 'Ekki skráð'
+
+const formatServedOnDefender = (defenderName?: string) =>
+  `Birt fyrir verjanda ${defenderName ? `- ${defenderName}` : ''}`
 
 const createServiceCertificate = ({
   heading,
   courtName,
   service,
-  deliveredToDefenderName,
+  servedOnDefenderNote,
   partyLabel,
   party,
+  address,
   prosecutorName,
   judgesLine,
   closingSentence,
@@ -90,9 +93,10 @@ const createServiceCertificate = ({
   heading: string
   courtName?: string
   service: ServiceFields
-  deliveredToDefenderName?: string
+  servedOnDefenderNote: string
   partyLabel: string
   party: PartyFields
+  address?: string
   prosecutorName?: string
   judgesLine?: { label: string; value: string }
   closingSentence?: string
@@ -160,9 +164,7 @@ const createServiceCertificate = ({
     addNormalText(
       doc,
       service.serviceStatus === VerdictServiceStatus.DEFENDER
-        ? `Birt fyrir verjanda ${
-            deliveredToDefenderName ? `- ${deliveredToDefenderName}` : ''
-          }`
+        ? servedOnDefenderNote
         : service.comment || 'Ekki skráð',
       'Times-Roman',
     )
@@ -179,12 +181,10 @@ const createServiceCertificate = ({
     'Times-Roman',
   )
 
-  doc.text(
-    ` ${party.address ?? 'Ekki skráð'}`,
-    50 + doc.widthOfString(partyLabel),
-    doc.y + 5,
-  )
-  doc.text('', 50)
+  if (address !== undefined) {
+    doc.text(` ${address}`, 50 + doc.widthOfString(partyLabel), doc.y + 5)
+    doc.text('', 50)
+  }
 
   addEmptyLines(doc, 3)
 
@@ -248,9 +248,10 @@ export const createVerdictServiceCertificate = ({
     heading: formatVerdictHeading(theCase.courtCaseNumber),
     courtName: theCase.court?.name,
     service: verdict,
-    deliveredToDefenderName,
+    servedOnDefenderNote: formatServedOnDefender(deliveredToDefenderName),
     partyLabel: VERDICT_PARTY_LABEL,
     party: defendant,
+    address: formatAddress(defendant.address),
     prosecutorName: theCase.prosecutor?.institution?.name,
     judgesLine: {
       label: getRole(theCase.judge?.role),
@@ -280,9 +281,10 @@ export const createAppealVerdictServiceCertificate = ({
     ),
     courtName: COURT_OF_APPEALS_NAME,
     service: appealVerdict,
-    deliveredToDefenderName,
+    servedOnDefenderNote: formatServedOnDefender(deliveredToDefenderName),
     partyLabel: VERDICT_PARTY_LABEL,
     party: defendant,
+    address: formatAddress(defendant.address),
     prosecutorName: PUBLIC_PROSECUTORS_OFFICE_NAME,
     judgesLine: getAppealJudgesLine(
       (theCase.verdictAppealCase?.appealJudges ?? [])
@@ -301,6 +303,7 @@ export type AppealSummonsRecipientParty =
   | { defendant: Defendant }
   | { civilClaimant: CivilClaimant }
 
+// The police do not say which lawyer was served, so none is named
 const getAppealSummonsRecipientFields = (
   recipient: AppealSummonsRecipientParty,
 ) =>
@@ -308,13 +311,14 @@ const getAppealSummonsRecipientFields = (
     ? {
         partyLabel: 'Ákærði: ',
         party: recipient.defendant,
-        // The police do not say which lawyer was served, so the defender who
-        // acts in the appeal is named
-        deliveredToDefenderName:
-          recipient.defendant.appealDefenderName ??
-          recipient.defendant.defenderName,
+        address: formatAddress(recipient.defendant.address),
+        servedOnDefenderNote: 'Birt fyrir verjanda',
       }
-    : { partyLabel: 'Kröfuhafi: ', party: recipient.civilClaimant }
+    : {
+        partyLabel: 'Kröfuhafi: ',
+        party: recipient.civilClaimant,
+        servedOnDefenderNote: 'Birt fyrir lögmanni',
+      }
 
 export const createAppealSummonsServiceCertificate = ({
   theCase,

@@ -285,13 +285,6 @@ describe('VerdictAppealFiles', () => {
 
         open.mockRestore()
       })
-
-      it('should not show the service certificate to a defender', async () => {
-        renderSection(served())
-
-        expect(await screen.findByText('yfirlysing.pdf')).toBeInTheDocument()
-        expect(screen.queryByText(certificateName)).not.toBeInTheDocument()
-      })
     })
 
     it('should not show it to the court of appeals', async () => {

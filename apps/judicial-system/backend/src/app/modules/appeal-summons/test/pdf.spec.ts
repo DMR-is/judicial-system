@@ -138,54 +138,51 @@ describe('AppealSummonsController - PDF', () => {
     } as AppealSummonsServiceRecipient
     const certificate = Buffer.from('service certificate')
 
-    const getServiceCertificatePdf = (institutionType: InstitutionType) => {
-      const end = jest.fn()
+    it.each([
+      {
+        office: 'a district prosecutor office',
+        institutionType: InstitutionType.DISTRICT_PROSECUTORS_OFFICE,
+        forbidden: true,
+        sent: [],
+      },
+      {
+        office: 'the public prosecutor office',
+        institutionType: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        forbidden: false,
+        sent: [[certificate]],
+      },
+    ])(
+      'answers a prosecutor of $office',
+      async ({ institutionType, forbidden, sent }) => {
+        const end = jest.fn()
 
-      ;(
-        mockPdfService.getAppealSummonsServiceCertificatePdf as jest.Mock
-      ).mockResolvedValue(certificate)
+        ;(
+          mockPdfService.getAppealSummonsServiceCertificatePdf as jest.Mock
+        ).mockResolvedValue(certificate)
 
-      const request = appealSummonsController.getServiceCertificatePdf(
-        caseId,
-        summonsId,
-        serviceId,
-        theCase,
-        summons,
-        service,
-        {
-          id: uuid(),
-          name: 'Test Sækjandi',
-          title: 'saksóknari',
-          role: UserRole.PROSECUTOR,
-          institution: { type: institutionType },
-        } as never,
-        { end } as unknown as Response,
-      )
+        const error = await appealSummonsController
+          .getServiceCertificatePdf(
+            caseId,
+            summonsId,
+            serviceId,
+            theCase,
+            summons,
+            service,
+            {
+              id: uuid(),
+              name: 'Test Sækjandi',
+              title: 'saksóknari',
+              role: UserRole.PROSECUTOR,
+              institution: { type: institutionType },
+            } as never,
+            { end } as unknown as Response,
+          )
+          .catch((e) => e)
 
-      return { request, end }
-    }
-
-    it('rejects a prosecutor of a district prosecutor office', async () => {
-      const { request } = getServiceCertificatePdf(
-        InstitutionType.DISTRICT_PROSECUTORS_OFFICE,
-      )
-
-      await expect(request).rejects.toThrow(ForbiddenException)
-
-      expect(
-        mockPdfService.getAppealSummonsServiceCertificatePdf,
-      ).not.toHaveBeenCalled()
-    })
-
-    it('returns the pdf to a prosecutor of the public prosecutor office', async () => {
-      const { request, end } = getServiceCertificatePdf(
-        InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
-      )
-
-      await request
-
-      expect(end).toHaveBeenCalledWith(certificate)
-    })
+        expect(error instanceof ForbiddenException).toBe(forbidden)
+        expect(end.mock.calls).toEqual(sent)
+      },
+    )
   })
 
   it('re-derives appellant side for preview, even if the client sends defence', async () => {

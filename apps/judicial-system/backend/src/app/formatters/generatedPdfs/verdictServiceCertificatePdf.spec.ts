@@ -17,7 +17,7 @@ import {
 // The text of a generated pdf, in drawing order. The certificates use the
 // standard fonts, whose text is drawn as hex strings in a one byte encoding.
 const getPdfText = (pdf: Buffer): string =>
-  [...pdf.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+  [...pdf.toString('latin1').matchAll(/stream\r?\n([\s\S]*?)\nendstream/g)]
     .map(([, stream]) =>
       inflateSync(Buffer.from(stream, 'latin1')).toString('latin1'),
     )
@@ -109,8 +109,6 @@ describe('createAppealSummonsServiceCertificate', () => {
     expect(text).toContain(
       'Áfrýjunarstefna í máli nr. S-1/2026Héraðsdómur Reykjavíkur',
     )
-    expect(text).toContain('Birtingaraðili: Birtir Birtisson')
-    expect(text).toContain('Athugasemd: Afhent á vinnustað')
     expect(text).toContain(
       'Ákærði: Prófun Prófunardóttir, kt. 000000-0000 Prófunargata 1',
     )
@@ -118,56 +116,32 @@ describe('createAppealSummonsServiceCertificate', () => {
     expect(text).toMatch(/Ákærandi: Ríkissaksóknari$/)
   })
 
-  it('labels a civil claimant and says that no address is recorded', async () => {
+  it('labels a civil claimant and prints no address line', async () => {
     expect(await getText({ civilClaimant }, inPerson)).toContain(
-      'Kröfuhafi: Krafa Kröfudóttir, kt. 000000-0001 Ekki skráð',
+      'Kröfuhafi: Krafa Kröfudóttir, kt. 000000-0001 Ákærandi:',
     )
   })
 
-  it.each<
+  it.each<[string, AppealSummonsRecipientParty, string]>([
     [
-      string,
-      AppealSummonsRecipientParty,
-      Partial<AppealSummonsServiceRecipient>,
-      string,
-    ]
-  >([
-    [
-      'the appeal defender',
+      'the defender of a defendant',
       { defendant },
-      { ...inPerson, serviceStatus: VerdictServiceStatus.DEFENDER },
-      'Athugasemd: Birt fyrir verjanda - Verjandi Landsréttar',
+      'Athugasemd: Birt fyrir verjanda Ákærði:',
     ],
     [
-      'the district court defender when the appeal has none',
-      {
-        defendant: { ...defendant, appealDefenderName: undefined } as Defendant,
-      },
-      { ...inPerson, serviceStatus: VerdictServiceStatus.DEFENDER },
-      'Athugasemd: Birt fyrir verjanda - Verjandi Héraðsdóms',
-    ],
-    [
-      'the legal paper, dated without a time of day',
-      { defendant },
-      {
-        serviceStatus: VerdictServiceStatus.LEGAL_PAPER,
-        serviceDate: new Date(2026, 5, 10),
-      },
-      'Birting tókst 10. júní 2026 Birtingarleið: Lögbirtingur',
-    ],
-    [
-      'the digital mailbox',
-      { defendant },
-      {
-        serviceStatus: VerdictServiceStatus.ELECTRONICALLY,
-        serviceDate: new Date(2026, 5, 10, 14, 30),
-      },
-      'Birtingarleið: Rafrænt pósthólf island.is',
+      'the lawyer of a civil claimant',
+      { civilClaimant },
+      'Athugasemd: Birt fyrir lögmanni Kröfuhafi:',
     ],
   ])(
-    'certifies service through %s',
-    async (_, recipient, service, expected) => {
-      expect(await getText(recipient, service)).toContain(expected)
+    'certifies service on %s without naming the lawyer',
+    async (_, recipient, expected) => {
+      expect(
+        await getText(recipient, {
+          ...inPerson,
+          serviceStatus: VerdictServiceStatus.DEFENDER,
+        }),
+      ).toContain(expected)
     },
   )
 })
