@@ -16,6 +16,8 @@ interface Props {
   title?: string | null
   titleIcon?: IconMapIcon
   titleIconTooltip?: string
+  // Explains the title in the standard info bubble, shown after it.
+  titleTooltip?: string
   subtitle?: string | null
   subtitleIcon?: IconMapIcon
   subtitleIconColor?: ComponentProps<typeof Icon>['color']
@@ -53,6 +55,7 @@ const PdfButton: FC<PropsWithChildren<Props>> = ({
   title,
   titleIcon,
   titleIconTooltip,
+  titleTooltip,
   subtitle,
   subtitleIcon,
   subtitleIconColor,
@@ -152,6 +155,11 @@ const PdfButton: FC<PropsWithChildren<Props>> = ({
                   <Icon icon={titleIcon} type="outline" size="small" />
                 </span>
               ))}
+            {titleTooltip && (
+              <span className={styles.titleIcon}>
+                <Tooltip text={titleTooltip} placement="top" fullWidth />
+              </span>
+            )}
           </Text>
         </span>
         {children && <Box className={styles.childrenContainer}>{children}</Box>}
