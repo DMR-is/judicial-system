@@ -1948,7 +1948,7 @@ describe('getDistrictCourtVerdictAppealCaseFiles', () => {
     [
       'a prosecutor of the public prosecution office',
       publicProsecutorUser(),
-      false,
+      true,
     ],
     ['a district prosecutor', mockUser(UserRole.PROSECUTOR), false],
     ['the court of appeals', mockUser(UserRole.COURT_OF_APPEALS_JUDGE), false],

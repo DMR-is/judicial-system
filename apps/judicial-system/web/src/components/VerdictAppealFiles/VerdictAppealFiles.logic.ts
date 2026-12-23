@@ -343,14 +343,18 @@ export const getProsecutionVerdictAppealCaseFiles = (
 /**
  * The files the district court sends for a verdict appeal when the public
  * prosecution office asks for them, oldest first. Only the district court and
- * the office's staff are shown them; the backend withholds them from everyone
- * else.
+ * the office, its staff and its prosecutors, are shown them; the backend
+ * withholds them from everyone else.
  */
 export const getDistrictCourtVerdictAppealCaseFiles = (
   workingCase: Pick<WorkingCase, 'caseFiles'>,
   user: User | undefined,
 ): CaseFile[] => {
-  if (!isDistrictCourtUser(user) && !isPublicProsecutionOfficeUser(user)) {
+  if (
+    !isDistrictCourtUser(user) &&
+    !isPublicProsecutionOfficeUser(user) &&
+    !isPublicProsecutionUser(user)
+  ) {
     return []
   }
 
