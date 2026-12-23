@@ -6,6 +6,7 @@ import {
   getPendingVerdictAppealWithdrawalRequest,
   hasFiledAppealStatement,
   isCompletedCase,
+  isVerdictAppealOpen,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
@@ -14,7 +15,6 @@ import type {
   User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
-  AppealCaseState,
   CaseIndictmentRulingDecision,
   VerdictAppealDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -135,20 +135,6 @@ export const getVerdictAppealActions = (
 
   return actions
 }
-
-// Whether the verdict appeal is still open for defence actions (not completed
-// or withdrawn). Shared by statement CTA visibility and timeline card logic.
-export const isVerdictAppealOpen = (
-  appeal:
-    | Pick<NonNullable<WorkingCase['verdictAppealCase']>, 'appealState'>
-    | null
-    | undefined,
-): boolean =>
-  Boolean(
-    appeal &&
-      appeal.appealState !== AppealCaseState.COMPLETED &&
-      appeal.appealState !== AppealCaseState.WITHDRAWN,
-  )
 
 // Whether a greinargerð may still be filed for this party on the verdict
 // appeal: the appeal is open, the court of appeals has set the party a
