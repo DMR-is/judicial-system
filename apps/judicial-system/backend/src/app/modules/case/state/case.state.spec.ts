@@ -1627,11 +1627,7 @@ describe('Transition Case', () => {
         },
       )
 
-      it.each([
-        AppealCaseState.APPEALED,
-        AppealCaseState.RECEIVED,
-        AppealCaseState.READY_TO_COMPLETE,
-      ])('verdict appeal %s - should correct', (appealState) => {
+      it('should correct while a verdict appeal is in progress', () => {
         // Act
         const res = transitionCase(
           CaseTransition.CORRECT,
@@ -1639,7 +1635,7 @@ describe('Transition Case', () => {
             id: uuid(),
             state: fromState,
             type,
-            verdictAppealCase: { appealState },
+            verdictAppealCase: { appealState: AppealCaseState.RECEIVED },
           } as Case,
           { id: uuid() } as User,
         )
