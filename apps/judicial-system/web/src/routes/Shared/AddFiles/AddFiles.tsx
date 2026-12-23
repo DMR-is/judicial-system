@@ -4,9 +4,9 @@ import { useRouter } from 'next/router'
 
 import { Box, FileUploadStatus, Select } from '@judicial/island-ui/core'
 import {
-  CASES_ROUTE,
   DEFENDER_INDICTMENT_CASE_ROUTE,
   DISTRICT_COURT_INDICTMENT_CASE_COURT_OVERVIEW_ROUTE,
+  getUserDashboardRoute,
   PROSECUTION_INDICTMENT_CASE_CONFIRMING_ROUTE,
 } from '@judicial/judicial-system/consts'
 import {
@@ -154,7 +154,7 @@ const AddFiles: FC<Props> = ({ isVerdictAppeal = false }) => {
       router.replace(
         isDefenceUser(user) || isProsecutionUser(user)
           ? previousRoute
-          : CASES_ROUTE,
+          : getUserDashboardRoute(user),
       )
     }
   }, [isTurnedAway, caseNotFound, router, previousRoute, user])
