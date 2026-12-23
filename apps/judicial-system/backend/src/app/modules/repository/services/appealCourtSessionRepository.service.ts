@@ -1,4 +1,4 @@
-import { Transaction } from 'sequelize'
+import { Op, Transaction } from 'sequelize'
 
 import {
   Inject,
@@ -18,11 +18,15 @@ export type CreateAppealCourtSession = {
   appealCaseId: string
   sessionType: AppealCourtSessionType
   sessionDate: Date
-  courtRoom: string
+  courtRoom?: string | null
+  bookingId?: string
 }
 
 export type UpdateAppealCourtSession = Partial<
-  Pick<CreateAppealCourtSession, 'sessionType' | 'sessionDate' | 'courtRoom'>
+  Pick<
+    CreateAppealCourtSession,
+    'sessionType' | 'sessionDate' | 'courtRoom' | 'bookingId'
+  >
 >
 
 @Injectable()
@@ -52,6 +56,68 @@ export class AppealCourtSessionRepositoryService {
     } catch (error) {
       this.logger.error(
         `Error creating an appeal court session for case ${data.caseId}:`,
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  // The sessions that were read from the court's published agenda and either
+  // take place at or after the given time or carry one of the given booking
+  // ids, whichever appeal they belong to. The ids reach a session whose
+  // booking was moved forward after its first date had passed.
+  async findBookedOnAgenda(
+    from: Date,
+    bookingIds: string[],
+    options: { transaction: Transaction },
+  ): Promise<AppealCourtSession[]> {
+    try {
+      this.logger.debug(
+        `Finding appeal court sessions booked on the agenda from ${from.toISOString()}`,
+      )
+
+      return await this.appealCourtSessionModel.findAll({
+        where: {
+          [Op.or]: [
+            { bookingId: { [Op.ne]: null }, sessionDate: { [Op.gte]: from } },
+            { bookingId: bookingIds },
+          ],
+        },
+        transaction: options.transaction,
+      })
+    } catch (error) {
+      this.logger.error(
+        'Error finding appeal court sessions booked on the agenda:',
+        { error },
+      )
+
+      throw error
+    }
+  }
+
+  // The sessions of the given appeals that the court's users entered by
+  // hand, as opposed to those read from the court's published agenda.
+  async findEnteredByHand(
+    appealCaseIds: string[],
+    options: { transaction: Transaction },
+  ): Promise<AppealCourtSession[]> {
+    if (appealCaseIds.length === 0) {
+      return []
+    }
+
+    try {
+      this.logger.debug(
+        `Finding appeal court sessions entered by hand in ${appealCaseIds.length} appeal cases`,
+      )
+
+      return await this.appealCourtSessionModel.findAll({
+        where: { appealCaseId: appealCaseIds, bookingId: null },
+        transaction: options.transaction,
+      })
+    } catch (error) {
+      this.logger.error(
+        'Error finding appeal court sessions entered by hand:',
         { error },
       )
 

@@ -143,6 +143,31 @@ describe('InternalNotificationController - Send appeal court session booked noti
     'PPP',
   )}, kl. 13:00.<br/><br/>Dómsalur: 1.<br/><br/>Það áréttast að því er beint til aðila að þeir afhendi til Landsréttar með fjögurra virkra daga fyrirvara tilvitnanir í fræðirit og dóma ef þeir hyggjast styðjast við slík gögn í málflutningi, sbr. 2. mgr. 205. gr. laga nr. 88/2008.`
 
+  // A session read from the court's agenda may not have a room yet
+  describe('session booked without a room', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        {
+          id: appealCaseId,
+          appealCaseNumber,
+          courtSessions: [{ ...session, courtRoom: null }],
+        } as unknown as AppealCase,
+        sessionId,
+      )
+    })
+
+    it('should leave the room out of the mail', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: [
+            { name: 'Talsmaður án kennitölu', address: 'talsmadur@dummy.dd' },
+          ],
+          html: expectedDetails.replace('<br/><br/>Dómsalur: 1.', ''),
+        }),
+      )
+    })
+  })
+
   describe('session booked on a numbered appeal', () => {
     let then: Then
 
