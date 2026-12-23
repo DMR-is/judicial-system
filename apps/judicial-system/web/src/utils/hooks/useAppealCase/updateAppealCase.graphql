@@ -4,6 +4,7 @@ mutation UpdateAppealCase($input: UpdateAppealCaseInput!) {
     appealState
     verdictAppealStatus
     appealCaseNumber
+    courtOfAppealsCaseName
     appealReceivedByCourtDate
     prosecutorStatementDate
     defendantStatementDates {

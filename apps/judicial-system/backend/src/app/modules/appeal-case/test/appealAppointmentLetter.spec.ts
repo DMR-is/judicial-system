@@ -650,6 +650,29 @@ describe('buildAppealAppointmentLetter - the summons date', () => {
     expect(letter?.appealSummonsDate).toEqual(new Date('2026-07-01'))
   })
 
+  // The court appoints, so the name it gave the appeal is the letter's, over
+  // both the summons and the name the appeal case carries for the summons.
+  it('names the case as the court of appeals does once it has', () => {
+    const letter = buildAppealAppointmentLetter({
+      theCase: theCase({
+        verdictAppealCase: appealCase({
+          caseName: 'Ákæruvaldið gegn Páli Pálssyni',
+          courtOfAppealsCaseName: 'Ákæruvaldið gegn Kristni K. o.fl.',
+        }),
+      }),
+      defendant: defendant(),
+      appealSummonses: [
+        {
+          confirmedDate: new Date('2026-07-01'),
+          caseName: 'Ákæruvaldið gegn Kristni Kristinssyni',
+          defendants: [{ defendantId: 'defendant-id' }],
+        } as AppealSummons,
+      ],
+    })
+
+    expect(letter?.caseName).toBe('Ákæruvaldið gegn Kristni K. o.fl.')
+  })
+
   it('falls back to the appeal case for a summons without a case name', () => {
     const letter = buildAppealAppointmentLetter({
       theCase: theCase({

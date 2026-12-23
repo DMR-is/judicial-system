@@ -23,6 +23,7 @@ const prosecutorFields: (keyof UpdateAppealCaseDto)[] = [
 
 const courtOfAppealsUpdateFields: (keyof UpdateAppealCaseDto)[] = [
   'appealCaseNumber',
+  'courtOfAppealsCaseName',
   'appealAssistantId',
   'appealJudgeIds',
   'appealConclusion',

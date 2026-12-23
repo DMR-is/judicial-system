@@ -9,6 +9,7 @@ import {
   isAppealAdvocateAnswered,
   namesAdvocate,
 } from '@judicial/judicial-system-web/src/utils/appealAdvocate'
+import { getCourtOfAppealsCaseName } from '@judicial/judicial-system-web/src/utils/courtOfAppealsCaseName'
 
 export type { Advocate }
 export { getAppealDefender }
@@ -108,7 +109,8 @@ export const getVerdictAppealDefenderCaseNumber = (
 }
 
 /**
- * The lines under it: which district court case the appeal came from.
+ * The lines under it: what the court calls the appeal, and which district
+ * court case it came from.
  *
  * Deliberately not the overview's header. That one leads with the district
  * court and says when the appeal reached this court; here the appeal is the
@@ -120,11 +122,27 @@ export const getVerdictAppealDefenderCaseNumber = (
  * all.
  */
 export const getVerdictAppealDefenderHeaderLines = (
-  theCase: Pick<WorkingCase, 'courtCaseNumber'>,
-): string[] =>
-  theCase.courtCaseNumber
-    ? [`Málsnr. héraðsdóms ${theCase.courtCaseNumber}`]
-    : []
+  theCase: Pick<
+    WorkingCase,
+    'courtCaseNumber' | 'defendants' | 'verdictAppealCase'
+  >,
+): string[] => {
+  const lines: string[] = []
+  const caseName = getCourtOfAppealsCaseName(
+    theCase.verdictAppealCase,
+    theCase.defendants,
+  )
+
+  if (caseName) {
+    lines.push(caseName)
+  }
+
+  if (theCase.courtCaseNumber) {
+    lines.push(`Málsnr. héraðsdóms ${theCase.courtCaseNumber}`)
+  }
+
+  return lines
+}
 
 /**
  * How the two sections are headed: for the party, and in the plural once a

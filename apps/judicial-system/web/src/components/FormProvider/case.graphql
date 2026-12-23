@@ -279,6 +279,7 @@ query Case($input: CaseQueryInput!) {
       appealRulingType
       appealRulingDate
       caseName
+      courtOfAppealsCaseName
       appealConclusion
       appealAssistant {
         id

@@ -151,6 +151,7 @@ describe('useSections getSections', () => {
         appealState: AppealCaseState.RECEIVED,
         appealType: AppealCaseType.VERDICT,
         appealCaseNumber: '555/2026',
+        caseName: 'Ákæruvaldið gegn Gervimanni',
       },
     } as unknown as WorkingCase
 
