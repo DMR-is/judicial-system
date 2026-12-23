@@ -30,6 +30,7 @@ import {
   appealAdvocateAssignedBody,
   appealAdvocateAssignedSubject,
 } from '../appealAdvocateAssigned'
+import { appealAdvocateReplacedMail } from '../appealAdvocateReplaced'
 import { BaseNotificationService } from '../baseNotification.service'
 
 @Injectable()
@@ -242,11 +243,44 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
     )
   }
 
+  /**
+   * The court of appeals telling an advocate that another has been confirmed
+   * in their place. Queued on every confirmation that follows an earlier
+   * one, and names that confirmation, so it sends nothing when the same
+   * advocate was confirmed again.
+   */
+  private async sendAppealAdvocateReplacedNotification(
+    theCase: Case,
+    civilClaimant: CivilClaimant,
+    appealEventLogId?: string,
+  ): Promise<DeliverResponse> {
+    const mail = appealAdvocateReplacedMail(
+      theCase,
+      { civilClaimantId: civilClaimant.id },
+      appealEventLogId,
+      this.config.clientUrl,
+    )
+
+    if (!mail) {
+      // Nothing should be sent so we return a successful response
+      return { delivered: true }
+    }
+
+    const recipient = await this.sendEmail(mail)
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.APPEAL_ADVOCATE_REPLACED,
+      [recipient],
+    )
+  }
+
   private sendNotification(
     notificationType: CivilClaimantNotificationType,
     civilClaimant: CivilClaimant,
     theCase: Case,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     switch (notificationType) {
       case CivilClaimantNotificationType.SPOKESPERSON_ASSIGNED:
@@ -255,6 +289,12 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
         return this.sendAppealSpokespersonAssignedNotification(
           theCase,
           civilClaimant,
+        )
+      case CivilClaimantNotificationType.APPEAL_ADVOCATE_REPLACED:
+        return this.sendAppealAdvocateReplacedNotification(
+          theCase,
+          civilClaimant,
+          appealEventLogId,
         )
       case CivilClaimantNotificationType.SPOKESPERSON_COURT_DATE_FOLLOW_UP:
         return this.sendSpokespersonCourtDateEmailNotification(
@@ -274,9 +314,16 @@ export class CivilClaimantNotificationService extends BaseNotificationService {
     civilClaimant: CivilClaimant,
     theCase: Case,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     try {
-      return await this.sendNotification(type, civilClaimant, theCase, user)
+      return await this.sendNotification(
+        type,
+        civilClaimant,
+        theCase,
+        user,
+        appealEventLogId,
+      )
     } catch (error) {
       this.logger.error('Failed to send notification', error)
 
