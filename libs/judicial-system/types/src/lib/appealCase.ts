@@ -93,9 +93,7 @@ interface CaseLevelAppealDecisionRow {
 
 // The in-court appeal decision (Ákvörðun um kæru) of one defendant in a
 // request case: the case-level appeal_decision row (no ruling file) recorded
-// for that defendant. A decision recorded before decisions were kept per
-// defendant is one collective DEFENDANT row with no defendant, and it stands
-// for every defendant that has no row of its own.
+// for that defendant.
 //
 // Shared so the backend's rules (completion, who may appeal, the in-court
 // appellants) and the web's court record read a decision the same way.
@@ -104,19 +102,13 @@ export const getRequestCaseDefendantAppealDecision = <
 >(
   appealDecisions: T[] | null | undefined,
   defendantId: string,
-): T | undefined => {
-  const caseLevelDefendantRows = (appealDecisions ?? []).filter(
+): T | undefined =>
+  appealDecisions?.find(
     (decision) =>
       !decision.rulingFileId &&
-      decision.partyRole === AppealDecisionPartyRole.DEFENDANT,
+      decision.partyRole === AppealDecisionPartyRole.DEFENDANT &&
+      decision.defendantId === defendantId,
   )
-
-  return (
-    caseLevelDefendantRows.find(
-      (decision) => decision.defendantId === defendantId,
-    ) ?? caseLevelDefendantRows.find((decision) => !decision.defendantId)
-  )
-}
 
 interface CaseLevelAppealDecisionRowWithDecision
   extends CaseLevelAppealDecisionRow {

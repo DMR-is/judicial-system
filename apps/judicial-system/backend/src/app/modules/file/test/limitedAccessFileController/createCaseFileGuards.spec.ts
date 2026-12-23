@@ -1,8 +1,4 @@
-import {
-  indictmentCases,
-  investigationCases,
-  restrictionCases,
-} from '@judicial/judicial-system/types'
+import { indictmentCases } from '@judicial/judicial-system/types'
 
 import { verifyGuards } from '../../../../test'
 import {
@@ -27,11 +23,7 @@ describe('LimitedAccessFileController - Create case file guards', () => {
       {
         guard: CaseTypeGuard,
         prop: {
-          allowedCaseTypes: [
-            ...restrictionCases,
-            ...investigationCases,
-            ...indictmentCases,
-          ],
+          allowedCaseTypes: indictmentCases,
         },
       },
     ],

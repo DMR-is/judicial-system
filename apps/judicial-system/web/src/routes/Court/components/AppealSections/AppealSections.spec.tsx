@@ -522,6 +522,7 @@ describe('AppealSections', () => {
         appealDecisions: [
           {
             partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId: 'defendant_id',
             rulingFileId: null,
             decision: CaseAppealDecision.POSTPONE,
           },
@@ -542,6 +543,7 @@ describe('AppealSections', () => {
         caseLevelAppealDecision(
           workingCase().appealDecisions,
           AppealDecisionPartyRole.DEFENDANT,
+          'defendant_id',
         ),
       ).toBe(CaseAppealDecision.POSTPONE)
     })
@@ -598,28 +600,6 @@ describe('AppealSections', () => {
       expect(
         document.getElementById('accused-defendant_1-accept'),
       ).not.toBeChecked()
-    })
-
-    // Until the legacy rows are backfilled, a decision recorded for the whole
-    // defence stands for every defendant.
-    it('shows a legacy collective decision on every defendant', () => {
-      renderComponent({
-        ...twoDefendantCase,
-        appealDecisions: [
-          {
-            partyRole: AppealDecisionPartyRole.DEFENDANT,
-            rulingFileId: null,
-            decision: CaseAppealDecision.POSTPONE,
-          },
-        ],
-      } as WorkingCase)
-
-      expect(
-        document.getElementById('accused-defendant_1-postpone'),
-      ).toBeChecked()
-      expect(
-        document.getElementById('accused-defendant_2-postpone'),
-      ).toBeChecked()
     })
   })
 })

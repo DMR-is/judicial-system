@@ -37,6 +37,7 @@ describe('getRequestCaseLevelAppealInfo', () => {
         {
           rulingFileId: null,
           partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId1,
           decision: CaseAppealDecision.POSTPONE,
         },
         {
@@ -68,6 +69,7 @@ describe('getRequestCaseLevelAppealInfo', () => {
         {
           rulingFileId: null,
           partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId1,
           decision: CaseAppealDecision.APPEAL,
         },
         {
@@ -100,6 +102,7 @@ describe('getRequestCaseLevelAppealInfo', () => {
         {
           rulingFileId: null,
           partyRole: AppealDecisionPartyRole.DEFENDANT,
+          defendantId: defendantId1,
           decision: CaseAppealDecision.ACCEPT,
         },
         {
@@ -162,6 +165,7 @@ describe('getRequestCaseLevelAppealInfo', () => {
           {
             rulingFileId: null,
             partyRole: AppealDecisionPartyRole.DEFENDANT,
+            defendantId: defendantId1,
             decision,
           },
         ],
@@ -258,26 +262,6 @@ describe('getRequestCaseLevelAppealInfo', () => {
           appealCase,
         } as Case).hasBeenAppealed,
       ).toBe(false)
-    })
-
-    it("reads a legacy collective decision as every defendant's", () => {
-      const theCase = {
-        type: CaseType.CUSTODY,
-        rulingDate,
-        defendants,
-        appealDecisions: [
-          {
-            rulingFileId: null,
-            partyRole: AppealDecisionPartyRole.DEFENDANT,
-            decision: CaseAppealDecision.POSTPONE,
-          },
-        ],
-      } as unknown as Case
-
-      expect(
-        getRequestCaseLevelAppealInfo(theCase, defender(defenderNationalId2))
-          .canDefenderAppeal,
-      ).toBe(true)
     })
   })
 })

@@ -210,23 +210,6 @@ describe('getAppealCaseInfo', () => {
       })
     })
 
-    it('lets a defence appeal that names no defendant stand for every defendant', () => {
-      expect(
-        infoOf([
-          event(AppealEventType.APPEALED, UserRole.DEFENDER, '2026-01-01'),
-          event(
-            AppealEventType.APPEAL_WITHDRAWN,
-            UserRole.DEFENDER,
-            '2026-01-02',
-            'd1',
-          ),
-        ]),
-      ).toMatchObject({
-        isProsecutionAppealStanding: false,
-        standingAppellantDefendantIds: ['d2'],
-      })
-    })
-
     it('names no one once every appellant has withdrawn', () => {
       expect(
         infoOf([
@@ -649,32 +632,6 @@ describe('getAppealCaseStatementDates', () => {
         getAppealCaseStatementDates(appealCase, theCase)
           .defendantStatementDates,
       ).toEqual([{ defendantId: 'defendant-2', statementDate: earlier }])
-    })
-
-    it('lets a statement filed for the whole defence stand for every defendant without one of its own', () => {
-      const appealCase = {
-        appealEventLogs: [
-          {
-            eventType: AppealEventType.APPEAL_STATEMENT_SENT,
-            userRole: UserRole.DEFENDER,
-            created: earlier,
-          },
-          {
-            eventType: AppealEventType.APPEAL_STATEMENT_SENT,
-            userRole: UserRole.DEFENDER,
-            defendantId: 'defendant-2',
-            created: later,
-          },
-        ] as AppealEventLog[],
-      } as AppealCase
-
-      expect(
-        getAppealCaseStatementDates(appealCase, theCase)
-          .defendantStatementDates,
-      ).toEqual([
-        { defendantId: 'defendant-1', statementDate: earlier },
-        { defendantId: 'defendant-2', statementDate: later },
-      ])
     })
 
     it('omits the civil claimant list and the singular defendant date', () => {

@@ -5,10 +5,7 @@ import { Test } from '@nestjs/testing'
 
 import { LOGGER_PROVIDER } from '@judicial/logging'
 
-import {
-  AppealDecisionPartyRole,
-  CaseAppealDecision,
-} from '@judicial/judicial-system/types'
+import { AppealDecisionPartyRole } from '@judicial/judicial-system/types'
 
 import { AppealDecision } from '../models/appealDecision.model'
 import { AppealDecisionRepositoryService } from '../services/appealDecisionRepository.service'
@@ -20,7 +17,6 @@ describe('AppealDecisionRepositoryService', () => {
     findAll: jest.Mock
     findOne: jest.Mock
     upsert: jest.Mock
-    bulkCreate: jest.Mock
     destroy: jest.Mock
   }
 
@@ -29,7 +25,6 @@ describe('AppealDecisionRepositoryService', () => {
       findAll: jest.fn().mockResolvedValue([]),
       findOne: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockResolvedValue([{ id: 'some-decision-id' }, true]),
-      bulkCreate: jest.fn().mockResolvedValue([]),
       destroy: jest.fn().mockResolvedValue(1),
     }
 
@@ -290,37 +285,6 @@ describe('AppealDecisionRepositoryService', () => {
         transaction,
       })
       expect(result).toBe(1)
-    })
-  })
-
-  describe('createIfMissing', () => {
-    // ignoreDuplicates is what makes it ON CONFLICT DO NOTHING: an existing
-    // row must keep its values, not be overwritten by the seed.
-    it('inserts the party row and leaves an existing one alone', async () => {
-      await service.createIfMissing(
-        {
-          caseId: 'some-case-id',
-          partyRole: AppealDecisionPartyRole.DEFENDANT,
-          defendantId: 'some-defendant-id',
-        },
-        { decision: CaseAppealDecision.POSTPONE, announcement: 'Bókun' },
-        { transaction },
-      )
-
-      expect(model.bulkCreate).toHaveBeenCalledWith(
-        [
-          {
-            caseId: 'some-case-id',
-            rulingFileId: null,
-            partyRole: AppealDecisionPartyRole.DEFENDANT,
-            defendantId: 'some-defendant-id',
-            civilClaimantId: null,
-            decision: CaseAppealDecision.POSTPONE,
-            announcement: 'Bókun',
-          },
-        ],
-        { transaction, ignoreDuplicates: true },
-      )
     })
   })
 })
