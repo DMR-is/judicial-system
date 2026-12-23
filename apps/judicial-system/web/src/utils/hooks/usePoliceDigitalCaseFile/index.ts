@@ -20,17 +20,6 @@ const usePoliceDigitalCaseFile = () => {
   // police digital case files live on after the guards have run.
   const { id: caseId, origin: caseOrigin } = workingCase
 
-  const handleCompleted = useCallback(
-    (completedData: {
-      policeDigitalCaseFiles?: { isNew?: boolean | null }[] | null
-    }) => {
-      if (completedData.policeDigitalCaseFiles?.some((file) => file.isNew)) {
-        refreshCase()
-      }
-    },
-    [refreshCase],
-  )
-
   const {
     data,
     loading: digitalCaseFilesLoading,
@@ -44,8 +33,19 @@ const usePoliceDigitalCaseFile = () => {
       !canAccessPoliceDigitalCaseFiles(user),
     fetchPolicy: 'no-cache',
     errorPolicy: 'all',
-    onCompleted: handleCompleted,
   })
+
+  // Runs for every result without an error, the refetch after a delete
+  // included. `data` and `error` keep their identity until the query delivers
+  // a new result.
+  useEffect(() => {
+    if (
+      !digitalCaseFilesError &&
+      data?.policeDigitalCaseFiles?.some((file) => file.isNew)
+    ) {
+      refreshCase()
+    }
+  }, [data, digitalCaseFilesError, refreshCase])
 
   const [deleteMutation, { loading: isDeleting }] =
     useDeletePoliceDigitalCaseFileMutation()
