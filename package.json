@@ -99,7 +99,7 @@
     "agentkeepalive": "patch:agentkeepalive@npm%3A4.6.0#~/.yarn/patches/agentkeepalive-npm-4.6.0-6b61ca2a37.patch",
     "archiver": "6.0.1",
     "aws-sdk": "2.814.0",
-    "axios": "1.15.0",
+    "axios": "1.21.0",
     "beygla": "1.5.2",
     "body-parser": "2.3.0",
     "bull": "4.10.4",
