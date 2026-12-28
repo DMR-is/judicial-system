@@ -96,9 +96,13 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
       )
     }
 
-    // The additional files the parties add to a verdict appeal stay once
-    // added: everyone on the appeal has been told about them, so not even
-    // the one who added a file takes it back.
+    // The additional files the parties add to a verdict appeal are part of
+    // the record once sent, as they are before the district court: the
+    // court and the other parties may already have read them. A file sent
+    // in error is for the court to reject, leaving it visible as rejected,
+    // not for anyone to delete. This route lets the prosecution and the
+    // courts delete any category not refused here, so these are refused
+    // outright.
     if (isVerdictAppealAdditionalFileCategory(caseFile.category)) {
       throw new ForbiddenException(
         'Forbidden to delete an additional file of a verdict appeal',
