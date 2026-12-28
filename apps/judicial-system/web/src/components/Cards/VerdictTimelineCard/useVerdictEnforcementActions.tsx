@@ -234,6 +234,7 @@ const useVerdictEnforcementActions = (
               blueBox={false}
               dateOnly
               required
+              appearInline
             />
           </Box>
         </Modal>
