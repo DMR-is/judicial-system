@@ -1,5 +1,4 @@
 import { useContext, useState } from 'react'
-import { useIntl } from 'react-intl'
 import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
@@ -14,7 +13,6 @@ import {
   getStandardUserDashboardRoute,
   PROSECUTION_INVESTIGATION_CASE_CASE_FILES_ROUTE,
 } from '@judicial/judicial-system/consts'
-import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   core,
   errors,
@@ -33,6 +31,7 @@ import {
   FormFooter,
   InfoCard,
   Modal,
+  OpenedByDefenderAlert,
   PageHeader,
   PageLayout,
   PageTitle,
@@ -68,7 +67,6 @@ export const Overview = () => {
     sendNotificationError,
     updateCase,
   } = useCase()
-  const { formatMessage } = useIntl()
   const { user } = useContext(UserContext)
   const {
     defendants,
@@ -162,24 +160,7 @@ export const Overview = () => {
             />
           </Box>
         )}
-        {workingCase.openedByDefender && (
-          <Box marginBottom={5}>
-            <AlertMessage
-              title={m.openedByDefenderAlert.title}
-              message={formatMessage(
-                {
-                  id: m.openedByDefenderAlert.text,
-                  defaultMessage: m.openedByDefenderAlert.text,
-                },
-                {
-                  when: formatDate(workingCase.openedByDefender, 'PPPp'),
-                },
-              )}
-              type="info"
-              testid="alertMessageOpenedByDefender"
-            />
-          </Box>
-        )}
+        <OpenedByDefenderAlert workingCase={workingCase} />
         <PageTitle>{m.heading}</PageTitle>
         <div className={stack({ gap: 5 })}>
           <ProsecutorCaseInfo workingCase={workingCase} />

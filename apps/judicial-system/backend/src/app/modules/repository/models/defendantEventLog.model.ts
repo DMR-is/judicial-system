@@ -76,6 +76,26 @@ export class DefendantEventLog extends Model {
       : dateOpened
   }
 
+  // When the given defender first opened the case on the defendant's behalf.
+  // An opening by another defender, such as one since replaced, does not count.
+  static getDateOpenedByDefender(
+    defenderNationalId: string | undefined,
+    eventLogs: DefendantEventLog[] | undefined,
+  ): Date | undefined {
+    if (!defenderNationalId) {
+      return undefined
+    }
+
+    return eventLogs
+      ?.filter(
+        (eventLog) =>
+          eventLog.eventType === DefendantEventType.OPENED_BY_DEFENDER &&
+          eventLog.nationalId === defenderNationalId,
+      )
+      .map((eventLog) => eventLog.created)
+      .sort((a, b) => a.getTime() - b.getTime())[0]
+  }
+
   static hasValidOpenByPrisonAdminEvent(
     eventLogs: DefendantEventLog[],
   ): boolean {

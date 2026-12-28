@@ -1000,6 +1000,14 @@ export class DefendantService {
       { transaction },
     )
 
+    // And the openings by the defendant's defender - a request case can be
+    // opened while the prosecutor may still remove the defendant.
+    await this.defendantEventLogRepositoryService.deleteOpenedByDefender(
+      theCase.id,
+      defendantId,
+      { transaction },
+    )
+
     await this.defendantRepositoryService.delete(theCase.id, defendantId, {
       transaction,
     })

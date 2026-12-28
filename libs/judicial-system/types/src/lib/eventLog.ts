@@ -37,6 +37,9 @@ export enum DefendantEventType {
   INDICTMENT_DISMISSED = 'INDICTMENT_DISMISSED',
   INDICTMENT_CANCELLED = 'INDICTMENT_CANCELLED',
   CLOSED_WITHOUT_ENFORCEMENT = 'CLOSED_WITHOUT_ENFORCEMENT',
+  // The defendant's defender opened the request case for the first time. The
+  // event keeps who the defender was, so a replacement is told apart.
+  OPENED_BY_DEFENDER = 'OPENED_BY_DEFENDER',
 }
 
 export const defendantEventTypes = Object.values(DefendantEventType)

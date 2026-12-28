@@ -172,6 +172,9 @@ export class Defendant {
   @Field(() => String, { nullable: true })
   readonly openedByPrisonAdminDate?: string
 
+  @Field(() => String, { nullable: true })
+  readonly openedByDefenderDate?: string
+
   @Field(() => PunishmentType, { nullable: true })
   readonly punishmentType?: PunishmentType
 

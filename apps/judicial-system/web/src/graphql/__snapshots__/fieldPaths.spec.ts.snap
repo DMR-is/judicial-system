@@ -282,6 +282,7 @@ Array [
   "case.defendants.name",
   "case.defendants.nationalId",
   "case.defendants.noNationalId",
+  "case.defendants.openedByDefenderDate",
   "case.defendants.openedByPrisonAdminDate",
   "case.defendants.policeCaseNumbers",
   "case.defendants.publicProsecutorIsRegisteredInPoliceSystem",

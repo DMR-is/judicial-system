@@ -17,6 +17,7 @@ query Case($input: CaseQueryInput!) {
     policeCaseNumbers
     defendants {
       ...DefendantFields
+      openedByDefenderDate
       isClosedWithoutEnforcement
       closedWithoutEnforcementDate
       publicProsecutorIsRegisteredInPoliceSystem

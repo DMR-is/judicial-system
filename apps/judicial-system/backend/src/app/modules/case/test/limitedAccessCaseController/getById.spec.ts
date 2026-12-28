@@ -1,7 +1,12 @@
 import { Transaction } from 'sequelize'
 import { v4 as uuid } from 'uuid'
 
-import { type User, UserRole } from '@judicial/judicial-system/types'
+import {
+  CaseType,
+  DefendantEventType,
+  type User,
+  UserRole,
+} from '@judicial/judicial-system/types'
 
 import { createTestingCaseModule } from '../createTestingCaseModule'
 
@@ -28,12 +33,19 @@ describe('LimitedAccessCaseController - Get by id', () => {
   const defaultUser = { id: uuid() } as User
 
   let mockCaseRepositoryService: CaseRepositoryService
-  let transaction: Transaction
+  let mockRecordOpenedByDefender: jest.Mock
   let givenWhenThen: GivenWhenThen
 
   beforeEach(async () => {
-    const { sequelize, caseRepositoryService, limitedAccessCaseController } =
-      await createTestingCaseModule()
+    const {
+      sequelize,
+      caseRepositoryService,
+      defendantEventLogRepositoryService,
+      limitedAccessCaseController,
+    } = await createTestingCaseModule()
+
+    mockRecordOpenedByDefender =
+      defendantEventLogRepositoryService.recordOpenedByDefender as jest.Mock
 
     const updatedCase = {
       id: caseId,
@@ -41,7 +53,7 @@ describe('LimitedAccessCaseController - Get by id', () => {
     } as Case
 
     const mockTransaction = sequelize.transaction as jest.Mock
-    transaction = {} as Transaction
+    const transaction = {} as Transaction
     mockTransaction.mockImplementationOnce(
       (fn: (transaction: Transaction) => unknown) => fn(transaction),
     )
@@ -94,26 +106,127 @@ describe('LimitedAccessCaseController - Get by id', () => {
     })
   })
 
-  describe('case exists and has not been opened by defender before', () => {
-    const theCase = { id: caseId } as Case
+  describe('case read by a defence user', () => {
+    const nationalId = '0000000001'
+    const otherNationalId = '0000000002'
     const user = {
       ...defaultUser,
       role: UserRole.DEFENDER,
-      nationalId: '1234567890',
+      nationalId,
     } as User
-    let then: Then
 
-    beforeEach(async () => {
-      then = await givenWhenThen(caseId, theCase, user)
+    const defendant = (
+      id: string,
+      defenderNationalId: string,
+      openedByNationalIds: string[] = [],
+    ) => ({
+      id,
+      defenderNationalId,
+      eventLogs: openedByNationalIds.map((openedByNationalId) => ({
+        eventType: DefendantEventType.OPENED_BY_DEFENDER,
+        nationalId: openedByNationalId,
+        created: openedBeforeDate,
+      })),
     })
 
-    it('should update openedByDefender and return case', () => {
-      expect(then.result.openedByDefender).toBe(openedNowDate)
-      expect(mockCaseRepositoryService.update).toHaveBeenCalledWith(
-        caseId,
-        { openedByDefender: openedNowDate },
-        { transaction },
-      )
-    })
+    it.each([
+      {
+        description: 'the first opening, only for the defendant they defend',
+        type: CaseType.CUSTODY,
+        openedByDefender: undefined,
+        defendants: [
+          defendant('own', nationalId),
+          defendant('other', otherNationalId),
+        ],
+        recordedFor: ['own'],
+        setsCaseTimestamp: true,
+      },
+      {
+        description: 'their opening after another defender has opened',
+        type: CaseType.SEARCH_WARRANT,
+        openedByDefender: openedBeforeDate,
+        defendants: [
+          defendant('own', nationalId),
+          defendant('other', otherNationalId, [otherNationalId]),
+        ],
+        recordedFor: ['own'],
+        setsCaseTimestamp: false,
+      },
+      {
+        description: 'only the opening that is missing',
+        type: CaseType.CUSTODY,
+        openedByDefender: openedBeforeDate,
+        defendants: [
+          defendant('opened', nationalId, [nationalId]),
+          defendant('added', nationalId),
+        ],
+        recordedFor: ['added'],
+        setsCaseTimestamp: false,
+      },
+      {
+        description: 'the opening of a defender who replaced one who opened',
+        type: CaseType.CUSTODY,
+        openedByDefender: openedBeforeDate,
+        defendants: [defendant('own', nationalId, [otherNationalId])],
+        recordedFor: ['own'],
+        setsCaseTimestamp: false,
+      },
+      {
+        description: 'nothing on a repeat visit',
+        type: CaseType.CUSTODY,
+        openedByDefender: openedBeforeDate,
+        defendants: [defendant('own', nationalId, [nationalId])],
+        recordedFor: undefined,
+        setsCaseTimestamp: false,
+      },
+      {
+        description: "only the case timestamp for a victim's lawyer",
+        type: CaseType.CUSTODY,
+        openedByDefender: undefined,
+        defendants: [defendant('other', otherNationalId)],
+        recordedFor: undefined,
+        setsCaseTimestamp: true,
+      },
+      {
+        description: 'only the case timestamp in an indictment case',
+        type: CaseType.INDICTMENT,
+        openedByDefender: undefined,
+        defendants: [defendant('own', nationalId)],
+        recordedFor: undefined,
+        setsCaseTimestamp: true,
+      },
+    ])(
+      'should record $description',
+      async ({
+        type,
+        openedByDefender,
+        defendants,
+        recordedFor,
+        setsCaseTimestamp,
+      }) => {
+        const theCase = {
+          id: caseId,
+          type,
+          openedByDefender,
+          defendants,
+        } as unknown as Case
+
+        const then = await givenWhenThen(caseId, theCase, user)
+
+        expect(then.error).toBeUndefined()
+        expect(
+          mockRecordOpenedByDefender.mock.calls.map(
+            ([, defendantIds]) => defendantIds,
+          ),
+        ).toEqual(recordedFor ? [recordedFor] : [])
+        expect(
+          (mockCaseRepositoryService.update as jest.Mock).mock.calls.map(
+            ([, update]) => update,
+          ),
+        ).toEqual(
+          setsCaseTimestamp ? [{ openedByDefender: openedNowDate }] : [],
+        )
+      },
+    )
   })
 })

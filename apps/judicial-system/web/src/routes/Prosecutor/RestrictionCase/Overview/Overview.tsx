@@ -14,7 +14,7 @@ import {
   getStandardUserDashboardRoute,
   PROSECUTION_RESTRICTION_CASE_CASE_FILES_ROUTE,
 } from '@judicial/judicial-system/consts'
-import { formatDate, lowercase } from '@judicial/judicial-system/formatters'
+import { lowercase } from '@judicial/judicial-system/formatters'
 import {
   core,
   errors,
@@ -34,6 +34,7 @@ import {
   FormFooter,
   InfoCard,
   Modal,
+  OpenedByDefenderAlert,
   PageHeader,
   PageLayout,
   PageTitle,
@@ -165,24 +166,7 @@ export const Overview = () => {
             />
           </Box>
         )}
-        {workingCase.openedByDefender && (
-          <Box marginBottom={5}>
-            <AlertMessage
-              title={m.openedByDefenderAlert.title}
-              message={formatMessage(
-                {
-                  id: m.openedByDefenderAlert.text,
-                  defaultMessage: m.openedByDefenderAlert.text,
-                },
-                {
-                  when: formatDate(workingCase.openedByDefender, 'PPPp'),
-                },
-              )}
-              type="info"
-              testid="alertMessageOpenedByDefender"
-            />
-          </Box>
-        )}
+        <OpenedByDefenderAlert workingCase={workingCase} />
         <PageTitle>
           {formatMessage(
             { id: m.headingV3, defaultMessage: m.headingV3 },
