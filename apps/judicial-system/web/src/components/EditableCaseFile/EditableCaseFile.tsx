@@ -57,7 +57,9 @@ interface Props {
   disabled?: boolean
   onOpen?: (id: string) => void
   onRename: (id: string, name: string, displayDate: string) => void
-  onDelete?: (file: TUploadFile) => void
+  // May return a promise that settles when the delete is over; the delete
+  // button is inactive until then
+  onDelete?: (file: TUploadFile) => unknown
   onRetry?: (file: TUploadFile) => void
   onStartEditing?: () => void
   onStopEditing?: () => void
@@ -91,6 +93,27 @@ const EditableCaseFile: FC<Props> = (props) => {
   const [editedFilename, setEditedFilename] = useState<
     string | undefined | null
   >(caseFile.userGeneratedFilename)
+
+  // A delete the server has to confirm leaves the file listed for a moment.
+  // The button ignores clicks meanwhile, so the file is not deleted twice and
+  // the end of the edit is reported once.
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const handleDeleteButtonClick = async () => {
+    if (isDeleting || !onDelete) {
+      return
+    }
+
+    setIsDeleting(true)
+
+    try {
+      const deleting = onDelete(caseFile as TUploadFile)
+      onStopEditing?.()
+      await deleting
+    } finally {
+      setIsDeleting(false)
+    }
+  }
 
   const canEditName = caseFile.canEdit?.includes('fileName') ?? false
   const canEditDate = caseFile.canEdit?.includes('displayDate') ?? false
@@ -231,11 +254,10 @@ const EditableCaseFile: FC<Props> = (props) => {
                   </button>
                   {onDelete && (
                     <button
-                      onClick={() => {
-                        onDelete(caseFile as TUploadFile)
-                        onStopEditing?.()
-                      }}
+                      onClick={handleDeleteButtonClick}
+                      aria-disabled={isDeleting}
                       className={cn(styles.editCaseFileButton, {
+                        [styles.editCaseFileButtonInactive]: isDeleting,
                         [styles.background.primary]:
                           caseFile.status !== FileUploadStatus.error,
                         [styles.background.secondary]:

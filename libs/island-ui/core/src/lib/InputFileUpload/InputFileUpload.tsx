@@ -1,5 +1,5 @@
 import cn from 'classnames'
-import React, { FC, useMemo } from 'react'
+import React, { FC, useMemo, useState } from 'react'
 import { FileRejection, useDropzone } from 'react-dropzone'
 
 import { Colors, theme } from '@judicial/island-ui/theme'
@@ -68,7 +68,9 @@ interface UploadedFileProps {
   defaultBackgroundColor?: StatusColor
   icons?: Icons
   hideIcons?: boolean
-  onRemoveClick?: (file: UploadFile) => void
+  // May return a promise that settles when the removal is over; the remove
+  // button is inactive until then
+  onRemoveClick?: (file: UploadFile) => unknown
   onRetryClick?: (file: UploadFile) => void
   onOpenFile?: (file: UploadFile) => void
 }
@@ -96,6 +98,29 @@ export const UploadedFile: FC<UploadedFileProps> = (props) => {
     evt.stopPropagation()
 
     if (handler) handler(file)
+  }
+
+  // A removal the server has to confirm leaves the file listed for a moment.
+  // The button ignores clicks meanwhile, so the same file is not removed
+  // twice. It is not given the disabled attribute: browsers disagree on
+  // whether a click on a disabled button reaches the row, which opens the
+  // file.
+  const [isRemoving, setIsRemoving] = useState(false)
+
+  const handleRemoveClick = async (
+    evt: React.MouseEvent<HTMLElement, MouseEvent>,
+  ) => {
+    evt.stopPropagation()
+
+    if (isRemoving || !onRemoveClick) return
+
+    setIsRemoving(true)
+
+    try {
+      await onRemoveClick(file)
+    } finally {
+      setIsRemoving(false)
+    }
   }
 
   const truncateMiddle = (fileName: string) => {
@@ -211,8 +236,10 @@ export const UploadedFile: FC<UploadedFileProps> = (props) => {
             </button>
           ) : (
             <button
-              onClick={(evt) => handleClick(evt, onRemoveClick)}
+              onClick={handleRemoveClick}
               aria-label="Fjarlægja skrá"
+              aria-disabled={isRemoving}
+              className={isRemoving ? styles.removing : undefined}
             >
               <Icon color={statusColor.icon} icon={icons.remove} />
             </button>
@@ -239,7 +266,9 @@ interface Props {
   // Maximum file size in bytes
   maxSize?: number
   hideIcons?: boolean
-  onRemove: (file: UploadFile) => void
+  // May return a promise that settles when the removal is over; the file's
+  // remove button is inactive until then
+  onRemove: (file: UploadFile) => unknown
   onRetry?: (file: UploadFile) => void
   onChange?: (files: File[], uploadCount?: number) => void
   onUploadRejection?: (files: FileRejection[]) => void
