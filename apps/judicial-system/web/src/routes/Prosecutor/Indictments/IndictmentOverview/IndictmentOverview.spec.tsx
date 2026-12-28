@@ -1331,7 +1331,7 @@ describe('Prosecutor IndictmentOverview', () => {
       expect(accordion?.lastElementChild?.textContent).toBe('')
     })
 
-    it('names a ruling of the court of appeals as one, heading and tag', async () => {
+    it('words the review of a ruling of the court of appeals as one', async () => {
       renderCase(
         returnedCase({
           verdictAppealCase: {
@@ -1348,6 +1348,28 @@ describe('Prosecutor IndictmentOverview', () => {
         await screen.findByRole('heading', { level: 1, name: 'Úrskurður' }),
       ).toBeInTheDocument()
       expect(screen.getAllByText('Úrskurður')).toHaveLength(2)
+      // A ruling is appealed or accepted like a penalty decision, within
+      // three days of the ruling.
+      expect(screen.getAllByText('Úrskurður Landsréttar')).not.toHaveLength(0)
+      expect(
+        screen.getByRole('heading', { name: 'Ákvörðun um kæru' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          `Frestur til að kæra úrskurð rennur út ${formatDate(
+            getIndictmentAppealDeadline({
+              baseDate: new Date(appealRulingDate),
+              isFine: true,
+            }).deadlineDate,
+          )}`,
+        ),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByLabelText('Kæra til Hæstaréttar', {
+          selector: requestOf('undecided_defendant_id'),
+        }),
+      ).toBeInTheDocument()
+      expect(screen.getAllByLabelText('Una úrskurði')).not.toHaveLength(0)
     })
 
     it('saves only the decisions that changed and leaves the page', async () => {

@@ -1,8 +1,11 @@
+import addDays from 'date-fns/addDays'
 import endOfDay from 'date-fns/endOfDay'
 
+import { AppealRulingType } from './appealCase'
 import {
   getAppealDeadlineDate,
   getIndictmentAppealDeadline,
+  getSupremeCourtAppealDeadline,
   hasDatePassed,
   hasTimestamp,
 } from './dates'
@@ -164,5 +167,32 @@ describe('hasTimestamp', () => {
     // Act
     // Assert
     expect(hasTimestamp(date)).toBe(false)
+  })
+})
+
+describe('getSupremeCourtAppealDeadline', () => {
+  // Built from the clock: a fixed date passes until the window closes.
+  it.each([
+    [AppealRulingType.VERDICT, 28],
+    [AppealRulingType.RULING, 3],
+    [undefined, 28],
+  ])(
+    'gives a %s that many days from the ruling date: %i',
+    (appealRulingType, days) => {
+      const appealRulingDate = new Date()
+
+      expect(
+        getSupremeCourtAppealDeadline({ appealRulingDate, appealRulingType }),
+      ).toEqual({
+        deadlineDate: endOfDay(addDays(appealRulingDate, days)),
+        isDeadlineExpired: false,
+      })
+    },
+  )
+
+  it('is undefined without a ruling date', () => {
+    expect(
+      getSupremeCourtAppealDeadline({ appealRulingDate: null }),
+    ).toBeUndefined()
   })
 })

@@ -3,6 +3,7 @@ import type { CaseFile } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
   AppealEventType,
+  AppealRulingType,
   CaseFileCategory,
   UserRole,
 } from '@judicial/judicial-system-web/src/graphql/schema'
@@ -62,6 +63,24 @@ describe('getOverviewHeader', () => {
     })
   })
 
+  it("goes back to the district court's where the Court of Appeals ruled", () => {
+    expect(
+      getOverviewHeader(
+        {
+          ...workingCase,
+          verdictAppealCase: {
+            ...workingCase.verdictAppealCase,
+            appealRulingType: AppealRulingType.RULING,
+          } as VerdictAppealCase,
+        },
+        true,
+      ),
+    ).toEqual({
+      caseNumber: 'S-123/2025',
+      rulingDate: '2025-05-10T10:00:00.000Z',
+    })
+  })
+
   it('does not fill in from the district court what the Court of Appeals has not recorded', () => {
     expect(
       getOverviewHeader(
@@ -95,6 +114,23 @@ describe('getVerdictServiceDate', () => {
         true,
       ),
     ).toBe(appealServiceDate)
+  })
+
+  it('is the service of the district court verdict where the Court of Appeals ruled', () => {
+    const workingCase = withVerdictAppeal(AppealCaseState.COMPLETED)
+
+    expect(
+      getVerdictServiceDate(
+        {
+          verdictAppealCase: {
+            ...workingCase.verdictAppealCase,
+            appealRulingType: AppealRulingType.RULING,
+          } as VerdictAppealCase,
+        },
+        defendant('appellant'),
+        true,
+      ),
+    ).toBe(districtServiceDate)
   })
 
   it("has no date while the Court of Appeals' verdict in effect is not served", () => {

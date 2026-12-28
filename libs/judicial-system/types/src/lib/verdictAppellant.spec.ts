@@ -1,4 +1,4 @@
-import { AppealCaseState } from './appealCase'
+import { AppealCaseState, AppealRulingType } from './appealCase'
 import { AppealEventType } from './eventLog'
 import { UserRole } from './user'
 import {
@@ -395,6 +395,12 @@ describe('getEnforcedVerdict', () => {
       { ...appealCase, appealRulingDate: null },
       { id: 'appellant', sentToPrisonAdminDate: sentBeforeRuling },
       'COURT_OF_APPEALS',
+    ],
+    [
+      'an appellant sent after the appeal ended with a ruling',
+      { ...appealCase, appealRulingType: AppealRulingType.RULING },
+      { id: 'appellant', sentToPrisonAdminDate: sentAfterRuling },
+      'DISTRICT_COURT',
     ],
   ])('places %s', (_, verdictAppealCase, defendant, expected) => {
     expect(

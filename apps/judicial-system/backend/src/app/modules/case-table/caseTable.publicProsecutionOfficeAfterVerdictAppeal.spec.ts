@@ -319,7 +319,11 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
   // The appeal window of the court of appeals verdict has closed: the same
   // text in both lists it moves a defendant between, but for the negation.
-  const appealWindowHasClosed = `EXISTS ( SELECT 1 FROM appeal_verdict JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id WHERE appeal_verdict.defendant_id = "defendants".id AND appeal_verdict.service_decision_confirmed_date IS NOT NULL AND ( ( appeal_verdict.service_requirement IN ('NOT_REQUIRED', 'NOT_APPLICABLE') AND ac."appeal_ruling_date" < ${cutoff} ) OR ( appeal_verdict.service_requirement = 'REQUIRED' AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} ) ) )`
+  //
+  // A ruling has no window to wait for: once accepted it is listed at once,
+  // like a district court fine, with no service decision asked for.
+  const concludedWithRuling = `EXISTS ( SELECT 1 FROM "appeal_case" ac WHERE ac."case_id" = "defendants"."case_id" AND ac."appeal_type" = 'VERDICT' AND ac."appeal_state" = 'COMPLETED' AND ac."appeal_ruling_type" = 'RULING' )`
+  const appealWindowHasClosed = `( ${concludedWithRuling} OR EXISTS ( SELECT 1 FROM appeal_verdict JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id WHERE appeal_verdict.defendant_id = "defendants".id AND appeal_verdict.service_decision_confirmed_date IS NOT NULL AND ( ( appeal_verdict.service_requirement IN ('NOT_REQUIRED', 'NOT_APPLICABLE') AND ac."appeal_ruling_date" < ${cutoff} ) OR ( appeal_verdict.service_requirement = 'REQUIRED' AND appeal_verdict.service_status IN ('ELECTRONICALLY', 'DEFENDER', 'IN_PERSON', 'LEGAL_PAPER') AND appeal_verdict.service_date < ${cutoff} ) ) ) )`
 
   describe('the reviewed list', () => {
     // An accepted court of appeals verdict is an alternative to the district
@@ -358,9 +362,10 @@ describe('public prosecution office lists after a verdict appeal', () => {
         `>= ((date_trunc('day', NOW() AT TIME ZONE 'UTC') - INTERVAL '28 days') AT TIME ZONE 'UTC')) AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = "defendants".id ) )) AND "Case"."indictment_ruling_decision" = 'RULING')))) WHERE`,
       )
       // The completed appeal beside the decision, the standing appeal of the
-      // defendant the acquittal is asked of, and the appeal whose date the
-      // window of a verdict that needs no service runs from.
-      expect(sql.split('"appeal_case"')).toHaveLength(4)
+      // defendant the acquittal is asked of, the appeal asked whether it
+      // ended with a ruling, and the appeal whose date the window of a
+      // verdict that needs no service runs from.
+      expect(sql.split('"appeal_case"')).toHaveLength(5)
     })
 
     // What the reviewed list lets go of is what the list of acquittals takes:
@@ -442,7 +447,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
       expect(
         sql.split('"defendants"."indictment_review_decision"'),
       ).toHaveLength(2)
-      expect(sql.split('"appeal_case"')).toHaveLength(4)
+      expect(sql.split('"appeal_case"')).toHaveLength(5)
     })
 
     // The window is read off the record of the court of appeals verdict, and
@@ -887,12 +892,14 @@ describe('public prosecution office lists after a verdict appeal', () => {
 
     // The deadline is the appeal window counted from the date the court of
     // appeals recorded for its conclusion, not from the district court's.
+    // A judgment has the window of a verdict, a ruling that of a penalty
+    // decision.
     it.each([
-      [AppealRulingType.VERDICT, 'Dómur'],
-      [AppealRulingType.RULING, 'Úrskurður'],
+      [AppealRulingType.VERDICT, 'Dómur', '30.11.2026'],
+      [AppealRulingType.RULING, 'Úrskurður', '5.11.2026'],
     ])(
       'answers type, service, prosecutor and deadline from a completed verdict appeal concluded with %s',
-      (appealRulingType, expectedType) => {
+      (appealRulingType, expectedType, expectedDeadline) => {
         const rows = inReviewRows(
           caseWith({
             id: 'verdict_appeal_id',
@@ -916,7 +923,7 @@ describe('public prosecution office lists after a verdict appeal', () => {
           expectedType,
           undefined,
           'Appeal Prosecutor',
-          '30.11.2026',
+          expectedDeadline,
         ])
         // A co-defendant who is not party to the appeal keeps everything of
         // their own district court verdict, which was ruled on long ago: its

@@ -7,6 +7,7 @@ import {
   AppealCaseState,
   AppealCaseType,
   AppealEventType,
+  AppealRulingType,
   AppealVerdictReviewDecision,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
@@ -594,6 +595,28 @@ describe('getAppealVerdictReviewSectionItems', () => {
       'decision:Jón Jónsson - Una dómi',
       'date:2026-05-25T10:00:00.000Z',
     ])
+  })
+
+  it('words the decision on a ruling as one', () => {
+    expect(
+      getAppealVerdictReviewSectionItems(
+        {
+          appealProsecutor,
+          verdictAppealCase: {
+            ...verdictAppealCase,
+            appealRulingType: AppealRulingType.RULING,
+          },
+          defendants: [
+            {
+              id: 'd1',
+              name: 'Defendant One',
+              appealVerdictReviewDecision: AppealVerdictReviewDecision.ACCEPT,
+            },
+          ],
+        },
+        items,
+      ),
+    ).toEqual(['reviewer', 'decision:Defendant One - Una úrskurði'])
   })
 
   // A decision stored on a co-defendant the appeal did not concern, from

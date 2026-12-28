@@ -3,7 +3,10 @@ import { useState } from 'react'
 
 import { Text } from '@judicial/island-ui/core'
 import { Modal } from '@judicial/judicial-system-web/src/components'
-import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
+import type {
+  AppealRulingType,
+  Defendant,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 import { useDefendants } from '@judicial/judicial-system-web/src/utils/hooks'
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
@@ -13,6 +16,8 @@ interface Props {
   caseId: string
   // The defendants whose decision changed - the only ones saved.
   changedDefendants: Defendant[]
+  // What the court of appeals issued, which words the decisions.
+  appealRulingType: AppealRulingType | null | undefined
   onClose: () => void
   // Called once every changed decision has been saved.
   onConfirmed: () => void
@@ -26,6 +31,7 @@ interface Props {
 export const AppealVerdictReviewDecisionModal: FC<Props> = ({
   caseId,
   changedDefendants,
+  appealRulingType,
   onClose,
   onConfirmed,
 }) => {
@@ -64,6 +70,7 @@ export const AppealVerdictReviewDecisionModal: FC<Props> = ({
                     <strong>{`${defendant.name}: `}</strong>
                     {getAppealVerdictReviewDecisionLabel(
                       defendant.appealVerdictReviewDecision,
+                      appealRulingType,
                     )}
                   </Text>
                 ),

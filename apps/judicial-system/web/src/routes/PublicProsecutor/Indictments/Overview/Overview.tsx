@@ -8,6 +8,7 @@ import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import {
   canDefendantAppealVerdict,
   Feature,
+  getSupremeCourtAppealDeadline,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
   isRulingOrDismissalCase,
@@ -38,7 +39,7 @@ import {
   VerdictAppealFiles,
   VerdictTimelineCard,
 } from '@judicial/judicial-system-web/src/components'
-import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
+import { isCourtOfAppealsRuling } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
 import type { FormFooterAction } from '@judicial/judicial-system-web/src/components/FormFooter/FormFooter'
 import { LawyerRegistryContext } from '@judicial/judicial-system-web/src/components/LawyerRegistryProvider/LawyerRegistryProvider'
 import { getAppealSummonsServiceBanners } from '@judicial/judicial-system-web/src/components/VerdictAppealFiles/VerdictAppealFiles.logic'
@@ -255,6 +256,12 @@ export const Overview = () => {
   const showAppealVerdictDecision =
     features.includes(Feature.INDICTMENT_APPEAL) &&
     isAppealVerdictDecisionVisible(workingCase)
+  // Only a judgment is served on the defendant. A ruling is handled like a
+  // district court penalty decision, so the office is not asked whether to
+  // serve it.
+  const showAppealVerdictServiceDecision =
+    showAppealVerdictDecision &&
+    !isCourtOfAppealsRuling(workingCase.verdictAppealCase?.appealRulingType)
   const appealVerdictDefendants = getAppealVerdictDefendants(workingCase)
   const allAppealVerdictsDecided = areAllAppealVerdictsDecided(
     appealVerdictDefendants,
@@ -327,7 +334,7 @@ export const Overview = () => {
 
   const appealVerdictFooterActions: FormFooterAction[] = []
 
-  if (showAppealVerdictDecision && isStaff) {
+  if (showAppealVerdictServiceDecision && isStaff) {
     if (canCorrectAppealVerdictDecision) {
       appealVerdictFooterActions.push({
         text: appealVerdictStrings.correctDecision,
@@ -362,10 +369,10 @@ export const Overview = () => {
       ? appealVerdictDefendants.map((defendant) => defendant.id)
       : [],
   )
-  const prosecutionSupremeCourtAppealDeadline =
-    getProsecutionSupremeCourtAppealDeadline(
-      workingCase.verdictAppealCase?.appealRulingDate,
-    )?.deadlineDate
+  const prosecutionSupremeCourtAppealDeadline = getSupremeCourtAppealDeadline({
+    appealRulingDate: workingCase.verdictAppealCase?.appealRulingDate,
+    appealRulingType: workingCase.verdictAppealCase?.appealRulingType,
+  })?.deadlineDate
 
   const { verdictStatusAlerts, verdictTimelineCards } = (
     workingCase.defendants || []
@@ -549,19 +556,20 @@ export const Overview = () => {
               />
             )}
           </Box>
-          {showAppealVerdictDecision && appealVerdictDefendants.length > 0 && (
-            <AppealVerdictServiceRequirement
-              defendants={appealVerdictDefendants}
-              disabled={
-                !isStaff ||
-                isAppealVerdictDecisionLocked ||
-                isConfirmingAppealVerdictServiceDecision
-              }
-              updateAppealVerdict={updateAppealVerdict}
-              seedConfirmedAppealVerdict={seedConfirmedAppealVerdict}
-              getConfirmedAppealVerdict={getConfirmedAppealVerdict}
-            />
-          )}
+          {showAppealVerdictServiceDecision &&
+            appealVerdictDefendants.length > 0 && (
+              <AppealVerdictServiceRequirement
+                defendants={appealVerdictDefendants}
+                disabled={
+                  !isStaff ||
+                  isAppealVerdictDecisionLocked ||
+                  isConfirmingAppealVerdictServiceDecision
+                }
+                updateAppealVerdict={updateAppealVerdict}
+                seedConfirmedAppealVerdict={seedConfirmedAppealVerdict}
+                getConfirmedAppealVerdict={getConfirmedAppealVerdict}
+              />
+            )}
         </div>
       </FormContentContainer>
       <FormContentContainer isFooter>

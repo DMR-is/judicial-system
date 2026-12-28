@@ -1,6 +1,7 @@
 import addDays from 'date-fns/addDays'
 import endOfDay from 'date-fns/endOfDay'
 
+import { AppealRulingType } from './appealCase'
 import { ServiceRequirement } from './verdict'
 
 export const getMillisecondsFromDays = (days: number) =>
@@ -35,6 +36,24 @@ export const getIndictmentAppealDeadline = ({
     isDeadlineExpired: hasDatePassed(deadlineDate),
   }
 }
+
+// The prosecution's time to take what the Court of Appeals concluded a verdict
+// appeal with to the Supreme Court, counted from the date the court recorded
+// for its conclusion. A judgment has the window of a district court verdict.
+// A ruling has the short window of a district court penalty decision.
+export const getSupremeCourtAppealDeadline = ({
+  appealRulingDate,
+  appealRulingType,
+}: {
+  appealRulingDate?: Date | string | null
+  appealRulingType?: string | null
+}) =>
+  appealRulingDate
+    ? getIndictmentAppealDeadline({
+        baseDate: new Date(appealRulingDate),
+        isFine: appealRulingType === AppealRulingType.RULING,
+      })
+    : undefined
 
 export const getAppealDeadlineDate = (baseDate: Date) =>
   addDays(baseDate, APPEAL_WINDOW_DAYS)

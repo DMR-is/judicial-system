@@ -273,6 +273,7 @@ export {
   getDefendantServiceDate,
   getIndictmentAppealDeadline,
   getAppealDeadlineDate,
+  getSupremeCourtAppealDeadline,
   hasDatePassed,
   hasTimestamp,
   VERDICT_APPEAL_WINDOW_DAYS,

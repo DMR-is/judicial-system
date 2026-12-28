@@ -22,6 +22,7 @@ import {
   AppealCaseState,
   AppealCourtSessionType,
   AppealEventType,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   CaseFileCategory,
   CaseIndictmentRulingDecision,
@@ -789,6 +790,34 @@ describe('PublicProsecutor Overview', () => {
         screen.queryByRole('radio', {
           name: 'Birta skal dómfellda dóminn',
         }),
+      ).not.toBeInTheDocument()
+    })
+
+    // A ruling is not served on the defendant, so there is nothing to decide.
+    it('stays away when the court of appeals concluded with a ruling', async () => {
+      const theCase = completedCase()
+
+      renderOverview({
+        theCase: {
+          ...theCase,
+          verdictAppealCase: {
+            ...theCase.verdictAppealCase,
+            id: 'verdict_appeal_case_id',
+            appealRulingType: AppealRulingType.RULING,
+          },
+        },
+      })
+
+      expect(
+        await screen.findByText('Úrskurður Landsréttar'),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('radio', {
+          name: 'Birta skal dómfellda dóminn',
+        }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Staðfesta ákvörðun' }),
       ).not.toBeInTheDocument()
     })
 

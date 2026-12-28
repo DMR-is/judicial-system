@@ -5,8 +5,10 @@ import {
   isPublicProsecutionUser,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
-import type { ProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
-import { getPublicProsecutorCourtOfAppealsVerdictItems } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
+import {
+  getPublicProsecutorCourtOfAppealsVerdictItems,
+  isCourtOfAppealsRuling,
+} from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
 import type { VerdictTimelineItem } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import type {
   Defendant,
@@ -124,18 +126,39 @@ export const wasAppealVerdictReviewed = (
 // The decision in words. The long form is the radio the prosecutor picked and
 // the confirmation; the short form is for a block already headed by the Court
 // of Appeals' verdict, where naming the court again is noise.
+//
+// The two decisions are the same whatever the court issued, and are worded by
+// it: a judgment is taken to the Supreme Court by asking for leave to appeal,
+// a ruling by appealing it (kæra), as a district court penalty decision is.
 export const getAppealVerdictReviewDecisionLabel = (
   decision: AppealVerdictReviewDecision,
+  appealRulingType: AppealRulingType | null | undefined,
   form: 'long' | 'short' = 'long',
-): string =>
-  decision === AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL
+): string => {
+  const isLeaveToAppeal =
+    decision === AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL
+
+  if (isCourtOfAppealsRuling(appealRulingType)) {
+    return isLeaveToAppeal ? 'Kæra til Hæstaréttar' : 'Una úrskurði'
+  }
+
+  return isLeaveToAppeal
     ? 'Áfrýjunarleyfi til Hæstaréttar'
     : form === 'short'
     ? 'Una dómi'
     : 'Una Landsréttardómi'
+}
+
+// The heading over the decisions, by what there is to decide on.
+export const getAppealVerdictReviewHeading = (
+  appealRulingType: AppealRulingType | null | undefined,
+): string =>
+  isCourtOfAppealsRuling(appealRulingType)
+    ? 'Ákvörðun um kæru'
+    : 'Ákvörðun um áfrýjun'
 
 /**
- * The lines of one defendant's "Dómur Landsréttar" card.
+ * The lines of one defendant's card on what the Court of Appeals issued.
  *
  * They come from the public prosecution office's list, read in three parts so
  * that this page can order them without knowing how any line is worded: the
@@ -149,11 +172,14 @@ export const getAppealVerdictReviewDecisionLabel = (
 const getAppealVerdictReviewItems = (
   defendant: Pick<Defendant, 'appealVerdicts'>,
   prosecutionAppealDeadline: Date | undefined,
+  appealRulingType: AppealRulingType | null | undefined,
 ): VerdictTimelineItem[] => {
   const verdictRecord = { appealVerdicts: defendant.appealVerdicts }
   const deadline = getPublicProsecutorCourtOfAppealsVerdictItems(
     {},
     prosecutionAppealDeadline,
+    true,
+    appealRulingType,
   )
   const withServiceDecision = getPublicProsecutorCourtOfAppealsVerdictItems(
     verdictRecord,
@@ -179,7 +205,8 @@ export interface AppealVerdictReviewCard {
 }
 
 /**
- * The "Dómur Landsréttar" card of each defendant the prosecutor decides on.
+ * The card on what the Court of Appeals issued - "Dómur Landsréttar", or
+ * "Úrskurður Landsréttar" - of each defendant the prosecutor decides on.
  * The lines are only read here - the office acts on them from its own page.
  * A defendant with nothing to say gets no card.
  *
@@ -190,23 +217,33 @@ export interface AppealVerdictReviewCard {
 export const getAppealVerdictReviewCards = (
   defendants: Defendant[],
   prosecutionAppealDeadline: Date | undefined,
+  appealRulingType?: AppealRulingType | null,
 ): AppealVerdictReviewCard[] =>
   defendants
     .map((defendant) => ({
       defendant,
-      items: getAppealVerdictReviewItems(defendant, prosecutionAppealDeadline),
+      items: getAppealVerdictReviewItems(
+        defendant,
+        prosecutionAppealDeadline,
+        appealRulingType,
+      ),
     }))
     .filter(({ items }) => items.length > 0)
 
 // The line under the decision's heading, in the words of the district court
 // round. Without a verdict date there is no deadline, and so no line.
 export const getAppealVerdictReviewDeadlineText = (
-  deadline: ProsecutionSupremeCourtAppealDeadline | undefined,
+  deadline: { deadlineDate: Date; isDeadlineExpired: boolean } | undefined,
+  appealRulingType?: AppealRulingType | null,
 ): string | undefined =>
   deadline
-    ? `Frestur til að áfrýja dómi ${
-        deadline.isDeadlineExpired ? 'rann' : 'rennur'
-      } út ${formatDate(deadline.deadlineDate)}`
+    ? `Frestur til að ${
+        isCourtOfAppealsRuling(appealRulingType)
+          ? 'kæra úrskurð'
+          : 'áfrýja dómi'
+      } ${deadline.isDeadlineExpired ? 'rann' : 'rennur'} út ${formatDate(
+        deadline.deadlineDate,
+      )}`
     : undefined
 
 // What the page is about while the court of appeals verdict is decided on,
