@@ -1,5 +1,5 @@
 import type { ChangeEvent, FC, FocusEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { InputMask } from '@react-input/mask'
 
 import { DatePicker, Input } from '@judicial/island-ui/core'
@@ -28,9 +28,6 @@ interface Props {
   dateOnly?: boolean
   timeOnly?: boolean
   defaultTime?: string
-  // Opens the calendar in the page flow below the field instead of floating
-  // over the page. For a field in a modal, which would cut the calendar off.
-  appearInline?: boolean
   onChange: (date: Date | undefined, valid: boolean) => void
 }
 
@@ -51,11 +48,8 @@ const DateTime: FC<Props> = ({
   dateOnly = false,
   timeOnly = false,
   defaultTime = '',
-  appearInline = false,
   onChange,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null)
-
   const getTimeFromDate = (date: Date | undefined): string =>
     date
       ? `${date.getHours().toString().padStart(2, '0')}:${date
@@ -99,15 +93,6 @@ const DateTime: FC<Props> = ({
       (required && date !== undefined && timeIsValid) ||
       (!required && date === undefined) ||
       (date !== undefined && timeIsValid)
-    )
-  }
-
-  // An inline calendar makes its container taller, so the field is moved to the
-  // top to leave room for the calendar. The calendar is reported open before
-  // it is rendered, hence the wait for the next frame.
-  const scrollToInlineCalendar = () => {
-    requestAnimationFrame(() =>
-      containerRef.current?.scrollIntoView({ block: 'start' }),
     )
   }
 
@@ -193,7 +178,6 @@ const DateTime: FC<Props> = ({
   const renderDateTime = () => {
     return (
       <div
-        ref={containerRef}
         data-testid="date-time"
         className={dateOnly || timeOnly ? undefined : styles.dateTimeContainer}
       >
@@ -211,10 +195,6 @@ const DateTime: FC<Props> = ({
             selected={currentDate ? new Date(currentDate) : undefined}
             disabled={disabled || locked}
             handleCloseCalendar={onCalendarClose}
-            handleOpenCalendar={
-              appearInline ? scrollToInlineCalendar : undefined
-            }
-            appearInline={appearInline}
             required={required}
             backgroundColor={backgroundColor}
             size={size}

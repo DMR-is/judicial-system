@@ -1281,9 +1281,7 @@ describe('PublicProsecutor Overview', () => {
       expect(screen.getByText('Skrá sýknudóm')).toBeInTheDocument()
       expect(screen.getByText('Skrá áfrýjunarleyfi')).toBeInTheDocument()
       expect(screen.queryByText('Senda til fullnustu')).not.toBeInTheDocument()
-      expect(
-        screen.queryByText('Skrá áfrýjun dómfellda'),
-      ).not.toBeInTheDocument()
+      expect(screen.getByText('Skrá áfrýjun dómfellda')).toBeInTheDocument()
       expect(screen.queryByText('Afturkalla áfrýjun')).not.toBeInTheDocument()
     })
 

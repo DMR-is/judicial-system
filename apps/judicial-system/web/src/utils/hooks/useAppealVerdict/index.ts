@@ -76,12 +76,10 @@ const useAppealVerdict = () => {
     })
 
   // So does the record of an appeal to the supreme court.
-  const [
-    updateAppealVerdictSupremeCourtAppealMutation,
-    { loading: isUpdatingSupremeCourtAppeal },
-  ] = useUpdateAppealVerdictSupremeCourtAppealMutation({
-    refetchQueries: ['CaseTableMembership'],
-  })
+  const [updateAppealVerdictSupremeCourtAppealMutation] =
+    useUpdateAppealVerdictSupremeCourtAppealMutation({
+      refetchQueries: ['CaseTableMembership'],
+    })
 
   // Serialize writes per defendant so the latest choice is what both the UI
   // and the database keep after overlapping radio/checkbox clicks settle.
@@ -358,7 +356,6 @@ const useAppealVerdict = () => {
     setAndSendAppealVerdictSupremeCourtAppealToServer,
     seedConfirmedAppealVerdict,
     getConfirmedAppealVerdict,
-    isUpdatingSupremeCourtAppeal,
     isUpdatingAppealVerdict: pendingUpdateCount > 0,
     isSyncingAppealVerdictServiceStatuses,
     isConfirmingAppealVerdictServiceDecision,
