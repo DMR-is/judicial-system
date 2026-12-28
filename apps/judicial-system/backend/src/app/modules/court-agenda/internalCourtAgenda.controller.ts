@@ -97,8 +97,8 @@ export class InternalCourtAgendaController {
 
     return this.courtAgendaService.syncCourtOfAppealsAgenda(
       dateFrom,
-      // Cancellations the sync held back as implausible go through only
-      // when a person has looked and says so
+      // A run the sync held back because its cancellations were implausible
+      // goes through only when a person has looked and says so
       confirmCancellations === true,
     )
   }

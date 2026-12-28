@@ -1,3 +1,4 @@
+import isSameDay from 'date-fns/isSameDay'
 import { z } from 'zod'
 
 import type { CourtAgendaBooking } from '@judicial/judicial-system/court-publications-client'
@@ -59,6 +60,14 @@ export interface BookedSession {
   courtRoom: string | null
 }
 
+// What is written to a stored session. A field that is left out stays as it
+// is; a room of null clears it.
+export interface SessionUpdate {
+  sessionType?: AppealCourtSessionType
+  sessionDate?: Date
+  courtRoom?: string | null
+}
+
 // For each change, `notify` says whether the parties are told. They are not
 // told of a session that has already taken place, nor of one in an appeal
 // that is over: nobody is waiting for either.
@@ -71,18 +80,24 @@ export interface CourtAgendaSyncPlan {
     markScheduled: boolean
   }[]
   // Sessions the court's users entered by hand that the agenda now lists.
-  // They take the booking's id and, where it names one, its room, and
-  // follow the agenda from then on. The parties were told when the session
-  // was entered, and the room as the agenda words it is no news to them.
-  toAdopt: { session: AgendaSession; booked: BookedSession }[]
+  // They take the booking's id and follow the agenda from then on. The
+  // parties were told when the session was entered, so they are only told
+  // again when the agenda gives it another time or room.
+  toAdopt: {
+    session: AgendaSession
+    update: SessionUpdate & { bookingId: string }
+    notify: boolean
+  }[]
   toUpdate: {
     session: AgendaSession
-    booked: BookedSession
+    update: SessionUpdate
     notify: boolean
     markScheduled: boolean
   }[]
   toDelete: { session: AgendaSession; notify: boolean }[]
   skipped: { bookingId?: string; caseNumber: string; reason: string }[]
+  // Things a person may want to look at, though the sync carried on
+  warnings: string[]
 }
 
 export interface CourtAgendaSyncInput {
@@ -99,6 +114,41 @@ export interface CourtAgendaSyncInput {
   sessionsEnteredByHand: AgendaSession[]
   from: Date
   now: Date
+}
+
+// Whether a session ahead puts the appeal on the calendar. It does not once
+// the court has moved the appeal past its sessions.
+export const canBePutOnCalendar = (
+  appeal: Pick<AppealCase, 'verdictAppealStatus'>,
+): boolean =>
+  appeal.verdictAppealStatus === null ||
+  appeal.verdictAppealStatus === undefined ||
+  appeal.verdictAppealStatus === VerdictAppealStatus.POSTPONED ||
+  appeal.verdictAppealStatus === VerdictAppealStatus.STATEMENT_DEADLINE_GRANTED
+
+// What a booking changes in a session that is already stored. A booking
+// without a room says nothing about the room while the time stands: the
+// court may not have given it one yet. When a session that follows the
+// agenda moves, the room that was stored can no longer be relied on and is
+// cleared. A session entered by hand keeps the room the court typed, as its
+// time only differs from the agenda's by how it was typed.
+const changesTo = (
+  stored: AgendaSession,
+  booked: BookedSession,
+  isEnteredByHand: boolean,
+): SessionUpdate => {
+  const isMoved = stored.sessionDate.getTime() !== booked.sessionDate.getTime()
+  const storedRoom = stored.courtRoom ?? null
+  const courtRoom =
+    booked.courtRoom ?? (isMoved && !isEnteredByHand ? null : storedRoom)
+
+  return {
+    ...(stored.sessionType !== booked.sessionType && {
+      sessionType: booked.sessionType,
+    }),
+    ...(isMoved && { sessionDate: booked.sessionDate }),
+    ...(courtRoom !== storedRoom && { courtRoom }),
+  }
 }
 
 // Works out what has to change in the stored sessions for them to say what
@@ -119,6 +169,7 @@ export const planCourtAgendaSync = ({
     toUpdate: [],
     toDelete: [],
     skipped: [],
+    warnings: [],
   }
 
   const appealsByCaseNumber = new Map<string, AgendaAppeal[]>()
@@ -151,12 +202,7 @@ export const planCourtAgendaSync = ({
   // A session ahead puts the appeal on the calendar, as booking one by hand
   // does, unless the court has moved the appeal past its sessions.
   const shouldMarkScheduled = (appeal: AgendaAppeal, sessionDate: Date) =>
-    isAhead(sessionDate) &&
-    (appeal.verdictAppealStatus === null ||
-      appeal.verdictAppealStatus === undefined ||
-      appeal.verdictAppealStatus === VerdictAppealStatus.POSTPONED ||
-      appeal.verdictAppealStatus ===
-        VerdictAppealStatus.STATEMENT_DEADLINE_GRANTED)
+    isAhead(sessionDate) && canBePutOnCalendar(appeal)
 
   const sessionsByBookingId = new Map<string, AgendaSession>()
   for (const session of sessions) {
@@ -166,6 +212,16 @@ export const planCourtAgendaSync = ({
   }
 
   const unadopted = [...sessionsEnteredByHand]
+
+  // The bookings that are not stored yet, each to be tied to a session
+  // entered by hand or stored as a new one once all of them are known
+  // Every booking that is a session of one of the appeals
+  const allBooked: BookedSession[] = []
+  const unstored: {
+    booked: BookedSession
+    appeal: AgendaAppeal
+    caseNumber: string
+  }[] = []
 
   // Every booking the agenda still lists, including those that cannot be
   // stored: a session is only cancelled when its booking is gone.
@@ -223,14 +279,31 @@ export const planCourtAgendaSync = ({
     }
 
     const { bookingId, startsAt, bookingType } = parsed.data
-    const sessionType = sessionTypesByBookingType[bookingType.toLowerCase()]
+    const [appeal] = matches
 
-    if (!sessionType) {
-      skip(`Booking type ${bookingType} is not a session of a verdict appeal`)
-      continue
+    if (session && session.appealCaseId !== appeal.id) {
+      // Two appeals have carried the number, and the session is on the one
+      // that is over
+      plan.toDelete.push({ session, notify: false })
+      session = undefined
     }
 
-    const [appeal] = matches
+    let sessionType = sessionTypesByBookingType[bookingType.toLowerCase()]
+
+    if (!sessionType) {
+      if (!session) {
+        skip(`Booking type ${bookingType} is not a session of a verdict appeal`)
+        continue
+      }
+
+      // A session already stored still follows its booking's time and room,
+      // or it would go on showing a date the court has left
+      sessionType = session.sessionType
+      plan.warnings.push(
+        `Booking ${bookingId} of appeal case ${caseNumber} now has type ${bookingType}, which is not a session of a verdict appeal; keeping it as ${sessionType}`,
+      )
+    }
+
     const booked: BookedSession = {
       bookingId,
       caseId: appeal.caseId,
@@ -240,29 +313,19 @@ export const planCourtAgendaSync = ({
       courtRoom: parsed.data.courtRoom || null,
     }
 
-    if (session && session.appealCaseId !== appeal.id) {
-      // Two appeals have carried the number, and the session is on the one
-      // that is over
-      plan.toDelete.push({ session, notify: false })
-      session = undefined
-    }
+    allBooked.push(booked)
 
     if (session) {
-      if (
-        session.sessionType !== sessionType ||
-        session.sessionDate.getTime() !== startsAt.getTime() ||
-        // A booking without a room says nothing about the room: the court
-        // may not have given it one yet, and the one stored stands
-        (booked.courtRoom !== null &&
-          (session.courtRoom ?? null) !== booked.courtRoom)
-      ) {
+      const update = changesTo(session, booked, false)
+
+      if (Object.keys(update).length > 0) {
         plan.toUpdate.push({
           session,
-          booked,
+          update,
           notify: isAhead(startsAt),
           // Only a new date brings the appeal back onto the calendar
           markScheduled:
-            session.sessionDate.getTime() !== startsAt.getTime() &&
+            update.sessionDate !== undefined &&
             shouldMarkScheduled(appeal, startsAt),
         })
       }
@@ -270,24 +333,76 @@ export const planCourtAgendaSync = ({
       continue
     }
 
-    // The court's users may have booked the same session by hand already
-    const enteredByHand = unadopted.findIndex(
+    unstored.push({ booked, appeal, caseNumber })
+  }
+
+  // The court's users may have booked a session by hand before the agenda
+  // listed it. One entered for the very time of a booking is that booking's,
+  // and those are settled first so that no other booking takes it.
+  const adopt = (enteredByHand: AgendaSession, booked: BookedSession) => {
+    const update = changesTo(enteredByHand, booked, true)
+
+    unadopted.splice(unadopted.indexOf(enteredByHand), 1)
+    plan.toAdopt.push({
+      session: enteredByHand,
+      update: { ...update, bookingId: booked.bookingId },
+      // The parties hold a mail with what the court typed
+      notify:
+        (update.sessionDate !== undefined || update.courtRoom !== undefined) &&
+        isAhead(booked.sessionDate),
+    })
+  }
+  const isSameSession = (
+    booked: BookedSession,
+    other: Pick<BookedSession, 'appealCaseId' | 'sessionType' | 'sessionDate'>,
+  ) =>
+    other.appealCaseId === booked.appealCaseId &&
+    other.sessionType === booked.sessionType &&
+    isSameDay(other.sessionDate, booked.sessionDate)
+
+  const unmatched: typeof unstored = []
+  for (const entry of unstored) {
+    const { booked } = entry
+    const atSameTime = unadopted.find(
       (candidate) =>
-        candidate.appealCaseId === appeal.id &&
-        candidate.sessionType === sessionType &&
-        candidate.sessionDate.getTime() === startsAt.getTime(),
+        isSameSession(booked, candidate) &&
+        candidate.sessionDate.getTime() === booked.sessionDate.getTime(),
     )
 
-    if (enteredByHand >= 0) {
-      const [adopted] = unadopted.splice(enteredByHand, 1)
-      plan.toAdopt.push({ session: adopted, booked })
+    if (atSameTime) {
+      adopt(atSameTime, booked)
+    } else {
+      unmatched.push(entry)
+    }
+  }
+
+  for (const { booked, appeal, caseNumber } of unmatched) {
+    // Failing that, a session of the same kind on the same day is taken to
+    // be the booking's even where the time typed is not quite the agenda's,
+    // but only when the day leaves no doubt: one such session, and no other
+    // booking of that kind, stored or not.
+    const sameDay = unadopted.filter((candidate) =>
+      isSameSession(booked, candidate),
+    )
+    const bookingsThatDay = allBooked.filter((other) =>
+      isSameSession(booked, other),
+    )
+
+    if (sameDay.length === 1 && bookingsThatDay.length === 1) {
+      adopt(sameDay[0], booked)
       continue
+    }
+
+    if (sameDay.length > 0) {
+      plan.warnings.push(
+        `Booking ${booked.bookingId} of appeal case ${caseNumber} could not be tied with certainty to a session entered by hand that day; storing it as a new session`,
+      )
     }
 
     plan.toCreate.push({
       booked,
-      notify: isAhead(startsAt),
-      markScheduled: shouldMarkScheduled(appeal, startsAt),
+      notify: isAhead(booked.sessionDate),
+      markScheduled: shouldMarkScheduled(appeal, booked.sessionDate),
     })
   }
 
@@ -303,3 +418,22 @@ export const planCourtAgendaSync = ({
 
   return plan
 }
+
+// Whether the sessions whose bookings have left the agenda wait for a person
+// to confirm that they are cancelled. An agenda that lists nothing, or that
+// has lost more than half of what was booked, is far more likely a fault in
+// the court's service than that many sessions being cancelled at once, and
+// cancelling mails every party. One or two are always let through: a hearing
+// that is called off, even one set for two days, is the ordinary case.
+export const shouldHoldCancellations = ({
+  bookingCount,
+  cancellationCount,
+  upcomingSessionCount,
+}: {
+  bookingCount: number
+  cancellationCount: number
+  upcomingSessionCount: number
+}): boolean =>
+  cancellationCount > 0 &&
+  (bookingCount === 0 ||
+    (cancellationCount > 2 && cancellationCount * 2 > upcomingSessionCount))

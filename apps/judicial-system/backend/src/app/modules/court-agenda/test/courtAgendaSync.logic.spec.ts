@@ -1,3 +1,9 @@
+import addDays from 'date-fns/addDays'
+import addHours from 'date-fns/addHours'
+import addMinutes from 'date-fns/addMinutes'
+import startOfDay from 'date-fns/startOfDay'
+import subDays from 'date-fns/subDays'
+
 import type { CourtAgendaBooking } from '@judicial/judicial-system/court-publications-client'
 import {
   AppealCaseState,
@@ -11,21 +17,21 @@ import {
   type CourtAgendaSyncInput,
   planCourtAgendaSync,
   type SessionAppeal,
+  shouldHoldCancellations,
 } from '../courtAgendaSync.logic'
-
-const DAY = 24 * 60 * 60 * 1000
 
 describe('planCourtAgendaSync', () => {
   const from = new Date()
-  const tomorrow = new Date(from.getTime() + DAY)
-  const nextWeek = new Date(from.getTime() + 7 * DAY)
-  const yesterday = new Date(from.getTime() - DAY)
+  const tomorrow = addDays(from, 1)
+  const nextWeek = addDays(from, 7)
+  const yesterday = subDays(from, 1)
   const nothing = {
     toCreate: [],
     toAdopt: [],
     toUpdate: [],
     toDelete: [],
     skipped: [],
+    warnings: [],
   }
 
   const appeal: AgendaAppeal = {
@@ -149,7 +155,7 @@ describe('planCourtAgendaSync', () => {
   it('stores a session that has taken place without telling anyone', () => {
     const result = plan({
       bookings: [booking({ startsAt: yesterday })],
-      from: new Date(from.getTime() - 7 * DAY),
+      from: subDays(from, 7),
     })
 
     expect(result.toCreate).toEqual([
@@ -170,12 +176,133 @@ describe('planCourtAgendaSync', () => {
       toAdopt: [
         {
           session: enteredByHand,
-          booked: expect.objectContaining({
-            bookingId: 'booking-1',
-            courtRoom: 'Salur 1',
-          }),
+          update: { bookingId: 'booking-1' },
+          notify: false,
         },
       ],
+    })
+  })
+
+  it('tells the parties when the agenda gives it another room', () => {
+    const result = plan({
+      bookings: [booking({ courtRoom: 'Salur 3' })],
+      sessionsEnteredByHand: [session({ bookingId: undefined })],
+    })
+
+    expect(result.toAdopt[0]).toEqual(
+      expect.objectContaining({
+        update: { bookingId: 'booking-1', courtRoom: 'Salur 3' },
+        notify: true,
+      }),
+    )
+  })
+
+  // The same kind of session on the same day is taken to be the one the
+  // agenda lists, and the parties hear of the time the agenda gives it
+  describe('a session entered by hand for another time that day', () => {
+    const nine = addHours(startOfDay(tomorrow), 9)
+    const quarterPast = addMinutes(nine, 15)
+    const enteredByHand = session({
+      bookingId: undefined,
+      sessionDate: quarterPast,
+    })
+
+    it('is tied to the booking and takes its time', () => {
+      const result = plan({
+        bookings: [booking({ startsAt: nine })],
+        sessionsEnteredByHand: [enteredByHand],
+      })
+
+      expect(result).toEqual({
+        ...nothing,
+        toAdopt: [
+          {
+            session: enteredByHand,
+            update: { bookingId: 'booking-1', sessionDate: nine },
+            notify: true,
+          },
+        ],
+      })
+    })
+
+    it('is left alone when another could as well be the booking', () => {
+      const result = plan({
+        bookings: [booking({ startsAt: nine })],
+        sessionsEnteredByHand: [
+          enteredByHand,
+          session({
+            id: 'session-2',
+            bookingId: undefined,
+            sessionDate: addMinutes(nine, 30),
+          }),
+        ],
+      })
+
+      expect(result.toAdopt).toEqual([])
+      expect(result.toCreate).toHaveLength(1)
+      expect(result.warnings).toHaveLength(1)
+    })
+
+    it('is left alone when two bookings could as well be it', () => {
+      const result = plan({
+        bookings: [
+          booking({ startsAt: nine }),
+          booking({ bookingId: 'booking-2', startsAt: addHours(nine, 4) }),
+        ],
+        sessionsEnteredByHand: [enteredByHand],
+      })
+
+      expect(result.toAdopt).toEqual([])
+      expect(result.toCreate).toHaveLength(2)
+    })
+
+    it('goes to the booking for its very time, not an earlier one', () => {
+      const result = plan({
+        bookings: [
+          booking({ startsAt: nine }),
+          booking({ bookingId: 'booking-2', startsAt: quarterPast }),
+        ],
+        sessionsEnteredByHand: [enteredByHand],
+      })
+
+      expect(result.toAdopt).toEqual([
+        {
+          session: enteredByHand,
+          update: { bookingId: 'booking-2' },
+          notify: false,
+        },
+      ])
+      expect(result.toCreate).toEqual([
+        expect.objectContaining({
+          booked: expect.objectContaining({ bookingId: 'booking-1' }),
+        }),
+      ])
+    })
+
+    it('is left alone when a booking of that day is already stored', () => {
+      const result = plan({
+        bookings: [
+          booking({ startsAt: nine }),
+          booking({ bookingId: 'booking-2', startsAt: addHours(nine, 4) }),
+        ],
+        sessions: [session({ sessionDate: nine })],
+        sessionsEnteredByHand: [enteredByHand],
+      })
+
+      expect(result.toAdopt).toEqual([])
+      expect(result.toCreate).toHaveLength(1)
+    })
+
+    it('keeps its room when the booking names none', () => {
+      const result = plan({
+        bookings: [booking({ startsAt: nine, courtRoom: undefined })],
+        sessionsEnteredByHand: [enteredByHand],
+      })
+
+      expect(result.toAdopt[0].update).toEqual({
+        bookingId: 'booking-1',
+        sessionDate: nine,
+      })
     })
   })
 
@@ -229,6 +356,29 @@ describe('planCourtAgendaSync', () => {
 
     expect(moved.toUpdate[0].markScheduled).toBe(true)
     expect(newRoom.toUpdate[0].markScheduled).toBe(false)
+  })
+
+  it('clears the room of a session that moves without being given one', () => {
+    const result = plan({
+      bookings: [booking({ startsAt: nextWeek, courtRoom: undefined })],
+      sessions: [session()],
+    })
+
+    expect(result.toUpdate[0].update).toEqual({
+      sessionDate: nextWeek,
+      courtRoom: null,
+    })
+  })
+
+  it('moves a stored session whose booking took a type that is not known', () => {
+    const result = plan({
+      bookings: [booking({ startsAt: nextWeek, bookingType: 'Annað' })],
+      sessions: [session()],
+    })
+
+    expect(result.toUpdate[0].update).toEqual({ sessionDate: nextWeek })
+    expect(result.skipped).toEqual([])
+    expect(result.warnings).toHaveLength(1)
   })
 
   it('updates a past session whose booking moved forward', () => {
@@ -399,4 +549,31 @@ describe('planCourtAgendaSync', () => {
     expect(result.toCreate).toEqual([])
     expect(result.skipped).toHaveLength(1)
   })
+})
+
+describe('shouldHoldCancellations', () => {
+  it.each([
+    // bookings, cancellations, upcoming sessions, held
+    [100, 0, 10, false],
+    [100, 1, 1, false],
+    [100, 1, 10, false],
+    [100, 2, 2, false],
+    [100, 5, 10, false],
+    [100, 6, 10, true],
+    [100, 4, 4, true],
+    [100, 3, 4, true],
+    [0, 1, 1, true],
+    [0, 0, 0, false],
+  ])(
+    'with %i bookings, %i cancellations of %i sessions: %s',
+    (bookingCount, cancellationCount, upcomingSessionCount, expected) => {
+      expect(
+        shouldHoldCancellations({
+          bookingCount,
+          cancellationCount,
+          upcomingSessionCount,
+        }),
+      ).toBe(expected)
+    },
+  )
 })

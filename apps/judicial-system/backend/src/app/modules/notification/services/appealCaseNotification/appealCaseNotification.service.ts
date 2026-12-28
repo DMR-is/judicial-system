@@ -1,3 +1,5 @@
+import _escape from 'lodash/escape'
+
 import {
   Inject,
   Injectable,
@@ -2084,9 +2086,15 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     )}`
   }
 
-  // The room of a session, left out while the court has not given it one.
+  // The room of a session. A session read from the court's agenda may not
+  // have been given one yet, and the mail says so. The name may come from
+  // the court's service, so it is escaped before it goes into the mail.
   private appealCourtSessionRoom(courtRoom?: string) {
-    return courtRoom ? `<br/><br/>Dómsalur: ${courtRoom}.` : ''
+    return `<br/><br/>${
+      courtRoom
+        ? `Dómsalur: ${_escape(courtRoom)}.`
+        : 'Dómsalur hefur ekki verið ákveðinn.'
+    }`
   }
 
   // Before a main hearing the parties are reminded to hand in, four working
@@ -2259,7 +2267,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         appealCourtSession.sessionDate,
       )}${
         appealCourtSession.courtRoom
-          ? ` í dómsal ${appealCourtSession.courtRoom}`
+          ? ` í dómsal ${_escape(appealCourtSession.courtRoom)}`
           : ''
       }, fellur niður.`,
     )

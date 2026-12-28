@@ -156,13 +156,40 @@ describe('InternalNotificationController - Send appeal court session booked noti
       )
     })
 
-    it('should leave the room out of the mail', () => {
+    it('should say that no room has been set', () => {
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: [
             { name: 'Talsmaður án kennitölu', address: 'talsmadur@dummy.dd' },
           ],
-          html: expectedDetails.replace('<br/><br/>Dómsalur: 1.', ''),
+          html: expectedDetails.replace(
+            'Dómsalur: 1.',
+            'Dómsalur hefur ekki verið ákveðinn.',
+          ),
+        }),
+      )
+    })
+  })
+
+  describe('session booked in a room whose name carries markup', () => {
+    beforeEach(async () => {
+      await givenWhenThen(
+        {
+          id: appealCaseId,
+          appealCaseNumber,
+          courtSessions: [{ ...session, courtRoom: '<b>1</b>' }],
+        } as unknown as AppealCase,
+        sessionId,
+      )
+    })
+
+    it('should escape the name', () => {
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          html: expectedDetails.replace(
+            'Dómsalur: 1.',
+            'Dómsalur: &lt;b&gt;1&lt;/b&gt;.',
+          ),
         }),
       )
     })
