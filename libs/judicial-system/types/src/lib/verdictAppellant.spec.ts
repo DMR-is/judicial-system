@@ -1,4 +1,4 @@
-import { AppealCaseState } from './appealCase'
+import { AppealCaseRulingDecision, AppealCaseState } from './appealCase'
 import { AppealEventType } from './eventLog'
 import { UserRole } from './user'
 import {
@@ -394,6 +394,34 @@ describe('getEnforcedVerdict', () => {
       'an appellant when the ruling has no date',
       { ...appealCase, appealRulingDate: null },
       { id: 'appellant', sentToPrisonAdminDate: sentBeforeRuling },
+      'COURT_OF_APPEALS',
+    ],
+    [
+      'an appellant sent after the appeal was dismissed from the court of appeals',
+      {
+        ...appealCase,
+        appealRulingDecision:
+          AppealCaseRulingDecision.DISMISSED_FROM_COURT_OF_APPEAL,
+      },
+      { id: 'appellant', sentToPrisonAdminDate: sentAfterRuling },
+      'DISTRICT_COURT',
+    ],
+    [
+      'an appellant sent after the appeal was discontinued',
+      {
+        ...appealCase,
+        appealRulingDecision: AppealCaseRulingDecision.DISCONTINUED,
+      },
+      { id: 'appellant', sentToPrisonAdminDate: sentAfterRuling },
+      'DISTRICT_COURT',
+    ],
+    [
+      'an appellant sent after the court of appeals changed the verdict',
+      {
+        ...appealCase,
+        appealRulingDecision: AppealCaseRulingDecision.CHANGED,
+      },
+      { id: 'appellant', sentToPrisonAdminDate: sentAfterRuling },
       'COURT_OF_APPEALS',
     ],
   ])('places %s', (_, verdictAppealCase, defendant, expected) => {
