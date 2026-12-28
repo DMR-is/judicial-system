@@ -144,6 +144,31 @@ describe('AppealCaseController - Update rules', () => {
       },
     )
 
+    it.each(courtOfAppealsRoles)(
+      'should let a %s name the appeal for the court',
+      (role) => {
+        expect(canUpdate(role, { courtOfAppealsCaseName: 'A v. B' })).toBe(true)
+      },
+    )
+
+    it.each(otherRoles)(
+      'should not let a %s name the appeal for the court',
+      (role) => {
+        expect(canUpdate(role, { courtOfAppealsCaseName: 'A v. B' })).toBe(
+          false,
+        )
+      },
+    )
+
+    // The name the appeal summons is issued with is written with the summons
+    // and by nobody through this route, the court of appeals included.
+    it.each(Object.values(UserRole))(
+      'should not let a %s change the name of the appeal summons',
+      (role) => {
+        expect(canUpdate(role, { caseName: 'A v. B' })).toBe(false)
+      },
+    )
+
     it.each(otherRoles)(
       'should not let a %s record the verdict appeal status',
       (role) => {

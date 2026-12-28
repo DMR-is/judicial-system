@@ -149,6 +149,15 @@ export class AppealCase extends Model {
   caseName?: string
 
   /**********
+   * The name the court of appeals gives the appeal. Null until the court
+   * changes it, and the appeal then goes by caseName at the court as well.
+   * Never written back to caseName, which the appeal summons is issued with.
+   **********/
+  @Column({ type: DataType.TEXT, allowNull: true })
+  @ApiPropertyOptional({ type: String })
+  courtOfAppealsCaseName?: string
+
+  /**********
    * The time and date that the court marked an appeal as received
    **********/
   @Column({ type: DataType.DATE, allowNull: true })

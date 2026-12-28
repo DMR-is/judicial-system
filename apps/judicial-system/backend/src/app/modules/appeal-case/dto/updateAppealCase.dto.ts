@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsDate,
   IsEnum,
+  IsNotEmpty,
   IsOptional,
   IsString,
 } from 'class-validator'
@@ -30,6 +31,15 @@ export class UpdateAppealCaseDto {
   @IsString()
   @ApiPropertyOptional({ type: String })
   readonly caseName?: string
+
+  // Trimmed before it is checked, so a name of nothing but spaces is refused
+  // like an empty one and never stored.
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @IsNotEmpty()
+  @ApiPropertyOptional({ type: String })
+  readonly courtOfAppealsCaseName?: string
 
   @IsOptional()
   @IsString()

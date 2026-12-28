@@ -297,6 +297,23 @@ describe('AppealCaseController - Update', () => {
       expect(then.error).toBeInstanceOf(BadRequestException)
       expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
     })
+
+    // The court names the verdict appeal it hears, for its letters of
+    // appointment; a ruling appeal has neither.
+    it('should refuse a name of the court of appeals on a ruling appeal', async () => {
+      const appealCase = {
+        id: appealCaseId,
+        caseId,
+        appealType: AppealCaseType.RULING,
+      } as AppealCase
+
+      const then = await givenWhenThen(theCase, appealCase, {
+        courtOfAppealsCaseName: 'A v. B',
+      })
+
+      expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
+    })
   })
 
   describe('the outcome of a verdict appeal', () => {
@@ -481,6 +498,7 @@ describe('AppealCaseController - Update', () => {
     }
     const changes: [string, UpdateAppealCaseDto][] = [
       ['a new case number', { appealCaseNumber: '2/2024' }],
+      ['a new name for the case', { courtOfAppealsCaseName: 'C v. D' }],
       ['an empty case number', { appealCaseNumber: '' }],
       [
         'a null case number',
@@ -571,22 +589,24 @@ describe('AppealCaseController - Update', () => {
       },
     )
 
-    it.each(changes)(
-      'should store %s on a completed ruling appeal',
-      async (_, update) => {
-        const then = await givenWhenThen(
-          { id: caseId, type: CaseType.CUSTODY } as Case,
-          {
-            ...recorded,
-            appealType: AppealCaseType.RULING,
-            appealState: AppealCaseState.COMPLETED,
-          } as AppealCase,
-          update,
-        )
+    // The name is refused on a ruling appeal whatever its state.
+    it.each(
+      changes.filter(
+        ([, update]) => update.courtOfAppealsCaseName === undefined,
+      ),
+    )('should store %s on a completed ruling appeal', async (_, update) => {
+      const then = await givenWhenThen(
+        { id: caseId, type: CaseType.CUSTODY } as Case,
+        {
+          ...recorded,
+          appealType: AppealCaseType.RULING,
+          appealState: AppealCaseState.COMPLETED,
+        } as AppealCase,
+        update,
+      )
 
-        expect(then.error).toBeUndefined()
-      },
-    )
+      expect(then.error).toBeUndefined()
+    })
   })
 
   describe('date of conclusion', () => {
@@ -1553,6 +1573,29 @@ describe('AppealCaseController - Update', () => {
           appealState: AppealCaseState.RECEIVED,
           appealReceivedByCourtDate: now,
         },
+        { transaction },
+      )
+    })
+
+    // From here on the appeal keeps its name at the court, whatever the
+    // public prosecution office names a summons it drafts or issues later.
+    it.each([
+      ['keep the name of the summons', {}, 'A v. B'],
+      [
+        'store the name the court gives in the same write',
+        { courtOfAppealsCaseName: 'C v. D' },
+        'C v. D',
+      ],
+    ])('should %s as the name of the court', async (_, named, expected) => {
+      await givenWhenThen(
+        theCase,
+        { ...appealCase, caseName: 'A v. B' } as AppealCase,
+        { appealCaseNumber: '100/2026', ...named },
+      )
+
+      expect(mockAppealCaseRepositoryService.update).toHaveBeenLastCalledWith(
+        appealCaseId,
+        expect.objectContaining({ courtOfAppealsCaseName: expected }),
         { transaction },
       )
     })

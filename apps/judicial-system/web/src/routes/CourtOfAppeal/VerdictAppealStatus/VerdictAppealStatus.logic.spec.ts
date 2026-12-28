@@ -21,7 +21,7 @@ import {
 } from './VerdictAppealStatus.logic'
 
 describe('getVerdictAppealStatusHeaderLines', () => {
-  it('names the district court case and who appealed when', () => {
+  it('names the appeal, the district court case and who appealed when', () => {
     const lines = getVerdictAppealStatusHeaderLines({
       courtCaseNumber: 'S-123/2026',
       defendants: [
@@ -29,6 +29,7 @@ describe('getVerdictAppealStatusHeaderLines', () => {
       ],
       verdictAppealCase: {
         id: 'verdict-appeal',
+        courtOfAppealsCaseName: 'Ákæruvaldið gegn A o.fl.',
         appealEventLogs: [
           {
             id: 'e1',
@@ -42,6 +43,7 @@ describe('getVerdictAppealStatusHeaderLines', () => {
     } as unknown as WorkingCase)
 
     expect(lines).toEqual([
+      'Ákæruvaldið gegn A o.fl.',
       'Málsnr. héraðsdóms S-123/2026',
       'Dómfelldi áfrýjaði 4. júní 2026',
       'Ákæruvaldið áfrýjaði 10. júní 2026',

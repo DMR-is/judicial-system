@@ -23,7 +23,10 @@ import {
   SectionHeading,
 } from '@judicial/judicial-system-web/src/components'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
-import { CaseNumberInput } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
+import {
+  CaseNameInput,
+  CaseNumberInput,
+} from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components'
 import { useAppealCaseUsersQuery } from '@judicial/judicial-system-web/src/routes/CourtOfAppeal/components/AppealRoles/appealCaseUsers.generated'
 import {
   addBenchSeat,
@@ -51,19 +54,24 @@ import {
   appendAppealCaseIdQuery,
   applyAppealCaseUpdate,
 } from '@judicial/judicial-system-web/src/utils/utils'
-import { isVerdictAppealRegistrationStepValid } from '@judicial/judicial-system-web/src/utils/validate'
+import {
+  isVerdictAppealRegistrationStepValid,
+  validate,
+} from '@judicial/judicial-system-web/src/utils/validate'
 
 /**
  * Where the Court of Appeals records its own case number for a verdict appeal
  * and, when the time comes, seats the bench.
  *
  * The number is entered when the appeal is received and the court does not
- * move on without it. The bench is assigned later, once the statements and
- * the case files are in, so the assistant and the judges are optional here
- * and are confirmed with their own button rather than on the way forward:
- * a judge is told of the assignment the moment it is confirmed, so the court
- * says so explicitly. The bench is a list of seats in order; the first seat
- * is the presiding judge.
+ * move on without it. The appeal's name opens on the one the appeal summons
+ * was issued with, and the court can change it for its own use.
+ *
+ * The bench is assigned later, once the statements and the case files are in,
+ * so the assistant and the judges are optional here and are confirmed with
+ * their own button rather than on the way forward: a judge is told of the
+ * assignment the moment it is confirmed, so the court says so explicitly. The
+ * bench is a list of seats in order; the first seat is the presiding judge.
  */
 const VerdictAppealRegistration = () => {
   const { workingCase, setWorkingCase, isLoadingWorkingCase, caseNotFound } =
@@ -105,12 +113,20 @@ const VerdictAppealRegistration = () => {
   const judgeOptions = getJudgeOptions(usersData?.users, judges)
 
   const roles = { appealAssistant, judges }
-  const stepIsValid = isVerdictAppealRegistrationStepValid(verdictAppealCase)
+  const stepIsValid = isVerdictAppealRegistrationStepValid(
+    workingCase,
+    verdictAppealCase,
+  )
   // A judge is told of the assignment by the case number, so the bench waits
   // for the number. A bench with a gap would be saved with the later judge
   // moved up, so it waits for the gap to be filled.
   const canConfirmRoles =
-    stepIsValid &&
+    validate([
+      [
+        verdictAppealCase?.appealCaseNumber,
+        ['empty', 'appeal-case-number-format'],
+      ],
+    ]).isValid &&
     !hasBenchSeatGap(judges) &&
     hasUnsavedRoleChanges(verdictAppealCase, roles)
 
@@ -178,6 +194,10 @@ const VerdictAppealRegistration = () => {
             <Box component="section">
               <SectionHeading title={core.appealCaseNumberHeading} />
               <CaseNumberInput appealCase={verdictAppealCase} />
+            </Box>
+            <Box component="section">
+              <SectionHeading title="Heiti máls" />
+              <CaseNameInput appealCase={verdictAppealCase} />
             </Box>
             <Box component="section">
               <SectionHeading title="Úthlutun" />

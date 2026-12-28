@@ -74,6 +74,7 @@ import {
   isRulingValidRC,
   isSubpoenaStepValid,
   isVerdictAppealConclusionFieldsValid,
+  isVerdictAppealRegistrationStepValid,
   isVerdictAppealStatusStepValid,
   validate,
 } from './validate'
@@ -3092,5 +3093,28 @@ describe('isVerdictAppealStatusStepValid', () => {
         verdictAppealStatus: VerdictAppealStatus.COMPLETED,
       }),
     ).toBe(true)
+  })
+})
+
+describe('isVerdictAppealRegistrationStepValid', () => {
+  const theCase = { defendants: [] }
+  const registered = {
+    appealCaseNumber: '555/2026',
+    caseName: 'Ákæruvaldið gegn Gervimanni',
+  }
+
+  it.each([
+    ['holds the court without its case number', { caseName: 'A' }, false],
+    ['is met by the number and the name of the summons', registered, true],
+    // An empty name of the court's own is the field cleared, not yet saved.
+    [
+      'holds the court while it has cleared the name',
+      { ...registered, courtOfAppealsCaseName: '' },
+      false,
+    ],
+  ])('%s', (_, appealCase, expected) => {
+    expect(isVerdictAppealRegistrationStepValid(theCase, appealCase)).toBe(
+      expected,
+    )
   })
 })

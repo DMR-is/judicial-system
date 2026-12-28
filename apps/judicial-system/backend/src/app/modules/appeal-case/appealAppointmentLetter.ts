@@ -216,13 +216,16 @@ export const buildAppealAppointmentLetter = (params: {
     kind,
     advocateName,
     advocatePractice,
-    // The title and the date come from the same summons. Each summons keeps
-    // the case name it was confirmed with, while the one on the appeal case
-    // follows whichever summons was edited last. A summons without a name
-    // falls back to the appeal case, and older appeals to every accused in
-    // the case, declined into the dative that follows "gegn".
+    // The court appoints under the name it gave the appeal. Until it gives
+    // one, the title and the date come from the same summons. Each summons
+    // keeps the case name it was confirmed with, while the one on the appeal
+    // case follows whichever summons was edited last. A summons without a
+    // name falls back to the appeal case, and older appeals to every accused
+    // in the case, declined into the dative that follows "gegn".
     caseName: resolveAppealCaseName(
-      appealSummons?.caseName?.trim() || appealCase.caseName,
+      appealCase.courtOfAppealsCaseName?.trim() ||
+        appealSummons?.caseName?.trim() ||
+        appealCase.caseName,
       (theCase.defendants ?? []).map((d) => d.name),
       { decline: true },
     ),

@@ -33,6 +33,7 @@ import {
 
 import { isNonEmptyArray } from './arrayHelpers'
 import { isCivilClaimantDefendantSelectionValid } from './civilClaimantUtils'
+import { getCourtOfAppealsCaseName } from './courtOfAppealsCaseName'
 import {
   areAllDefendantsServedByAlternativeMeans,
   hasAllCaseLevelAppealDecisions,
@@ -893,13 +894,22 @@ export const isCourtOfAppealCaseStepValid = (
   )
 }
 
-// The registration step of a verdict appeal only asks for the court's case
-// number; the bench is optional there.
+// The registration step of a verdict appeal asks for the court's case number
+// and a name for the appeal, which the summons usually supplies; the bench is
+// optional there.
 export const isVerdictAppealRegistrationStepValid = (
-  appealCase: Pick<AppealCase, 'appealCaseNumber'> | undefined | null,
+  theCase: Pick<WorkingCase, 'defendants'>,
+  appealCase:
+    | Pick<
+        AppealCase,
+        'appealCaseNumber' | 'courtOfAppealsCaseName' | 'caseName'
+      >
+    | undefined
+    | null,
 ): boolean =>
   validate([
     [appealCase?.appealCaseNumber, ['empty', 'appeal-case-number-format']],
+    [getCourtOfAppealsCaseName(appealCase, theCase.defendants), ['empty']],
   ]).isValid
 
 export const isCourtOfAppealRulingStepFieldsValid = (

@@ -8,6 +8,7 @@ import {
   VerdictAppealStatus,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import type { ReactSelectOption } from '@judicial/judicial-system-web/src/types'
+import { getCourtOfAppealsCaseName } from '@judicial/judicial-system-web/src/utils/courtOfAppealsCaseName'
 import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/utils'
 
 // Where the Court of Appeals stands with a verdict appeal, as the court words
@@ -125,8 +126,8 @@ export const formatAppealCourtSessionDetails = (session: {
 }
 
 /**
- * The lines under the page title: the district court's case number and who
- * appealed when.
+ * The lines under the page title: what the court calls the appeal, the
+ * district court's case number and who appealed when.
  *
  * Who appealed is read per defendant, the same way the verdict timeline card
  * reads it: the defendant's own appeal is dated on their verdict, the
@@ -141,6 +142,14 @@ export const getVerdictAppealStatusHeaderLines = (
   >,
 ): string[] => {
   const lines: string[] = []
+  const caseName = getCourtOfAppealsCaseName(
+    theCase.verdictAppealCase,
+    theCase.defendants,
+  )
+
+  if (caseName) {
+    lines.push(caseName)
+  }
 
   if (theCase.courtCaseNumber) {
     lines.push(`Málsnr. héraðsdóms ${theCase.courtCaseNumber}`)

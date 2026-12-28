@@ -2003,6 +2003,7 @@ export interface UpdateAppealCase
     AppealCase,
     | 'appealCaseNumber'
     | 'caseName'
+    | 'courtOfAppealsCaseName'
     | 'appealReceivedByCourtDate'
     | 'appealRulingDate'
     | 'appealCompletedDate'
