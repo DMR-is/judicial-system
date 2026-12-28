@@ -29,13 +29,24 @@ import { DeliverResponse } from '../../models/deliver.response'
  * a recipient, and leaving out whoever added the files.
  */
 describe('InternalNotificationController - Send verdict appeal additional files sent notifications', () => {
-  const { coaAssistant1, prosecutor, appealDefender, spokesperson } =
-    createTestUsers([
-      'coaAssistant1',
-      'prosecutor',
-      'appealDefender',
-      'spokesperson',
-    ])
+  const {
+    coaAssistant1,
+    prosecutor,
+    appealDefender,
+    otherAppealDefender,
+    spokesperson,
+  } = createTestUsers([
+    'coaAssistant1',
+    'prosecutor',
+    'appealDefender',
+    'otherAppealDefender',
+    'spokesperson',
+  ])
+  // The test users share one national id, and the advocates are told apart
+  // by theirs.
+  appealDefender.nationalId = '0101010101'
+  otherAppealDefender.nationalId = '0202020202'
+  spokesperson.nationalId = '0303030303'
   const caseId = uuid()
   const appealCaseId = uuid()
   const courtCaseNumber = 'S-123/2026'
@@ -49,6 +60,7 @@ describe('InternalNotificationController - Send verdict appeal additional files 
   const theCase = {
     id: caseId,
     courtCaseNumber,
+    appealProsecutorId: prosecutor.id,
     appealProsecutor: { name: prosecutor.name, email: prosecutor.email },
     defendants: [
       {
@@ -103,6 +115,7 @@ describe('InternalNotificationController - Send verdict appeal additional files 
   it('tells everyone on the appeal but the advocate who added the files', async () => {
     const result = await send({
       id: uuid(),
+      nationalId: appealDefender.nationalId,
       email: appealDefender.email,
     } as User)
 
@@ -126,7 +139,7 @@ describe('InternalNotificationController - Send verdict appeal additional files 
   })
 
   it('leaves the appeal prosecutor out of the mails about their own files', async () => {
-    await send({ id: uuid(), email: prosecutor.email } as User)
+    await send({ id: prosecutor.id, email: prosecutor.email } as User)
 
     expect(mockNotificationRepositoryService.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -134,6 +147,67 @@ describe('InternalNotificationController - Send verdict appeal additional files 
           coaAssistant1.email,
           appealDefender.email,
           spokesperson.email,
+        ].map((address) => ({ address, success: true })),
+      }),
+    )
+  })
+
+  it('leaves the advocate out though they signed in with another address', async () => {
+    await send({
+      id: uuid(),
+      nationalId: appealDefender.nationalId,
+      email: 'another@address.is',
+    } as User)
+
+    expect(mockNotificationRepositoryService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipients: [
+          coaAssistant1.email,
+          spokesperson.email,
+          prosecutor.email,
+        ].map((address) => ({ address, success: true })),
+      }),
+    )
+  })
+
+  it('still tells an advocate who shares the address of the one who added the files', async () => {
+    const sharedAddressCase = {
+      ...theCase,
+      defendants: [
+        ...(theCase.defendants ?? []),
+        {
+          appealDefenderName: otherAppealDefender.name,
+          appealDefenderEmail: appealDefender.email,
+          appealDefenderNationalId: otherAppealDefender.nationalId,
+          isAppealDefenderConfirmed: true,
+        },
+      ],
+    } as Case
+    const { notificationRepositoryService, internalNotificationController } =
+      await createTestingNotificationModule()
+
+    await internalNotificationController.sendAppealCaseNotification(
+      caseId,
+      appealCaseId,
+      sharedAddressCase,
+      appealCase,
+      {
+        user: {
+          id: uuid(),
+          nationalId: appealDefender.nationalId,
+          email: appealDefender.email,
+        } as User,
+        type: AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+      },
+    )
+
+    expect(notificationRepositoryService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipients: [
+          coaAssistant1.email,
+          appealDefender.email,
+          spokesperson.email,
+          prosecutor.email,
         ].map((address) => ({ address, success: true })),
       }),
     )
