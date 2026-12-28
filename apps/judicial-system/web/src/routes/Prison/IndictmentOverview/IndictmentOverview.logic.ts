@@ -1,4 +1,7 @@
-import { isAppealVerdictInEffect } from '@judicial/judicial-system/types'
+import {
+  getEnforcedVerdict,
+  isAppealVerdictInEffect,
+} from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   CaseFile,
@@ -45,6 +48,31 @@ export const getVerdictServiceDate = (
   isAppealVerdictInEffect(workingCase.verdictAppealCase, defendant.id)
     ? defendant.appealVerdicts?.[0]?.serviceDate
     : defendant.verdict?.serviceDate
+
+/**
+ * Whether the page lists the service certificate of the defendant's district
+ * court verdict. A certificate exists once the police have the verdict and
+ * report it served. It is left out for a defendant enforced on the Court of
+ * Appeals' verdict, who was sent on that verdict and not the one it replaced;
+ * a co-defendant enforced on the district court verdict keeps theirs.
+ */
+export const shouldShowDistrictServiceCertificate = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  defendant: Pick<
+    Defendant,
+    'id' | 'verdict' | 'isSentToPrisonAdmin' | 'sentToPrisonAdminDate'
+  >,
+  isIndictmentAppealEnabled: boolean,
+): boolean =>
+  Boolean(
+    defendant.verdict?.serviceDate &&
+      defendant.verdict.externalPoliceDocumentId,
+  ) &&
+  !(
+    isIndictmentAppealEnabled &&
+    getEnforcedVerdict(workingCase.verdictAppealCase, defendant) ===
+      'COURT_OF_APPEALS'
+  )
 
 /**
  * The concluding words of a completed case level appeal, or undefined when the

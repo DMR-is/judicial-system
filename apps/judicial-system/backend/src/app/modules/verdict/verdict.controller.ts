@@ -56,6 +56,7 @@ import { LawyerRegistryService } from '../lawyer-registry/lawyerRegistry.service
 import { Case, Defendant, Verdict } from '../repository'
 import { CreateVerdictDto } from './dto/createVerdict.dto'
 import { UpdateVerdictDto } from './dto/updateVerdict.dto'
+import { DistrictVerdictServiceCertificateGuard } from './guards/districtVerdictServiceCertificate.guard'
 import { CurrentVerdict } from './guards/verdict.decorator'
 import { VerdictExistsGuard } from './guards/verdictExists.guard'
 import { VerdictService } from './verdict.service'
@@ -176,6 +177,7 @@ export class VerdictController {
     new CaseTypeGuard(indictmentCases),
     CaseReadGuard,
     DefendantExistsGuard,
+    DistrictVerdictServiceCertificateGuard,
     VerdictExistsGuard,
     CaseCompletedGuard,
   )
