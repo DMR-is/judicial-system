@@ -27,6 +27,7 @@ jest.mock('../../../factories')
 
 describe('AppealVerdictController - Update supreme court appeal', () => {
   const now = new Date('2026-12-01T10:00:00.000Z')
+  const appealDate = new Date('2026-11-20T00:00:00.000Z')
   const caseId = uuid()
   const appealCaseId = uuid()
   const defendantId = uuid()
@@ -34,23 +35,21 @@ describe('AppealVerdictController - Update supreme court appeal', () => {
 
   const defendant = { id: defendantId } as Defendant
 
-  const caseWith = (appeal: Record<string, unknown> = {}) =>
-    ({
-      id: caseId,
-      verdictAppealCase: {
-        id: appealCaseId,
-        appealState: AppealCaseState.COMPLETED,
-        appealEventLogs: [
-          {
-            defendantId,
-            eventType: AppealEventType.APPEALED,
-            created: new Date('2026-01-01'),
-            userRole: UserRole.DEFENDER,
-          },
-        ],
-        ...appeal,
-      },
-    } as unknown as Case)
+  const theCase = {
+    id: caseId,
+    verdictAppealCase: {
+      id: appealCaseId,
+      appealState: AppealCaseState.COMPLETED,
+      appealEventLogs: [
+        {
+          defendantId,
+          eventType: AppealEventType.APPEALED,
+          created: new Date('2026-01-01'),
+          userRole: UserRole.DEFENDER,
+        },
+      ],
+    },
+  } as Case
 
   let repositoryService: jest.Mocked<AppealVerdictRepositoryService>
   let sequelize: Sequelize
@@ -58,8 +57,7 @@ describe('AppealVerdictController - Update supreme court appeal', () => {
   let controller: AppealVerdictController
 
   const updateSupremeCourtAppeal = (
-    isAppealedToSupremeCourt: boolean,
-    theCase: Case = caseWith(),
+    date: Date | null,
     theDefendant: Defendant = defendant,
   ) =>
     runInRequestContext(async () => {
@@ -70,7 +68,7 @@ describe('AppealVerdictController - Update supreme court appeal', () => {
         theDefendant.id,
         theCase,
         theDefendant,
-        { isAppealedToSupremeCourt },
+        { appealDate: date },
       )
     })
 
@@ -92,68 +90,63 @@ describe('AppealVerdictController - Update supreme court appeal', () => {
     ;(nowFactory as jest.Mock).mockReturnValue(now)
   })
 
-  it.each<[string, Case, Defendant]>([
-    ['the case has no verdict appeal', { id: caseId } as Case, defendant],
-    [
-      'the verdict appeal is not completed',
-      caseWith({ appealState: AppealCaseState.RECEIVED }),
-      defendant,
-    ],
+  it.each<[string, Date, Defendant]>([
     [
       'the defendant is not a party to the appeal',
-      caseWith(),
+      appealDate,
       { id: uuid() } as Defendant,
     ],
     [
       'the defendant has been sent to the prison admin',
-      caseWith(),
+      appealDate,
       { id: defendantId, isSentToPrisonAdmin: true } as Defendant,
     ],
     [
       'the defendant is closed without enforcement',
-      caseWith(),
+      appealDate,
       { id: defendantId, isClosedWithoutEnforcement: true } as Defendant,
     ],
-  ])('refuses to mark when %s', async (_, theCase, theDefendant) => {
+    [
+      'the date is in the future',
+      new Date('2026-12-02T00:00:00.000Z'),
+      defendant,
+    ],
+  ])('refuses an appeal when %s', async (_, date, theDefendant) => {
     givenRow({})
 
-    await expect(
-      updateSupremeCourtAppeal(true, theCase, theDefendant),
-    ).rejects.toThrow(BadRequestException)
+    await expect(updateSupremeCourtAppeal(date, theDefendant)).rejects.toThrow(
+      BadRequestException,
+    )
     expect(repositoryService.update).not.toHaveBeenCalled()
   })
 
-  it('marks an existing row with the current time', async () => {
-    givenRow({})
+  it.each([
+    ['a verdict without an appeal', {}],
+    [
+      'a verdict with another date',
+      { appealDate: new Date('2026-11-01T00:00:00.000Z') },
+    ],
+  ])('writes the given date on %s', async (_, row) => {
+    givenRow(row)
 
-    await updateSupremeCourtAppeal(true)
+    await updateSupremeCourtAppeal(appealDate)
 
     expect(repositoryService.update).toHaveBeenCalledWith(
       appealVerdictId,
-      { appealDate: now },
+      { appealDate },
       { transaction },
     )
   })
 
-  it('creates a marked row when none exists', async () => {
+  it('creates a row with the given date when none exists', async () => {
     givenRow(null)
 
-    await updateSupremeCourtAppeal(true)
+    await updateSupremeCourtAppeal(appealDate)
 
     expect(repositoryService.create).toHaveBeenCalledWith(
-      { caseId, appealCaseId, defendantId, appealDate: now },
+      { caseId, appealCaseId, defendantId, appealDate },
       { transaction },
     )
-  })
-
-  it('keeps the date of a verdict that is already marked', async () => {
-    const appealDate = new Date('2026-11-01T10:00:00.000Z')
-    givenRow({ appealDate })
-
-    const result = await updateSupremeCourtAppeal(true)
-
-    expect(result?.appealDate).toEqual(appealDate)
-    expect(repositoryService.update).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -163,7 +156,7 @@ describe('AppealVerdictController - Update supreme court appeal', () => {
   ])('clears the date for a defendant %s', async (_, state) => {
     givenRow({ appealDate: new Date('2026-11-01T10:00:00.000Z') })
 
-    await updateSupremeCourtAppeal(false, caseWith(), {
+    await updateSupremeCourtAppeal(null, {
       id: defendantId,
       ...state,
     } as Defendant)
@@ -175,10 +168,10 @@ describe('AppealVerdictController - Update supreme court appeal', () => {
     )
   })
 
-  it('creates no row when there is no mark to remove', async () => {
+  it('creates no row when there is no appeal to remove', async () => {
     givenRow(null)
 
-    expect(await updateSupremeCourtAppeal(false)).toBeNull()
+    expect(await updateSupremeCourtAppeal(null)).toBeNull()
     expect(repositoryService.create).not.toHaveBeenCalled()
   })
 })

@@ -171,7 +171,7 @@ export class AppealVerdictResolver {
     this.logger.debug(
       `Updating the supreme court appeal of the COA verdict of defendant ${input.defendantId} of case ${input.caseId}`,
     )
-    const { caseId, defendantId, isAppealedToSupremeCourt } = input
+    const { caseId, defendantId, appealDate } = input
 
     return this.auditTrailService.audit(
       user.id,
@@ -179,7 +179,7 @@ export class AppealVerdictResolver {
       this.backendService.updateAppealVerdictSupremeCourtAppeal(
         caseId,
         defendantId,
-        { isAppealedToSupremeCourt },
+        { appealDate },
       ),
       defendantId,
     )

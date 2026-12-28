@@ -109,9 +109,11 @@ export const mergeAppealVerdict = (
   ),
 })
 
-// Restores a defendant's appeal-verdict row after a failed optimistic save
-// (or clears it when there was no prior row). The acquittal flag is saved
-// through its own mutation, so the row on screen holds its latest value.
+// Restores a defendant's appeal-verdict row after a failed optimistic save.
+// The acquittal flag and the date of an appeal to the supreme court are saved
+// through mutations of their own, so the row on screen holds their latest
+// values. An empty date there means the appeal was removed. With no prior row
+// the row is cleared, except for those two records if either has been made.
 export const restoreAppealVerdict = (
   workingCase: WorkingCase,
   defendantId: string,
@@ -125,18 +127,41 @@ export const restoreAppealVerdict = (
 
     const current = getAppealVerdict(defendant)
 
+    if (previous) {
+      return {
+        ...defendant,
+        appealVerdicts: [
+          {
+            ...previous,
+            isAcquittedByPublicProsecutionOffice:
+              current?.isAcquittedByPublicProsecutionOffice ??
+              previous.isAcquittedByPublicProsecutionOffice,
+            appealDate:
+              current?.appealDate === undefined
+                ? previous.appealDate
+                : current.appealDate,
+          },
+        ],
+      }
+    }
+
+    const hasOwnRecord =
+      current?.isAcquittedByPublicProsecutionOffice || current?.appealDate
+
     return {
       ...defendant,
-      appealVerdicts: previous
-        ? [
-            {
-              ...previous,
-              isAcquittedByPublicProsecutionOffice:
-                current?.isAcquittedByPublicProsecutionOffice ??
-                previous.isAcquittedByPublicProsecutionOffice,
-            },
-          ]
-        : undefined,
+      appealVerdicts:
+        current && hasOwnRecord
+          ? [
+              {
+                id: current.id,
+                defendantId: current.defendantId,
+                isAcquittedByPublicProsecutionOffice:
+                  current.isAcquittedByPublicProsecutionOffice,
+                appealDate: current.appealDate,
+              },
+            ]
+          : undefined,
     }
   }),
 })

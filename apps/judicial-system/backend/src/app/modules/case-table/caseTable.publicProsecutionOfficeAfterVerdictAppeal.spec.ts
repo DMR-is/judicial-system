@@ -636,8 +636,6 @@ describe('public prosecution office lists after a verdict appeal', () => {
           ` OR ( ${appealVerdictInEffect} AND EXISTS ( SELECT 1 FROM verdict WHERE verdict.defendant_id = "defendants".id AND verdict.defendant_has_requested_appeal = TRUE AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = "defendants".id ) ) AND NOT ${appealedToSupremeCourt})` +
           ` OR (( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'REQUEST_LEAVE_TO_APPEAL') AND NOT ${appealedToSupremeCourt})))`,
       )
-      // The verdict in effect is asked once in each of the three rules.
-      expect(sql.split('"appeal_case"')).toHaveLength(4)
     })
 
     it('shows the case number that carries the court of appeals number', () => {

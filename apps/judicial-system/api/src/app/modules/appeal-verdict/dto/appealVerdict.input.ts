@@ -97,7 +97,9 @@ export class UpdateAppealVerdictSupremeCourtAppealInput {
   @Field(() => ID)
   readonly defendantId!: string
 
-  @IsBoolean()
-  @Field(() => Boolean)
-  readonly isAppealedToSupremeCourt!: boolean
+  // Null removes the appeal.
+  @Allow()
+  @IsOptional()
+  @Field(() => String, { nullable: true })
+  readonly appealDate?: string | null
 }

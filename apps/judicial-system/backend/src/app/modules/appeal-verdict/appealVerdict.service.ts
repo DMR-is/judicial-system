@@ -198,14 +198,14 @@ export class AppealVerdictService {
     )
   }
 
-  // Records whether the court of appeals verdict on the defendant has been
-  // appealed to the supreme court, as the time the office marked it. Like the
-  // acquittal the record is independent of the verdict's service, so it may
+  // Records the date the defendant appealed the court of appeals verdict to the
+  // supreme court, as the office enters it, or removes it when given null. Like
+  // the acquittal the record is independent of the verdict's service, so it may
   // create the row before a service decision exists.
   async updateSupremeCourtAppeal(
     theCase: Case,
     defendant: Defendant,
-    isAppealedToSupremeCourt: boolean,
+    appealDate: Date | null,
     transaction: Transaction,
   ): Promise<AppealVerdict | null> {
     const appealCase = this.getCompletedVerdictAppeal(theCase, defendant.id)
@@ -213,11 +213,17 @@ export class AppealVerdictService {
     // A verdict that is being enforced, or never will be, is not one that is
     // appealed. The record can always be removed.
     if (
-      isAppealedToSupremeCourt &&
+      appealDate &&
       (defendant.isSentToPrisonAdmin || defendant.isClosedWithoutEnforcement)
     ) {
       throw new BadRequestException(
         `The COA verdict of defendant ${defendant.id} has been sent to the prison admin or closed without enforcement`,
+      )
+    }
+
+    if (appealDate && appealDate > nowFactory()) {
+      throw new BadRequestException(
+        `The supreme court appeal of defendant ${defendant.id} cannot be dated in the future`,
       )
     }
 
@@ -228,20 +234,15 @@ export class AppealVerdictService {
       )
 
     if (existing) {
-      // Marking a marked verdict again must not move the date.
-      if (isAppealedToSupremeCourt && existing.appealDate) {
-        return existing
-      }
-
       return this.appealVerdictRepositoryService.update(
         existing.id,
-        { appealDate: isAppealedToSupremeCourt ? nowFactory() : null },
+        { appealDate },
         { transaction },
       )
     }
 
     // No row means no appeal is recorded, which is what the caller asks for.
-    if (!isAppealedToSupremeCourt) {
+    if (!appealDate) {
       return null
     }
 
@@ -250,7 +251,7 @@ export class AppealVerdictService {
         caseId: theCase.id,
         appealCaseId: appealCase.id,
         defendantId: defendant.id,
-        appealDate: nowFactory(),
+        appealDate,
       },
       { transaction },
     )

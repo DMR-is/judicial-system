@@ -36,7 +36,10 @@ jest.mock('./updateAppealVerdictAcquittal.generated', () => ({
 }))
 
 jest.mock('./updateAppealVerdictSupremeCourtAppeal.generated', () => ({
-  useUpdateAppealVerdictSupremeCourtAppealMutation: () => [jest.fn()],
+  useUpdateAppealVerdictSupremeCourtAppealMutation: () => [
+    jest.fn(),
+    { loading: false },
+  ],
 }))
 
 jest.mock('@judicial/judicial-system-web/src/utils/toast', () => ({

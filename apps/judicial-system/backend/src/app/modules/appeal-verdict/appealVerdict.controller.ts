@@ -214,9 +214,8 @@ export class AppealVerdictController {
     )
   }
 
-  // Records whether the court of appeals verdict on the defendant has been
-  // appealed to the supreme court. Only the public prosecution office keeps
-  // this record.
+  // Records the date the defendant appealed the court of appeals verdict to the
+  // supreme court. Only the public prosecution office keeps this record.
   @UseGuards(
     CaseExistsForUpdateGuard,
     new CaseTypeGuard(indictmentCases),
@@ -229,7 +228,7 @@ export class AppealVerdictController {
   @ApiOkResponse({
     type: AppealVerdict,
     description:
-      'Records whether the court of appeals verdict on the defendant has been appealed to the supreme court. The body is empty when no appeal was recorded and there is none to remove',
+      'Records the date the defendant appealed the court of appeals verdict to the supreme court, or removes it. The body is empty when no appeal was recorded and there is none to remove',
   })
   async updateSupremeCourtAppeal(
     @Param('caseId') caseId: string,
@@ -247,7 +246,7 @@ export class AppealVerdictController {
     return this.appealVerdictService.updateSupremeCourtAppeal(
       theCase,
       defendant,
-      dto.isAppealedToSupremeCourt,
+      dto.appealDate,
       transaction,
     )
   }

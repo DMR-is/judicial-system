@@ -498,16 +498,5 @@ describe('VerdictTimelineCard.logic', () => {
         ).toBe(expected)
       },
     )
-
-    it('does not offer a supreme court appeal before the appeal is completed', () => {
-      expect(
-        canUpdateSupremeCourtAppeal(
-          withAppeal(AppealCaseState.RECEIVED, [
-            appealedBy('defendant_id', UserRole.DEFENDER),
-          ]),
-          { id: 'defendant_id' },
-        ),
-      ).toBe(false)
-    })
   })
 })

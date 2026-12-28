@@ -135,7 +135,7 @@ export const getPublicProsecutorCourtOfAppealsVerdictItems = (
 
   if (appealVerdict?.appealDate) {
     items.push({
-      text: `Áfrýjað til Hæstaréttar ${formatDate(appealVerdict.appealDate)}`,
+      text: `Dómfelldi áfrýjaði ${formatDate(appealVerdict.appealDate)}`,
     })
   }
 

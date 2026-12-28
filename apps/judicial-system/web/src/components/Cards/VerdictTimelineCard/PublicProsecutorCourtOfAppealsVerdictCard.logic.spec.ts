@@ -352,7 +352,7 @@ describe('getPublicProsecutorCourtOfAppealsVerdictItems', () => {
         withAppealVerdict({ appealDate: '2026-11-01T10:00:00.000Z' }),
         undefined,
       ),
-    ).toEqual([{ text: 'Áfrýjað til Hæstaréttar 01.11.2026' }])
+    ).toEqual([{ text: 'Dómfelldi áfrýjaði 01.11.2026' }])
   })
 
   it('shows when the verdict was sent for enforcement', () => {
