@@ -773,6 +773,48 @@ const stripDefendantVerdictDetailsForDefenceUser = (
     }
   })
 
+// What the court of appeals' round leaves on a defendant: its verdict, the
+// service of that verdict and the prosecution's review of it.
+const APPEAL_VERDICT_DEFENDANT_EVENT_TYPES = new Set<DefendantEventType>([
+  DefendantEventType.APPEAL_VERDICT_SERVICE_CERTIFICATE_DELIVERED_TO_POLICE,
+  DefendantEventType.APPEAL_VERDICT_REVIEWED,
+])
+
+// Whether the court of appeals has confirmed the defence user for any party
+// to the verdict appeal.
+const hasDefenceUserAppealAppointment = (
+  theCase: Case,
+  nationalId: string,
+): boolean =>
+  Boolean(
+    Defendant.isConfirmedAppealDefenderOfDefendant(
+      nationalId,
+      theCase.defendants,
+    ) ||
+      CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
+        nationalId,
+        theCase.civilClaimants,
+      ),
+  )
+
+// A defence user who only had the case in the district court is not told how
+// the appeal ended, so the court of appeals' verdict goes the way of the
+// appeal case's outcome.
+const stripAppealVerdictForDistrictCounsel = (
+  defendants: ReturnType<typeof transformDefendants>,
+) =>
+  defendants?.map((defendant) => ({
+    ...defendant,
+    appealVerdict: undefined,
+    appealVerdicts: undefined,
+    appealVerdictReviewDecision: undefined,
+    appealVerdictReviewedDate: undefined,
+    eventLogs: defendant.eventLogs?.filter(
+      (eventLog: { eventType: DefendantEventType }) =>
+        !APPEAL_VERDICT_DEFENDANT_EVENT_TYPES.has(eventLog.eventType),
+    ),
+  }))
+
 const isVerdictAppealPartyRow = (
   row: { defendantId?: string | null; civilClaimantId?: string | null },
   partyIds: { defendantIds: Set<string>; civilClaimantIds: Set<string> },
@@ -839,6 +881,18 @@ const isDistrictDefendantAppealFilingEvent = (
   (isVerdictAppellantEvent(eventLog) ||
     eventLog.eventType === AppealEventType.APPEAL_WITHDRAWAL_REQUESTED)
 
+// What happened, when, on which side and for which party - without who did
+// it. All a defence user is told of an event that is not their own party's
+// in the appeal.
+const toVerdictAppealEventStatus = (eventLog: AppealEventLog) => ({
+  id: eventLog.id,
+  eventType: eventLog.eventType,
+  created: eventLog.created,
+  userRole: eventLog.userRole,
+  defendantId: eventLog.defendantId,
+  civilClaimantId: eventLog.civilClaimantId,
+})
+
 const serializeVerdictAppealStatementDeadline = (
   deadline: NonNullable<AppealCase['statementDeadlines']>[number],
 ) => ({
@@ -859,7 +913,10 @@ const serializeVerdictAppealStatementDeadline = (
 // rows for the parties they are confirmed for. Co-party / unscoped prosecution
 // SENT rows are filing-status only - enough for the overview list, without
 // filer name/title/institution. Appellant events an appeal spokesperson keeps
-// are reduced the same way.
+// are reduced the same way, and so are the filing and withdrawal events of a
+// defendant the user only defended in the district court, for either kind of
+// user: who acted for the defendant before the court of appeals is not theirs
+// to be told.
 const transformVerdictAppealCaseForUser = (
   appealCase: AppealCase,
   theCase: Case,
@@ -895,16 +952,15 @@ const transformVerdictAppealCaseForUser = (
       caseId: appealCase.caseId,
       appealType: appealCase.appealType,
       appealState,
-      appealEventLogs: appealCase.appealEventLogs?.filter((eventLog) =>
-        isDistrictDefendantAppealFilingEvent(eventLog, districtDefendantIds),
-      ),
+      appealEventLogs: appealCase.appealEventLogs
+        ?.filter((eventLog) =>
+          isDistrictDefendantAppealFilingEvent(eventLog, districtDefendantIds),
+        )
+        .map(toVerdictAppealEventStatus),
     }
   }
 
   const isAppealSpokesperson = partyIds.civilClaimantIds.size > 0
-  const isOwnEventLog = (eventLog: AppealEventLog): boolean =>
-    isVerdictAppealPartyRow(eventLog, partyIds) ||
-    isDistrictDefendantAppealFilingEvent(eventLog, districtDefendantIds)
 
   return {
     ...appealCase.toJSON(),
@@ -914,21 +970,18 @@ const transformVerdictAppealCaseForUser = (
     appealEventLogs: appealCase.appealEventLogs
       ?.filter(
         (eventLog) =>
-          isOwnEventLog(eventLog) ||
+          isVerdictAppealPartyRow(eventLog, partyIds) ||
+          isDistrictDefendantAppealFilingEvent(
+            eventLog,
+            districtDefendantIds,
+          ) ||
           isVerdictAppealStatementFilingStatusEvent(eventLog, theCase) ||
           (isAppealSpokesperson && isVerdictAppellantEvent(eventLog)),
       )
       .map((eventLog) =>
-        isOwnEventLog(eventLog)
+        isVerdictAppealPartyRow(eventLog, partyIds)
           ? eventLog
-          : {
-              id: eventLog.id,
-              eventType: eventLog.eventType,
-              created: eventLog.created,
-              userRole: eventLog.userRole,
-              defendantId: eventLog.defendantId,
-              civilClaimantId: eventLog.civilClaimantId,
-            },
+          : toVerdictAppealEventStatus(eventLog),
       ),
     // Spreads last and leaves the statement deadlines as they are.
     ...outcomeOverride,
@@ -1172,6 +1225,13 @@ const transformCase = (
           rulingDate: stateOverride.rulingDate ?? theCase.rulingDate,
         })
 
+  // Only had the case in the district court: no part in the verdict appeal.
+  const isDistrictOnlyCounsel =
+    isDefence &&
+    Boolean(user) &&
+    isIndictmentCase(theCase.type) &&
+    !hasDefenceUserAppealAppointment(theCase, user?.nationalId ?? '')
+
   return {
     ...theCase.toJSON(),
     ...stateOverride,
@@ -1180,7 +1240,15 @@ const transformCase = (
     ...appealCaseOverride,
     ...rulingOrderAppealCasesOverride,
     ...verdictAppealCaseOverride,
-    defendants: defendantsWithDefenceVerdictVisibility,
+    // Who prosecutes the appeal is part of the appeal.
+    ...(isDistrictOnlyCounsel
+      ? { appealProsecutor: undefined, appealProsecutorId: undefined }
+      : {}),
+    defendants: isDistrictOnlyCounsel
+      ? stripAppealVerdictForDistrictCounsel(
+          defendantsWithDefenceVerdictVisibility,
+        )
+      : defendantsWithDefenceVerdictVisibility,
     civilClaimants: transformCivilClaimants({
       civilClaimants: theCase.civilClaimants,
     }),
