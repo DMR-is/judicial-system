@@ -2770,3 +2770,109 @@ describe('CaseInterceptor - request-case canDefenderAppeal per defender', () => 
     ).toBe(true)
   })
 })
+
+describe('CaseInterceptor - openedByDefenderDate', () => {
+  const formerNationalId = '0303030303'
+  const firstOpened = new Date('2026-11-05T13:41:00Z')
+  const lastOpened = new Date('2026-11-06T09:12:00Z')
+
+  const openedBy = (defenderNationalId: string, created: Date) =>
+    ({
+      ...makeEventLog(DefendantEventType.OPENED_BY_DEFENDER, created),
+      nationalId: defenderNationalId,
+    } as unknown as DefendantEventLog)
+
+  const makeOpenedDefendant = (
+    defenderNationalId: string,
+    eventLogs: DefendantEventLog[],
+  ) => ({
+    ...makeDefendant(defenderNationalId, eventLogs),
+    toJSON: () => ({ defenderNationalId, eventLogs }),
+  })
+
+  const interceptFor = async (user: {
+    role: UserRole
+    nationalId: string
+    institution?: { type: InstitutionType }
+  }) => {
+    const interceptor = new CaseInterceptor({
+      findOriginalAncestorId: (theCase: { id: string }) =>
+        Promise.resolve(theCase.id),
+    } as unknown as CaseRepositoryService)
+
+    const theCase = makeCase(
+      [
+        makeOpenedDefendant(nationalId, [
+          openedBy(nationalId, lastOpened),
+          openedBy(nationalId, firstOpened),
+        ]),
+        makeOpenedDefendant(otherNationalId, [
+          openedBy(formerNationalId, firstOpened),
+        ]),
+      ],
+      CaseType.CUSTODY,
+    )
+
+    const result = (await firstValueFrom(
+      interceptor.intercept(
+        {
+          switchToHttp: () => ({
+            getRequest: () => ({ user: { currentUser: user } }),
+          }),
+        } as unknown as ExecutionContext,
+        { handle: () => of(theCase) } as unknown as CallHandler,
+      ),
+    )) as {
+      defendants: {
+        openedByDefenderDate?: Date
+        eventLogs: DefendantEventLog[]
+      }[]
+    }
+
+    return result.defendants
+  }
+
+  it.each([
+    {
+      role: UserRole.PROSECUTOR,
+      institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
+    },
+    {
+      role: UserRole.DISTRICT_COURT_JUDGE,
+      institution: { type: InstitutionType.DISTRICT_COURT },
+    },
+  ])(
+    "gives $role the first opening by each defendant's current defender",
+    async (user) => {
+      const defendants = await interceptFor({
+        ...user,
+        nationalId: '9999999999',
+      })
+
+      expect(
+        defendants.map((defendant) => defendant.openedByDefenderDate),
+      ).toEqual([firstOpened, undefined])
+    },
+  )
+
+  it.each([
+    { role: UserRole.DEFENDER, nationalId: otherNationalId },
+    {
+      role: UserRole.PRISON_SYSTEM_STAFF,
+      nationalId: '9999999999',
+      institution: { type: InstitutionType.PRISON_ADMIN },
+    },
+  ])('does not tell $role who has opened the case', async (user) => {
+    const defendants = await interceptFor(user)
+
+    expect(
+      defendants.map(({ openedByDefenderDate, eventLogs }) => ({
+        openedByDefenderDate,
+        eventLogs,
+      })),
+    ).toEqual([
+      { openedByDefenderDate: undefined, eventLogs: [] },
+      { openedByDefenderDate: undefined, eventLogs: [] },
+    ])
+  })
+})

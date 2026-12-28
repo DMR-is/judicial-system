@@ -35,12 +35,10 @@ import {
   indictmentCases,
   investigationCases,
   isCompletedCase,
-  isDefenceUser,
   isRequestCase,
   restrictionCases,
 } from '@judicial/judicial-system/types'
 
-import { nowFactory } from '../../factories'
 import { getDefendantsSentOnVerdict } from '../../formatters'
 import { defenderRule, prisonSystemStaffRule } from '../../guards'
 import { getOrCreateTransaction } from '../../middleware'
@@ -108,20 +106,13 @@ export class LimitedAccessCaseController {
   ): Promise<Case> {
     this.logger.debug(`Getting case ${caseId} by id`)
 
-    if (isDefenceUser(user) && !theCase.openedByDefender) {
-      const updated = await this.sequelize.transaction((transaction) =>
-        this.limitedAccessCaseService.update(
-          theCase,
-          { openedByDefender: nowFactory() },
-          user,
-          transaction,
-        ),
-      )
-
-      return updated
+    if (!this.limitedAccessCaseService.hasUnrecordedOpening(theCase, user)) {
+      return theCase
     }
 
-    return theCase
+    return this.sequelize.transaction((transaction) =>
+      this.limitedAccessCaseService.recordOpening(theCase, user, transaction),
+    )
   }
 
   // The rule decides from the user and the body, never from the case, so

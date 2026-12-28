@@ -5,7 +5,6 @@ import { useRouter } from 'next/router'
 import {
   Accordion,
   AccordionItem,
-  AlertMessage,
   Box,
   Button,
   Text,
@@ -14,7 +13,6 @@ import {
   DISTRICT_COURT_RESTRICTION_CASE_COURT_HEARING_ARRANGEMENTS_ROUTE,
   DISTRICT_COURT_RESTRICTION_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
 } from '@judicial/judicial-system/consts'
-import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   core,
   rcCourtOverview,
@@ -33,6 +31,7 @@ import {
   FormContext,
   FormFooter,
   InfoCard,
+  OpenedByDefenderAlert,
   PageHeader,
   PageLayout,
   PageTitle,
@@ -98,23 +97,7 @@ export const JudgeOverview = () => {
             />
           </Box>
         )}
-        {workingCase.openedByDefender && (
-          <Box marginBottom={5}>
-            <AlertMessage
-              title={rcCourtOverview.sections.openedByDefenderAlert.title}
-              message={formatMessage(
-                {
-                  id: rcCourtOverview.sections.openedByDefenderAlert.text,
-                  defaultMessage:
-                    rcCourtOverview.sections.openedByDefenderAlert.text,
-                },
-                { when: formatDate(workingCase.openedByDefender, 'PPPp') },
-              )}
-              type="info"
-              testid="alertMessageOpenedByDefender"
-            />
-          </Box>
-        )}
+        <OpenedByDefenderAlert workingCase={workingCase} />
         <PageTitle>
           {formatMessage(
             {

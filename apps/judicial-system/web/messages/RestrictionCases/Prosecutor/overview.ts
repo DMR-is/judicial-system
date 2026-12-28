@@ -4,10 +4,6 @@ export const rcOverview = {
     message:
       'Hægt er að breyta efni kröfunnar og bæta við rannsóknargögnum eftir að hún hefur verið send dómstól en til að breytingar skili sér í dómskjalið sem verður til hliðsjónar í þinghaldinu þarf að smella á Endursenda kröfu hér fyrir neðan.',
   },
-  openedByDefenderAlert: {
-    title: 'Mál opnað af verjanda',
-    text: 'Verjandi hefur opnað málið í Réttarvörslugátt {when}.',
-  },
   headingV3: 'Samantekt',
   sections: {
     modal: {

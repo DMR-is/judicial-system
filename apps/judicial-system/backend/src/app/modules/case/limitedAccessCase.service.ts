@@ -22,6 +22,7 @@ import {
   isRulingOrderWithoutDocument,
 } from '@judicial/judicial-system/types'
 
+import { nowFactory } from '../../factories'
 import { AppealAppointmentLetterService } from '../appeal-case/appealAppointmentLetter.service'
 import { isRequestSharedWithDefender } from '../defendant'
 import {
@@ -40,6 +41,8 @@ import {
   CivilClaimant,
   DateLog,
   Defendant,
+  DefendantEventLog,
+  DefendantEventLogRepositoryService,
 } from '../repository'
 import { PdfService } from './pdf.service'
 
@@ -57,6 +60,7 @@ export class LimitedAccessCaseService {
     private readonly pdfService: PdfService,
     private readonly fileService: FileService,
     private readonly caseRepositoryService: CaseRepositoryService,
+    private readonly defendantEventLogRepositoryService: DefendantEventLogRepositoryService,
     private readonly appealAppointmentLetterService: AppealAppointmentLetterService,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
@@ -218,6 +222,70 @@ export class LimitedAccessCaseService {
     // Return limited access case (read within transaction so we see the updated
     // row)
     return this.findById(theCase.id, { transaction, user })
+  }
+
+  // The defendants of a request case the user defends whose opening by the user
+  // is not on record. Access to a request case follows the defender registered
+  // on the defendant, whether or not the choice has been confirmed, and so does
+  // this. A victim's lawyer defends no defendant.
+  private getDefendantIdsWithUnrecordedOpening(
+    theCase: Case,
+    user: TUser,
+  ): string[] {
+    if (!isRequestCase(theCase.type)) {
+      return []
+    }
+
+    return (theCase.defendants ?? [])
+      .filter(
+        (defendant) =>
+          defendant.defenderNationalId === user.nationalId &&
+          !DefendantEventLog.getDateOpenedByDefender(
+            user.nationalId,
+            defendant.eventLogs,
+          ),
+      )
+      .map((defendant) => defendant.id)
+  }
+
+  hasUnrecordedOpening(theCase: Case, user: TUser): boolean {
+    return (
+      isDefenceUser(user) &&
+      (!theCase.openedByDefender ||
+        this.getDefendantIdsWithUnrecordedOpening(theCase, user).length > 0)
+    )
+  }
+
+  async recordOpening(
+    theCase: Case,
+    user: TUser,
+    transaction: Transaction,
+  ): Promise<Case> {
+    const defendantIds = this.getDefendantIdsWithUnrecordedOpening(
+      theCase,
+      user,
+    )
+
+    if (defendantIds.length > 0) {
+      await this.defendantEventLogRepositoryService.recordOpenedByDefender(
+        theCase.id,
+        defendantIds,
+        user,
+        { transaction },
+      )
+    }
+
+    // The case itself only keeps the first opening by any defence user
+    if (theCase.openedByDefender) {
+      return theCase
+    }
+
+    return this.update(
+      theCase,
+      { openedByDefender: nowFactory() },
+      user,
+      transaction,
+    )
   }
 
   private withUniqueZipEntryNames(

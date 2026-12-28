@@ -471,12 +471,20 @@ export const transformDefendants = ({
   defendants,
   indictmentRulingDecision,
   rulingDate,
+  user,
 }: {
   defendants?: Defendant[]
   indictmentRulingDecision?: CaseIndictmentRulingDecision
   rulingDate?: Date
+  user?: User
 }) => {
+  // Whether a defender has opened the case is for the prosecution and the
+  // district court only. One defender must not learn it about another.
+  const canSeeOpenedByDefender =
+    isProsecutionUser(user) || isDistrictCourtUser(user)
+
   return defendants?.map((defendant) => {
+    const defendantJson = defendant.toJSON()
     // Only the latest verdict is relevant
     const { verdicts, appealVerdicts } = defendant
     const verdict = verdicts?.[0]
@@ -519,7 +527,13 @@ export const transformDefendants = ({
         : undefined
 
     return {
-      ...defendant.toJSON(),
+      ...defendantJson,
+      eventLogs: canSeeOpenedByDefender
+        ? defendantJson.eventLogs
+        : defendantJson.eventLogs?.filter(
+            (eventLog: { eventType: DefendantEventType }) =>
+              eventLog.eventType !== DefendantEventType.OPENED_BY_DEFENDER,
+          ),
       policeCaseNumbers: defendant.policeCaseNumbers,
       ...(verdict
         ? {
@@ -561,6 +575,12 @@ export const transformDefendants = ({
         DefendantEventType.OPENED_BY_PRISON_ADMIN,
         defendant.eventLogs,
       ),
+      openedByDefenderDate: canSeeOpenedByDefender
+        ? DefendantEventLog.getDateOpenedByDefender(
+            defendant.defenderNationalId,
+            defendant.eventLogs,
+          )
+        : undefined,
       indictmentCancelledOrDismissedState,
       connectedCases: defendant.connectedCases ?? [],
     }
@@ -1091,6 +1111,7 @@ const transformCase = (
             // deadlines never fall back to a ruling date the user is not
             // presented with.
             rulingDate: stateOverride.rulingDate ?? theCase.rulingDate,
+            user,
           }),
           defenceRepresentedDefendantIds,
           Boolean(
@@ -1104,6 +1125,7 @@ const transformCase = (
           // deadlines never fall back to a ruling date the user is not
           // presented with.
           rulingDate: stateOverride.rulingDate ?? theCase.rulingDate,
+          user,
         })
 
   return {

@@ -1,11 +1,9 @@
 import { useCallback, useContext, useState } from 'react'
-import { useIntl } from 'react-intl'
 import router from 'next/router'
 
 import {
   Accordion,
   AccordionItem,
-  AlertMessage,
   Box,
   Button,
   Text,
@@ -14,7 +12,6 @@ import {
   DISTRICT_COURT_INVESTIGATION_CASE_COURT_HEARING_ARRANGEMENTS_ROUTE,
   DISTRICT_COURT_INVESTIGATION_CASE_RECEPTION_AND_ASSIGNMENT_ROUTE,
 } from '@judicial/judicial-system/consts'
-import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   core,
   icCourtOverview,
@@ -32,6 +29,7 @@ import {
   FormContext,
   FormFooter,
   InfoCard,
+  OpenedByDefenderAlert,
   PageHeader,
   PageLayout,
   PageTitle,
@@ -56,7 +54,6 @@ import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.cs
 const Overview = () => {
   const { workingCase, setWorkingCase, isLoadingWorkingCase, caseNotFound } =
     useContext(FormContext)
-  const { formatMessage } = useIntl()
 
   const { user } = useContext(UserContext)
   const { uploadState } = useCourtUpload(workingCase, setWorkingCase)
@@ -95,25 +92,7 @@ const Overview = () => {
             />
           </Box>
         )}
-        {workingCase.openedByDefender && (
-          <Box marginBottom={5}>
-            <AlertMessage
-              title={icCourtOverview.sections.openedByDefenderAlert.title}
-              message={formatMessage(
-                {
-                  id: icCourtOverview.sections.openedByDefenderAlert.text,
-                  defaultMessage:
-                    icCourtOverview.sections.openedByDefenderAlert.text,
-                },
-                {
-                  when: formatDate(workingCase.openedByDefender, 'PPPp'),
-                },
-              )}
-              type="info"
-              testid="alertMessageOpenedByDefender"
-            />
-          </Box>
-        )}
+        <OpenedByDefenderAlert workingCase={workingCase} />
         <PageTitle>Yfirlit kröfu um rannsóknarheimild</PageTitle>
         <CourtCaseInfo workingCase={workingCase} />
         {workingCase.state === CaseState.RECEIVED &&
