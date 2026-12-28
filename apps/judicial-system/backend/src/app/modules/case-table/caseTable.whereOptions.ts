@@ -86,6 +86,7 @@ import {
   publicProsecutionOfficeIndictmentsRequestedAppealWhereOptions,
   publicProsecutionOfficeIndictmentsReviewedWhereOptions,
   publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions,
+  publicProsecutionOfficeIndictmentsSupremeCourtWhereOptions,
 } from './whereOptions/publicProsecutionOffice'
 import { CaseAccessOptions, CaseWhereOptions } from './caseTable.types'
 
@@ -197,6 +198,8 @@ export const caseTableWhereOptions: Record<
     publicProsecutionOfficeIndictmentsAcquittedWhereOptions,
   [CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REQUESTED_APPEAL]:
     publicProsecutionOfficeIndictmentsRequestedAppealWhereOptions,
+  [CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SUPREME_COURT]:
+    publicProsecutionOfficeIndictmentsSupremeCourtWhereOptions,
   [CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_CLOSED_WITHOUT_ENFORCEMENT]:
     publicProsecutionOfficeIndictmentsClosedWithoutEnforcementWhereOptions,
   [CaseTableType.PROSECUTION_REQUEST_CASES_IN_PROGRESS]:

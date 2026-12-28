@@ -108,3 +108,28 @@ export const isAcquittedByPublicProsecutionOffice = (
     isAppealVerdictAcquitted:
       defendant.appealVerdicts?.[0]?.isAcquittedByPublicProsecutionOffice,
   })
+
+// Whether the public prosecution office has marked the court of appeals verdict
+// on the defendant as appealed to the supreme court.
+export const isAppealedToSupremeCourt = (
+  defendant: Pick<Defendant, 'appealVerdicts'>,
+): boolean => Boolean(defendant.appealVerdicts?.[0]?.appealDate)
+
+// Whether the office may register or remove an appeal of the court of appeals
+// verdict to the supreme court. Only where that verdict is the one that counts
+// for the defendant. An appeal is not registered on a verdict that has been
+// sent for enforcement or closed without it, but one already registered can
+// always be removed.
+export const canUpdateSupremeCourtAppeal = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  defendant: Pick<
+    Defendant,
+    | 'id'
+    | 'appealVerdicts'
+    | 'isSentToPrisonAdmin'
+    | 'isClosedWithoutEnforcement'
+  >,
+): boolean =>
+  isAppealVerdictInEffectForDefendant(workingCase, defendant) &&
+  (isAppealedToSupremeCourt(defendant) ||
+    (!defendant.isSentToPrisonAdmin && !defendant.isClosedWithoutEnforcement))

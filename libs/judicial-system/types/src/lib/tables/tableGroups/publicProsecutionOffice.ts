@@ -59,6 +59,13 @@ const publicProsecutionOfficeIndictmentsTableGroup = {
       includeCounter: true,
     },
     {
+      type: CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SUPREME_COURT,
+      route: 'haestirettur',
+      title: 'Hæstiréttur',
+      description:
+        'Mál sem skotið hefur verið til Hæstaréttar með áfrýjun eða kæru.',
+    },
+    {
       type: CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_CLOSED_WITHOUT_ENFORCEMENT,
       route: 'lokid-an-fullnustu',
       title: 'Lokið án fullnustu',

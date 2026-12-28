@@ -55,6 +55,7 @@ query Case($input: CaseQueryInput!) {
         serviceDecisionConfirmedDate
         externalPoliceDocumentId
         appealDecision
+        appealDate
         serviceInformationForDefendant
         servedBy
         comment

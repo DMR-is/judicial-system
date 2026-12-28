@@ -1850,10 +1850,10 @@ const indictmentReviewDecision: CaseTableCellGenerator<TagGroupValue> = {
 // Each fetches the appeal state itself: the row only carries the appeal if the
 // state says it is completed.
 
-// The type and the service state are about the defendant's own verdict, and a
-// co-defendant who is not party to the appeal keeps the district court
-// verdict - see isAppealVerdictInEffect. Their row is on the office's lists
-// for that verdict, so these two columns answer from the appeal only where
+// The type, the ruling date and the service state are about the defendant's own
+// verdict, and a co-defendant who is not party to the appeal keeps the district
+// court verdict - see isAppealVerdictInEffect. Their row is on the office's
+// lists for that verdict, so these columns answer from the appeal only where
 // the court of appeals verdict is in effect for a defendant of the row. The
 // office's lists have a row per defendant.
 const isCourtOfAppealsVerdictInEffect = (c: CaseTableRowCase): boolean =>
@@ -1888,6 +1888,26 @@ const rulingTypeAfterVerdictAppeal: CaseTableCellGenerator<TagValue> = {
         return generateCell()
     }
   },
+}
+
+// The date the court of appeals recorded for its conclusion.
+const rulingDateAfterVerdictAppeal: CaseTableCellGenerator<StringValue> = {
+  ...rulingDate,
+  includes: {
+    defendants: { attributes: [] },
+    verdictAppealCase: {
+      attributes: ['appealState', 'appealRulingDate'],
+      includes: {
+        appealEventLogs: {
+          attributes: ['eventType', 'defendantId', 'userRole', 'created'],
+        },
+      },
+    },
+  },
+  generate: (c: CaseTableRowCase, user: TUser): CaseTableCell<StringValue> =>
+    c.completedVerdictAppeal && isCourtOfAppealsVerdictInEffect(c)
+      ? generateDate(c.completedVerdictAppeal.appealRulingDate)
+      : rulingDate.generate(c, user),
 }
 
 // Service of the court of appeals verdict, as the public prosecution office
@@ -2131,6 +2151,7 @@ export const caseTableCellGenerators: Record<
   latestAppealCaseNumber,
   caseNumberAfterVerdictAppeal,
   rulingTypeAfterVerdictAppeal,
+  rulingDateAfterVerdictAppeal,
   subpoenaServiceStateAfterVerdictAppeal,
   indictmentReviewerAfterVerdictAppeal,
   indictmentAppealDeadlineAfterVerdictAppeal,

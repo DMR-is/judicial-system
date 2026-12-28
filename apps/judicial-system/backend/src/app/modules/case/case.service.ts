@@ -2437,9 +2437,10 @@ export class CaseService {
         ]),
       )
 
-      // A reopened case is reviewed afresh, so the office's record of an
-      // acquittal on the court of appeals verdict does not carry over.
-      await this.appealVerdictRepositoryService.clearAcquittalForCase(
+      // A reopened case is reviewed afresh, so the office's records of an
+      // acquittal on the court of appeals verdict and of its appeal to the
+      // supreme court do not carry over.
+      await this.appealVerdictRepositoryService.clearOfficeRecordsForCase(
         theCase.id,
         { transaction },
       )
@@ -2683,11 +2684,12 @@ export class CaseService {
         ),
       )
 
-      // The appeal verdict rows are kept, but an acquittal recorded against
-      // the verdicts just deleted must not survive on them. This is a
-      // safeguard: a case with a completed verdict appeal only gets here after
-      // being reopened, and reopening has already cleared the record.
-      await this.appealVerdictRepositoryService.clearAcquittalForCase(
+      // The appeal verdict rows are kept, but an acquittal or a supreme court
+      // appeal the office recorded before the verdicts were deleted must not
+      // survive on them. This is a safeguard: a case with a completed verdict
+      // appeal only gets here after being reopened, and reopening has already
+      // cleared the records.
+      await this.appealVerdictRepositoryService.clearOfficeRecordsForCase(
         theCase.id,
         { transaction },
       )

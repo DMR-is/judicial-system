@@ -28,6 +28,7 @@ import {
   SyncAppealVerdictServiceStatusesInput,
   UpdateAppealVerdictAcquittalInput,
   UpdateAppealVerdictInput,
+  UpdateAppealVerdictSupremeCourtAppealInput,
 } from './dto/appealVerdict.input'
 import { AppealVerdict } from './models/appealVerdict.model'
 
@@ -155,6 +156,31 @@ export class AppealVerdictResolver {
       this.backendService.updateAppealVerdictAcquittal(caseId, defendantId, {
         isAcquittedByPublicProsecutionOffice,
       }),
+      defendantId,
+    )
+  }
+
+  @Mutation(() => AppealVerdict, { nullable: true })
+  updateAppealVerdictSupremeCourtAppeal(
+    @Args('input', { type: () => UpdateAppealVerdictSupremeCourtAppealInput })
+    input: UpdateAppealVerdictSupremeCourtAppealInput,
+    @CurrentGraphQlUser() user: User,
+  ): Promise<AppealVerdict> {
+    // Not behind INDICTMENT_APPEAL, like the acquittal above: the card offers
+    // the action for appeal-routed defendants while the feature is hidden.
+    this.logger.debug(
+      `Updating the supreme court appeal of the COA verdict of defendant ${input.defendantId} of case ${input.caseId}`,
+    )
+    const { caseId, defendantId, isAppealedToSupremeCourt } = input
+
+    return this.auditTrailService.audit(
+      user.id,
+      AuditedAction.UPDATE_APPEAL_VERDICT_SUPREME_COURT_APPEAL,
+      this.backendService.updateAppealVerdictSupremeCourtAppeal(
+        caseId,
+        defendantId,
+        { isAppealedToSupremeCourt },
+      ),
       defendantId,
     )
   }

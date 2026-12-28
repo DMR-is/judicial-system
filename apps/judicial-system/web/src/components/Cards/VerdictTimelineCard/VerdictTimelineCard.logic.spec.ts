@@ -20,6 +20,7 @@ import {
 
 import {
   canRegisterVerdictAppeal,
+  canUpdateSupremeCourtAppeal,
   canWithdrawVerdictAppeal,
   isAcquittedByPublicProsecutionOffice,
   isAfterVerdictAppealDeadline,
@@ -454,6 +455,59 @@ describe('VerdictTimelineCard.logic', () => {
       expect(
         isAcquittedByPublicProsecutionOffice(workingCase, defendant(true)),
       ).toBe(true)
+    })
+
+    // An appeal to the supreme court is registered on a court of appeals
+    // verdict still in the hands of the office, and can always be removed.
+    it.each<[boolean, string, Partial<Defendant>, string]>([
+      [true, 'a party to the appeal', {}, 'defendant_id'],
+      [false, 'a co-defendant not party to it', {}, 'other_defendant_id'],
+      [
+        false,
+        'a defendant sent for enforcement',
+        { isSentToPrisonAdmin: true },
+        'defendant_id',
+      ],
+      [
+        false,
+        'a defendant closed without enforcement',
+        { isClosedWithoutEnforcement: true },
+        'defendant_id',
+      ],
+      [
+        true,
+        'a marked defendant sent for enforcement',
+        {
+          isSentToPrisonAdmin: true,
+          appealVerdicts: [
+            { id: 'appeal_verdict_id', appealDate: '2026-11-01T10:00:00.000Z' },
+          ],
+        },
+        'defendant_id',
+      ],
+    ])(
+      'answers %s to updating a supreme court appeal for %s',
+      (expected, _, overrides, appellantId) => {
+        expect(
+          canUpdateSupremeCourtAppeal(
+            withAppeal(AppealCaseState.COMPLETED, [
+              appealedBy(appellantId, UserRole.DEFENDER),
+            ]),
+            { id: 'defendant_id', ...overrides },
+          ),
+        ).toBe(expected)
+      },
+    )
+
+    it('does not offer a supreme court appeal before the appeal is completed', () => {
+      expect(
+        canUpdateSupremeCourtAppeal(
+          withAppeal(AppealCaseState.RECEIVED, [
+            appealedBy('defendant_id', UserRole.DEFENDER),
+          ]),
+          { id: 'defendant_id' },
+        ),
+      ).toBe(false)
     })
   })
 })

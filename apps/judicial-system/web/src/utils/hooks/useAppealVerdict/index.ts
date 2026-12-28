@@ -6,6 +6,7 @@ import type {
   AppealVerdict,
   UpdateAppealVerdictAcquittalInput,
   UpdateAppealVerdictInput,
+  UpdateAppealVerdictSupremeCourtAppealInput,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
@@ -14,6 +15,7 @@ import { useConfirmAppealVerdictServiceDecisionMutation } from './confirmAppealV
 import { useSyncAppealVerdictServiceStatusesMutation } from './syncAppealVerdictServiceStatuses.generated'
 import { useUpdateAppealVerdictMutation } from './updateAppealVerdict.generated'
 import { useUpdateAppealVerdictAcquittalMutation } from './updateAppealVerdictAcquittal.generated'
+import { useUpdateAppealVerdictSupremeCourtAppealMutation } from './updateAppealVerdictSupremeCourtAppeal.generated'
 
 export type UpdateAppealVerdictResult =
   | { kind: 'ok'; appealVerdict: AppealVerdict; superseded?: boolean }
@@ -25,7 +27,7 @@ export type UpdateAppealVerdictResult =
 const setDefendantAppealVerdict = (
   appealVerdict: Pick<
     AppealVerdict,
-    'id' | 'defendantId' | 'isAcquittedByPublicProsecutionOffice'
+    'id' | 'defendantId' | 'isAcquittedByPublicProsecutionOffice' | 'appealDate'
   >,
   setWorkingCase: Dispatch<SetStateAction<WorkingCase>>,
 ) =>
@@ -70,6 +72,12 @@ const useAppealVerdict = () => {
   // table membership queries - the breadcrumbs - must be refetched.
   const [updateAppealVerdictAcquittalMutation] =
     useUpdateAppealVerdictAcquittalMutation({
+      refetchQueries: ['CaseTableMembership'],
+    })
+
+  // So does the mark of an appeal to the supreme court.
+  const [updateAppealVerdictSupremeCourtAppealMutation] =
+    useUpdateAppealVerdictSupremeCourtAppealMutation({
       refetchQueries: ['CaseTableMembership'],
     })
 
@@ -314,6 +322,30 @@ const useAppealVerdict = () => {
     [updateAppealVerdictAcquittal],
   )
 
+  const setAndSendAppealVerdictSupremeCourtAppealToServer = useCallback(
+    async (
+      input: UpdateAppealVerdictSupremeCourtAppealInput,
+      setWorkingCase: Dispatch<SetStateAction<WorkingCase>>,
+    ) => {
+      try {
+        const { data } = await updateAppealVerdictSupremeCourtAppealMutation({
+          variables: { input },
+        })
+        const appealVerdict = data?.updateAppealVerdictSupremeCourtAppeal
+
+        if (appealVerdict) {
+          setDefendantAppealVerdict(appealVerdict, setWorkingCase)
+        }
+
+        return Boolean(appealVerdict)
+      } catch {
+        toast.error('Upp kom villa við að uppfæra dóm Landsréttar')
+        return false
+      }
+    },
+    [updateAppealVerdictSupremeCourtAppealMutation],
+  )
+
   return {
     updateAppealVerdict,
     syncAppealVerdictServiceStatuses,
@@ -321,6 +353,7 @@ const useAppealVerdict = () => {
     clearAppealVerdictServiceDecisionConfirmation,
     updateAppealVerdictAcquittal,
     setAndSendAppealVerdictAcquittalToServer,
+    setAndSendAppealVerdictSupremeCourtAppealToServer,
     seedConfirmedAppealVerdict,
     getConfirmedAppealVerdict,
     isUpdatingAppealVerdict: pendingUpdateCount > 0,

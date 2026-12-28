@@ -16,7 +16,9 @@ import {
 import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
 
 import {
+  canUpdateSupremeCourtAppeal,
   isAcquittedByPublicProsecutionOffice,
+  isAppealedToSupremeCourt,
   isAppealVerdictInEffectForDefendant,
 } from './VerdictTimelineCard.logic'
 
@@ -31,6 +33,7 @@ interface VerdictEnforcementActions {
   closeWithoutEnforcement?: ContextMenuItem
   acquittal?: ContextMenuItem
   appealPermission?: ContextMenuItem
+  supremeCourtAppeal?: ContextMenuItem
   // The confirmation modals the items above open. Render it beside the card.
   modal: ReactNode
 }
@@ -40,7 +43,8 @@ interface VerdictEnforcementActions {
  * defendant's verdict once it is in force, shared by the district court and
  * Court of Appeals verdict cards: registering it in LÖKE, closing the case
  * without enforcement, revoking it from the prison administration,
- * registering an acquittal and registering a request for leave to appeal.
+ * registering an acquittal, registering a request for leave to appeal and
+ * registering an appeal to the supreme court.
  */
 const useVerdictEnforcementActions = (
   defendant: Defendant,
@@ -50,7 +54,10 @@ const useVerdictEnforcementActions = (
   const { setAndSendDefendantToServer, updateDefendant, isUpdatingDefendant } =
     useDefendants()
   const { setAndSendVerdictToServer } = useVerdict()
-  const { setAndSendAppealVerdictAcquittalToServer } = useAppealVerdict()
+  const {
+    setAndSendAppealVerdictAcquittalToServer,
+    setAndSendAppealVerdictSupremeCourtAppealToServer,
+  } = useAppealVerdict()
 
   const isFine =
     workingCase.indictmentRulingDecision === CaseIndictmentRulingDecision.FINE
@@ -135,6 +142,27 @@ const useVerdictEnforcementActions = (
                 defendantId: defendant.id,
                 defendantHasRequestedAppeal:
                   !verdict?.defendantHasRequestedAppeal,
+              },
+              setWorkingCase,
+            )
+          },
+        }
+      : undefined
+
+  const isMarkedAsAppealed = isAppealedToSupremeCourt(defendant)
+
+  const supremeCourtAppeal: ContextMenuItem | undefined =
+    canUpdateSupremeCourtAppeal(workingCase, defendant)
+      ? {
+          title: `${
+            isMarkedAsAppealed ? 'Afskrá' : 'Skrá'
+          } áfrýjun til Hæstaréttar`,
+          onClick: () => {
+            setAndSendAppealVerdictSupremeCourtAppealToServer(
+              {
+                caseId: workingCase.id,
+                defendantId: defendant.id,
+                isAppealedToSupremeCourt: !isMarkedAsAppealed,
               },
               setWorkingCase,
             )
@@ -230,6 +258,7 @@ const useVerdictEnforcementActions = (
     closeWithoutEnforcement,
     acquittal,
     appealPermission,
+    supremeCourtAppeal,
     modal,
   }
 }

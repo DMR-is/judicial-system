@@ -126,6 +126,24 @@ export const publicProsecutionOfficeIndictmentsRequestedAppeal: CaseTable = {
   ),
 }
 
+const publicProsecutionOfficeIndictmentsSupremeCourtColumnKeys: CaseTableColumnKey[] =
+  [
+    'caseNumberAfterVerdictAppeal',
+    'defendants',
+    'rulingTypeAfterVerdictAppeal',
+    'rulingDateAfterVerdictAppeal',
+    'subpoenaServiceStateAfterVerdictAppeal',
+  ]
+
+export const publicProsecutionOfficeIndictmentsSupremeCourt: CaseTable = {
+  title: 'Hæstiréttur',
+  hasMyCasesFilter: false,
+  columnKeys: publicProsecutionOfficeIndictmentsSupremeCourtColumnKeys,
+  columns: pickColumns(
+    publicProsecutionOfficeIndictmentsSupremeCourtColumnKeys,
+  ),
+}
+
 const publicProsecutionOfficeIndictmentsClosedWithoutEnforcementColumnKeys: CaseTableColumnKey[] =
   ['caseNumber', 'defendants', 'rulingType', 'closedWithoutEnforcementDate']
 

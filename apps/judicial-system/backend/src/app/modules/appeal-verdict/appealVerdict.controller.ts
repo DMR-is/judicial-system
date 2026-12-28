@@ -43,6 +43,7 @@ import { CurrentDefendant, DefendantExistsGuard } from '../defendant'
 import { AppealVerdict, Case, Defendant } from '../repository'
 import { UpdateAppealVerdictDto } from './dto/updateAppealVerdict.dto'
 import { UpdateAppealVerdictAcquittalDto } from './dto/updateAppealVerdictAcquittal.dto'
+import { UpdateAppealVerdictSupremeCourtAppealDto } from './dto/updateAppealVerdictSupremeCourtAppeal.dto'
 import { CurrentAppealVerdict } from './guards/appealVerdict.decorator'
 import { DefendantAppealVerdictExistsGuard } from './guards/defendantAppealVerdictExists.guard'
 import { AppealVerdictService } from './appealVerdict.service'
@@ -209,6 +210,44 @@ export class AppealVerdictController {
       theCase,
       defendantId,
       dto.isAcquittedByPublicProsecutionOffice,
+      transaction,
+    )
+  }
+
+  // Records whether the court of appeals verdict on the defendant has been
+  // appealed to the supreme court. Only the public prosecution office keeps
+  // this record.
+  @UseGuards(
+    CaseExistsForUpdateGuard,
+    new CaseTypeGuard(indictmentCases),
+    CaseWriteGuard,
+    DefendantExistsGuard,
+    CaseCompletedGuard,
+  )
+  @RolesRules(publicProsecutorStaffRule)
+  @Patch('defendant/:defendantId/supremeCourtAppeal')
+  @ApiOkResponse({
+    type: AppealVerdict,
+    description:
+      'Records whether the court of appeals verdict on the defendant has been appealed to the supreme court. The body is empty when no appeal was recorded and there is none to remove',
+  })
+  async updateSupremeCourtAppeal(
+    @Param('caseId') caseId: string,
+    @Param('defendantId') defendantId: string,
+    @CurrentCase() theCase: Case,
+    @CurrentDefendant() defendant: Defendant,
+    @Body() dto: UpdateAppealVerdictSupremeCourtAppealDto,
+  ): Promise<AppealVerdict | null> {
+    this.logger.debug(
+      `Updating the supreme court appeal of the COA verdict of defendant ${defendantId} of case ${caseId}`,
+    )
+
+    const transaction = await getOrCreateTransaction(this.sequelize)
+
+    return this.appealVerdictService.updateSupremeCourtAppeal(
+      theCase,
+      defendant,
+      dto.isAppealedToSupremeCourt,
       transaction,
     )
   }

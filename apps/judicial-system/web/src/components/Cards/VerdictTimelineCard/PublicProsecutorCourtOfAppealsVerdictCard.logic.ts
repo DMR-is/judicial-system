@@ -12,7 +12,10 @@ import {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
-import { isAcquittedByPublicProsecutionOffice } from './VerdictTimelineCard.logic'
+import {
+  isAcquittedByPublicProsecutionOffice,
+  isAppealedToSupremeCourt,
+} from './VerdictTimelineCard.logic'
 
 /**
  * Whether the Court of Appeals' verdict has been served on the defendant.
@@ -35,7 +38,8 @@ export const isCourtOfAppealsVerdictServed = (
  * verdict card, the office waits for one of two things: the public prosecution
  * accepting the verdict, or the verdict being served on the defendant while
  * the public prosecution has yet to decide. A verdict the public prosecution
- * wants leave to appeal to the Supreme Court is never sent, served or not.
+ * wants leave to appeal to the Supreme Court is never sent, served or not, and
+ * neither is one that has been appealed there.
  * And as on the district court card, not for a defendant acquitted on the
  * verdict that counts for them, one who has asked for leave to appeal, or one
  * already sent or closed without enforcement.
@@ -54,6 +58,7 @@ export const canSendCourtOfAppealsVerdictToPrisonAdmin = (
 ): boolean =>
   !isAcquittedByPublicProsecutionOffice(workingCase, defendant) &&
   !defendant.verdict?.defendantHasRequestedAppeal &&
+  !isAppealedToSupremeCourt(defendant) &&
   !defendant.isSentToPrisonAdmin &&
   !defendant.isClosedWithoutEnforcement &&
   defendant.appealVerdictReviewDecision !==
@@ -125,6 +130,12 @@ export const getPublicProsecutorCourtOfAppealsVerdictItems = (
       text: `Afstaða dómfellda: ${getVerdictAppealDecision(
         appealVerdict.appealDecision,
       )}`,
+    })
+  }
+
+  if (appealVerdict?.appealDate) {
+    items.push({
+      text: `Áfrýjað til Hæstaréttar ${formatDate(appealVerdict.appealDate)}`,
     })
   }
 

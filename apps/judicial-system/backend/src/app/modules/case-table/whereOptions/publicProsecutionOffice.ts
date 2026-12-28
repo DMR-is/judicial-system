@@ -70,14 +70,33 @@ const courtOfAppealsVerdictIsAcquittal = {
   ],
 }
 
-// The public prosecution has accepted the court of appeals verdict, and it is
-// not an acquittal: what is left is to enforce it, once its appeal window has
-// closed. The reviewed list holds such a defendant while the window is open
-// and the list of expired appeal periods from then on.
+// The office has marked the court of appeals verdict on this defendant as
+// appealed to the supreme court. The defendant is then in the supreme court
+// list, and not in the lists that ask what is to be done about the court of
+// appeals verdict. Whether that verdict is in effect is asked beside this
+// wherever it is read: the mark stays on the record if a completed appeal is
+// reopened.
+//
+// The negation is written into the literal, as in ./conditions: Sequelize
+// drops an Op.not that is put around a bare literal, without a word.
+const buildAppealedToSupremeCourtCondition = (isAppealed: boolean) =>
+  literal(`${isAppealed ? '' : 'NOT '}EXISTS (
+  SELECT 1
+  FROM appeal_verdict
+  WHERE appeal_verdict.defendant_id = "defendants".id
+    AND appeal_verdict.appeal_date IS NOT NULL
+)`)
+
+// The public prosecution has accepted the court of appeals verdict, it is not
+// an acquittal and it has not been appealed to the supreme court: what is left
+// is to enforce it, once its appeal window has closed. The reviewed list holds
+// such a defendant while the window is open and the list of expired appeal
+// periods from then on.
 const courtOfAppealsVerdictAwaitsEnforcement = {
   [Op.and]: [
     afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
     { [Op.not]: courtOfAppealsVerdictIsAcquittal },
+    buildAppealedToSupremeCourtCondition(false),
   ],
 }
 
@@ -523,7 +542,8 @@ export const publicProsecutionOfficeIndictmentsAppealedWhereOptions =
 // own round. Until the prosecutor who argued the appeal has decided on the
 // court of appeals verdict the defendant is in review only, and one the
 // public prosecution asks for leave to appeal is in the leave to appeal list
-// only.
+// only. An acquittal appealed to the supreme court is in the supreme court
+// list instead.
 export const publicProsecutionOfficeIndictmentsAcquittedWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -558,6 +578,7 @@ export const publicProsecutionOfficeIndictmentsAcquittedWhereOptions =
               [Op.and]: [
                 afterVerdictAppeal(AppealVerdictReviewDecision.ACCEPT),
                 courtOfAppealsVerdictIsAcquittal,
+                buildAppealedToSupremeCourtCondition(false),
               ],
             },
           ],
@@ -586,6 +607,21 @@ export const publicProsecutionOfficeIndictmentsClosedWithoutEnforcementWhereOpti
     displayCases: expandCasesWithDefendants,
   })
 
+// Waiting for an answer to a request for leave to appeal. A request the office
+// registers for the defendant is kept on the district court verdict in both
+// rounds, so what it is about follows from the verdict that counts:
+// - in the district court round it counts while that verdict is not appealed;
+// - once the court of appeals verdict is in effect it is about that verdict.
+//   The appeal date on the district court verdict is then not asked: it is
+//   what the defendant's own appeal to the court of appeals left behind.
+// The public prosecution's own request is its decision on the court of appeals
+// verdict.
+//
+// Each defendant is judged by their own round. A co-defendant the completed
+// verdict appeal did not concern stays on the list for their request about the
+// district court verdict, while one it did concern is let go once the court of
+// appeals verdict has been appealed to the supreme court, whoever asked for
+// leave.
 export const publicProsecutionOfficeIndictmentsRequestedAppealWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -597,25 +633,77 @@ export const publicProsecutionOfficeIndictmentsRequestedAppealWhereOptions =
             { is_closed_without_enforcement: { [Op.not]: true } },
             {
               [Op.or]: [
-                literal(`EXISTS (
-                  SELECT 1
-                  FROM verdict
-                  WHERE verdict.defendant_id = defendants.id
-                    AND verdict.defendant_has_requested_appeal = TRUE
-                    AND verdict.appeal_date IS NULL
-                    AND verdict.created = (
-                        SELECT MAX(v2.created)
-                        FROM verdict v2
-                        WHERE v2.defendant_id = defendants.id
-                    )
-                )`),
-                // The public prosecution asks for leave to appeal the court
-                // of appeals verdict.
-                afterVerdictAppeal(
-                  AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
-                ),
+                {
+                  [Op.and]: [
+                    literal(`EXISTS (
+                      SELECT 1
+                      FROM verdict
+                      WHERE verdict.defendant_id = defendants.id
+                        AND verdict.defendant_has_requested_appeal = TRUE
+                        AND verdict.appeal_date IS NULL
+                        AND verdict.created = (
+                            SELECT MAX(v2.created)
+                            FROM verdict v2
+                            WHERE v2.defendant_id = defendants.id
+                        )
+                    )`),
+                    buildAppealVerdictInEffectCondition(false),
+                  ],
+                },
+                {
+                  [Op.and]: [
+                    buildAppealVerdictInEffectCondition(true),
+                    literal(`EXISTS (
+                      SELECT 1
+                      FROM verdict
+                      WHERE verdict.defendant_id = "defendants".id
+                        AND verdict.defendant_has_requested_appeal = TRUE
+                        AND verdict.created = (
+                          SELECT MAX(v2.created)
+                          FROM verdict v2
+                          WHERE v2.defendant_id = "defendants".id
+                        )
+                    )`),
+                    buildAppealedToSupremeCourtCondition(false),
+                  ],
+                },
+                {
+                  [Op.and]: [
+                    afterVerdictAppeal(
+                      AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+                    ),
+                    buildAppealedToSupremeCourtCondition(false),
+                  ],
+                },
               ],
             },
+          ],
+        },
+      },
+    },
+    where: {
+      [Op.and]: [
+        publicProsecutionOfficeIndictmentsAccessWhereOptions,
+        { indictment_reviewer_id: { [Op.not]: null } },
+      ],
+    },
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
+  })
+
+// The court of appeals verdict on the defendant has been appealed to the
+// supreme court. The list is where the case is kept meanwhile, so nothing is
+// asked about how the verdict was reviewed or served.
+export const publicProsecutionOfficeIndictmentsSupremeCourtWhereOptions =
+  (): CaseWhereOptions => ({
+    includes: {
+      defendants: {
+        attributes: [],
+        required: true,
+        where: {
+          [Op.and]: [
+            { is_closed_without_enforcement: { [Op.not]: true } },
+            buildAppealVerdictInEffectCondition(true),
+            buildAppealedToSupremeCourtCondition(true),
           ],
         },
       },

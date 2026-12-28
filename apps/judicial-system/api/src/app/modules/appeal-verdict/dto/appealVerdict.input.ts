@@ -86,3 +86,18 @@ export class UpdateAppealVerdictAcquittalInput {
   @Field(() => Boolean)
   readonly isAcquittedByPublicProsecutionOffice!: boolean
 }
+
+@InputType()
+export class UpdateAppealVerdictSupremeCourtAppealInput {
+  @Allow()
+  @Field(() => ID)
+  readonly caseId!: string
+
+  @Allow()
+  @Field(() => ID)
+  readonly defendantId!: string
+
+  @IsBoolean()
+  @Field(() => Boolean)
+  readonly isAppealedToSupremeCourt!: boolean
+}

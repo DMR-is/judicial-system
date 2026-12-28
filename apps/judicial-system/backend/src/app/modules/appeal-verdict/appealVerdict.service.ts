@@ -32,6 +32,7 @@ import {
   VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
+import { nowFactory } from '../../factories'
 import { getCaseFileHash } from '../../formatters'
 import { queueMessagesAfterCommit, registerAfterCommit } from '../../middleware'
 import {
@@ -43,6 +44,7 @@ import { FileService } from '../file'
 import { LawyerRegistryService } from '../lawyer-registry/lawyerRegistry.service'
 import { isFileTooLargeForPolice, PoliceService } from '../police'
 import {
+  AppealCase,
   AppealVerdict,
   AppealVerdictRepositoryService,
   Case,
@@ -56,7 +58,8 @@ import { UpdateAppealVerdictDto } from './dto/updateAppealVerdict.dto'
 import { DeliverResponse } from './models/deliver.response'
 
 // A NOT_APPLICABLE row must record the defendant's appeal decision before it
-// can be confirmed. An acquittal-only row has no service decision yet.
+// can be confirmed. A row created to record an acquittal or an appeal to the
+// supreme court has no service decision yet.
 const isServiceDecisionComplete = (appealVerdict: AppealVerdict): boolean => {
   switch (appealVerdict.serviceRequirement) {
     case ServiceRequirement.REQUIRED:
@@ -122,15 +125,12 @@ export class AppealVerdictService {
     )
   }
 
-  // Records whether the court of appeals verdict acquitted the defendant. The
-  // record is independent of the verdict's service, so it may create the row
-  // before a service decision exists and stays writable after it is sent.
-  async updateAcquittal(
+  // The verdict appeal behind a court of appeals verdict the office is about to
+  // record something on: completed, and with the defendant as a party to it.
+  private getCompletedVerdictAppeal(
     theCase: Case,
     defendantId: string,
-    isAcquittedByPublicProsecutionOffice: boolean,
-    transaction: Transaction,
-  ): Promise<AppealVerdict | null> {
+  ): AppealCase {
     const appealCase = theCase.verdictAppealCase
 
     if (!appealCase) {
@@ -141,7 +141,7 @@ export class AppealVerdictService {
 
     if (appealCase.appealState !== AppealCaseState.COMPLETED) {
       throw new BadRequestException(
-        `Verdict appeal case ${appealCase.id} must be completed before an acquittal can be recorded on the COA verdict`,
+        `Verdict appeal case ${appealCase.id} must be completed before anything can be recorded on the COA verdict`,
       )
     }
 
@@ -152,6 +152,20 @@ export class AppealVerdictService {
         `Defendant ${defendantId} is not a party to verdict appeal case ${appealCase.id}`,
       )
     }
+
+    return appealCase
+  }
+
+  // Records whether the court of appeals verdict acquitted the defendant. The
+  // record is independent of the verdict's service, so it may create the row
+  // before a service decision exists and stays writable after it is sent.
+  async updateAcquittal(
+    theCase: Case,
+    defendantId: string,
+    isAcquittedByPublicProsecutionOffice: boolean,
+    transaction: Transaction,
+  ): Promise<AppealVerdict | null> {
+    const appealCase = this.getCompletedVerdictAppeal(theCase, defendantId)
 
     const existing =
       await this.appealVerdictRepositoryService.findByDefendantIdForUpdate(
@@ -179,6 +193,64 @@ export class AppealVerdictService {
         appealCaseId: appealCase.id,
         defendantId,
         isAcquittedByPublicProsecutionOffice,
+      },
+      { transaction },
+    )
+  }
+
+  // Records whether the court of appeals verdict on the defendant has been
+  // appealed to the supreme court, as the time the office marked it. Like the
+  // acquittal the record is independent of the verdict's service, so it may
+  // create the row before a service decision exists.
+  async updateSupremeCourtAppeal(
+    theCase: Case,
+    defendant: Defendant,
+    isAppealedToSupremeCourt: boolean,
+    transaction: Transaction,
+  ): Promise<AppealVerdict | null> {
+    const appealCase = this.getCompletedVerdictAppeal(theCase, defendant.id)
+
+    // A verdict that is being enforced, or never will be, is not one that is
+    // appealed. The record can always be removed.
+    if (
+      isAppealedToSupremeCourt &&
+      (defendant.isSentToPrisonAdmin || defendant.isClosedWithoutEnforcement)
+    ) {
+      throw new BadRequestException(
+        `The COA verdict of defendant ${defendant.id} has been sent to the prison admin or closed without enforcement`,
+      )
+    }
+
+    const existing =
+      await this.appealVerdictRepositoryService.findByDefendantIdForUpdate(
+        defendant.id,
+        { transaction },
+      )
+
+    if (existing) {
+      // Marking a marked verdict again must not move the date.
+      if (isAppealedToSupremeCourt && existing.appealDate) {
+        return existing
+      }
+
+      return this.appealVerdictRepositoryService.update(
+        existing.id,
+        { appealDate: isAppealedToSupremeCourt ? nowFactory() : null },
+        { transaction },
+      )
+    }
+
+    // No row means no appeal is recorded, which is what the caller asks for.
+    if (!isAppealedToSupremeCourt) {
+      return null
+    }
+
+    return this.appealVerdictRepositoryService.create(
+      {
+        caseId: theCase.id,
+        appealCaseId: appealCase.id,
+        defendantId: defendant.id,
+        appealDate: nowFactory(),
       },
       { transaction },
     )
