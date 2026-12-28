@@ -10,6 +10,7 @@ import {
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   AppealCase,
+  AppealRulingType,
   Defendant,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
@@ -159,6 +160,8 @@ export const getAppealVerdictReviewDecisionLines = (
     | Pick<Defendant, 'id' | 'name' | 'appealVerdictReviewDecision'>[]
     | null
     | undefined,
+  // What the court of appeals issued, which words the decision.
+  appealRulingType?: AppealRulingType | null,
 ): AppealVerdictReviewDecisionLine[] =>
   (defendants ?? []).flatMap((defendant) =>
     defendant.appealVerdictReviewDecision
@@ -167,6 +170,7 @@ export const getAppealVerdictReviewDecisionLines = (
             defendantId: defendant.id,
             text: `${defendant.name} - ${getAppealVerdictReviewDecisionLabel(
               defendant.appealVerdictReviewDecision,
+              appealRulingType,
               'short',
             )}`,
           },
@@ -222,7 +226,10 @@ export const getAppealVerdictReviewSectionItems = <T>(
   const defendants = (workingCase.defendants ?? []).filter((defendant) =>
     isAppealVerdictInEffect(workingCase.verdictAppealCase, defendant.id),
   )
-  const lines = getAppealVerdictReviewDecisionLines(defendants)
+  const lines = getAppealVerdictReviewDecisionLines(
+    defendants,
+    workingCase.verdictAppealCase?.appealRulingType,
+  )
   const reviewedDate = getAppealVerdictReviewedDate(defendants)
 
   return [

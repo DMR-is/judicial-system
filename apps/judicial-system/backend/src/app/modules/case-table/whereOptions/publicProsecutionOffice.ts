@@ -1,6 +1,9 @@
 import { literal, Op } from 'sequelize'
 
 import {
+  AppealCaseState,
+  AppealCaseType,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   CaseIndictmentRulingDecision,
   IndictmentCaseReviewDecision,
@@ -106,6 +109,12 @@ const servedRequirement = `'${ServiceRequirement.REQUIRED}'`
 // Only a service decision the office has confirmed counts. A draft can still
 // be changed, and with it which of the two dates the window runs from.
 //
+// A ruling waits for none of that. The court of appeals concluding the appeal
+// with a ruling rather than a judgment is handled like a district court
+// penalty decision: nothing is served on the defendant, and once the public
+// prosecution has accepted it the defendant is listed at once, as a fine is
+// in districtCourtVerdictAppealWindowHasClosed.
+//
 // False for everything else - no record, no confirmed decision, not served,
 // no date - so that a defendant stays in the reviewed list until the record
 // says the window has closed. One condition for the two lists it moves a
@@ -121,23 +130,33 @@ const servedRequirement = `'${ServiceRequirement.REQUIRED}'`
 const buildCourtOfAppealsVerdictAppealWindowHasClosedCondition = (
   hasClosed: boolean,
 ) =>
-  literal(`${hasClosed ? '' : 'NOT '}EXISTS (
-  SELECT 1
-  FROM appeal_verdict
-  JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id
-  WHERE appeal_verdict.defendant_id = "defendants".id
-    AND appeal_verdict.service_decision_confirmed_date IS NOT NULL
-    AND (
-      (
-        appeal_verdict.service_requirement IN (${notServedRequirementList})
-        AND ac."appeal_ruling_date" < ${APPEAL_WINDOW_CUTOFF}
+  literal(`${hasClosed ? '' : 'NOT '}(
+  EXISTS (
+    SELECT 1
+    FROM "appeal_case" ac
+    WHERE ac."case_id" = "defendants"."case_id"
+      AND ac."appeal_type" = '${AppealCaseType.VERDICT}'
+      AND ac."appeal_state" = '${AppealCaseState.COMPLETED}'
+      AND ac."appeal_ruling_type" = '${AppealRulingType.RULING}'
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM appeal_verdict
+    JOIN "appeal_case" ac ON ac."id" = appeal_verdict.appeal_case_id
+    WHERE appeal_verdict.defendant_id = "defendants".id
+      AND appeal_verdict.service_decision_confirmed_date IS NOT NULL
+      AND (
+        (
+          appeal_verdict.service_requirement IN (${notServedRequirementList})
+          AND ac."appeal_ruling_date" < ${APPEAL_WINDOW_CUTOFF}
+        )
+        OR (
+          appeal_verdict.service_requirement = ${servedRequirement}
+          AND appeal_verdict.service_status IN (${successfulVerdictServiceStatusList})
+          AND appeal_verdict.service_date < ${APPEAL_WINDOW_CUTOFF}
+        )
       )
-      OR (
-        appeal_verdict.service_requirement = ${servedRequirement}
-        AND appeal_verdict.service_status IN (${successfulVerdictServiceStatusList})
-        AND appeal_verdict.service_date < ${APPEAL_WINDOW_CUTOFF}
-      )
-    )
+  )
 )`)
 
 export const publicProsecutionOfficeIndictmentsNewWhereOptions =

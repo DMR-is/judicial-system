@@ -20,6 +20,7 @@ import {
   getAppealVerdictReviewDeadlineText,
   getAppealVerdictReviewDecisionLabel,
   getAppealVerdictReviewDecisions,
+  getAppealVerdictReviewHeading,
   getAppealVerdictTitle,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsKeepingDistrictCourtVerdict,
@@ -327,22 +328,43 @@ describe('wasAppealVerdictReviewed', () => {
 })
 
 describe('getAppealVerdictReviewDecisionLabel', () => {
-  it('spells the decision out', () => {
-    expect(getAppealVerdictReviewDecisionLabel(ACCEPT)).toBe(
-      'Una Landsréttardómi',
-    )
-    expect(getAppealVerdictReviewDecisionLabel(REQUEST_LEAVE_TO_APPEAL)).toBe(
-      'Áfrýjunarleyfi til Hæstaréttar',
-    )
-  })
+  const { VERDICT, RULING } = AppealRulingType
 
-  it('leaves the court out of the short form', () => {
-    expect(getAppealVerdictReviewDecisionLabel(ACCEPT, 'short')).toBe(
-      'Una dómi',
-    )
-    expect(
-      getAppealVerdictReviewDecisionLabel(REQUEST_LEAVE_TO_APPEAL, 'short'),
-    ).toBe('Áfrýjunarleyfi til Hæstaréttar')
+  it.each([
+    [ACCEPT, VERDICT, 'long', 'Una Landsréttardómi'],
+    [
+      REQUEST_LEAVE_TO_APPEAL,
+      VERDICT,
+      'long',
+      'Áfrýjunarleyfi til Hæstaréttar',
+    ],
+    // The short form leaves the court out.
+    [ACCEPT, VERDICT, 'short', 'Una dómi'],
+    [
+      REQUEST_LEAVE_TO_APPEAL,
+      VERDICT,
+      'short',
+      'Áfrýjunarleyfi til Hæstaréttar',
+    ],
+    // A ruling is appealed or accepted, like a penalty decision.
+    [ACCEPT, RULING, 'long', 'Una úrskurði'],
+    [REQUEST_LEAVE_TO_APPEAL, RULING, 'long', 'Kæra til Hæstaréttar'],
+  ] as const)(
+    'spells %s of a %s out in the %s form',
+    (decision, type, form, expected) => {
+      expect(getAppealVerdictReviewDecisionLabel(decision, type, form)).toBe(
+        expected,
+      )
+    },
+  )
+})
+
+describe('getAppealVerdictReviewHeading', () => {
+  it.each([
+    [AppealRulingType.VERDICT, 'Ákvörðun um áfrýjun'],
+    [AppealRulingType.RULING, 'Ákvörðun um kæru'],
+  ])('heads the decisions on a %s with %s', (appealRulingType, expected) => {
+    expect(getAppealVerdictReviewHeading(appealRulingType)).toBe(expected)
   })
 })
 
@@ -460,6 +482,15 @@ describe('getAppealVerdictReviewDeadlineText', () => {
         isDeadlineExpired: true,
       }),
     ).toBe('Frestur til að áfrýja dómi rann út 13.06.2026')
+  })
+
+  it('speaks of appealing a ruling when the court ruled', () => {
+    expect(
+      getAppealVerdictReviewDeadlineText(
+        { deadlineDate, isDeadlineExpired: false },
+        AppealRulingType.RULING,
+      ),
+    ).toBe('Frestur til að kæra úrskurð rennur út 13.06.2026')
   })
 
   it('says nothing without a deadline', () => {

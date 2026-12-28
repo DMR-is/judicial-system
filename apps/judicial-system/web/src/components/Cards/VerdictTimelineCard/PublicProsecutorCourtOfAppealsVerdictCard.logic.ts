@@ -7,12 +7,32 @@ import { isSuccessfulVerdictServiceStatus } from '@judicial/judicial-system/type
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
+  AppealRulingType,
   AppealVerdictReviewDecision,
   ServiceRequirement,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import { isAcquittedByPublicProsecutionOffice } from './VerdictTimelineCard.logic'
+
+/**
+ * Whether the Court of Appeals concluded the verdict appeal with a ruling
+ * (úrskurður) and not a judgment (dómur). A ruling is reviewed like a district
+ * court penalty decision: it is appealed (kært) to the Supreme Court within
+ * the short window, and is not served on the defendant.
+ */
+export const isCourtOfAppealsRuling = (
+  appealRulingType: AppealRulingType | null | undefined,
+): boolean => appealRulingType === AppealRulingType.RULING
+
+// What heads the lines on the Court of Appeals' conclusion, named by what the
+// court issued.
+export const getCourtOfAppealsVerdictEyebrow = (
+  appealRulingType: AppealRulingType | null | undefined,
+): string =>
+  isCourtOfAppealsRuling(appealRulingType)
+    ? 'Úrskurður Landsréttar'
+    : 'Dómur Landsréttar'
 
 /**
  * Whether the Court of Appeals' verdict has been served on the defendant.
@@ -81,14 +101,19 @@ export const getPublicProsecutorCourtOfAppealsVerdictItems = (
   // The service decision is for the public prosecution office and its
   // prosecutors, as on the district court verdict card.
   canSeeServiceDecision = true,
+  // The deadline is named by what the court issued: a ruling is appealed as a
+  // "kæra", a judgment as an "áfrýjun".
+  appealRulingType?: AppealRulingType | null,
 ): VerdictTimelineItem[] => {
   const items: VerdictTimelineItem[] = []
 
   if (prosecutionAppealDeadline) {
     items.push({
-      text: `Áfrýjunarfrestur ákæruvalds: ${formatDate(
-        prosecutionAppealDeadline,
-      )}`,
+      text: `${
+        isCourtOfAppealsRuling(appealRulingType)
+          ? 'Kærufrestur'
+          : 'Áfrýjunarfrestur'
+      } ákæruvalds: ${formatDate(prosecutionAppealDeadline)}`,
     })
   }
 

@@ -2012,6 +2012,23 @@ describe('public prosecution office columns after a verdict appeal', () => {
       },
     )
 
+    // A ruling is appealed (kæra), not taken further by leave to appeal.
+    it('shows an appeal of a ruling as one', () => {
+      expect(
+        value(
+          row({
+            defendant: {
+              appealVerdictReviewDecision:
+                AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
+            },
+            completedVerdictAppeal: completedAppeal({
+              appealRulingType: AppealRulingType.RULING,
+            }),
+          }),
+        ),
+      ).toEqual({ firstTag: { color: 'darkerBlue', text: 'Kæra' } })
+    })
+
     it('shows a request for leave to appeal for any defendant on the row', () => {
       expect(
         value(
@@ -2063,7 +2080,7 @@ describe('public prosecution office columns after a verdict appeal', () => {
           ],
           includes: { verdicts: { attributes: ['appealDate'] } },
         },
-        verdictAppealCase: { attributes: ['appealState'] },
+        verdictAppealCase: { attributes: ['appealState', 'appealRulingType'] },
       })
     })
   })

@@ -16,6 +16,7 @@ import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema
 import DefendantVerdictCardTitle from './DefendantVerdictCardTitle'
 import {
   canSendCourtOfAppealsVerdictToPrisonAdmin,
+  getCourtOfAppealsVerdictEyebrow,
   getPublicProsecutorCourtOfAppealsVerdictItems,
 } from './PublicProsecutorCourtOfAppealsVerdictCard.logic'
 import useVerdictEnforcementActions from './useVerdictEnforcementActions'
@@ -23,8 +24,8 @@ import VerdictTimelineBody from './VerdictTimelineBody'
 
 interface Props {
   defendant: Defendant
-  // The last day the prosecution can appeal the Court of Appeals' verdict to
-  // the Supreme Court.
+  // The last day the prosecution can take the Court of Appeals' verdict or
+  // ruling to the Supreme Court.
   prosecutionAppealDeadline?: Date
 }
 
@@ -39,6 +40,7 @@ const PublicProsecutorCourtOfAppealsVerdictCard: FC<Props> = (props) => {
   const { workingCase } = useContext(FormContext)
   const router = useRouter()
   const enforcementActions = useVerdictEnforcementActions(defendant)
+  const appealRulingType = workingCase.verdictAppealCase?.appealRulingType
 
   const sendToPrisonAdmin: ContextMenuItem | undefined =
     canSendCourtOfAppealsVerdictToPrisonAdmin(workingCase, defendant)
@@ -69,12 +71,13 @@ const PublicProsecutorCourtOfAppealsVerdictCard: FC<Props> = (props) => {
         contextMenuItems={contextMenuItems}
       >
         <VerdictTimelineBody
-          eyebrow="Dómur Landsréttar"
+          eyebrow={getCourtOfAppealsVerdictEyebrow(appealRulingType)}
           items={getPublicProsecutorCourtOfAppealsVerdictItems(
             defendant,
             prosecutionAppealDeadline,
             isPublicProsecutionOfficeUser(user) ||
               isPublicProsecutionUser(user),
+            appealRulingType,
           )}
         />
       </ContextMenuCard>

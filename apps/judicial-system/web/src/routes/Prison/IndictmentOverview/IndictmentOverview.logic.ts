@@ -6,13 +6,23 @@ import type {
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   AppealCaseState,
+  AppealRulingType,
   CaseFileCategory,
 } from '@judicial/judicial-system-web/src/graphql/schema'
+
+// Only a judgment of the Court of Appeals is enforced. Where the court
+// concluded the appeal with a ruling, the district court verdict is the one
+// the prison administration has been sent.
+const isCourtOfAppealsRuling = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+): boolean =>
+  workingCase.verdictAppealCase?.appealRulingType === AppealRulingType.RULING
 
 /**
  * The case number and ruling date in the page heading: the Court of Appeals'
  * once its round is shown, with no district court fallback for a missing
- * value, since that would name the wrong verdict.
+ * value, since that would name the wrong verdict. The district court's again
+ * where the Court of Appeals ruled: its verdict is then the one enforced.
  */
 export const getOverviewHeader = (
   workingCase: Pick<
@@ -21,7 +31,7 @@ export const getOverviewHeader = (
   >,
   isCourtOfAppealsVerdict: boolean,
 ): { caseNumber?: string | null; rulingDate?: string | null } =>
-  isCourtOfAppealsVerdict
+  isCourtOfAppealsVerdict && !isCourtOfAppealsRuling(workingCase)
     ? {
         caseNumber: workingCase.verdictAppealCase?.appealCaseNumber,
         rulingDate: workingCase.verdictAppealCase?.appealRulingDate,
@@ -34,7 +44,9 @@ export const getOverviewHeader = (
 /**
  * When the verdict in effect for the defendant was served: the Court of
  * Appeals' verdict for a party to the completed appeal, the district court's
- * otherwise. No district court fallback for an unserved appeal verdict.
+ * otherwise. No district court fallback for an unserved appeal verdict. A
+ * ruling of the Court of Appeals is not served: the district court verdict is
+ * the one enforced, and its service the one read.
  */
 export const getVerdictServiceDate = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
@@ -42,6 +54,7 @@ export const getVerdictServiceDate = (
   isIndictmentAppealEnabled: boolean,
 ): string | null | undefined =>
   isIndictmentAppealEnabled &&
+  !isCourtOfAppealsRuling(workingCase) &&
   isAppealVerdictInEffect(workingCase.verdictAppealCase, defendant.id)
     ? defendant.appealVerdicts?.[0]?.serviceDate
     : defendant.verdict?.serviceDate

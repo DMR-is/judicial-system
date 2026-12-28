@@ -4,6 +4,7 @@ import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   AppealCaseState,
   AppealEventType,
+  AppealRulingType,
   AppealVerdictReviewDecision,
   ServiceRequirement,
   UserRole,
@@ -211,6 +212,17 @@ describe('getPublicProsecutorCourtOfAppealsVerdictItems', () => {
     expect(getPublicProsecutorCourtOfAppealsVerdictItems({}, deadline)).toEqual(
       [{ text: `Áfrýjunarfrestur ákæruvalds: ${formatDate(deadline)}` }],
     )
+  })
+
+  it('names the deadline of a ruling as the one to appeal a ruling by', () => {
+    expect(
+      getPublicProsecutorCourtOfAppealsVerdictItems(
+        {},
+        deadline,
+        true,
+        AppealRulingType.RULING,
+      ),
+    ).toEqual([{ text: `Kærufrestur ákæruvalds: ${formatDate(deadline)}` }])
   })
 
   it('shows the service decision once the office has confirmed it', () => {

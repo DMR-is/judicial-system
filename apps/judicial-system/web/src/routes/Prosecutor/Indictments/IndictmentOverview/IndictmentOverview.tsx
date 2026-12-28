@@ -14,6 +14,7 @@ import { getStandardUserDashboardRoute } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   Feature,
+  getSupremeCourtAppealDeadline,
   isCompletedCase,
   isProsecutionUser,
   isRulingOrDismissalCase,
@@ -46,7 +47,7 @@ import {
   VerdictAppealConclusion,
   VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
-import { getProsecutionSupremeCourtAppealDeadline } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionSupremeCourtAppealDeadline.logic'
+import { getCourtOfAppealsVerdictEyebrow } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard.logic'
 import ReviewerVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/ReviewerVerdictTimelineCard'
 import VerdictTimelineBody from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/VerdictTimelineBody'
 import InputPenalties from '@judicial/judicial-system-web/src/components/Inputs/InputPenalties'
@@ -88,6 +89,7 @@ import {
   getAppealVerdictReviewCards,
   getAppealVerdictReviewDeadlineText,
   getAppealVerdictReviewDecisions,
+  getAppealVerdictReviewHeading,
   getAppealVerdictTitle,
   getChangedAppealVerdictReviewDecisions,
   getDefendantsKeepingDistrictCourtVerdict,
@@ -280,14 +282,17 @@ const IndictmentOverview: FC = () => {
       originalAppealVerdictReviewDecisions ?? {},
     )
 
-  const prosecutionSupremeCourtAppealDeadline =
-    getProsecutionSupremeCourtAppealDeadline(
-      workingCase.verdictAppealCase?.appealRulingDate,
-    )
+  const appealRulingType = workingCase.verdictAppealCase?.appealRulingType
+
+  const prosecutionSupremeCourtAppealDeadline = getSupremeCourtAppealDeadline({
+    appealRulingDate: workingCase.verdictAppealCase?.appealRulingDate,
+    appealRulingType,
+  })
 
   const appealVerdictReviewCards = getAppealVerdictReviewCards(
     defendantsRequiringAppealVerdictReview,
     prosecutionSupremeCourtAppealDeadline?.deadlineDate,
+    appealRulingType,
   )
 
   // Where the service of the court of appeals verdict stands, as the public
@@ -306,12 +311,11 @@ const IndictmentOverview: FC = () => {
     ? getAppealSummonsServiceBanners(workingCase, lawyers)
     : []
 
-  const appealVerdictTitle = getAppealVerdictTitle(
-    workingCase.verdictAppealCase?.appealRulingType,
-  )
+  const appealVerdictTitle = getAppealVerdictTitle(appealRulingType)
 
   const appealVerdictReviewDeadlineText = getAppealVerdictReviewDeadlineText(
     prosecutionSupremeCourtAppealDeadline,
+    appealRulingType,
   )
 
   const [modalVisible, setModalVisible] = useState<ModalId | undefined>()
@@ -486,7 +490,9 @@ const IndictmentOverview: FC = () => {
                       marginBottom={2}
                     />
                     <VerdictTimelineBody
-                      eyebrow="Dómur Landsréttar"
+                      eyebrow={getCourtOfAppealsVerdictEyebrow(
+                        appealRulingType,
+                      )}
                       items={items}
                     />
                   </BlueBox>
@@ -565,7 +571,7 @@ const IndictmentOverview: FC = () => {
                 {isOfferingAppealVerdictReview && (
                   <section>
                     <SectionHeading
-                      title="Ákvörðun um áfrýjun"
+                      title={getAppealVerdictReviewHeading(appealRulingType)}
                       description={
                         appealVerdictReviewDeadlineText && (
                           <Text variant="eyebrow" as="span">
@@ -589,6 +595,7 @@ const IndictmentOverview: FC = () => {
                             <AppealVerdictReviewDecision
                               caseId={workingCase.id}
                               defendant={defendant}
+                              appealRulingType={appealRulingType}
                             />
                           </BlueBox>
                         ),
@@ -711,6 +718,7 @@ const IndictmentOverview: FC = () => {
           <AppealVerdictReviewDecisionModal
             caseId={workingCase.id}
             changedDefendants={changedAppealVerdictReviewDecisions}
+            appealRulingType={appealRulingType}
             onClose={() => setModalVisible(undefined)}
             onConfirmed={() => router.push(getStandardUserDashboardRoute(user))}
           />

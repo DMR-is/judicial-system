@@ -29,6 +29,7 @@ import {
   getIndictmentVerdictAppealDeadlineStatus,
   getMillisecondsFromDays,
   getPresidingAppealJudge,
+  getSupremeCourtAppealDeadline,
   IndictmentCaseReviewDecision,
   IndictmentDecision,
   IndictmentSubtypeMap,
@@ -2021,13 +2022,15 @@ const indictmentReviewerAfterVerdictAppeal: CaseTableCellGenerator<StringValue> 
 
 // The prosecution's deadline to take a position on the court of appeals'
 // conclusion: the appeal window counted from the date the court recorded for
-// its conclusion.
+// its conclusion. A ruling has the short window of a penalty decision.
 const indictmentAppealDeadlineAfterVerdictAppeal: CaseTableCellGenerator<StringValue> =
   {
     ...indictmentAppealDeadline,
     includes: {
       ...indictmentAppealDeadline.includes,
-      verdictAppealCase: { attributes: ['appealState', 'appealRulingDate'] },
+      verdictAppealCase: {
+        attributes: ['appealState', 'appealRulingDate', 'appealRulingType'],
+      },
     },
     generate: (
       c: CaseTableRowCase,
@@ -2037,25 +2040,18 @@ const indictmentAppealDeadlineAfterVerdictAppeal: CaseTableCellGenerator<StringV
         return indictmentAppealDeadline.generate(c, user)
       }
 
-      const { appealRulingDate } = c.completedVerdictAppeal
+      const deadline = getSupremeCourtAppealDeadline(c.completedVerdictAppeal)
 
-      if (!appealRulingDate) {
-        return generateCell()
-      }
-
-      const { deadlineDate } = getIndictmentAppealDeadline({
-        baseDate: new Date(appealRulingDate),
-        isFine: false,
-      })
-
-      return generateDate(deadlineDate)
+      return deadline ? generateDate(deadline.deadlineDate) : generateCell()
     },
   }
 
 // Where the public prosecution stands on the court of appeals verdict: the
 // decision of the prosecutor who argued the appeal, which is to accept the
-// verdict or to ask for leave to appeal it. The defendant's appeal of the
-// district court verdict is behind such a row, so it is not tagged.
+// verdict or to ask for leave to appeal it. A ruling is not appealed by
+// leave: the prosecution appeals it (kæra) or accepts it, and the tag says
+// so. The defendant's appeal of the district court verdict is behind such a
+// row, so it is not tagged.
 const indictmentReviewDecisionAfterVerdictAppeal: CaseTableCellGenerator<TagGroupValue> =
   {
     ...indictmentReviewDecision,
@@ -2065,7 +2061,7 @@ const indictmentReviewDecisionAfterVerdictAppeal: CaseTableCellGenerator<TagGrou
         ...indictmentReviewDecision.includes?.defendants,
         attributes: ['indictmentReviewDecision', 'appealVerdictReviewDecision'],
       },
-      verdictAppealCase: { attributes: ['appealState'] },
+      verdictAppealCase: { attributes: ['appealState', 'appealRulingType'] },
     },
     generate: (
       c: CaseTableRowCase,
@@ -2082,7 +2078,9 @@ const indictmentReviewDecisionAfterVerdictAppeal: CaseTableCellGenerator<TagGrou
       const text = decisions.includes(
         AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
       )
-        ? 'Áfrýjunarleyfi'
+        ? c.completedVerdictAppeal.appealRulingType === AppealRulingType.RULING
+          ? 'Kæra'
+          : 'Áfrýjunarleyfi'
         : decisions.includes(AppealVerdictReviewDecision.ACCEPT)
         ? 'Una'
         : 'Í yfirlestri'
