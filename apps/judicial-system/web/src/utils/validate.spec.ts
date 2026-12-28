@@ -2067,6 +2067,7 @@ describe('isRulingValidIC', () => {
 const caseLevelAppealDecisions = [
   {
     partyRole: AppealDecisionPartyRole.DEFENDANT,
+    defendantId: 'd1',
     decision: CaseAppealDecision.ACCEPT,
   },
   {

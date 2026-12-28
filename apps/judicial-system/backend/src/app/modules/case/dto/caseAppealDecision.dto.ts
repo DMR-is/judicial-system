@@ -14,9 +14,7 @@ import {
 } from '@judicial/judicial-system/types'
 
 // A case-level appeal decision (request cases): the prosecutor's decision, or
-// the decision of one defendant. A defendant decision without a defendant is
-// the collective decision recorded before decisions were kept per defendant,
-// still accepted from clients that predate them.
+// the decision of one defendant, which must name the defendant.
 export class CaseAppealDecisionDto {
   @IsNotEmpty()
   @IsEnum(AppealDecisionPartyRole)

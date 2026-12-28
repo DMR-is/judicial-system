@@ -18,8 +18,8 @@ export class UpdateCaseAppealDecisionInput {
   @Field(() => AppealDecisionPartyRole)
   readonly partyRole!: AppealDecisionPartyRole
 
-  // The defendant a DEFENDANT decision belongs to. Left out, the decision is
-  // the collective one recorded before decisions were kept per defendant.
+  // The defendant a DEFENDANT decision belongs to, required for one. The
+  // prosecutor's decision names none.
   @Allow()
   @IsOptional()
   @Field(() => ID, { nullable: true })

@@ -297,8 +297,7 @@ export class AppealCaseService {
   ): void {
     // If case was appealed in court we don't need to send these messages. The
     // in-court stance is read per party from the case-level appeal_decision
-    // rows, so a collective defence row that every defendant's own row has
-    // since replaced does not count as an appeal.
+    // rows.
     const appealedInCourt = requestCaseInCourtAppellants(theCase).length > 0
     if (appealedInCourt) {
       return

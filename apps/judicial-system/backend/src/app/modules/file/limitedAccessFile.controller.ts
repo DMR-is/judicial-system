@@ -100,11 +100,7 @@ export class LimitedAccessFileController {
 
   @UseGuards(
     LimitedAccessCaseExistsForUpdateGuard,
-    new CaseTypeGuard([
-      ...restrictionCases,
-      ...investigationCases,
-      ...indictmentCases,
-    ]),
+    new CaseTypeGuard(indictmentCases),
     CaseWriteGuard,
     LimitedAccessCreateCaseFileGuard,
   )

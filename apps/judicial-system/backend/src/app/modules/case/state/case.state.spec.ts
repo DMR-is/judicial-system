@@ -22,12 +22,12 @@ import { transitionCase } from './case.state'
 describe('Transition Case', () => {
   // A request case can only be concluded against a complete court record: the
   // court end time and the in-court appeal decisions of the prosecutor and of
-  // every defendant. A collective defence row with no defendant is the legacy
-  // shape and still stands for every defendant.
+  // every defendant.
   const courtEndTime = new Date()
+  const defendantId = uuid()
   const completeCourtRecord = {
     courtEndTime,
-    defendants: [{ id: uuid() }],
+    defendants: [{ id: defendantId }],
     appealDecisions: [
       {
         partyRole: AppealDecisionPartyRole.PROSECUTOR,
@@ -35,6 +35,7 @@ describe('Transition Case', () => {
       },
       {
         partyRole: AppealDecisionPartyRole.DEFENDANT,
+        defendantId,
         decision: CaseAppealDecision.POSTPONE,
       },
     ],
@@ -1195,6 +1196,7 @@ describe('Transition Case', () => {
                 },
                 {
                   partyRole: AppealDecisionPartyRole.DEFENDANT,
+                  defendantId,
                   announcement: 'Varnaraðili tekur sér lögboðinn frest',
                 },
               ],
@@ -1243,7 +1245,7 @@ describe('Transition Case', () => {
             ).toThrow(ForbiddenException)
           })
 
-          it('should complete on a legacy collective defence decision', () => {
+          it('should not complete on a defence decision that names no defendant', () => {
             expect(
               act({
                 ...completeCourtRecord,
@@ -1256,7 +1258,7 @@ describe('Transition Case', () => {
                   },
                 ],
               }),
-            ).not.toThrow()
+            ).toThrow(ForbiddenException)
           })
         })
 
@@ -1271,6 +1273,7 @@ describe('Transition Case', () => {
                 },
                 {
                   partyRole: AppealDecisionPartyRole.DEFENDANT,
+                  defendantId,
                   decision: CaseAppealDecision.ACCEPT,
                   rulingFileId: uuid(),
                 },

@@ -33,6 +33,7 @@ describe('useDebouncedAppealAnnouncement', () => {
       {
         id: 'decision-1',
         partyRole: AppealDecisionPartyRole.DEFENDANT,
+        defendantId,
         announcement: 'Ákærði kærir úrskurðinn til Landsréttar.',
       },
     ],
@@ -69,8 +70,6 @@ describe('useDebouncedAppealAnnouncement', () => {
 
   afterEach(() => jest.useRealTimers())
 
-  // The fixture's row is the legacy collective one, which stands for every
-  // defendant until it is backfilled.
   it('reads the stored announcement of its party', () => {
     const { result } = renderAnnouncement()
 

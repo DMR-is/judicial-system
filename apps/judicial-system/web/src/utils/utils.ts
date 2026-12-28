@@ -8,7 +8,6 @@ import {
 } from '@judicial/judicial-system/formatters'
 import {
   findAppealStatementDeadline,
-  getRequestCaseDefendantAppealDecision,
   getRequestCaseDefenderDefendants,
   getRequestCaseInCourtAppellantDefendantIds,
   hasAllAppealJudges,
@@ -493,20 +492,16 @@ export const isCaseLevelRowOf = (
   (decision.defendantId ?? null) === (party.defendantId ?? null)
 
 /**
- * The case-level (no rulingFileId) appeal_decision row standing for a party.
- * A defendant's own row, or - until the legacy rows are backfilled - the
- * collective defence row recorded before decisions were kept per defendant.
+ * The case-level (no rulingFileId) appeal_decision row of a party.
  */
 export const caseLevelAppealDecisionRow = (
   appealDecisions: WorkingCase['appealDecisions'],
   partyRole: AppealDecisionPartyRole,
   defendantId?: string,
 ) =>
-  partyRole === AppealDecisionPartyRole.DEFENDANT && defendantId
-    ? getRequestCaseDefendantAppealDecision(appealDecisions, defendantId)
-    : appealDecisions?.find((decision) =>
-        isCaseLevelRowOf(decision, { partyRole }),
-      )
+  appealDecisions?.find((decision) =>
+    isCaseLevelRowOf(decision, { partyRole, defendantId }),
+  )
 
 /**
  * The in-court appeal decision (Ákvörðun um kæru) recorded for a case-level
@@ -593,10 +588,8 @@ export const formatDefenceAppealDecisions = (
  * Returns a new appeal-decisions array where the party's own case-level row
  * has the provided `decision` / `announcement` applied. Only the keys present
  * on `update` are overwritten, so an announcement-only update leaves the
- * decision intact and vice versa. A defendant without a row of its own gets
- * one, started from the legacy collective row that has stood for it, as the
- * backend does. Used for optimistic local updates while the mutation persists
- * the rows server-side.
+ * decision intact and vice versa. A party without a row gets one. Used for
+ * optimistic local updates while the mutation persists the rows server-side.
  */
 export const withCaseLevelAppealDecision = (
   appealDecisions: WorkingCase['appealDecisions'],
@@ -614,20 +607,12 @@ export const withCaseLevelAppealDecision = (
   )
 
   if (index === -1) {
-    const standing = caseLevelAppealDecisionRow(
-      decisions,
-      party.partyRole,
-      party.defendantId,
-    )
-
     return [
       ...decisions,
       {
         partyRole: party.partyRole,
         defendantId: party.defendantId ?? null,
         rulingFileId: null,
-        decision: standing?.decision,
-        announcement: standing?.announcement,
         ...patch,
       } as NonNullable<WorkingCase['appealDecisions']>[number],
     ]
@@ -780,19 +765,11 @@ export const getAppealActorText = (
         return 'Sækjandi kærði í þinghaldi'
       }
 
-      // Counted among those the court record says appealed: an appeal
-      // recorded before appeals were kept per defendant stands for every
-      // defendant, whatever each of them decided in court. When none of
-      // those the court record names still appeals, the count is of the
-      // defendants whose appeal stands.
-      const standingInCourtAppellantCount = inCourtAppellantDefendantIds.filter(
-        (defendantId) => standingDefendantIds.includes(defendantId),
-      ).length
-      const defenceAppellantCount = !isAnyAppealStanding
-        ? inCourtAppellantDefendantIds.length
-        : standingInCourtAppellantCount || standingDefendantIds.length
+      const defenceAppellantIds = isAnyAppealStanding
+        ? standingDefendantIds
+        : inCourtAppellantDefendantIds
 
-      return defenceAppellantCount > 1
+      return defenceAppellantIds.length > 1
         ? 'Varnaraðilar kærðu í þinghaldi'
         : 'Varnaraðili kærði í þinghaldi'
     }
@@ -837,21 +814,7 @@ export const getAppealActorText = (
         : `Kært af verjanda ${dateStr}`
     }
 
-    // An appeal filed before appeals were recorded per defendant names no
-    // defendant. Name the defender only when every registered defender of the
-    // defendants whose appeal stands shares that name; otherwise stay generic
-    // so we do not attribute the appeal to the wrong person.
-    const defenderNames = getRequestCaseDefenderNames(
-      isAnyAppealStanding
-        ? workingCase.defendants?.filter((defendant) =>
-            standingDefendantIds.includes(defendant.id),
-          )
-        : workingCase.defendants,
-    )
-
-    return defenderNames.length === 1
-      ? `Verjandi ${defenderNames[0]} kærði úrskurðinn ${dateStr}`
-      : `Kært af verjanda ${dateStr}`
+    return `Kært af verjanda ${dateStr}`
   }
 
   // Indictment case
@@ -1218,8 +1181,7 @@ export const applyMergedCaseEntries = (
  * - Brief categories: visible iff the appellant's role matches.
  * - Statement categories: visible iff the submitter has actually submitted on
  *   this appeal — per-party (defendantId / civilClaimantId match against the
- *   lists). A request-case statement file with no defendant is an old shared
- *   one, visible once any defendant's statement is in.
+ *   lists).
  * - Free-form *_APPEAL_CASE_FILE: always visible while the appeal exists.
  * - APPEAL_RULING / APPEAL_COURT_RECORD: visible to Court of Appeals always,
  *   to all parties once the appeal is COMPLETED.
@@ -1278,12 +1240,6 @@ export const isAppealFileCategoryVisible = (
 
     case CaseFileCategory.DEFENDANT_APPEAL_STATEMENT:
     case CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE:
-      // A request-case statement file that names no defendant was filed for
-      // the whole defence, before files were filed per defendant: it is shown
-      // once any defence statement has been sent.
-      if (isRequestCase(workingCase.type) && !file.defendantId) {
-        return Boolean(appealCase.defendantStatementDates?.length)
-      }
       if (file.defendantId) {
         return Boolean(
           appealCase.defendantStatementDates?.some(
@@ -1372,16 +1328,11 @@ export const isMatchingAppealCaseFile = (
 
   if (isRequestCase(workingCase.type)) {
     // A request-case defender's own files are those filed for the defendants
-    // they defend. A file that names no defendant was filed for the whole
-    // defence, before files were filed per defendant, and is every defender's.
-    const ownDefendants = getRequestCaseDefenderDefendants(
+    // they defend.
+    return getRequestCaseDefenderDefendants(
       user?.nationalId,
       workingCase.defendants,
-    )
-
-    return file.defendantId
-      ? ownDefendants.some((defendant) => defendant.id === file.defendantId)
-      : ownDefendants.length > 0
+    ).some((defendant) => defendant.id === file.defendantId)
   }
 
   if (!isIndictmentCase(workingCase.type)) {

@@ -60,7 +60,8 @@ const getAvailableActionsAttributes = (user: User): string[] => {
   }
 
   if (isDefenceUser(user)) {
-    // type selects the request-case vs indictment branch of userIsAppellant;
+    // type selects the request-case vs indictment branch of
+    // canWithdrawCaseLevelAppeal;
     // defendant defenderNationalId is loaded via includes below.
     return ['type']
   }

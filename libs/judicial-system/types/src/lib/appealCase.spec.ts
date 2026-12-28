@@ -185,12 +185,6 @@ describe('isVerdictAppealConfirmed', () => {
 })
 
 describe('getRequestCaseDefendantAppealDecision', () => {
-  const collective = {
-    rulingFileId: null,
-    partyRole: AppealDecisionPartyRole.DEFENDANT,
-    defendantId: null,
-    decision: CaseAppealDecision.ACCEPT,
-  }
   const own = {
     rulingFileId: null,
     partyRole: AppealDecisionPartyRole.DEFENDANT,
@@ -210,16 +204,19 @@ describe('getRequestCaseDefendantAppealDecision', () => {
     decision: CaseAppealDecision.POSTPONE,
   }
 
-  it("prefers the defendant's own row over the collective one", () => {
-    expect(getRequestCaseDefendantAppealDecision([collective, own], 'd1')).toBe(
+  it("reads the defendant's own row", () => {
+    expect(getRequestCaseDefendantAppealDecision([prosecutor, own], 'd1')).toBe(
       own,
     )
   })
 
-  it('falls back to the collective row for a defendant without its own', () => {
-    expect(getRequestCaseDefendantAppealDecision([own, collective], 'd2')).toBe(
-      collective,
-    )
+  it('does not read a row that names no defendant', () => {
+    expect(
+      getRequestCaseDefendantAppealDecision(
+        [{ ...own, defendantId: null }],
+        'd1',
+      ),
+    ).toBeUndefined()
   })
 
   it('ignores ruling-order and prosecutor rows', () => {
@@ -238,7 +235,7 @@ describe('hasAllRequestCaseAppealDecisions', () => {
     partyRole: AppealDecisionPartyRole.PROSECUTOR,
     decision: CaseAppealDecision.ACCEPT,
   }
-  const defendant = (defendantId: string | null, decision?: string) => ({
+  const defendant = (defendantId: string, decision?: string) => ({
     partyRole: AppealDecisionPartyRole.DEFENDANT,
     defendantId,
     decision,
@@ -252,19 +249,6 @@ describe('hasAllRequestCaseAppealDecisions', () => {
           prosecutor,
           defendant('d1', CaseAppealDecision.APPEAL),
           defendant('d2', CaseAppealDecision.POSTPONE),
-        ],
-        defendants,
-      ),
-    ).toBe(true)
-  })
-
-  it('lets a collective decision stand for a defendant without its own', () => {
-    expect(
-      hasAllRequestCaseAppealDecisions(
-        [
-          prosecutor,
-          defendant('d1', CaseAppealDecision.APPEAL),
-          defendant(null, CaseAppealDecision.ACCEPT),
         ],
         defendants,
       ),
@@ -296,7 +280,10 @@ describe('hasAllRequestCaseAppealDecisions', () => {
   it('is false without a prosecutor decision', () => {
     expect(
       hasAllRequestCaseAppealDecisions(
-        [defendant(null, CaseAppealDecision.ACCEPT)],
+        [
+          defendant('d1', CaseAppealDecision.ACCEPT),
+          defendant('d2', CaseAppealDecision.ACCEPT),
+        ],
         defendants,
       ),
     ).toBe(false)
@@ -308,7 +295,7 @@ describe('hasAllRequestCaseAppealDecisions', () => {
 })
 
 describe('getRequestCaseInCourtAppellantDefendantIds', () => {
-  const defendant = (defendantId: string | null, decision: string) => ({
+  const defendant = (defendantId: string, decision: string) => ({
     partyRole: AppealDecisionPartyRole.DEFENDANT,
     defendantId,
     decision,
@@ -321,20 +308,6 @@ describe('getRequestCaseInCourtAppellantDefendantIds', () => {
         [
           defendant('d1', CaseAppealDecision.ACCEPT),
           defendant('d2', CaseAppealDecision.APPEAL),
-        ],
-        defendants,
-      ),
-    ).toEqual(['d2'])
-  })
-
-  // A collective appeal no longer counts for a defendant that has since been
-  // given a decision of its own.
-  it('reads a collective appeal only for defendants without their own row', () => {
-    expect(
-      getRequestCaseInCourtAppellantDefendantIds(
-        [
-          defendant(null, CaseAppealDecision.APPEAL),
-          defendant('d1', CaseAppealDecision.ACCEPT),
         ],
         defendants,
       ),

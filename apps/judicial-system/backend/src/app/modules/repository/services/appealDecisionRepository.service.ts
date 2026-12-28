@@ -17,11 +17,9 @@ import {
 import { AppealDecision } from '../models/appealDecision.model'
 
 // Identifies a party's decision row for a specific appealable ruling.
-// rulingFileId null targets the case-level ruling. A DEFENDANT row of a ruling
-// order must name its defendant; a case-level (request case) one names the
-// defendant too, except the collective row recorded before decisions were kept
-// per defendant. civilClaimantId is required iff CIVIL_CLAIMANT. All of it is
-// enforced by a DB CHECK constraint.
+// rulingFileId null targets the case-level ruling. defendantId is required iff
+// DEFENDANT and civilClaimantId iff CIVIL_CLAIMANT, enforced by a DB CHECK
+// constraint.
 export interface AppealDecisionPartyKey {
   caseId: string
   rulingFileId?: string | null
@@ -290,35 +288,6 @@ export class AppealDecisionRepositoryService {
     } catch (error) {
       this.logger.error(
         `Error deleting appeal decisions of case ${caseId} for ruling ${rulingFileId}:`,
-        { error },
-      )
-
-      throw error
-    }
-  }
-
-  // Creates the party's row with the given values unless it already has one,
-  // in which case nothing is written. A single INSERT ... ON CONFLICT DO
-  // NOTHING on the party's unique index, so two requests racing to create
-  // the row cannot both seed it: whichever inserts first wins, and a follow-up
-  // upsert then applies each request's own change on top.
-  async createIfMissing(
-    party: AppealDecisionPartyKey,
-    data: UpdateAppealDecision,
-    options: { transaction: Transaction },
-  ): Promise<void> {
-    try {
-      this.logger.debug(
-        `Creating appeal decision for ${party.partyRole} in case ${party.caseId} if missing`,
-      )
-
-      await this.appealDecisionModel.bulkCreate(
-        [{ ...toPartyWhere(party), ...data }],
-        { transaction: options.transaction, ignoreDuplicates: true },
-      )
-    } catch (error) {
-      this.logger.error(
-        `Error creating appeal decision for ${party.partyRole} in case ${party.caseId}:`,
         { error },
       )
 

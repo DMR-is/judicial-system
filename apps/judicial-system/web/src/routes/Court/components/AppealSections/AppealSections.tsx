@@ -56,8 +56,7 @@ const AppealSections: FC<Props> = ({
   const lock = appealCorrectionLock(workingCase.appealCase)
   const disabled = Boolean(lock)
 
-  // The party's own row as the working case holds it. A defendant that still
-  // stands on the legacy collective row has none yet.
+  // The party's row as the working case holds it, if it has one yet.
   const ownRow = (party: CaseLevelAppealParty) =>
     workingCase.appealDecisions?.find((row) => isCaseLevelRowOf(row, party))
 

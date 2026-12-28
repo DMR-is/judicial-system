@@ -8,11 +8,8 @@ import {
 
 import {
   CaseFileCategory,
-  isCompletedCase,
   isDefenceUser,
-  isDefenderOfRequestCaseDefendant,
   isIndictmentCase,
-  isRequestCase,
   User,
 } from '@judicial/judicial-system/types'
 
@@ -47,27 +44,9 @@ export class LimitedAccessCreateCaseFileGuard implements CanActivate {
       return false
     }
 
-    if (isRequestCase(theCase.type)) {
-      // The defence appeal files of a request case are filed per defendant,
-      // through the defendant's file route. This route, for files that name
-      // no defendant, stays open to any defender on the completed case only
-      // until every client files per defendant. No civil claimants in request
-      // cases.
-      return (
-        isCompletedCase(theCase.state) &&
-        isDefenderOfRequestCaseDefendant(user.nationalId, theCase.defendants) &&
-        [
-          CaseFileCategory.DEFENDANT_APPEAL_BRIEF,
-          CaseFileCategory.DEFENDANT_APPEAL_BRIEF_CASE_FILE,
-          CaseFileCategory.DEFENDANT_APPEAL_STATEMENT,
-          CaseFileCategory.DEFENDANT_APPEAL_STATEMENT_CASE_FILE,
-          CaseFileCategory.DEFENDANT_APPEAL_CASE_FILE,
-        ].includes(caseFileCategory)
-      )
-    }
-
     if (!isIndictmentCase(theCase.type)) {
-      // Other case types not allowed
+      // The defence appeal files of a request case are filed per defendant,
+      // through the defendant's file route
       return false
     }
 

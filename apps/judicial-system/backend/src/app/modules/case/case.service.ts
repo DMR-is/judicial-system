@@ -51,7 +51,6 @@ import {
   DefendantNotificationType,
   DefenderChoice,
   EventType,
-  getRequestCaseDefendantAppealDecision,
   IndictmentCaseNotificationType,
   IndictmentDecision,
   isCompletedCase,
@@ -1683,22 +1682,12 @@ export class CaseService {
       )
     }
 
-    // A client that predates per-defendant decisions still writes the
-    // collective row. Once a defendant has a row of its own, that row wins over
-    // the collective one, so such a write would silently change nothing for
-    // that defendant - refuse it, so a stale page fails visibly instead.
     if (
       update.partyRole === AppealDecisionPartyRole.DEFENDANT &&
-      !defendantId &&
-      theCase.appealDecisions?.some(
-        (decision) =>
-          !decision.rulingFileId &&
-          decision.partyRole === AppealDecisionPartyRole.DEFENDANT &&
-          decision.defendantId,
-      )
+      !defendantId
     ) {
       throw new BadRequestException(
-        "The defendants' appeal decisions are recorded per defendant, so a defendant must be named",
+        "A defendant's appeal decision must name the defendant",
       )
     }
 
@@ -1762,27 +1751,6 @@ export class CaseService {
       defendantId: defendantId ?? null,
     }
 
-    // A defendant's first own row starts from the collective decision recorded
-    // before decisions were kept per defendant, which has stood for that
-    // defendant until now. Otherwise an edit of one field would drop the other.
-    // The seed is only ever inserted, never written over a row that exists, so
-    // two requests racing for the same first row cannot overwrite each other's
-    // change with it.
-    if (defendantId) {
-      const standing = getRequestCaseDefendantAppealDecision(
-        theCase.appealDecisions,
-        defendantId,
-      )
-
-      if (standing && !standing.defendantId) {
-        await this.appealDecisionRepositoryService.createIfMissing(
-          party,
-          { decision: standing.decision, announcement: standing.announcement },
-          { transaction },
-        )
-      }
-    }
-
     return this.appealDecisionRepositoryService.upsert(party, data, {
       transaction,
     })
@@ -1791,12 +1759,7 @@ export class CaseService {
   // Converges a request-case (case-level) appeal case's APPEALED events with
   // the current in-court appellants after a court-record correction. An
   // appellant is the prosecution, or one defendant: each gets one event while
-  // it appeals, and loses it when its decision is corrected away. An in-court
-  // defence event that names no defendant was recorded before decisions were
-  // kept per defendant; it matches no appellant, so it gives way to the
-  // per-defendant events. Those take its place and its time: a defendant that
-  // withdrew its appeal after the event was recorded has not appealed again
-  // because the event was replaced.
+  // it appeals, and loses it when its decision is corrected away.
   private async reconcileCaseLevelAppealedEvents(
     theCase: Case,
     appealCase: AppealCase,
@@ -1818,7 +1781,6 @@ export class CaseService {
       isProsecution(event.userRole)
         ? isProsecution(appellant.appellantRole)
         : !isProsecution(appellant.appellantRole) &&
-          Boolean(event.defendantId) &&
           event.defendantId === appellant.defendantId
 
     const appellantsToAdd = appellants.filter(
@@ -1836,24 +1798,10 @@ export class CaseService {
         !appellants.some((appellant) => matches(event, appellant)),
     )
 
-    const replacedCollectiveEvent = eventsToRemove.find(
-      (event) => !isProsecution(event.userRole) && !event.defendantId,
-    )
-
     await Promise.all(
       appellantsToAdd.map((appellant) =>
         this.appealEventLogRepositoryService.create(
-          {
-            ...buildInCourtAppealedEvent({
-              theCase,
-              appealCase,
-              appellant,
-              actor,
-            }),
-            ...(replacedCollectiveEvent && appellant.defendantId
-              ? { created: replacedCollectiveEvent.created }
-              : {}),
-          },
+          buildInCourtAppealedEvent({ theCase, appealCase, appellant, actor }),
           { transaction },
         ),
       ),
@@ -2541,8 +2489,7 @@ export class CaseService {
       ) {
         // The appeal has left the district court. Its in-court decisions are
         // locked from then on, so the appellants cannot have changed - leave
-        // the events of the record Landsréttur received as they are, including
-        // a defence event from before appeals were recorded per defendant.
+        // the events of the record Landsréttur received as they are.
         this.logger.debug(
           `Kept the appellants of the progressed appeal of case ${theCase.id} while re-completing`,
         )

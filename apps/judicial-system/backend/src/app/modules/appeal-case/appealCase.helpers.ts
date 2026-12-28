@@ -1186,14 +1186,12 @@ export const hasOutOfCourtAppeal = (events: AppealEventLog[]): boolean =>
 //   - prosecution: a prosecution-side APPEALED event exists;
 //   - indictment defence: the user is the current confirmed defender /
 //     spokesperson of a party (defendant / civil claimant) that has an APPEALED
-//     event;
-//   - request-case defence: the user is the current defender of a defendant
-//     with an APPEALED event (an event naming no defendant counts for all).
+//     event.
 // This does not cover in-court ruling-order appeals - their live per-party
 // withdrawal state is on the decision row (see userHasActiveInCourtAppeal),
 // which the event log only catches up to on session confirmation.
 export const userIsAppellant = (
-  theCase: Pick<Case, 'type' | 'defendants' | 'civilClaimants'>,
+  theCase: Pick<Case, 'defendants' | 'civilClaimants'>,
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
   user: User,
 ): boolean => {
@@ -1213,25 +1211,6 @@ export const userIsAppellant = (
 
   if (!isDefenceUser(user)) {
     return false
-  }
-
-  if (isRequestCase(theCase.type)) {
-    // Request-case defence: the user must be the current defender of a
-    // defendant the appeal was filed for. An event that names no defendant -
-    // filed before appeals were recorded per defendant, or made in court -
-    // stands for every defendant, so any current defender on the case.
-    const ownDefendantIds = getRequestCaseDefenderDefendants(
-      user.nationalId,
-      theCase.defendants,
-    ).map((defendant) => defendant.id)
-
-    return appealedEvents.some(
-      (eventLog) =>
-        !prosecutionRoles.includes(eventLog.userRole) &&
-        (eventLog.defendantId
-          ? ownDefendantIds.includes(eventLog.defendantId)
-          : ownDefendantIds.length > 0),
-    )
   }
 
   // Indictment defence: the user must be the current confirmed representative
@@ -1378,9 +1357,7 @@ export const isRequestCaseProsecutionAppealStanding = (
   )
 
 // The defendants of a request case whose appeal of its ruling stands: the
-// defence appealed for them and has not withdrawn for them since. A defence
-// event that names no defendant was recorded before appeals were kept per
-// defendant and stands for every defendant.
+// defence appealed for them and has not withdrawn for them since.
 export const standingRequestCaseAppellantDefendantIds = (
   theCase: Pick<Case, 'defendants'>,
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
@@ -1393,8 +1370,7 @@ export const standingRequestCaseAppellantDefendantIds = (
     .filter((defendant) =>
       isLatestEventAnAppeal(
         defenceEvents.filter(
-          (eventLog) =>
-            !eventLog.defendantId || eventLog.defendantId === defendant.id,
+          (eventLog) => eventLog.defendantId === defendant.id,
         ),
       ),
     )
@@ -1493,8 +1469,7 @@ export const caseLevelAppealDecisionRow = (
   )
 
 // The in-court appeal decision of each defendant of a request case, keyed by
-// defendant. A legacy collective decision stands for every defendant without a
-// row of its own (see getRequestCaseDefendantAppealDecision).
+// defendant.
 export const requestCaseDefendantAppealDecisions = (
   theCase: Pick<Case, 'defendants' | 'appealDecisions'>,
 ): { defendantId: string; decision?: CaseAppealDecision | null }[] =>

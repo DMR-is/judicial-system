@@ -199,6 +199,7 @@ describe('CaseController - Transition', () => {
             },
             {
               partyRole: AppealDecisionPartyRole.DEFENDANT,
+              defendantId,
               decision: CaseAppealDecision.ACCEPT,
             },
           ]

@@ -102,10 +102,9 @@ export interface AppealCaseInfo {
 // from the APPEALED event log. Replaces the frozen appealedByNationalId as the
 // way the web names the appellant and gates its appeal files - the web resolves
 // the party's *current* defender / spokesperson. Empty for prosecution appeals
-// (no party on the event) and for request-case appeals filed before the
-// defence's appeal was recorded per defendant; in-court appeals are handled by
-// the caller (appealedInCourt), matching the old single-valued national id,
-// which was null for them.
+// (no party on the event); in-court appeals are handled by the caller
+// (appealedInCourt), matching the old single-valued national id, which was null
+// for them.
 export const getAppealedByPartyFromEvents = (
   appealCase: AppealCase,
 ): { appealedByDefendantId?: string; appealedByCivilClaimantId?: string } => {
@@ -234,38 +233,6 @@ export interface AppealCaseStatementDates {
   }[]
 }
 
-// A request-case defender files a statement for each defendant they defend, so
-// the dates are per defendant, as in an indictment's ruling appeal. A defence
-// statement that names no defendant was filed before statements were recorded
-// per defendant, when the defence filed one for all - it stands for every
-// defendant that has no statement of its own.
-const getRequestCaseDefendantStatementDates = (
-  eventLogs: AppealEventLog[] | undefined,
-  theCase: Case,
-): { defendantId: string; statementDate: Date }[] => {
-  const statementDates = AppealEventLog.groupLatestByDefendant(
-    AppealEventType.APPEAL_STATEMENT_SENT,
-    eventLogs,
-  )
-
-  const sharedStatementDate = AppealEventLog.getLatestDateByRole(
-    AppealEventType.APPEAL_STATEMENT_SENT,
-    UserRole.DEFENDER,
-    eventLogs?.filter((eventLog) => !eventLog.defendantId),
-  )
-
-  if (!sharedStatementDate) {
-    return statementDates
-  }
-
-  return (theCase.defendants ?? []).map(
-    (defendant) =>
-      statementDates.find(
-        (statementDate) => statementDate.defendantId === defendant.id,
-      ) ?? { defendantId: defendant.id, statementDate: sharedStatementDate },
-  )
-}
-
 export const getAppealCaseStatementDates = (
   appealCase: AppealCase,
   theCase: Case,
@@ -279,9 +246,10 @@ export const getAppealCaseStatementDates = (
         prosecutionRoles,
         eventLogs,
       ),
-      defendantStatementDates: getRequestCaseDefendantStatementDates(
+      // A defender files a statement for each defendant they defend
+      defendantStatementDates: AppealEventLog.groupLatestByDefendant(
+        AppealEventType.APPEAL_STATEMENT_SENT,
         eventLogs,
-        theCase,
       ),
     }
   }

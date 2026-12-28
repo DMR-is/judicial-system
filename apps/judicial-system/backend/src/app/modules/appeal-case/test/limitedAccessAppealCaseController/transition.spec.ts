@@ -349,23 +349,24 @@ describe('LimitedAccessAppealCaseController - Transition', () => {
       })
     })
 
-    describe('on an appeal recorded before appeals were kept per defendant', () => {
+    describe('on a defence appeal that names no defendant', () => {
+      let then: Then
+
       beforeEach(async () => {
         givenEvents([appealed({ userRole: UserRole.DEFENDER })])
 
-        await givenWhenThen(
+        then = await givenWhenThen(
           theCase,
           appealCase,
           AppealCaseTransition.WITHDRAW_APPEAL,
         )
       })
 
-      it('should withdraw only their own defendants, the appeal standing for the other', () => {
-        const create = mockAppealEventLogRepositoryService.create as jest.Mock
-
-        expect(create).toHaveBeenCalledTimes(2)
-        expect(create).toHaveBeenCalledWith(...withdrawnEventFor(defendantA))
-        expect(create).toHaveBeenCalledWith(...withdrawnEventFor(defendantB))
+      it('should be refused and change nothing', () => {
+        expect(then.error).toBeInstanceOf(ForbiddenException)
+        expect(
+          mockAppealEventLogRepositoryService.create,
+        ).not.toHaveBeenCalled()
         expect(mockAppealCaseRepositoryService.update).not.toHaveBeenCalled()
       })
     })

@@ -105,6 +105,8 @@ const rulingAppealBy = (appellant: UserRole) =>
       {
         eventType: AppealEventType.APPEALED,
         userRole: appellant,
+        // The prosecution's appeal names no defendant
+        ...(appellant === UserRole.DEFENDER && { defendantId }),
       } as AppealEventLog,
     ],
   } as AppealCase)
