@@ -25,20 +25,28 @@ export const defenderNotificationRule: RolesRule = {
   dtoFieldValues: [RequestCaseNotificationType.CASE_FILES_UPDATED],
 }
 
-// Allows prosecutors to send appeal case notifications
+// Allows prosecutors to send appeal case notifications. Which prosecutor
+// may announce additional files of a verdict appeal is the service's to say.
 export const prosecutorAppealNotificationRule: RolesRule = {
   role: UserRole.PROSECUTOR,
   type: RulesType.FIELD_VALUES,
   dtoField: 'type',
-  dtoFieldValues: [AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
+  dtoFieldValues: [
+    AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
+    AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+  ],
 }
 
-// Allows defenders to send appeal case notifications
+// Allows defenders to send appeal case notifications. Which advocate may
+// announce additional files of a verdict appeal is the service's to say.
 export const defenderAppealNotificationRule: RolesRule = {
   role: UserRole.DEFENDER,
   type: RulesType.FIELD_VALUES,
   dtoField: 'type',
-  dtoFieldValues: [AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED],
+  dtoFieldValues: [
+    AppealCaseNotificationType.APPEAL_CASE_FILES_UPDATED,
+    AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+  ],
 }
 
 // Allows public prosecution office staff to tell the court of appeals and the

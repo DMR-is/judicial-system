@@ -16,6 +16,7 @@ import {
   PageLayout,
   PageTitle,
   UserContext,
+  VerdictAppealAdditionalFiles,
   VerdictAppealFiles,
 } from '@judicial/judicial-system-web/src/components'
 import CourtOfAppealsVerdictTimelineCard from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/CourtOfAppealsVerdictTimelineCard'
@@ -114,6 +115,7 @@ const VerdictAppealOverview = () => {
               a case carries one per appealing party, and the design piles them
               rather than running them down the page. */}
           <VerdictAppealFiles />
+          <VerdictAppealAdditionalFiles />
           <DistrictCourtCaseFiles />
         </div>
       </FormContentContainer>

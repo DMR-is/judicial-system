@@ -1196,6 +1196,146 @@ describe('FileController - Create case file', () => {
     })
   })
 
+  describe('verdict appeal additional file', () => {
+    const caseId = uuid()
+    const appealProsecutor = {
+      id: uuid(),
+      role: UserRole.PROSECUTOR,
+      institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
+    } as User
+    const registeredVerdictAppeal = {
+      id: uuid(),
+      appealType: AppealCaseType.VERDICT,
+      appealState: AppealCaseState.RECEIVED,
+      appealCaseNumber: '555/2026',
+    }
+    const prosecutionFile: CreateFileDto = {
+      type: 'application/pdf',
+      key: `${caseId}/${uuid()}/vidbot.pdf`,
+      size: 99,
+      category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ADDITIONAL_FILE,
+    }
+    const defenceFile: CreateFile = {
+      ...prosecutionFile,
+      category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE,
+      defendantId: uuid(),
+    }
+    const caseFile = {
+      ...prosecutionFile,
+      id: uuid(),
+      name: 'vidbot.pdf',
+      state: CaseFileState.STORED_IN_RVG,
+    }
+    const caseWith = (verdictAppealCase?: unknown) =>
+      ({
+        id: caseId,
+        type: indictmentCases[0],
+        appealProsecutorId: appealProsecutor.id,
+        verdictAppealCase,
+      } as Case)
+
+    it.each([
+      ['the prosecution', prosecutionFile, appealProsecutor],
+      ['a defendant', defenceFile, { id: uuid() } as User],
+      [
+        'a civil claimant',
+        { ...defenceFile, defendantId: undefined, civilClaimantId: uuid() },
+        { id: uuid() } as User,
+      ],
+    ])(
+      'should create a file of %s and deliver it nowhere',
+      async (_, createFile, actingUser) => {
+        ;(
+          mockCaseFileRepositoryService.create as jest.Mock
+        ).mockResolvedValueOnce(caseFile)
+
+        const then = await createCaseFileAs(
+          caseId,
+          createFile,
+          caseWith(registeredVerdictAppeal),
+          actingUser,
+        )
+
+        expect(then.error).toBeUndefined()
+        expect(then.result).toBe(caseFile)
+        expect(mockQueuedMessages).toEqual([])
+      },
+    )
+
+    it.each([
+      ['no verdict appeal', undefined],
+      [
+        'a completed verdict appeal',
+        { ...registeredVerdictAppeal, appealState: AppealCaseState.COMPLETED },
+      ],
+    ])('should refuse a file on a case with %s', async (_, verdictAppeal) => {
+      const then = await createCaseFileAs(
+        caseId,
+        defenceFile,
+        caseWith(verdictAppeal),
+        { id: uuid() } as User,
+      )
+
+      expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+    })
+
+    it("should forbid the prosecution's file to anyone but the appeal prosecutor", async () => {
+      const then = await createCaseFileAs(
+        caseId,
+        prosecutionFile,
+        caseWith(registeredVerdictAppeal),
+        { ...appealProsecutor, id: uuid() } as User,
+      )
+
+      expect(then.error).toBeInstanceOf(ForbiddenException)
+      expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+    })
+
+    it("should refuse the prosecution's file before the court of appeals has registered its case number", async () => {
+      const then = await createCaseFileAs(
+        caseId,
+        prosecutionFile,
+        caseWith({ ...registeredVerdictAppeal, appealCaseNumber: undefined }),
+        appealProsecutor,
+      )
+
+      expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [
+        "the prosecution's file naming a defendant",
+        { ...prosecutionFile, defendantId: uuid() },
+      ],
+      [
+        "the prosecution's file naming a ruling order",
+        { ...prosecutionFile, rulingFileId: uuid() },
+      ],
+      // The generic route names no party, so a defence file sent through it
+      // is refused here: only the party routes check the advocate.
+      [
+        "the defence's file naming no party",
+        { ...defenceFile, defendantId: undefined },
+      ],
+      [
+        "the defence's file naming two parties",
+        { ...defenceFile, civilClaimantId: uuid() },
+      ],
+    ])('should refuse %s', async (_, createFile) => {
+      const then = await createCaseFileAs(
+        caseId,
+        createFile,
+        caseWith(registeredVerdictAppeal),
+        appealProsecutor,
+      )
+
+      expect(then.error).toBeInstanceOf(BadRequestException)
+      expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
+    })
+  })
+
   describe('district court verdict appeal case file', () => {
     const caseId = uuid()
     const openVerdictAppeal = {

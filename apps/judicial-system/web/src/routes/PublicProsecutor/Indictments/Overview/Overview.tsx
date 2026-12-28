@@ -34,6 +34,7 @@ import {
   RulingModifiedAlert,
   ServiceStatusBanner,
   UserContext,
+  VerdictAppealAdditionalFiles,
   VerdictAppealConclusion,
   VerdictAppealFiles,
   VerdictTimelineCard,
@@ -531,6 +532,9 @@ export const Overview = () => {
           <VerdictAppealConclusion />
           {features.includes(Feature.INDICTMENT_APPEAL) && (
             <VerdictAppealFiles />
+          )}
+          {features.includes(Feature.INDICTMENT_APPEAL) && (
+            <VerdictAppealAdditionalFiles />
           )}
           <AllIndictmentCaseFiles />
           <Box component="section">

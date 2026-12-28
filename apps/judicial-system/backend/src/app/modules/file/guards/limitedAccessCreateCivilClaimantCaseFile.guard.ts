@@ -21,9 +21,11 @@ const districtConfirmedCaseFileCategories = [
 // Same DEFENDANT_ verdict-appeal categories as for defendants; the file's
 // civilClaimantId says whose statement it is. Landsréttur confirmation of the
 // appeal spokesperson is required — distinct from the district spokesperson.
+// The same holds for the additional files of the appeal.
 const appealConfirmedCaseFileCategories = [
   CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
   CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT_CASE_FILE,
+  CaseFileCategory.DEFENDANT_VERDICT_APPEAL_ADDITIONAL_FILE,
 ]
 
 @Injectable()

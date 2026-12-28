@@ -227,8 +227,13 @@ export class AppealCaseNotificationService extends BaseNotificationService {
 
   // The defence in a verdict appeal: the defenders the defendants have for the
   // appeal and the advocates the civil claimants have for it, not the district
-  // court ones.
-  private getVerdictAppealDefenceRecipients(theCase: Case) {
+  // court ones. An advocate is left out by national id when given, before
+  // addresses are merged, so another advocate who shares the address is
+  // still told.
+  private getVerdictAppealDefenceRecipients(
+    theCase: Case,
+    excludedNationalId?: string,
+  ) {
     const recipients: DefenceRecipient[] = []
     const seen = new Set<string>()
 
@@ -237,6 +242,8 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         defendant.isAppealDefenderConfirmed &&
         !defendant.isAppealDefenderWaived &&
         defendant.appealDefenderEmail &&
+        (!excludedNationalId ||
+          defendant.appealDefenderNationalId !== excludedNationalId) &&
         !seen.has(defendant.appealDefenderEmail)
       ) {
         seen.add(defendant.appealDefenderEmail)
@@ -248,7 +255,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       }
     }
 
-    this.collectAppealSpokespersonRecipients(theCase, recipients, seen)
+    this.collectAppealSpokespersonRecipients(
+      theCase,
+      recipients,
+      seen,
+      excludedNationalId,
+    )
 
     return recipients
   }
@@ -260,12 +272,15 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     theCase: Case,
     recipients: DefenceRecipient[],
     seen: Set<string>,
+    excludedNationalId?: string,
   ) {
     for (const civilClaimant of theCase.civilClaimants ?? []) {
       if (
         civilClaimant.hasAppealSpokesperson !== false &&
         civilClaimant.isAppealSpokespersonConfirmed &&
         civilClaimant.appealSpokespersonEmail &&
+        (!excludedNationalId ||
+          civilClaimant.appealSpokespersonNationalId !== excludedNationalId) &&
         !seen.has(civilClaimant.appealSpokespersonEmail)
       ) {
         seen.add(civilClaimant.appealSpokespersonEmail)
@@ -2381,16 +2396,56 @@ export class AppealCaseNotificationService extends BaseNotificationService {
   // at the case on their own pages. A defence recipient without a national id
   // cannot sign in, so they are told of the files without a link to them. Each
   // address is mailed once.
-  private async sendVerdictAppealFilesSentNotifications(
+  private sendVerdictAppealFilesSentNotifications(
     theCase: Case,
     appealCase: AppealCase,
+  ): Promise<DeliverResponse> {
+    return this.sendVerdictAppealNewFilesNotifications(theCase, appealCase, {
+      type: TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
+      announcement: 'Ríkissaksóknari hefur sent ný gögn',
+    })
+  }
+
+  // The additional files a party adds are for everyone on the appeal: the
+  // court of appeals, the confirmed advocates and the appeal prosecutor.
+  // The one who added them is not told about their own files. They are
+  // recognised by who they are rather than by address: the address they
+  // signed in with need not be the one stored on the case, and advocates
+  // may share an office address.
+  private sendVerdictAppealAdditionalFilesSentNotifications(
+    theCase: Case,
+    appealCase: AppealCase,
+    user: User,
+  ): Promise<DeliverResponse> {
+    return this.sendVerdictAppealNewFilesNotifications(theCase, appealCase, {
+      type: TrackedNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT,
+      announcement: 'Ný gögn hafa borist',
+      withAppealProsecutor: user.id !== theCase.appealProsecutorId,
+      excludedDefenceNationalId: user.nationalId,
+    })
+  }
+
+  private async sendVerdictAppealNewFilesNotifications(
+    theCase: Case,
+    appealCase: AppealCase,
+    {
+      type,
+      announcement,
+      withAppealProsecutor = false,
+      excludedDefenceNationalId,
+    }: {
+      type: TrackedNotificationType
+      announcement: string
+      withAppealProsecutor?: boolean
+      excludedDefenceNationalId?: string
+    },
   ): Promise<DeliverResponse> {
     const courtCaseNumber = theCase.courtCaseNumber ?? theCase.id
     const appealCaseNumber = appealCase.appealCaseNumber
     const subject = `Gögn vegna áfrýjunar í máli ${courtCaseNumber}${
       appealCaseNumber ? ` (${appealCaseNumber})` : ''
     }`
-    const details = `Ríkissaksóknari hefur sent ný gögn vegna áfrýjunar í máli ${courtCaseNumber}${
+    const details = `${announcement} vegna áfrýjunar í máli ${courtCaseNumber}${
       appealCaseNumber ? ` (Landsréttarmál nr. ${appealCaseNumber})` : ''
     }.`
     const html = (url?: string) =>
@@ -2407,6 +2462,10 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         : []
 
     for (const recipient of courtOfAppealsRecipients) {
+      if (seen.has(recipient.email)) {
+        continue
+      }
+
       seen.add(recipient.email)
       promises.push(
         this.sendEmail({
@@ -2418,7 +2477,10 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       )
     }
 
-    for (const recipient of this.getVerdictAppealDefenceRecipients(theCase)) {
+    for (const recipient of this.getVerdictAppealDefenceRecipients(
+      theCase,
+      excludedDefenceNationalId,
+    )) {
       if (!recipient.email || seen.has(recipient.email)) {
         continue
       }
@@ -2439,17 +2501,31 @@ export class AppealCaseNotificationService extends BaseNotificationService {
       )
     }
 
+    const appealProsecutor = withAppealProsecutor
+      ? theCase.appealProsecutor
+      : undefined
+
+    if (appealProsecutor?.email && !seen.has(appealProsecutor.email)) {
+      seen.add(appealProsecutor.email)
+      promises.push(
+        this.sendEmail({
+          subject,
+          html: html(
+            `${this.config.clientUrl}${ROUTE_HANDLER_ROUTE}/${theCase.id}`,
+          ),
+          recipientName: appealProsecutor.name,
+          recipientEmail: appealProsecutor.email,
+        }),
+      )
+    }
+
     if (promises.length === 0) {
       return { delivered: false }
     }
 
     const recipients = await Promise.all(promises)
 
-    return this.recordNotification(
-      theCase.id,
-      TrackedNotificationType.VERDICT_APPEAL_FILES_SENT,
-      recipients,
-    )
+    return this.recordNotification(theCase.id, type, recipients)
   }
   //#endregion
 
@@ -2706,6 +2782,12 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         )
       case AppealCaseNotificationType.VERDICT_APPEAL_FILES_SENT:
         return this.sendVerdictAppealFilesSentNotifications(theCase, appealCase)
+      case AppealCaseNotificationType.VERDICT_APPEAL_ADDITIONAL_FILES_SENT:
+        return this.sendVerdictAppealAdditionalFilesSentNotifications(
+          theCase,
+          appealCase,
+          user,
+        )
       case AppealCaseNotificationType.APPEAL_STATEMENT_DEADLINE_SET:
       case AppealCaseNotificationType.APPEAL_STATEMENT_DEADLINE_EXTENDED:
         return this.sendAppealStatementDeadlineNotifications(

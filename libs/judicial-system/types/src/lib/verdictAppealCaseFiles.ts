@@ -20,9 +20,38 @@ export const canSendVerdictAppealCaseFiles = (
     | undefined,
 ): boolean =>
   isPublicProsecutionOfficeUser(user) &&
-  Boolean(verdictAppealCase) &&
-  verdictAppealCase?.appealState !== AppealCaseState.WITHDRAWN &&
-  verdictAppealCase?.appealState !== AppealCaseState.COMPLETED &&
+  isVerdictAppealOpenForAdditionalFiles(verdictAppealCase) &&
   (verdictAppealCase?.appealSummonses ?? []).some((summons) =>
     Boolean(summons.sentToCourtOfAppealsDate),
   )
+
+// The parties add additional files (viðbótargögn) to a verdict appeal for as
+// long as it is open. A withdrawn or completed appeal takes no more of them.
+export const isVerdictAppealOpenForAdditionalFiles = (
+  verdictAppealCase:
+    | { appealState?: AppealCaseState | null }
+    | null
+    | undefined,
+): boolean =>
+  Boolean(verdictAppealCase) &&
+  verdictAppealCase?.appealState !== AppealCaseState.WITHDRAWN &&
+  verdictAppealCase?.appealState !== AppealCaseState.COMPLETED
+
+// The prosecution's additional files are the appeal prosecutor's to add, from
+// the moment the court of appeals has registered its case number. The staff of
+// the public prosecution office send their files another way - see
+// canSendVerdictAppealCaseFiles.
+export const canProsecutorAddVerdictAppealAdditionalFiles = (
+  user: { id?: string | null } | undefined,
+  appealProsecutorId: string | null | undefined,
+  verdictAppealCase:
+    | {
+        appealState?: AppealCaseState | null
+        appealCaseNumber?: string | null
+      }
+    | null
+    | undefined,
+): boolean =>
+  Boolean(user?.id && user.id === appealProsecutorId) &&
+  isVerdictAppealOpenForAdditionalFiles(verdictAppealCase) &&
+  Boolean(verdictAppealCase?.appealCaseNumber)

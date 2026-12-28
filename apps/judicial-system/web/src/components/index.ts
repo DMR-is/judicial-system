@@ -10,6 +10,7 @@ export { default as VerdictTimelineCard } from './Cards/VerdictTimelineCard/Verd
 export { default as DefenderVerdictTimelineCard } from './Cards/VerdictTimelineCard/DefenderVerdictTimelineCard'
 export { default as SpokespersonVerdictTimelineCard } from './Cards/VerdictTimelineCard/SpokespersonVerdictTimelineCard'
 export { default as PublicProsecutorCourtOfAppealsVerdictCard } from './Cards/VerdictTimelineCard/PublicProsecutorCourtOfAppealsVerdictCard'
+export { default as VerdictAppealAdditionalFiles } from './VerdictAppealAdditionalFiles/VerdictAppealAdditionalFiles'
 export { default as VerdictAppealFiles } from './VerdictAppealFiles/VerdictAppealFiles'
 export { default as CaseDates } from './CaseDates/CaseDates'
 export { default as CaseFile } from './CaseFile/CaseFile'

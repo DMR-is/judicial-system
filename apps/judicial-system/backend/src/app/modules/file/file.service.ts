@@ -24,6 +24,7 @@ import {
   AppealCaseState,
   AppealCaseTransition,
   AppealCaseType,
+  canProsecutorAddVerdictAppealAdditionalFiles,
   canSendDistrictCourtVerdictAppealCaseFiles,
   canSendVerdictAppealCaseFiles,
   CaseFileCategory,
@@ -41,7 +42,9 @@ import {
   isPublicProsecutionOfficeUser,
   isRequestCase,
   isRulingOrderWithoutDocument,
+  isVerdictAppealAdditionalFileCategory,
   isVerdictAppealConfirmed,
+  isVerdictAppealOpenForAdditionalFiles,
   prosecutionVerdictAppealCaseFileCategories,
   type User,
 } from '@judicial/judicial-system/types'
@@ -678,6 +681,67 @@ export class FileService {
       ) {
         throw new BadRequestException(
           `Prosecution verdict appeal case files for case ${theCase.id} must not name a defendant, civil claimant or ruling order`,
+        )
+      }
+    }
+
+    // The parties add additional files to a verdict appeal for as long as it
+    // is open. The overview only offers it then; enforce the same here so a
+    // direct upload cannot bypass it. Nothing delivers the files anywhere:
+    // they are read in the portal.
+    if (isVerdictAppealAdditionalFileCategory(createFile.category)) {
+      const verdictAppealCase = theCase.verdictAppealCase
+
+      if (!isVerdictAppealOpenForAdditionalFiles(verdictAppealCase)) {
+        throw new BadRequestException(
+          `Cannot add a verdict appeal additional file when the verdict appeal of case ${theCase.id} is missing, completed, or withdrawn`,
+        )
+      }
+
+      if (rulingFileId) {
+        throw new BadRequestException(
+          `Verdict appeal additional files for case ${theCase.id} must not name a ruling order`,
+        )
+      }
+
+      const hasDefendantId = Boolean(createFile.defendantId)
+      const hasCivilClaimantId = Boolean(createFile.civilClaimantId)
+
+      if (
+        createFile.category ===
+        CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_ADDITIONAL_FILE
+      ) {
+        // The prosecution's are the appeal prosecutor's to add, once the
+        // court of appeals has registered its case number. They name no
+        // party.
+        if (user.id !== theCase.appealProsecutorId) {
+          throw new ForbiddenException(
+            `Only the appeal prosecutor can add the prosecution's additional files to the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
+        if (
+          !canProsecutorAddVerdictAppealAdditionalFiles(
+            user,
+            theCase.appealProsecutorId,
+            verdictAppealCase,
+          )
+        ) {
+          throw new BadRequestException(
+            `Cannot add a prosecution additional file before the court of appeals has registered its case number for the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
+        if (hasDefendantId || hasCivilClaimantId) {
+          throw new BadRequestException(
+            `Prosecution additional files for the verdict appeal of case ${theCase.id} must not name a defendant or civil claimant`,
+          )
+        }
+      } else if (hasDefendantId === hasCivilClaimantId) {
+        // The defence's name the party whose confirmed advocate adds them: it
+        // is that party's route guard which checks the advocate.
+        throw new BadRequestException(
+          `Defence additional files for the verdict appeal of case ${theCase.id} require exactly one of defendantId or civilClaimantId`,
         )
       }
     }

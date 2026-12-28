@@ -1,6 +1,9 @@
 import { Includeable, IncludeOptions, WhereOptions } from 'sequelize'
 
-import { CaseFileCategory } from '@judicial/judicial-system/types'
+import {
+  CaseFileCategory,
+  verdictAppealAdditionalFileCategories,
+} from '@judicial/judicial-system/types'
 
 import {
   captureSql,
@@ -49,7 +52,7 @@ describe('case includes - appeal assistant joins', () => {
 // verdict appeal reach nobody with limited access. Each case file list in the
 // limited access include is loaded by a query of its own, so the SQL is built
 // from each list's where options rather than from the case query.
-describe('limited access case include - district court verdict appeal case files', () => {
+describe('limited access case include - verdict appeal case files', () => {
   const findCaseFileWheres = (includes: Includeable[]): WhereOptions[] =>
     includes.flatMap((include) => {
       const options = include as IncludeOptions
@@ -81,6 +84,28 @@ describe('limited access case include - district court verdict appeal case files
       )
     }
   })
+
+  // An advocate who is only on the appeal reads the case through this include,
+  // so a category it leaves out is absent from the case however the guards
+  // rule. The additional files belong to the appeal of this case alone, so the
+  // lists of the merged and split cases do not name them.
+  it.each(verdictAppealAdditionalFileCategories)(
+    "names %s in the case's own case file list only",
+    async (category) => {
+      const wheres = findCaseFileWheres(getLimitedAccessCaseInclude())
+      const sqls: string[] = []
+
+      for (const where of wheres) {
+        sqls.push(await captureSql(() => CaseFile.findAll({ where })))
+      }
+
+      expect(sqls.map((sql) => sql.includes(`'${category}'`))).toEqual([
+        true,
+        false,
+        false,
+      ])
+    },
+  )
 })
 
 // The public prosecution office may send files in a verdict appeal once an

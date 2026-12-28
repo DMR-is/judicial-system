@@ -13,6 +13,7 @@ import {
   getAppealFileDeletionLockReason,
   isProsecutionVerdictAppealCaseFileCategory,
   isPublicProsecutionOfficeUser,
+  isVerdictAppealAdditionalFileCategory,
 } from '@judicial/judicial-system/types'
 
 import { findAppealCaseOfCaseFile } from '../../appeal-case'
@@ -92,6 +93,19 @@ export class DeleteAppealCaseFileGuard implements CanActivate {
     ) {
       throw new ForbiddenException(
         'Only the public prosecution office can delete the files it sent in a verdict appeal',
+      )
+    }
+
+    // The additional files the parties add to a verdict appeal are part of
+    // the record once sent, as they are before the district court: the
+    // court and the other parties may already have read them. A file sent
+    // in error is for the court to reject, leaving it visible as rejected,
+    // not for anyone to delete. This route lets the prosecution and the
+    // courts delete any category not refused here, so these are refused
+    // outright.
+    if (isVerdictAppealAdditionalFileCategory(caseFile.category)) {
+      throw new ForbiddenException(
+        'Forbidden to delete an additional file of a verdict appeal',
       )
     }
 
