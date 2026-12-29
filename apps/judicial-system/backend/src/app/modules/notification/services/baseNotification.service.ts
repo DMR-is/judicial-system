@@ -79,6 +79,7 @@ export abstract class BaseNotificationService {
     recipientEmail,
     attachments,
     skipTail,
+    replyTo,
   }: {
     subject: string
     html: string
@@ -86,6 +87,8 @@ export abstract class BaseNotificationService {
     recipientEmail?: string
     attachments?: Attachment[]
     skipTail?: boolean
+    // Overrides the default reply-to address for this email only
+    replyTo?: { name: string; address: string }
   }): Promise<Recipient> {
     try {
       // This is to handle a comma separated list of emails
@@ -109,7 +112,7 @@ export abstract class BaseNotificationService {
           name: this.config.email.fromName,
           address: this.config.email.fromEmail,
         },
-        replyTo: {
+        replyTo: replyTo ?? {
           name: this.config.email.replyToName,
           address: this.config.email.replyToEmail,
         },
