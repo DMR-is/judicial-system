@@ -444,6 +444,14 @@ describe('DefendantInfo', () => {
       ).toBe(appealDefenderName)
     })
 
+    test('prefers the appeal defender for defence users', () => {
+      expect(
+        getInfoCardDefender(defendant, {
+          user: { role: UserRole.DEFENDER } as InstitutionUser,
+        }).name,
+      ).toBe(appealDefenderName)
+    })
+
     test('keeps the district-court defender for other roles', () => {
       expect(
         getInfoCardDefender(defendant, {
@@ -478,7 +486,7 @@ describe('DefendantInfo', () => {
   })
 
   describe('prefersAppealDefenderOnInfoCard', () => {
-    test('is true for the appeal-facing roles and false otherwise', () => {
+    test('is true for court of appeals users and false for a police prosecutor', () => {
       expect(
         prefersAppealDefenderOnInfoCard(
           userWith(

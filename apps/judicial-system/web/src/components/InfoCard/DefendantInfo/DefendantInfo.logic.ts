@@ -4,6 +4,7 @@ import { formatDate } from '@judicial/judicial-system/formatters'
 import type { InstitutionUser } from '@judicial/judicial-system/types'
 import {
   isCourtOfAppealsUser,
+  isDefenceUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
 } from '@judicial/judicial-system/types'
@@ -47,13 +48,18 @@ const asMessageDescriptor = (message: string) => ({
  * Court of appeals, public prosecution office staff, and public prosecutors
  * work the appeal proceeding. On the info card they should see the appeal
  * defender when one is recorded, not the district-court defender of record.
+ *
+ * Defence users see the same: a defender first appointed before the court of
+ * appeals is not the defender of record, and would otherwise not find their
+ * own name on the card.
  */
 export const prefersAppealDefenderOnInfoCard = (
   user?: InstitutionUser,
 ): boolean =>
   isCourtOfAppealsUser(user) ||
   isPublicProsecutionOfficeUser(user) ||
-  isPublicProsecutionUser(user)
+  isPublicProsecutionUser(user) ||
+  isDefenceUser(user)
 
 export const getInfoCardDefender = (
   defendant: Defendant,
