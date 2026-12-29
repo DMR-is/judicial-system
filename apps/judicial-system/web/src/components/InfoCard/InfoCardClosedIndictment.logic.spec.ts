@@ -30,6 +30,8 @@ const prosecutor: InstitutionUser = {
   institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
 }
 
+const defender: InstitutionUser = { role: UserRole.DEFENDER }
+
 const prisonStaff: InstitutionUser = {
   role: UserRole.PRISON_SYSTEM_STAFF,
   institution: { type: InstitutionType.PRISON },
@@ -288,6 +290,46 @@ describe('resolveClosedIndictmentAppealCase', () => {
         prosecutor,
       ),
     ).toBeUndefined()
+  })
+
+  describe('for a defence user', () => {
+    const running = {
+      ...completedVerdictAppeal,
+      appealState: AppealCaseState.RECEIVED,
+    }
+    const resolve = (theCase: WorkingCase, isIndictmentAppealEnabled = true) =>
+      resolveClosedIndictmentAppealCase(
+        theCase,
+        undefined,
+        undefined,
+        defender,
+        isIndictmentAppealEnabled,
+      )
+
+    it('gives the verdict appeal while it runs', () => {
+      expect(resolve(onlyVerdictAppeal(running))).toBe(running)
+    })
+
+    it('gives the running verdict appeal ahead of the case level appeal', () => {
+      expect(resolve({ ...workingCase, verdictAppealCase: running })).toBe(
+        running,
+      )
+    })
+
+    it('gives no running verdict appeal while verdict appeals are hidden', () => {
+      expect(resolve(onlyVerdictAppeal(running), false)).toBeUndefined()
+    })
+
+    it('gives no withdrawn verdict appeal', () => {
+      expect(
+        resolve(
+          onlyVerdictAppeal({
+            ...completedVerdictAppeal,
+            appealState: AppealCaseState.WITHDRAWN,
+          }),
+        ),
+      ).toBeUndefined()
+    })
   })
 
   it('gives prison staff no completed verdict appeal', () => {
