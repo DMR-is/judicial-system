@@ -444,6 +444,39 @@ describe('DefendantInfo', () => {
       ).toBe(appealDefenderName)
     })
 
+    const defenceUser = { role: UserRole.DEFENDER } as InstitutionUser
+
+    test('shows defence users a confirmed appeal defender', () => {
+      expect(
+        getInfoCardDefender(
+          { ...defendant, isAppealDefenderConfirmed: true },
+          { user: defenceUser },
+        ),
+      ).toEqual({
+        name: appealDefenderName,
+        email: appealDefenderEmail,
+        phoneNumber: appealDefenderPhoneNumber,
+      })
+    })
+
+    test.each([
+      ['is not confirmed', { isAppealDefenderConfirmed: false }],
+      [
+        'is waived',
+        { isAppealDefenderConfirmed: true, isAppealDefenderWaived: true },
+      ],
+    ])(
+      'keeps the district-court defender for defence users when the appeal defender %s',
+      (_, appealState) => {
+        expect(
+          getInfoCardDefender(
+            { ...defendant, ...appealState },
+            { user: defenceUser },
+          ).name,
+        ).toBe(defenderName)
+      },
+    )
+
     test('keeps the district-court defender for other roles', () => {
       expect(
         getInfoCardDefender(defendant, {
@@ -478,7 +511,7 @@ describe('DefendantInfo', () => {
   })
 
   describe('prefersAppealDefenderOnInfoCard', () => {
-    test('is true for the appeal-facing roles and false otherwise', () => {
+    test('is true for court of appeals users and false for a police prosecutor', () => {
       expect(
         prefersAppealDefenderOnInfoCard(
           userWith(
