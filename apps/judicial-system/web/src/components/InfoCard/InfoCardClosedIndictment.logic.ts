@@ -60,6 +60,31 @@ export const shouldShowVerdictAppealOutcome = (
   )
 
 /**
+ * Whether a defence user is shown a verdict appeal that is still before the
+ * Court of Appeals. They take part in it, and need the court's case number,
+ * judges and assistant for it; how it ended is held back until it is
+ * completed. A withdrawn appeal is no longer before the court and is left
+ * out. A running verdict appeal is the case's current appeal, so it comes
+ * ahead of a case level appeal from an earlier round. Never while verdict
+ * appeals are hidden.
+ */
+const isRunningVerdictAppealForDefenceUser = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  user: InstitutionUser | undefined,
+  isIndictmentAppealEnabled: boolean,
+): boolean => {
+  const appealState = workingCase.verdictAppealCase?.appealState
+
+  return (
+    isIndictmentAppealEnabled &&
+    isDefenceUser(user) &&
+    Boolean(appealState) &&
+    appealState !== AppealCaseState.WITHDRAWN &&
+    appealState !== AppealCaseState.COMPLETED
+  )
+}
+
+/**
  * The appeal the card's Court of Appeals section describes. An appeal passed
  * in by the page wins, null meaning there is none. Otherwise the appeal named
  * by `appealCaseId` in the query string, and with none named, the case level
@@ -72,10 +97,8 @@ export const shouldShowVerdictAppealOutcome = (
  * Appeals' verdict from the heading down, and the section must name the same
  * appeal.
  *
- * Defence users get the verdict appeal while it runs as well: they take part
- * in it, and need the Court of Appeals' case number, judges and assistant for
- * it. How it ended is still held back until it is completed, and a withdrawn
- * appeal is not shown - it is no longer before the court.
+ * Defence users get the verdict appeal while it runs as well, see
+ * `isRunningVerdictAppealForDefenceUser`.
  */
 export const resolveClosedIndictmentAppealCase = (
   workingCase: WorkingCase,
@@ -102,19 +125,22 @@ export const resolveClosedIndictmentAppealCase = (
     return workingCase.verdictAppealCase
   }
 
+  if (
+    isRunningVerdictAppealForDefenceUser(
+      workingCase,
+      user,
+      isIndictmentAppealEnabled,
+    )
+  ) {
+    return workingCase.verdictAppealCase
+  }
+
   if (workingCase.appealCase) {
     return workingCase.appealCase
   }
 
   if (isPrisonSystemUser(user)) {
     return undefined
-  }
-
-  if (
-    isDefenceUser(user) &&
-    workingCase.verdictAppealCase?.appealState !== AppealCaseState.WITHDRAWN
-  ) {
-    return workingCase.verdictAppealCase
   }
 
   return workingCase.verdictAppealCase?.appealState ===

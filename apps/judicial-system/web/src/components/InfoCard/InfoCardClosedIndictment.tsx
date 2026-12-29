@@ -36,8 +36,8 @@ export interface Props {
   displayVerdictAppealOutcome?: boolean
   // The appeal the Court of Appeals section describes. Left undefined, the
   // card takes the appeal named in the query string, or when none is named the
-  // case level appeal, then the verdict appeal - for defence users unless it
-  // was withdrawn, for others once it is completed; null means there is no
+  // case level appeal, then a completed verdict appeal. Defence users get a
+  // verdict appeal that is still running ahead of both. Null means there is no
   // appeal to describe.
   appealCase?: AppealCase | null
 }

@@ -292,34 +292,44 @@ describe('resolveClosedIndictmentAppealCase', () => {
     ).toBeUndefined()
   })
 
-  it('gives a defence user the verdict appeal while it runs', () => {
-    const appeal = {
+  describe('for a defence user', () => {
+    const running = {
       ...completedVerdictAppeal,
       appealState: AppealCaseState.RECEIVED,
     }
-
-    expect(
+    const resolve = (theCase: WorkingCase, isIndictmentAppealEnabled = true) =>
       resolveClosedIndictmentAppealCase(
-        onlyVerdictAppeal(appeal),
+        theCase,
         undefined,
         undefined,
         defender,
-      ),
-    ).toBe(appeal)
-  })
+        isIndictmentAppealEnabled,
+      )
 
-  it('gives a defence user no withdrawn verdict appeal', () => {
-    expect(
-      resolveClosedIndictmentAppealCase(
-        onlyVerdictAppeal({
-          ...completedVerdictAppeal,
-          appealState: AppealCaseState.WITHDRAWN,
-        }),
-        undefined,
-        undefined,
-        defender,
-      ),
-    ).toBeUndefined()
+    it('gives the verdict appeal while it runs', () => {
+      expect(resolve(onlyVerdictAppeal(running))).toBe(running)
+    })
+
+    it('gives the running verdict appeal ahead of the case level appeal', () => {
+      expect(resolve({ ...workingCase, verdictAppealCase: running })).toBe(
+        running,
+      )
+    })
+
+    it('gives no running verdict appeal while verdict appeals are hidden', () => {
+      expect(resolve(onlyVerdictAppeal(running), false)).toBeUndefined()
+    })
+
+    it('gives no withdrawn verdict appeal', () => {
+      expect(
+        resolve(
+          onlyVerdictAppeal({
+            ...completedVerdictAppeal,
+            appealState: AppealCaseState.WITHDRAWN,
+          }),
+        ),
+      ).toBeUndefined()
+    })
   })
 
   it('gives prison staff no completed verdict appeal', () => {
