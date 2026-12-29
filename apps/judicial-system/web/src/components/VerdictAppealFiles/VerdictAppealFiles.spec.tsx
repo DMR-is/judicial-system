@@ -279,6 +279,37 @@ describe('VerdictAppealFiles', () => {
         screen.queryByRole('button', { name: 'Gefa út áfrýjunarstefnu' }),
       ).not.toBeInTheDocument()
     })
+
+    // The line above the rows is the issuing side's. A court gets the sent
+    // summons as a row that already names itself.
+    it('should list a sent summons for the court of appeals without the line above it', async () => {
+      const theAppealedCase = appealed([])
+
+      renderSection(
+        {
+          ...theAppealedCase,
+          verdictAppealCase: {
+            ...theAppealedCase.verdictAppealCase,
+            sentAppealSummonses: [
+              {
+                id: 'summons_id',
+                created: '2026-10-07T12:00:00.000Z',
+                sentToCourtOfAppealsDate: '2026-10-08T10:00:00.000Z',
+                defendants: [],
+              },
+            ],
+          },
+        } as WorkingCase,
+        UserRole.COURT_OF_APPEALS_JUDGE,
+      )
+
+      expect(
+        await screen.findByText('Áfrýjunarstefna 07.10.2026.pdf'),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByText('Áfrýjunarstefna', { exact: true }),
+      ).not.toBeInTheDocument()
+    })
   })
 
   // Who sees the prosecution's appeal case files and the button is covered in

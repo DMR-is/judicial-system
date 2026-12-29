@@ -47,6 +47,7 @@ import {
   getVerdictAppealFileGroupTitle,
   getVerdictAppealFileSentInBy,
   showsAppealSummonses,
+  showsAppealSummonsHeading,
 } from './VerdictAppealFiles.logic'
 
 /**
@@ -94,6 +95,7 @@ const VerdictAppealFiles: FC = () => {
     isIndictmentAppealEnabled && showsAppealSummonses(workingCase, user)
   const showIssueButton =
     isIndictmentAppealEnabled && canShowIssueAppealSummons(workingCase, user)
+  const showSummonsHeading = showsAppealSummonsHeading(user)
   const summonses = getAppealSummonsRows(workingCase, user)
   const appointmentLetters = getAppealAppointmentLetters(workingCase, user)
   const prosecutionCaseFiles = getProsecutionVerdictAppealCaseFiles(
@@ -315,34 +317,36 @@ const VerdictAppealFiles: FC = () => {
         <div>
           {showSummonses && (
             <Box dataTestId="appealSummonses">
-              <Box
-                display="flex"
-                justifyContent="spaceBetween"
-                alignItems="center"
-                paddingX={2}
-                paddingBottom={2}
-                borderBottomWidth="standard"
-                borderColor="blue200"
-              >
-                <Text variant="small">
-                  {summonses.length === 0
-                    ? 'Áfrýjunarstefna hefur ekki verið gefin út'
-                    : 'Áfrýjunarstefna'}
-                </Text>
-                {showIssueButton && (
-                  <Button
-                    variant="text"
-                    size="small"
-                    onClick={() =>
-                      router.push(
-                        `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}`,
-                      )
-                    }
-                  >
-                    Gefa út áfrýjunarstefnu
-                  </Button>
-                )}
-              </Box>
+              {showSummonsHeading && (
+                <Box
+                  display="flex"
+                  justifyContent="spaceBetween"
+                  alignItems="center"
+                  paddingX={2}
+                  paddingBottom={2}
+                  borderBottomWidth="standard"
+                  borderColor="blue200"
+                >
+                  <Text variant="small">
+                    {summonses.length === 0
+                      ? 'Áfrýjunarstefna hefur ekki verið gefin út'
+                      : 'Áfrýjunarstefna'}
+                  </Text>
+                  {showIssueButton && (
+                    <Button
+                      variant="text"
+                      size="small"
+                      onClick={() =>
+                        router.push(
+                          `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}`,
+                        )
+                      }
+                    >
+                      Gefa út áfrýjunarstefnu
+                    </Button>
+                  )}
+                </Box>
+              )}
               {summonses.map((summons) => {
                 const fileName = formatAppealSummonsFileName(summons)
                 const confirmedLabel = formatAppealProcessDateTime(

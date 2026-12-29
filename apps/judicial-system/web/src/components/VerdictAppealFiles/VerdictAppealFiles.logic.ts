@@ -459,6 +459,13 @@ export const showsAppealSummonses = (
   return false
 }
 
+// The line above the summons rows belongs to the side that issues the
+// summons: it says when none has been issued and carries the issue button.
+// A court only ever sees summonses that were sent to it, and each row
+// already names itself, so the line would only repeat the row beneath it.
+export const showsAppealSummonsHeading = (user: User | undefined): boolean =>
+  isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user)
+
 export const getAppealSummonsRows = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
   user: User | undefined,
