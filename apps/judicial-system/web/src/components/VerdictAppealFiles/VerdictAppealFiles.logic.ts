@@ -388,10 +388,11 @@ export const getVerdictAppealFileGroupTitle = (
 // Who sent the row in. Prefer the filer stored on the file so a later
 // advocate replacement does not re-attribute an earlier upload. Fall back to
 // the party's current representative only for declarations registered without
-// that field (e.g. letter appeals at the public prosecution office). Statement
-// rows with no stored attribution stay role-only — co-party statements are
-// redacted on the backend, and reconstructing initials from the current
-// advocate would undo that.
+// that field (e.g. letter appeals at the public prosecution office). Every
+// user who is shown a statement row is told its stored filer, other parties'
+// rows included. A statement row with no stored filer stays role-only: the
+// advocate may have been replaced since, so the current one is not assumed
+// to have sent it in.
 export const getVerdictAppealFileSentInBy = (
   group: VerdictAppealFileGroup,
   file?: Pick<CaseFile, 'submittedBy' | 'fileRepresentative' | 'category'>,

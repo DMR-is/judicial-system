@@ -403,12 +403,15 @@ describe('getVerdictAppealFileGroups', () => {
     const appealOnlyCase = {
       ...withFiledStatement(
         [
-          file(
-            'other-statement',
-            'other_client_id',
-            CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
-            '2026-06-05T13:34:00.000Z',
-          ),
+          {
+            ...file(
+              'other-statement',
+              'other_client_id',
+              CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+              '2026-06-05T13:34:00.000Z',
+            ),
+            submittedBy: 'Annar Verjandi',
+          },
         ],
         { defendantId: 'other_client_id' },
       ),
@@ -428,11 +431,11 @@ describe('getVerdictAppealFileGroups', () => {
     expect(getVerdictAppealFileGroupKey(groups[0])).toBe('other_client_id')
     expect(getVerdictAppealFileGroupTitle(groups[0])).toBe('Dómfelldi')
     expect(getVerdictAppealFileSentInBy(groups[0], groups[0].files[0])).toBe(
-      'Verjandi sendi inn',
+      'Verjandi (AV) sendi inn',
     )
   })
 
-  it('should not reconstruct filer initials from the current advocate on a redacted statement', () => {
+  it('should not guess filer initials from the current advocate on a statement without a stored filer', () => {
     expect(
       getVerdictAppealFileSentInBy(
         {
@@ -468,7 +471,7 @@ describe('getVerdictAppealFileGroups', () => {
     ).toBe('Verjandi (VV) sendi inn')
   })
 
-  it('should not reconstruct filer initials from the current spokesperson on a redacted civil-claimant statement', () => {
+  it('should not guess filer initials from the current spokesperson on a civil-claimant statement without a stored filer', () => {
     expect(
       getVerdictAppealFileSentInBy(
         {
@@ -591,6 +594,10 @@ describe('getVerdictAppealFileGroups', () => {
             category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
             created: '2026-06-05T13:34:00.000Z',
             name: 'pros-statement.pdf',
+            // The named representative is who sent it in, ahead of whoever
+            // uploaded the file.
+            submittedBy: 'Ritari Skrifstofu',
+            fileRepresentative: 'Sækjandi Saksóknari',
           },
         ],
         {},
@@ -602,7 +609,7 @@ describe('getVerdictAppealFileGroups', () => {
     expect(getVerdictAppealFileGroupKey(groups[0])).toBe('prosecution')
     expect(getVerdictAppealFileGroupTitle(groups[0])).toBe('Ákæruvaldið')
     expect(getVerdictAppealFileSentInBy(groups[0], groups[0].files[0])).toBe(
-      'Ákærandi sendi inn',
+      'Ákærandi (SS) sendi inn',
     )
   })
 })
