@@ -308,6 +308,20 @@ describe('resolveClosedIndictmentAppealCase', () => {
     ).toBe(appeal)
   })
 
+  it('gives a defence user no withdrawn verdict appeal', () => {
+    expect(
+      resolveClosedIndictmentAppealCase(
+        onlyVerdictAppeal({
+          ...completedVerdictAppeal,
+          appealState: AppealCaseState.WITHDRAWN,
+        }),
+        undefined,
+        undefined,
+        defender,
+      ),
+    ).toBeUndefined()
+  })
+
   it('gives prison staff no completed verdict appeal', () => {
     expect(
       resolveClosedIndictmentAppealCase(

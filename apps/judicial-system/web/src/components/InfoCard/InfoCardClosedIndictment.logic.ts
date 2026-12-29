@@ -72,9 +72,10 @@ export const shouldShowVerdictAppealOutcome = (
  * Appeals' verdict from the heading down, and the section must name the same
  * appeal.
  *
- * Defence users get the verdict appeal whatever its state: they take part in
- * the appeal while it runs, and need the Court of Appeals' case number, judges
- * and assistant for it. How it ended is still held back until it is completed.
+ * Defence users get the verdict appeal while it runs as well: they take part
+ * in it, and need the Court of Appeals' case number, judges and assistant for
+ * it. How it ended is still held back until it is completed, and a withdrawn
+ * appeal is not shown - it is no longer before the court.
  */
 export const resolveClosedIndictmentAppealCase = (
   workingCase: WorkingCase,
@@ -109,7 +110,10 @@ export const resolveClosedIndictmentAppealCase = (
     return undefined
   }
 
-  if (isDefenceUser(user)) {
+  if (
+    isDefenceUser(user) &&
+    workingCase.verdictAppealCase?.appealState !== AppealCaseState.WITHDRAWN
+  ) {
     return workingCase.verdictAppealCase
   }
 
