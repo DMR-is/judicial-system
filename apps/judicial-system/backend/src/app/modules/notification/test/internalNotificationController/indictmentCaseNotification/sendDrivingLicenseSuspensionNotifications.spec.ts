@@ -37,6 +37,10 @@ describe('IndictmentCaseService - sendDrivingLicenseSuspensionNotifications', ()
   beforeEach(async () => {
     jest.resetAllMocks()
 
+    // The defaults are the same address, which would hide which one is used
+    process.env.EMAIL_FROM = 'from@omnitrix.is'
+    process.env.EMAIL_REPLY_TO = 'reply-to@omnitrix.is'
+
     const {
       emailService,
       indictmentCaseNotificationService,
@@ -93,6 +97,7 @@ describe('IndictmentCaseService - sendDrivingLicenseSuspensionNotifications', ()
 
       expect(mockEmailService.sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
+          replyTo: { name: 'Réttarvörslugátt', address: 'from@omnitrix.is' },
           to: [
             {
               name: prosecutorsOfficeName,

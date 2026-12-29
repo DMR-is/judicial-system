@@ -76,6 +76,7 @@ export class IndictmentCaseNotificationService extends BaseNotificationService {
     subject: string,
     body: string,
     to: { name?: string; email?: string }[],
+    replyTo?: { name: string; address: string },
   ) {
     const promises: Promise<Recipient>[] = []
 
@@ -89,6 +90,7 @@ export class IndictmentCaseNotificationService extends BaseNotificationService {
             recipientEmail: recipient.email,
             attachments: undefined,
             skipTail: true,
+            replyTo,
           }),
         )
       }
@@ -175,6 +177,14 @@ export class IndictmentCaseNotificationService extends BaseNotificationService {
           email: contactInfo.email,
         },
       ],
+      // The recipient's help desk owns the default reply-to address as one
+      // of its own support addresses. It reads the reply-to as the author of
+      // the email and suspends mail that appears to come from itself, so
+      // replies to this email go to the sender address instead.
+      {
+        name: this.config.email.fromName,
+        address: this.config.email.fromEmail,
+      },
     )
   }
 
