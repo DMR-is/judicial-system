@@ -14,7 +14,10 @@ import {
   ServiceRequirement,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import type { Advocate } from '@judicial/judicial-system-web/src/utils/appealAdvocate'
-import { getAppealDefender } from '@judicial/judicial-system-web/src/utils/appealAdvocate'
+import {
+  getAppealDefender,
+  namesAdvocate,
+} from '@judicial/judicial-system-web/src/utils/appealAdvocate'
 
 import { strings } from './DefendantInfo.strings'
 
@@ -48,18 +51,13 @@ const asMessageDescriptor = (message: string) => ({
  * Court of appeals, public prosecution office staff, and public prosecutors
  * work the appeal proceeding. On the info card they should see the appeal
  * defender when one is recorded, not the district-court defender of record.
- *
- * Defence users see the same: a defender first appointed before the court of
- * appeals is not the defender of record, and would otherwise not find their
- * own name on the card.
  */
 export const prefersAppealDefenderOnInfoCard = (
   user?: InstitutionUser,
 ): boolean =>
   isCourtOfAppealsUser(user) ||
   isPublicProsecutionOfficeUser(user) ||
-  isPublicProsecutionUser(user) ||
-  isDefenceUser(user)
+  isPublicProsecutionUser(user)
 
 export const getInfoCardDefender = (
   defendant: Defendant,
@@ -73,6 +71,26 @@ export const getInfoCardDefender = (
 ): Pick<Advocate, 'name' | 'email' | 'phoneNumber'> => {
   if (prefersAppealDefenderOnInfoCard(user)) {
     return getAppealDefender(defendant)
+  }
+
+  // A defender first appointed before the court of appeals is not the
+  // defender of record, and would otherwise not find their own name on the
+  // card. Defence users only see an appointment the court of appeals has
+  // confirmed: until then, and when the defendant waives counsel there, the
+  // card keeps naming the district-court defender.
+  const appealDefender = {
+    name: defendant.appealDefenderName,
+    email: defendant.appealDefenderEmail,
+    phoneNumber: defendant.appealDefenderPhoneNumber,
+  }
+
+  if (
+    isDefenceUser(user) &&
+    defendant.isAppealDefenderConfirmed &&
+    !defendant.isAppealDefenderWaived &&
+    namesAdvocate(appealDefender)
+  ) {
+    return appealDefender
   }
 
   return {

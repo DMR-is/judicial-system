@@ -444,13 +444,38 @@ describe('DefendantInfo', () => {
       ).toBe(appealDefenderName)
     })
 
-    test('prefers the appeal defender for defence users', () => {
+    const defenceUser = { role: UserRole.DEFENDER } as InstitutionUser
+
+    test('shows defence users a confirmed appeal defender', () => {
       expect(
-        getInfoCardDefender(defendant, {
-          user: { role: UserRole.DEFENDER } as InstitutionUser,
-        }).name,
-      ).toBe(appealDefenderName)
+        getInfoCardDefender(
+          { ...defendant, isAppealDefenderConfirmed: true },
+          { user: defenceUser },
+        ),
+      ).toEqual({
+        name: appealDefenderName,
+        email: appealDefenderEmail,
+        phoneNumber: appealDefenderPhoneNumber,
+      })
     })
+
+    test.each([
+      ['is not confirmed', { isAppealDefenderConfirmed: false }],
+      [
+        'is waived',
+        { isAppealDefenderConfirmed: true, isAppealDefenderWaived: true },
+      ],
+    ])(
+      'keeps the district-court defender for defence users when the appeal defender %s',
+      (_, appealState) => {
+        expect(
+          getInfoCardDefender(
+            { ...defendant, ...appealState },
+            { user: defenceUser },
+          ).name,
+        ).toBe(defenderName)
+      },
+    )
 
     test('keeps the district-court defender for other roles', () => {
       expect(
