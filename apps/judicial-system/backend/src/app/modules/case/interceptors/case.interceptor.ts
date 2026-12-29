@@ -37,7 +37,6 @@ import {
   ServiceRequirement,
   User,
   UserRole,
-  verdictAppealStatementFileCategories,
 } from '@judicial/judicial-system/types'
 
 import { getRequestTransaction } from '../../../middleware'
@@ -1071,10 +1070,6 @@ const transformCase = (
     : {}
 
   const caseLevelAppealInfo = getCaseLevelAppealInfo(theCase, user)
-  const defenceVerdictAppealPartyIds =
-    isDefence && user
-      ? getDefenceUserVerdictAppealPartyIds(theCase, user.nationalId)
-      : undefined
   const defenceRepresentedDefendantIds =
     isDefence && user
       ? getDefenceUserRepresentedDefendantIds(theCase, user.nationalId)
@@ -1171,30 +1166,12 @@ const transformCase = (
           isDistrictCourtUser(user) ||
           isRulingOrderInConfirmedCourtSession(file.id, theCase.courtSessions),
       )
-      .map((file) => {
-        const json = {
-          ...file.toJSON(),
-          ...getRulingOrderAppealInfo(file, theCase),
-        }
-
-        // Co-party / prosecution greinargerð rows are listed for defence users
-        // who can download appeal files. Drop filer identity so the overview
-        // label cannot leak who uploaded another party's statement.
-        if (
-          defenceVerdictAppealPartyIds &&
-          file.category &&
-          verdictAppealStatementFileCategories.includes(file.category) &&
-          !isVerdictAppealPartyRow(file, defenceVerdictAppealPartyIds)
-        ) {
-          return {
-            ...json,
-            submittedBy: undefined,
-            fileRepresentative: undefined,
-          }
-        }
-
-        return json
-      }),
+      // Filer identity stays on every row a user is shown, another party's
+      // greinargerð included: the appeal overview names who sent each one in.
+      .map((file) => ({
+        ...file.toJSON(),
+        ...getRulingOrderAppealInfo(file, theCase),
+      })),
     caseRepresentatives: transformCaseRepresentatives(theCase, user),
     postponedIndefinitelyExplanation:
       CaseString.postponedIndefinitelyExplanation(theCase.caseStrings),

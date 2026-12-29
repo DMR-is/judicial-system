@@ -2068,43 +2068,29 @@ describe('CaseInterceptor - verdictAppealCase party filter', () => {
     })
   })
 
-  it('strips filer identity from co-party verdict-appeal statement files', async () => {
-    const makeStatementFile = (fields: {
-      id: string
-      defendantId?: string
-      category: CaseFileCategory
-      submittedBy: string
-      fileRepresentative: string
-    }) => ({
-      ...fields,
-      state: CaseFileState.STORED_IN_RVG,
-      toJSON: () => ({ ...fields, state: CaseFileState.STORED_IN_RVG }),
-    })
-
+  it('keeps filer identity on other parties’ verdict-appeal statement files', async () => {
+    const statementFiles = [
+      {
+        id: 'other_statement',
+        defendantId: 'other_defendant',
+        category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
+        submittedBy: 'Other Filer',
+        fileRepresentative: 'Other Advocate',
+        state: CaseFileState.STORED_IN_RVG,
+      },
+      {
+        id: 'prosecution_statement',
+        category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
+        submittedBy: 'Prosecutor Filer',
+        state: CaseFileState.STORED_IN_RVG,
+      },
+    ]
     const theCase = {
       ...makeIndictmentWithVerdictAppeal(),
-      caseFiles: [
-        makeStatementFile({
-          id: 'own_statement',
-          defendantId: 'own_defendant',
-          category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
-          submittedBy: 'Own Filer',
-          fileRepresentative: 'Own Advocate',
-        }),
-        makeStatementFile({
-          id: 'other_statement',
-          defendantId: 'other_defendant',
-          category: CaseFileCategory.DEFENDANT_VERDICT_APPEAL_STATEMENT,
-          submittedBy: 'Other Filer',
-          fileRepresentative: 'Other Advocate',
-        }),
-        makeStatementFile({
-          id: 'prosecution_statement',
-          category: CaseFileCategory.PROSECUTOR_VERDICT_APPEAL_STATEMENT,
-          submittedBy: 'Prosecutor Filer',
-          fileRepresentative: 'Ákærandi',
-        }),
-      ],
+      caseFiles: statementFiles.map((file) => ({
+        ...file,
+        toJSON: () => file,
+      })),
     }
 
     mockRequest.mockImplementationOnce(() => ({
@@ -2123,37 +2109,10 @@ describe('CaseInterceptor - verdictAppealCase party filter', () => {
         } as unknown as ExecutionContext,
         { handle: mockHandle } as unknown as CallHandler,
       ),
-    )) as {
-      caseFiles: {
-        id: string
-        submittedBy?: string
-        fileRepresentative?: string
-      }[]
-    }
+    )) as { caseFiles: unknown[] }
 
-    expect(
-      result.caseFiles.find((file) => file.id === 'own_statement'),
-    ).toEqual(
-      expect.objectContaining({
-        submittedBy: 'Own Filer',
-        fileRepresentative: 'Own Advocate',
-      }),
-    )
-    expect(
-      result.caseFiles.find((file) => file.id === 'other_statement'),
-    ).toEqual(
-      expect.objectContaining({
-        submittedBy: undefined,
-        fileRepresentative: undefined,
-      }),
-    )
-    expect(
-      result.caseFiles.find((file) => file.id === 'prosecution_statement'),
-    ).toEqual(
-      expect.objectContaining({
-        submittedBy: undefined,
-        fileRepresentative: undefined,
-      }),
+    expect(result.caseFiles).toEqual(
+      statementFiles.map((file) => expect.objectContaining(file)),
     )
   })
 
