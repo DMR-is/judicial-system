@@ -30,6 +30,8 @@ const prosecutor: InstitutionUser = {
   institution: { type: InstitutionType.POLICE_PROSECUTORS_OFFICE },
 }
 
+const defender: InstitutionUser = { role: UserRole.DEFENDER }
+
 const prisonStaff: InstitutionUser = {
   role: UserRole.PRISON_SYSTEM_STAFF,
   institution: { type: InstitutionType.PRISON },
@@ -288,6 +290,22 @@ describe('resolveClosedIndictmentAppealCase', () => {
         prosecutor,
       ),
     ).toBeUndefined()
+  })
+
+  it('gives a defence user the verdict appeal while it runs', () => {
+    const appeal = {
+      ...completedVerdictAppeal,
+      appealState: AppealCaseState.RECEIVED,
+    }
+
+    expect(
+      resolveClosedIndictmentAppealCase(
+        onlyVerdictAppeal(appeal),
+        undefined,
+        undefined,
+        defender,
+      ),
+    ).toBe(appeal)
   })
 
   it('gives prison staff no completed verdict appeal', () => {

@@ -3,6 +3,7 @@ import {
   hasAllAppealJudges,
   isAppealVerdictInEffect,
   isCourtOfAppealsUser,
+  isDefenceUser,
   isPrisonAdminUser,
   isPrisonSystemUser,
   isVerdictAppealConfirmed,
@@ -70,6 +71,10 @@ export const shouldShowVerdictAppealOutcome = (
  * while verdict appeals are not hidden: its page is then about the Court of
  * Appeals' verdict from the heading down, and the section must name the same
  * appeal.
+ *
+ * Defence users get the verdict appeal whatever its state: they take part in
+ * the appeal while it runs, and need the Court of Appeals' case number, judges
+ * and assistant for it. How it ended is still held back until it is completed.
  */
 export const resolveClosedIndictmentAppealCase = (
   workingCase: WorkingCase,
@@ -102,6 +107,10 @@ export const resolveClosedIndictmentAppealCase = (
 
   if (isPrisonSystemUser(user)) {
     return undefined
+  }
+
+  if (isDefenceUser(user)) {
+    return workingCase.verdictAppealCase
   }
 
   return workingCase.verdictAppealCase?.appealState ===
