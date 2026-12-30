@@ -61,46 +61,16 @@ export const getVerdictAppealRulingDecisionLabel = (
 }
 
 /**
- * The earliest day the appeal can have ended on: the day of the district
- * court's verdict it appeals, or the day the case was created when the case
- * carries no verdict date.
+ * Whether a date can be saved as the day the appeal ended. The court picks
+ * any day, past or future, so the calendar has no bounds. A date typed into
+ * the picker is taken as it stands when the court leaves the field: a year
+ * left half typed parses to one long past, and a digit too many to one far
+ * off, so only a date with a four-digit year is saved.
  */
-export const getVerdictAppealRulingDateMinDate = (
-  theCase: Pick<WorkingCase, 'rulingDate' | 'created'>,
-): Date | undefined => {
-  const earliest = theCase.rulingDate ?? theCase.created
-
-  if (!earliest) {
-    return undefined
-  }
-
-  const minDate = new Date(earliest)
-  minDate.setHours(0, 0, 0, 0)
-
-  return Number.isNaN(minDate.getTime()) ? undefined : minDate
-}
-
-/**
- * Whether a date can be the day the appeal ended: no later than today and no
- * earlier than the verdict it appeals. A date typed into the picker is not
- * held to the range the calendar offers, and a half-typed one can parse to a
- * year long past, so nothing outside the range is saved. Without a lower
- * bound nothing is.
- */
-export const isVerdictAppealRulingDateInRange = (
-  date: Date,
-  minDate: Date | undefined,
-  now: Date = new Date(),
-): boolean => {
-  if (!minDate || Number.isNaN(date.getTime())) {
-    return false
-  }
-
-  const endOfToday = new Date(now)
-  endOfToday.setHours(23, 59, 59, 999)
-
-  return date >= minDate && date <= endOfToday
-}
+export const isCompleteVerdictAppealRulingDate = (date: Date): boolean =>
+  !Number.isNaN(date.getTime()) &&
+  date.getFullYear() >= 1000 &&
+  date.getFullYear() <= 9999
 
 /**
  * Whether the date picked is the one already on record, in which case there
