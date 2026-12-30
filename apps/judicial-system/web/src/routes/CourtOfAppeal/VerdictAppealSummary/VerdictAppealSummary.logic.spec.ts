@@ -320,6 +320,7 @@ describe('isCompleteVerdictAppealRulingDate', () => {
 
   it.each([
     ['a half-typed year', new Date(202, 10, 25)],
+    ['a year with a digit too many', new Date(20261, 5, 10)],
     ['an invalid date', new Date('not a date')],
   ])('refuses %s', (_, date) => {
     expect(isCompleteVerdictAppealRulingDate(date)).toBe(false)

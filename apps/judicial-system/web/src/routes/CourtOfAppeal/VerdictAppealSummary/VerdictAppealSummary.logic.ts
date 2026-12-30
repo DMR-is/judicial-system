@@ -63,12 +63,14 @@ export const getVerdictAppealRulingDecisionLabel = (
 /**
  * Whether a date can be saved as the day the appeal ended. The court picks
  * any day, past or future, so the calendar has no bounds. A date typed into
- * the picker is reported before its year is finished, and such a half-typed
- * one parses to a year long past, so only a date with a four-digit year is
- * saved.
+ * the picker is taken as it stands when the court leaves the field: a year
+ * left half typed parses to one long past, and a digit too many to one far
+ * off, so only a date with a four-digit year is saved.
  */
 export const isCompleteVerdictAppealRulingDate = (date: Date): boolean =>
-  !Number.isNaN(date.getTime()) && date.getFullYear() >= 1000
+  !Number.isNaN(date.getTime()) &&
+  date.getFullYear() >= 1000 &&
+  date.getFullYear() <= 9999
 
 /**
  * Whether the date picked is the one already on record, in which case there
