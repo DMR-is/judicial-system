@@ -60,6 +60,7 @@ import {
   publicProsecutionOfficeIndictmentsRequestedAppeal,
   publicProsecutionOfficeIndictmentsReviewed,
   publicProsecutionOfficeIndictmentsSentToPrisonAdmin,
+  publicProsecutionOfficeIndictmentsSupremeCourt,
 } from './caseTables/publicProsecutionOffice'
 import { getCaseTableGroups } from './caseTableGroup'
 import { CaseTable, CaseTableType } from './caseTableTypes'
@@ -121,6 +122,8 @@ export const caseTables: Record<CaseTableType, CaseTable> = {
     publicProsecutionOfficeIndictmentsAcquitted,
   PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REQUESTED_APPEAL:
     publicProsecutionOfficeIndictmentsRequestedAppeal,
+  PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_SUPREME_COURT:
+    publicProsecutionOfficeIndictmentsSupremeCourt,
   PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_CLOSED_WITHOUT_ENFORCEMENT:
     publicProsecutionOfficeIndictmentsClosedWithoutEnforcement,
   PUBLIC_PROSECUTION_INDICTMENTS_IN_REVIEW:
