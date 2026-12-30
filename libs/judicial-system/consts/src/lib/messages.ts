@@ -8,7 +8,7 @@ const strings = {
   intro_non_binary:
     'Ákært er kvatt til að koma fyrir dóm, hlýða á ákæru, halda uppi vörnum og sæta dómi.',
   introEn:
-    'The accused is summoned to the court to hear the charge, make their defence and be subject to judgement.',
+    'The accused is summoned to the court to hear the charge, make their defence and be subject to judgment.',
   arrestIntro:
     'Sæki ákærði ekki þing, við þingfestingu máls eða á síðari stigum þess, má hann búast við því að verða handtekinn og færður fyrir dóm.',
   arrestIntroFemale:

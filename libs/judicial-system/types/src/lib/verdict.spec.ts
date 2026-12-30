@@ -106,10 +106,10 @@ describe('information for defendant court filters', () => {
       'ósk ákæruvaldsins þér til hagsbóta',
     )
     expect(text(description?.en)).toContain(
-      'acquitted of the charge in the district court but convicted by the Court of Appeals',
+      'acquitted of the charge in the district court but convicted by the Court of Appeal',
     )
     expect(text(description?.en)).toContain(
-      'at the request of the prosecution for their benefit',
+      'at the request of the prosecution for your benefit',
     )
   })
 
@@ -120,7 +120,7 @@ describe('information for defendant court filters', () => {
     const text = description?.en.replace(/\s+/g, ' ')
 
     expect(text).toContain(
-      'may and can only appeal its judgment to the Supreme Court',
+      'you may only appeal its judgment to the Supreme Court',
     )
     expect(text).toContain(
       'must be submitted to the <b>Director of Public Prosecutions</b>',
