@@ -109,30 +109,81 @@ describe('restoreAppealVerdict', () => {
     })
   })
 
-  it('keeps the acquittal flag of the row on screen', () => {
-    const previous: AppealVerdict = {
-      id: 'verdict-id',
-      defendantId: 'defendant-id',
-      serviceRequirement: ServiceRequirement.REQUIRED,
-      isAcquittedByPublicProsecutionOffice: false,
-    }
+  const markedDate = '2026-11-01T10:00:00.000Z'
+
+  it.each<[string, Partial<AppealVerdict>, Partial<AppealVerdict>, object]>([
+    [
+      'an acquittal',
+      { isAcquittedByPublicProsecutionOffice: false },
+      { isAcquittedByPublicProsecutionOffice: true },
+      { isAcquittedByPublicProsecutionOffice: true },
+    ],
+    [
+      'an appeal to the supreme court',
+      { appealDate: null },
+      { appealDate: markedDate },
+      { appealDate: markedDate },
+    ],
+    [
+      'the removal of an appeal to the supreme court',
+      { appealDate: markedDate },
+      { appealDate: null },
+      { appealDate: null },
+    ],
+  ])(
+    'keeps %s recorded on the row on screen',
+    (_, previousRecord, currentRecord, expected) => {
+      const workingCase = {
+        id: 'case-id',
+        defendants: [
+          makeDefendant({
+            serviceRequirement: ServiceRequirement.NOT_REQUIRED,
+            ...currentRecord,
+          }),
+        ],
+      } as WorkingCase
+
+      const restored = restoreAppealVerdict(workingCase, 'defendant-id', {
+        id: 'verdict-id',
+        defendantId: 'defendant-id',
+        serviceRequirement: ServiceRequirement.REQUIRED,
+        ...previousRecord,
+      })
+
+      expect(
+        getAppealVerdict(restored.defendants?.[0] as Defendant),
+      ).toMatchObject({
+        serviceRequirement: ServiceRequirement.REQUIRED,
+        ...expected,
+      })
+    },
+  )
+
+  it.each<[string, Partial<AppealVerdict>]>([
+    ['an acquittal', { isAcquittedByPublicProsecutionOffice: true }],
+    ['an appeal to the supreme court', { appealDate: markedDate }],
+  ])('keeps only %s when there was no previous verdict', (_, currentRecord) => {
     const workingCase = {
       id: 'case-id',
       defendants: [
         makeDefendant({
-          serviceRequirement: ServiceRequirement.NOT_REQUIRED,
-          isAcquittedByPublicProsecutionOffice: true,
+          defendantId: 'defendant-id',
+          serviceRequirement: ServiceRequirement.REQUIRED,
+          ...currentRecord,
         }),
       ],
     } as WorkingCase
 
-    const restored = restoreAppealVerdict(workingCase, 'defendant-id', previous)
+    const restored = restoreAppealVerdict(
+      workingCase,
+      'defendant-id',
+      undefined,
+    )
 
-    expect(
-      getAppealVerdict(restored.defendants?.[0] as Defendant),
-    ).toMatchObject({
-      serviceRequirement: ServiceRequirement.REQUIRED,
-      isAcquittedByPublicProsecutionOffice: true,
+    expect(getAppealVerdict(restored.defendants?.[0] as Defendant)).toEqual({
+      id: 'verdict-id',
+      defendantId: 'defendant-id',
+      ...currentRecord,
     })
   })
 

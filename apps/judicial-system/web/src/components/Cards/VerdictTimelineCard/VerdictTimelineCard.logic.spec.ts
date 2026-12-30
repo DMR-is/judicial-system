@@ -1,3 +1,7 @@
+import addDays from 'date-fns/addDays'
+import format from 'date-fns/format'
+import startOfDay from 'date-fns/startOfDay'
+
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
@@ -20,10 +24,12 @@ import {
 
 import {
   canRegisterVerdictAppeal,
+  canUpdateSupremeCourtAppeal,
   canWithdrawVerdictAppeal,
   isAcquittedByPublicProsecutionOffice,
   isAfterVerdictAppealDeadline,
   isAppealVerdictInEffectForDefendant,
+  parseSupremeCourtAppealDate,
   withAppealDefender,
 } from './VerdictTimelineCard.logic'
 
@@ -454,6 +460,72 @@ describe('VerdictTimelineCard.logic', () => {
       expect(
         isAcquittedByPublicProsecutionOffice(workingCase, defendant(true)),
       ).toBe(true)
+    })
+
+    // An appeal to the supreme court is registered on a court of appeals
+    // verdict still in the hands of the office, and can always be removed.
+    it.each<[boolean, string, Partial<Defendant>, string]>([
+      [true, 'a party to the appeal', {}, 'defendant_id'],
+      [false, 'a co-defendant not party to it', {}, 'other_defendant_id'],
+      [
+        false,
+        'a defendant sent for enforcement',
+        { isSentToPrisonAdmin: true },
+        'defendant_id',
+      ],
+      [
+        false,
+        'a defendant closed without enforcement',
+        { isClosedWithoutEnforcement: true },
+        'defendant_id',
+      ],
+      [
+        true,
+        'a marked defendant sent for enforcement',
+        {
+          isSentToPrisonAdmin: true,
+          appealVerdicts: [
+            { id: 'appeal_verdict_id', appealDate: '2026-11-01T10:00:00.000Z' },
+          ],
+        },
+        'defendant_id',
+      ],
+    ])(
+      'answers %s to updating a supreme court appeal for %s',
+      (expected, _, overrides, appellantId) => {
+        expect(
+          canUpdateSupremeCourtAppeal(
+            withAppeal(AppealCaseState.COMPLETED, [
+              appealedBy(appellantId, UserRole.DEFENDER),
+            ]),
+            { id: 'defendant_id', ...overrides },
+          ),
+        ).toBe(expected)
+      },
+    )
+  })
+
+  describe('parseSupremeCourtAppealDate', () => {
+    const now = new Date()
+    const daysFromNow = (days: number) => addDays(now, days)
+    const typed = (date: Date) => format(date, 'dd.MM.yyyy')
+
+    it.each<[string, Date]>([
+      ['a past date', daysFromNow(-10)],
+      ['today', now],
+    ])('reads %s as the start of that day', (_, date) => {
+      expect(parseSupremeCourtAppealDate(typed(date), now)).toEqual(
+        startOfDay(date),
+      )
+    })
+
+    it.each<[string, string]>([
+      ['tomorrow', typed(daysFromNow(1))],
+      ['a day that does not exist', `31.02.${now.getFullYear() - 1}`],
+      ['an incomplete date', typed(daysFromNow(-10)).slice(0, -1)],
+      ['an empty value', ''],
+    ])('does not accept %s', (_, value) => {
+      expect(parseSupremeCourtAppealDate(value, now)).toBeUndefined()
     })
   })
 })

@@ -59,6 +59,7 @@ const PublicProsecutorCourtOfAppealsVerdictCard: FC<Props> = (props) => {
     enforcementActions.closeWithoutEnforcement,
     enforcementActions.acquittal,
     enforcementActions.appealPermission,
+    enforcementActions.supremeCourtAppeal,
   ].filter((item): item is ContextMenuItem => Boolean(item))
 
   return (
