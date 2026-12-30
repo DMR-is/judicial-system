@@ -1,3 +1,7 @@
+import format from 'date-fns/format'
+import isValid from 'date-fns/isValid'
+import parse from 'date-fns/parse'
+
 import {
   canDefendantAppealVerdict,
   isAcquittedOnVerdictInEffect,
@@ -11,6 +15,7 @@ import type {
   User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { CaseIndictmentRulingDecision } from '@judicial/judicial-system-web/src/graphql/schema'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 // Whether the public prosecution office may register a verdict appeal for this
 // defendant - one that reached it outside the system, by letter or email. The
@@ -133,3 +138,24 @@ export const canUpdateSupremeCourtAppeal = (
   isAppealVerdictInEffectForDefendant(workingCase, defendant) &&
   (isAppealedToSupremeCourt(defendant) ||
     (!defendant.isSentToPrisonAdmin && !defendant.isClosedWithoutEnforcement))
+
+const TYPED_DATE_FORMAT = 'dd.MM.yyyy'
+
+// The date the office typed for an appeal to the supreme court. Undefined
+// until it is a complete date that exists and is not after today.
+export const parseSupremeCourtAppealDate = (
+  value: string,
+  now: Date,
+): Date | undefined => {
+  if (!validate([[value, ['date-of-birth']]]).isValid) {
+    return undefined
+  }
+
+  const date = parse(value, TYPED_DATE_FORMAT, now)
+
+  if (!isValid(date) || format(date, TYPED_DATE_FORMAT) !== value) {
+    return undefined
+  }
+
+  return date > now ? undefined : date
+}

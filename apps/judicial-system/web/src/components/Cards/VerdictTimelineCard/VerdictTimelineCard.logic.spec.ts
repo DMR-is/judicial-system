@@ -1,3 +1,7 @@
+import addDays from 'date-fns/addDays'
+import format from 'date-fns/format'
+import startOfDay from 'date-fns/startOfDay'
+
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import type {
   Defendant,
@@ -25,6 +29,7 @@ import {
   isAcquittedByPublicProsecutionOffice,
   isAfterVerdictAppealDeadline,
   isAppealVerdictInEffectForDefendant,
+  parseSupremeCourtAppealDate,
   withAppealDefender,
 } from './VerdictTimelineCard.logic'
 
@@ -498,5 +503,29 @@ describe('VerdictTimelineCard.logic', () => {
         ).toBe(expected)
       },
     )
+  })
+
+  describe('parseSupremeCourtAppealDate', () => {
+    const now = new Date()
+    const daysFromNow = (days: number) => addDays(now, days)
+    const typed = (date: Date) => format(date, 'dd.MM.yyyy')
+
+    it.each<[string, Date]>([
+      ['a past date', daysFromNow(-10)],
+      ['today', now],
+    ])('reads %s as the start of that day', (_, date) => {
+      expect(parseSupremeCourtAppealDate(typed(date), now)).toEqual(
+        startOfDay(date),
+      )
+    })
+
+    it.each<[string, string]>([
+      ['tomorrow', typed(daysFromNow(1))],
+      ['a day that does not exist', `31.02.${now.getFullYear() - 1}`],
+      ['an incomplete date', typed(daysFromNow(-10)).slice(0, -1)],
+      ['an empty value', ''],
+    ])('does not accept %s', (_, value) => {
+      expect(parseSupremeCourtAppealDate(value, now)).toBeUndefined()
+    })
   })
 })

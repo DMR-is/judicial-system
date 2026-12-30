@@ -51,9 +51,6 @@ import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict
 import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
-import DefendantAppealDateField, {
-  collapsibleRowVariants,
-} from './DefendantAppealDateField'
 import DefendantVerdictCardTitle from './DefendantVerdictCardTitle'
 import {
   defendantHasStandingVerdictAppeal,
@@ -168,6 +165,11 @@ const VerdictTimelineCard: FC<Props> = (props) => {
   const showServiceDateDatePicker = isServiceRequired && !verdict?.serviceDate
   const shouldShowServiceDatePicker =
     showServiceDateDatePicker && !isServiceDatePickerClosing
+
+  const collapsibleRowVariants = {
+    visible: { opacity: 1, height: 'auto' },
+    exit: { opacity: 0, height: 0 },
+  }
 
   const appealExpirationInfo = useMemo(() => {
     const { verdictAppealDeadline, isVerdictAppealDeadlineExpired } = defendant
@@ -654,14 +656,42 @@ const VerdictTimelineCard: FC<Props> = (props) => {
               }}
             >
               {shouldShowAppealDatePicker && (
-                <DefendantAppealDateField
+                <motion.div
                   key="defendantAppealDate"
-                  onDateChange={(date, valid) =>
-                    handleDateChange(date, valid, 'appealDate')
-                  }
-                  onSubmit={() => handleSetDate('appealDate')}
-                  isSubmitDisabled={!dates.appealDate}
-                />
+                  variants={{
+                    visible: {
+                      ...collapsibleRowVariants.visible,
+                      transition: { opacity: { delay: 0.3 } },
+                    },
+                    exit: collapsibleRowVariants.exit,
+                  }}
+                  initial="exit"
+                  animate="visible"
+                  exit="exit"
+                >
+                  <Box className={styles.dataContainer}>
+                    <DateTime
+                      name="defendantAppealDate"
+                      datepickerLabel={strings.defendantAppealDateLabel}
+                      datepickerPlaceholder={
+                        strings.defendantAppealDatePlaceholder
+                      }
+                      size="sm"
+                      onChange={(date, valid) =>
+                        handleDateChange(date, valid, 'appealDate')
+                      }
+                      maxDate={new Date()}
+                      blueBox={false}
+                      dateOnly
+                    />
+                    <Button
+                      onClick={() => handleSetDate('appealDate')}
+                      disabled={!dates.appealDate}
+                    >
+                      {strings.defendantAppealDateButtonText}
+                    </Button>
+                  </Box>
+                </motion.div>
               )}
               {shouldShowServiceDatePicker && (
                 <motion.div

@@ -77,9 +77,7 @@ const PublicProsecutorCourtOfAppealsVerdictCard: FC<Props> = (props) => {
             isPublicProsecutionOfficeUser(user) ||
               isPublicProsecutionUser(user),
           )}
-        >
-          {enforcementActions.supremeCourtAppealDateField}
-        </VerdictTimelineBody>
+        />
       </ContextMenuCard>
       {enforcementActions.modal}
     </>
