@@ -309,6 +309,28 @@ describe('VerdictAppealFiles', () => {
 
         open.mockRestore()
       })
+
+      it('should open the service certificate from the menu', async () => {
+        const open = jest.spyOn(window, 'open').mockReturnValue(null)
+
+        renderSection(served(), UserRole.PUBLIC_PROSECUTOR_STAFF)
+
+        await userEvent.click(
+          await screen.findByRole('button', {
+            name: `Valmynd fyrir ${certificateName}`,
+          }),
+        )
+        await userEvent.click(await screen.findByText('Opna'))
+
+        expect(open).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /\/api\/case\/case_id\/appealSummonsServiceCertificate\/summons_id\/service_id$/,
+          ),
+          '_blank',
+        )
+
+        open.mockRestore()
+      })
     })
 
     it('should not show it to the court of appeals', async () => {

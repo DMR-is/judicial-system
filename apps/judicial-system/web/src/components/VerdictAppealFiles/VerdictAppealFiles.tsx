@@ -423,7 +423,17 @@ const VerdictAppealFiles: FC = () => {
                           )
                         }
                         menuAriaLabel={`Valmynd fyrir ${certificate.title}`}
-                        menuItems={[]}
+                        menuItems={[
+                          {
+                            title: 'Opna',
+                            onClick: () =>
+                              openAppealSummonsServiceCertificatePdf(
+                                summons.id,
+                                certificate.serviceId,
+                              ),
+                            icon: 'open',
+                          },
+                        ]}
                         meta={
                           <Text whiteSpace="nowrap">
                             {certificate.servedAt}
