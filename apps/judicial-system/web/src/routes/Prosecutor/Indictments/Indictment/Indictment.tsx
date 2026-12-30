@@ -35,7 +35,6 @@ import type {
   Institution,
   Maybe,
   Offense,
-  PoliceCaseInfo,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   CaseOrigin,
@@ -157,13 +156,6 @@ const Indictment = () => {
     },
     skip: workingCase.origin !== CaseOrigin.LOKE,
     fetchPolicy: 'no-cache',
-    onCompleted: (data) => {
-      if (!data.policeCaseInfo) {
-        return undefined
-      } else {
-        return data as PoliceCaseInfo[]
-      }
-    },
   })
 
   const stepIsValid = isIndictmentStepValid(workingCase)
