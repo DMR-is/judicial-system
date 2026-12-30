@@ -76,7 +76,8 @@ describe('AppService - Run', () => {
       // fetch for resetting lawyer-registry 1x
       // fetch for post daily hearing 1x
       // fetch for delivering service certificates to police 1x
-      expect(fetch).toHaveBeenCalledTimes(6)
+      // fetch for syncing the Court of Appeals' agenda 1x
+      expect(fetch).toHaveBeenCalledTimes(7)
       expect(fetch).toHaveBeenCalledWith(
         `${appModuleConfig().backendUrl}/api/internal/cases/archive`,
         {
@@ -114,6 +115,18 @@ describe('AppService - Run', () => {
         `${
           appModuleConfig().backendUrl
         }/api/internal/verdict/deliverVerdictServiceCertificates`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            authorization: `Bearer ${appModuleConfig().backendAccessToken}`,
+          },
+        },
+      )
+      expect(fetch).toHaveBeenCalledWith(
+        `${
+          appModuleConfig().backendUrl
+        }/api/internal/court-agenda/court-of-appeals/sync`,
         {
           method: 'POST',
           headers: {
@@ -212,6 +225,15 @@ describe('AppService - Run', () => {
           body: { type: 'INDICTMENTS_WAITING_FOR_CONFIRMATION' },
         },
       ])
+    })
+
+    it("should sync the Court of Appeals' agenda", () => {
+      expect(fetch).toHaveBeenCalledWith(
+        `${
+          appModuleConfig().backendUrl
+        }/api/internal/court-agenda/court-of-appeals/sync`,
+        expect.objectContaining({ method: 'POST' }),
+      )
     })
   })
 })

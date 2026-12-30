@@ -35,7 +35,9 @@ const AppealCourtSessionScheduledCard: FC<Props> = ({ verdictAppealCase }) => {
                 {formatDate(session.sessionDate, 'PPPp')}
               </Text>
               <Text>{appealCourtSessionTypeNames[session.sessionType]}</Text>
-              <Text>{`Dómsalur ${session.courtRoom}`}</Text>
+              {session.courtRoom && (
+                <Text>{`Dómsalur ${session.courtRoom}`}</Text>
+              )}
             </div>
           )),
         },
