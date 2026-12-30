@@ -70,6 +70,10 @@ export const editCaseFileButton = style({
   cursor: 'default',
 })
 
+export const editCaseFileButtonInactive = style({
+  opacity: 0.4,
+})
+
 export const background = styleVariants({
   disabled: {
     selectors: {

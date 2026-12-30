@@ -92,7 +92,7 @@ export const CriminalRecordUpdate = ({
   const handleRemoveFile = useCallback(
     (file: UploadFile) => {
       if (file.key) {
-        handleRemove(file, removeUploadFile)
+        return handleRemove(file, removeUploadFile)
       } else {
         removeUploadFile(file)
       }

@@ -54,3 +54,8 @@ export const fileName = style({
     },
   },
 })
+
+export const removing = style({
+  opacity: 0.4,
+  cursor: 'default',
+})

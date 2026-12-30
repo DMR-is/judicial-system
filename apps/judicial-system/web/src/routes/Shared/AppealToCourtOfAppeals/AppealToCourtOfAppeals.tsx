@@ -121,7 +121,7 @@ const AppealToCourtOfAppeals = () => {
 
   const handleRemoveFile = (file: UploadFile) => {
     if (file.key) {
-      handleRemove(file, removeUploadFile)
+      return handleRemove(file, removeUploadFile)
     } else {
       removeUploadFile(file)
     }
@@ -185,9 +185,7 @@ const AppealToCourtOfAppeals = () => {
             )}
             buttonLabel={core.uploadBoxButtonLabel}
             onChange={(files) => handleChange(files, appealBriefType)}
-            onRemove={(file) => {
-              handleRemoveFile(file)
-            }}
+            onRemove={(file) => handleRemoveFile(file)}
             onOpenFile={(file) => onOpenFile(file)}
             hideIcons={!allFilesDoneOrError}
             disabled={!allFilesDoneOrError}

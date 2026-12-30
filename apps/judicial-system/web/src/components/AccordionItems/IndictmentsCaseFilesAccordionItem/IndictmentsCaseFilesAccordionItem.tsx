@@ -505,11 +505,10 @@ const IndictmentsCaseFilesAccordionItem: FC<Props> = (props) => {
     }
   }
 
-  const handleDelete = (file: TUploadFile) => {
+  const handleDelete = (file: TUploadFile) =>
     handleRemove({ id: file.id } as TUploadFile, (file) =>
       setReorderableItems((prev) => prev.filter((item) => item.id !== file.id)),
     )
-  }
 
   const handleDigitalReorder = async (fileId: string) => {
     if (

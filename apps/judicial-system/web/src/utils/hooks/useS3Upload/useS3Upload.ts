@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { v4 as uuid } from 'uuid'
 
 import type { UploadFile } from '@judicial/island-ui/core'
@@ -694,24 +694,37 @@ const useS3Upload = (
     [caseId, limitedAccess, limitedAccessDeleteFile, deleteFile],
   )
 
+  const removedFileIds = useRef(new Set<string>())
+
   const handleRemove = useCallback(
     async (file: TUploadFile, callback?: (file: TUploadFile) => void) => {
+      const fileId = file.id
+
+      // The file stays in the list until the delete has gone through, so the
+      // user can ask for it again meanwhile. A second delete would fail on a
+      // file that is already gone and report an error for a removal that
+      // worked. Only a failed delete can be tried again.
+      if (!fileId || removedFileIds.current.has(fileId)) {
+        return
+      }
+
+      removedFileIds.current.add(fileId)
+
       try {
-        if (file.id) {
-          const { data } = await remove(file.id)
+        const { data } = await remove(fileId)
 
-          const success = limitedAccess
-            ? (data as LimitedAccessDeleteFileMutation)?.limitedAccessDeleteFile
-                .success
-            : (data as DeleteFileMutation)?.deleteFile.success
+        const success = limitedAccess
+          ? (data as LimitedAccessDeleteFileMutation)?.limitedAccessDeleteFile
+              .success
+          : (data as DeleteFileMutation)?.deleteFile.success
 
-          if (!success) {
-            throw new Error('Failed to delete file')
-          }
-
-          callback && callback(file)
+        if (!success) {
+          throw new Error('Failed to delete file')
         }
+
+        callback && callback(file)
       } catch {
+        removedFileIds.current.delete(fileId)
         toast.error(strings.removeFailed)
       }
     },
