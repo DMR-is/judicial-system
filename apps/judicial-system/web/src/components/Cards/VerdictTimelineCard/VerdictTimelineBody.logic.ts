@@ -37,3 +37,21 @@ export const getEnteringItemStaggerIndices = (
       : enteringCount++,
   )
 }
+
+/**
+ * Whether an item the previous render showed is gone from the given items,
+ * either removed or replaced by another. Nothing leaves before the first render
+ * has happened, which is signalled by `previousKeys` being `null`.
+ */
+export const hasLeavingItem = (
+  previousKeys: ReadonlySet<string> | null,
+  items: VerdictTimelineItem[],
+): boolean => {
+  if (previousKeys === null) {
+    return false
+  }
+
+  const currentKeys = new Set(items.map(getVerdictTimelineItemKey))
+
+  return [...previousKeys].some((key) => !currentKeys.has(key))
+}

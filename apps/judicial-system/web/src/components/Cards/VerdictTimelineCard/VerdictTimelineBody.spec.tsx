@@ -1,13 +1,25 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 
 import VerdictTimelineBody from './VerdictTimelineBody'
+
+let mockReduceMotion = false
+
+jest.mock('motion/react', () => ({
+  ...jest.requireActual('motion/react'),
+  useReducedMotion: () => mockReduceMotion,
+}))
 
 /**
  * Which items enter is decided in VerdictTimelineBody.logic.spec.ts. What is
  * left for the rendered body is that an entering item really starts from its
- * hidden state, and that a settled one does not.
+ * hidden state, that a settled one does not, and that reduced motion skips the
+ * animation.
  */
 describe('VerdictTimelineBody', () => {
+  beforeEach(() => {
+    mockReduceMotion = false
+  })
+
   const item = (text: string) => ({ text })
   const bullet = (text: string) =>
     screen.getByText(`• ${text}`).parentElement as HTMLElement
@@ -91,5 +103,30 @@ describe('VerdictTimelineBody', () => {
     expect(row).toBeInTheDocument()
     expect(row).not.toHaveStyle({ height: '0px' })
     expectToBeSettled(bullet('served'))
+  })
+
+  // Counted in frames and not in time: an animated line is still hidden after
+  // a few frames, while a slow machine cannot make an instant one late.
+  it('should show an appended item at once when motion is reduced', async () => {
+    mockReduceMotion = true
+
+    const { rerender } = render(
+      <VerdictTimelineBody eyebrow="Jón" items={[item('requirement')]} />,
+    )
+
+    rerender(
+      <VerdictTimelineBody
+        eyebrow="Jón"
+        items={[item('requirement'), item('served')]}
+      />,
+    )
+
+    await act(async () => {
+      for (let frame = 0; frame < 3; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+      }
+    })
+
+    expect(bullet('served')).toHaveStyle({ opacity: 1, height: 'auto' })
   })
 })

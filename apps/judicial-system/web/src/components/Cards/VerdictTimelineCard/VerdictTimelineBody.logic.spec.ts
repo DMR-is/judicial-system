@@ -1,4 +1,7 @@
-import { getEnteringItemStaggerIndices } from './VerdictTimelineBody.logic'
+import {
+  getEnteringItemStaggerIndices,
+  hasLeavingItem,
+} from './VerdictTimelineBody.logic'
 
 describe('getEnteringItemStaggerIndices', () => {
   const items = (...texts: string[]) => texts.map((text) => ({ text }))
@@ -96,4 +99,33 @@ describe('getEnteringItemStaggerIndices', () => {
       ]),
     ).toEqual([undefined, 0])
   })
+})
+
+describe('hasLeavingItem', () => {
+  it.each`
+    change                    | previous                | current                 | expected
+    ${'on the first render'}  | ${null}                 | ${['served']}           | ${false}
+    ${'when nothing changes'} | ${['served', 'stance']} | ${['served', 'stance']} | ${false}
+    ${'when one is appended'} | ${['served']}           | ${['served', 'stance']} | ${false}
+    ${'when one is removed'}  | ${['served', 'stance']} | ${['served']}           | ${true}
+    ${'when one is replaced'} | ${['served', 'stance']} | ${['served', 'appeal']} | ${true}
+  `(
+    'should be $expected $change',
+    ({
+      previous,
+      current,
+      expected,
+    }: {
+      previous: string[] | null
+      current: string[]
+      expected: boolean
+    }) => {
+      expect(
+        hasLeavingItem(
+          previous && new Set(previous),
+          current.map((text) => ({ text })),
+        ),
+      ).toBe(expected)
+    },
+  )
 })
