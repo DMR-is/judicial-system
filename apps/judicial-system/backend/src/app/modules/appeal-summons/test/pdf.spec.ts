@@ -8,6 +8,7 @@ import {
   AppealSummonsAppellantSide,
   InstitutionType,
   UserRole,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
 import { createTestingAppealSummonsModule } from './createTestingAppealSummonsModule'
@@ -16,6 +17,7 @@ import { PdfService } from '../../case'
 import {
   AppealEventLog,
   AppealSummons,
+  AppealSummonsServiceRecipient,
   Case,
   Defendant,
 } from '../../repository'
@@ -124,6 +126,63 @@ describe('AppealSummonsController - PDF', () => {
       sentSummons,
     )
     expect(res.end).toHaveBeenCalledWith(pdf)
+  })
+
+  describe('service certificate', () => {
+    const serviceId = uuid()
+    const service = {
+      id: serviceId,
+      defendantId,
+      serviceStatus: VerdictServiceStatus.IN_PERSON,
+      serviceDate: new Date(),
+    } as AppealSummonsServiceRecipient
+    const certificate = Buffer.from('service certificate')
+
+    it.each([
+      {
+        office: 'a district prosecutor office',
+        institutionType: InstitutionType.DISTRICT_PROSECUTORS_OFFICE,
+        forbidden: true,
+        sent: [],
+      },
+      {
+        office: 'the public prosecutor office',
+        institutionType: InstitutionType.PUBLIC_PROSECUTORS_OFFICE,
+        forbidden: false,
+        sent: [[certificate]],
+      },
+    ])(
+      'answers a prosecutor of $office',
+      async ({ institutionType, forbidden, sent }) => {
+        const end = jest.fn()
+
+        ;(
+          mockPdfService.getAppealSummonsServiceCertificatePdf as jest.Mock
+        ).mockResolvedValue(certificate)
+
+        const error = await appealSummonsController
+          .getServiceCertificatePdf(
+            caseId,
+            summonsId,
+            serviceId,
+            theCase,
+            summons,
+            service,
+            {
+              id: uuid(),
+              name: 'Test Sækjandi',
+              title: 'saksóknari',
+              role: UserRole.PROSECUTOR,
+              institution: { type: institutionType },
+            } as never,
+            { end } as unknown as Response,
+          )
+          .catch((e) => e)
+
+        expect(error instanceof ForbiddenException).toBe(forbidden)
+        expect(end.mock.calls).toEqual(sent)
+      },
+    )
   })
 
   it('re-derives appellant side for preview, even if the client sends defence', async () => {

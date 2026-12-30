@@ -8,12 +8,14 @@ import {
   AppealSummonsAction,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSeeAppealSummonsServiceCertificate,
   canSendVerdictAppealCaseFiles,
   Feature,
   findFiledAppealStatementEvent,
   type InstitutionUser,
   isCourtOfAppealsUser,
   isDefenceUser,
+  isDistrictCourtUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
@@ -297,6 +299,19 @@ export const getVerdictAppealFileGroups = (
   return groups
 }
 
+// The case's files of a category the predicate accepts that belong to the
+// appeal as a whole rather than to the appeal of a ruling order, oldest first.
+const getAppealWideCaseFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles'>,
+  isCategory: (category?: CaseFileCategory | null) => boolean,
+): CaseFile[] =>
+  (workingCase.caseFiles ?? [])
+    .filter(
+      (file) =>
+        isCategory(file.category) && (file.rulingFileId ?? null) === null,
+    )
+    .sort(byCreatedAsc)
+
 /**
  * The files the public prosecution office sends for the appeal as a whole,
  * oldest first. They name no party, so they are listed apart from the party
@@ -319,15 +334,36 @@ export const getProsecutionVerdictAppealCaseFiles = (
     return []
   }
 
-  return (workingCase.caseFiles ?? [])
-    .filter(
-      (file) =>
-        Boolean(
-          file.category &&
-            prosecutionVerdictAppealCaseFileCategories.includes(file.category),
-        ) && (file.rulingFileId ?? null) === null,
-    )
-    .sort(byCreatedAsc)
+  return getAppealWideCaseFiles(workingCase, (category) =>
+    Boolean(
+      category && prosecutionVerdictAppealCaseFileCategories.includes(category),
+    ),
+  )
+}
+
+/**
+ * The files the district court sends for a verdict appeal when the public
+ * prosecution office asks for them, oldest first. Only the district court and
+ * the office, its staff and its prosecutors, are shown them; the backend
+ * withholds them from everyone else.
+ */
+export const getDistrictCourtVerdictAppealCaseFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles'>,
+  user: User | undefined,
+): CaseFile[] => {
+  if (
+    !isDistrictCourtUser(user) &&
+    !isPublicProsecutionOfficeUser(user) &&
+    !isPublicProsecutionUser(user)
+  ) {
+    return []
+  }
+
+  return getAppealWideCaseFiles(
+    workingCase,
+    (category) =>
+      category === CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+  )
 }
 
 export const getVerdictAppealFileGroupKey = (
@@ -415,7 +451,9 @@ export const showsAppealSummonses = (
     return true
   }
 
-  if (isCourtOfAppealsUser(user)) {
+  // The court of appeals, and the district court once it is asked for the
+  // appeal's files, see a summons only once it has been sent.
+  if (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) {
     return (workingCase.verdictAppealCase?.sentAppealSummonses?.length ?? 0) > 0
   }
 
@@ -426,7 +464,7 @@ export const getAppealSummonsRows = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
   user: User | undefined,
 ): AppealSummons[] => {
-  if (isCourtOfAppealsUser(user)) {
+  if (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) {
     return workingCase.verdictAppealCase?.sentAppealSummonses ?? []
   }
 
@@ -493,6 +531,45 @@ export const formatAppealSummonsFileName = (
 
   return date ? `Áfrýjunarstefna ${date}.pdf` : 'Áfrýjunarstefna.pdf'
 }
+
+export type AppealSummonsServiceCertificateRow = {
+  serviceId: string
+  title: string
+  servedAt?: string
+}
+
+/**
+ * The service certificates of one summons this user may open, one per
+ * recipient it was served on.
+ */
+export const getAppealSummonsServiceCertificateRows = (
+  workingCase: Pick<WorkingCase, 'defendants' | 'civilClaimants'>,
+  summons: Pick<AppealSummons, 'sentToCourtOfAppealsDate' | 'services'>,
+  user: User | undefined,
+): AppealSummonsServiceCertificateRow[] =>
+  (summons.services ?? [])
+    .filter((service) =>
+      canSeeAppealSummonsServiceCertificate(summons, service, user),
+    )
+    .map((service) => {
+      const recipient = service.defendantId
+        ? workingCase.defendants?.find(({ id }) => id === service.defendantId)
+        : workingCase.civilClaimants?.find(
+            ({ id }) => id === service.civilClaimantId,
+          )
+
+      return {
+        serviceId: service.id,
+        title: `${`Birtingarvottorð áfrýjunarstefnu ${
+          recipient?.name ?? ''
+        }`.trim()}.pdf`,
+        // A service in the legal paper has a date but no time of day
+        servedAt:
+          service.serviceStatus === VerdictServiceStatus.LEGAL_PAPER
+            ? formatDate(service.serviceDate, 'dd.MM.y')
+            : formatAppealProcessDateTime(service.serviceDate),
+      }
+    })
 
 export const getAppealSummonsMenuItems = (
   summons: Pick<

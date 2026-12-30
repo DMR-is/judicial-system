@@ -12,6 +12,15 @@ const nextConfig = {
       config.devtool = 'source-map'
     }
 
+    if (!dev) {
+      // Apollo Client does not read NODE_ENV: its development-only checks
+      // and warnings run unless globalThis.__DEV__ is false, so production
+      // builds have to set it.
+      config.plugins.push(
+        new webpack.DefinePlugin({ 'globalThis.__DEV__': false }),
+      )
+    }
+
     // Important: return the modified config
     return config
   },

@@ -54,7 +54,7 @@
     "mock": "nx mock"
   },
   "dependencies": {
-    "@apollo/client": "3.7.15",
+    "@apollo/client": "3.14.1",
     "@apollo/server": "5.5.1",
     "@apollo/utils.keyvadapter": "4.0.1",
     "@ariakit/react": "0.4.17",
