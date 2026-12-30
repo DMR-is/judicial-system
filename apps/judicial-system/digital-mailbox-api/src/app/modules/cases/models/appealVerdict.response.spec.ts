@@ -195,7 +195,7 @@ describe('AppealVerdictResponse.fromInternalCaseResponse', () => {
 
     const instructions = group(
       response,
-      'Information and instructions related to this judgement',
+      'Information and instructions related to this judgment',
     )?.items
 
     expect(instructions).toHaveLength(1)

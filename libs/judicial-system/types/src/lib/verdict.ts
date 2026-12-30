@@ -234,7 +234,7 @@ const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION = `
       hvernig skilyrðum fyrir leyfi sé fullnægt og tilgreina dómkröfur
       ásamt ósk um skipun verjanda. Hafir hvorki þú né ríkissaksóknari
       óskað eftir leyfi til áfrýjunar innan þess tíma er litið svo á að
-      Landsréttardómi sé unað af beggja hálfu. Þrátt fyrir það getur
+      landsréttardómi sé unað af beggja hálfu. Þrátt fyrir það getur
       Hæstiréttur orðið við umsókn um áfrýjunarleyfi sem berst næstu
       <b>þrjá mánuði</b> eftir lok frestsins, enda sé dráttur nægilega
       réttlættur.
@@ -254,41 +254,39 @@ const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION = `
 const INFORMATION_ON_APPEAL_TO_SUPREME_COURT_DESCRIPTION_EN = `
   <div>
     <p>
-      An appeal is a request for a higher court to review a judgment. One
-      who has been convicted by the Court of Appeals, i.e. Landsréttur, may
-      and can only appeal its judgment to the Supreme Court, i.e.
-      Hæstiréttur. The appeal is subject to leave (permission) being
-      granted by the Supreme Court. Leave is only granted if the appeal
-      concerns a matter of significant general importance, or if there are
-      other reasons why it is very important to obtain a ruling from the
-      Supreme Court. Other reasons can be for example if the Court of
-      Appeals had seriously flawed proceedings or its judgment is clearly
-      wrong. If one was acquitted of the charge in the district court but
-      convicted by the Court of Appeals, leave must be granted at their
-      request, or at the request of the prosecution for their benefit,
-      unless the Supreme Court considers it clear that the appeal would not
-      change the judgment of the Court of Appeals.
+      An appeal is a request for a higher court to review a judgment. If
+      you have been convicted by the Court of Appeal, i.e. Landsréttur, you
+      may only appeal its judgment to the Supreme Court, i.e. Hæstiréttur.
+      The appeal is subject to leave (permission) being granted by the
+      Supreme Court. Leave is only granted if the appeal concerns a matter
+      of significant general importance, or if there are other reasons why
+      it is very important to obtain a ruling from the Supreme Court. Other
+      reasons can be for example if the Court of Appeal had seriously
+      flawed proceedings or its judgment is clearly wrong. If you were
+      acquitted of the charge in the district court but convicted by the
+      Court of Appeal, leave must be granted at your request, or at the
+      request of the prosecution for your benefit, unless the Supreme Court
+      considers it clear that the appeal would not change the judgment of
+      the Court of Appeal.
     </p>
     <p>
       To appeal to the Supreme Court, an application for leave to appeal
       and a written notice of appeal must be submitted to the <b>Director
       of Public Prosecutions</b>, i.e. Ríkissaksóknari. Both documents must be
-      received within <b>four weeks</b> of the Court of Appeals’ judgment
-      being served on one who has been convicted by it. If service is not
-      required, the four-week period begins on the date that the judgment
-      was delivered. The application must explain in detail how the
-      conditions for leave are met, state the outcome sought from the
-      Supreme Court, and include a request for the appointment of defence
-      counsel.
+      received within <b>four weeks</b> of the Court of Appeal’s judgment
+      being served on you. If service is not required, the four-week period
+      begins on the date that the judgment was delivered. The application
+      must explain in detail how the conditions for leave are met, state
+      the outcome sought from the Supreme Court, and include a request for
+      the appointment of defence counsel.
     </p>
     <p>
-      If neither the convicted individual nor the Director of Public
-      Prosecutions has applied for leave to appeal within that period, both
-      parties are deemed to have accepted the judgment of the Court of
-      Appeals. However, the Supreme Court may still grant leave to appeal if
-      the application is received within <b>three months</b> after that
-      period expires, provided there is sufficient justification for the
-      delay.
+      If neither you nor the Director of Public Prosecutions has applied
+      for leave to appeal within that period, both parties are deemed to
+      have accepted the judgment of the Court of Appeal. However, the
+      Supreme Court may still grant leave to appeal if the application is
+      received within <b>three months</b> after that period expires,
+      provided there is sufficient justification for the delay.
     </p>
     <p>
       <a
@@ -311,7 +309,7 @@ const CONDITIONAL_SENTENCE_AND_BREACH_OF_PROBATION_TRANSLATION_DESCRIPTION = `
       þér á skilorðstímanum fellur refsingin niður að honum liðnum.
     </p>
     <p>
-      Verðir þú hins vegar uppvís af samskonar broti á skilorðstímanum
+      Verðir þú hins vegar uppvís að samskonar broti á skilorðstímanum
       verður refsingunni bætt við næsta dóm. Einnig er heimilt að
       setja frekari skilyrði, svo sem um að þú neytir ekki áfengis,
       annarra vímuefna o.s.frv. á skilorðstímanum.
@@ -322,18 +320,19 @@ const CONDITIONAL_SENTENCE_AND_BREACH_OF_PROBATION_TRANSLATION_DESCRIPTION = `
 const CONDITIONAL_SENTENCE_AND_BREACH_OF_PROBATION_TRANSLATION_DESCRIPTION_EN = `
   <div>
     <p>
-      A probation sentence means that the decision on punishment or the 
-      execution of a punishment is postponed for a certain period of 
-      time in exchange for your not committing any crime during that 
-      period. This means that if you do not commit any crime during 
-      the probation period, the punishment will be cancelled after that 
+      A suspended sentence means that the decision on punishment or the
+      execution of a punishment is postponed for a certain period of
+      time in exchange for your not committing any offence during that
+      period. This means that if you do not commit any offence during
+      the operational period, the punishment will be cancelled after that
       period.
     </p>
     <p>
-      However, if you are convicted of the same crime during the probation 
-      period, the punishment will be added to your next sentence. It is 
-      also permissible to set further conditions, such as that you do not 
-      consume alcohol, other intoxicants, etc. during the probation period.
+      However, if you are convicted of a similar offence during the
+      operational period, the punishment will be added to your next
+      sentence. It is also permissible to set further conditions, such as
+      that you do not consume alcohol, other intoxicants, etc. during the
+      operational period.
     </p>
   </div>
 `
@@ -364,7 +363,7 @@ const COMMUNITY_SERVICE_DESCRIPTION_EN = `
     <p>
       Community service involves temporary and unpaid work that can 
       replace imprisonment, both for non-suspended sentences and also 
-      for the alternative punishment of fines. The decision on 
+      for the alternative penalty for fines. The decision on
       community service and its implementation is in the hands of the 
       Icelandic Prison and Probation Administration.
     </p>
@@ -391,7 +390,7 @@ const DRIVING_RIGHTS_REVOKED_TRANSLATION_DESCRIPTION = `
       liðið. Ef þú ert svipt/ur í lengri tíma en þrjú ár getur
       lögreglustjóri veitt þér heimild til að fá ökuréttindi að nýju
       að þremur árum liðnum. Hafir þú misst ökuréttindi ævilangt er
-      hægt að sækja um að fá þau aftur að fimm árum liðnum
+      hægt að sækja um að fá þau aftur að fimm árum liðnum.
     </p>
     <p>
       <a
@@ -408,16 +407,17 @@ const DRIVING_RIGHTS_REVOKED_TRANSLATION_DESCRIPTION = `
 const DRIVING_RIGHTS_REVOKED_TRANSLATION_DESCRIPTION_EN = `
   <div>
     <p>
-      Driving license is suspended during the period of suspension and 
-      therefore you may not drive during that period regardless of 
-      whether the judgment is appealed. Please note that if you are 
-      suspended for twelve months or more, you will need to retake the 
-      course and pass the academic and practical training to reactivate 
-      your driving license when the period of suspension has expired. 
-      If you are suspended for more than three years, the Chief of 
-      Police may grant you permission to regain your driving license 
-      after three years. If you have lost your driving license for life, 
-      you can apply to get it reinstated after five years.
+      Your driving licence is not valid during the period of
+      disqualification and therefore you may not drive during that period
+      regardless of whether the judgment is appealed. Please note that if
+      you are disqualified from driving for twelve months or more, you
+      will need to retake the course and pass the theory and practical
+      tests to reactivate your driving licence when the period of
+      disqualification has expired. If you are disqualified from driving
+      for more than three years, the Chief of Police may grant you
+      permission to regain your driving licence after three years. If you
+      have lost your driving licence for life, you can apply to get it
+      reinstated after five years.
     </p>
     <p>
       <a
@@ -425,7 +425,7 @@ const DRIVING_RIGHTS_REVOKED_TRANSLATION_DESCRIPTION_EN = `
         target="_blank"
         rel="noopener noreferrer"
       >
-        Conditions for reinstatement of driving license
+        Conditions for reinstatement of driving licence
       </a>
     </p>
   </div>
@@ -467,10 +467,10 @@ const FINES_AND_COSTS_DESCRIPTION_EN = `
       The District Commissioner of North-West Iceland is responsible 
       for collecting fines, legal costs and compensation claims. The 
       website of the District Commissioner's Office contains various 
-      practical information, such as how to apply for payment 
-      distribution, what remedies the District Commissioner has to 
-      enforce payment of fines (debt settlement, seizure, forced 
-      sale, etc.), about serving alternative sentences and more. 
+      practical information, such as how to apply for a payment
+      plan, what measures the District Commissioner has to enforce
+      payment of fines (set-off, attachment, forced sale, etc.),
+      about serving alternative penalties and more.
     </p>
     <p>
       <a
@@ -497,7 +497,7 @@ const ALTERNATIVE_FINES_TRANSLATION_DESCRIPTION = `
     <p>
       Refsingar eru tvenns konar: 1) fangelsi og 2) fésekt.
       Vararefsing er fangelsisrefsing sem þarf að afplána ef sekt er
-      ekki greidd. Ef sektar upphæð er 100.000 ISK eða hærri er
+      ekki greidd. Ef sektarupphæð er 100.000 ISK eða hærri er
       <a
         href="https://island.is/samfelagsthjonusta"
         target="_blank"
@@ -523,7 +523,7 @@ const ALTERNATIVE_FINES_TRANSLATION_DESCRIPTION_EN = `
   <div>
     <p>
       Penalties are of two types: 1) imprisonment and 2) fines.
-      Alternative punishment is a prison sentence that must be 
+      An alternative penalty is a prison sentence that must be
       served if a fine is not paid. If the fine amount is 100,000 
       ISK or more, 
       <a
@@ -541,7 +541,7 @@ const ALTERNATIVE_FINES_TRANSLATION_DESCRIPTION_EN = `
         target="_blank"
         rel="noopener noreferrer"
       >
-        Rules for alternative punishment for fines
+        Rules on alternative penalties for fines
       </a>
     </p>
   </div>
@@ -566,16 +566,16 @@ const ITEM_CONFISCATION_DESCRIPTION = `
 const ITEM_CONFISCATION_DESCRIPTION_EN = `
   <div>
     <p>
-      Profits and items related to an offense may be confiscated by 
-      court order, such as money, phones, computers, cars or other 
-      items that are generally prohibited, such as drugs or illegal 
-      weapons, etc. What is confiscated becomes the property of the 
-      state treasury unless otherwise specifically provided for by 
-      law or when the proceeds are used to pay compensation claims 
-      for victims of offenses. 
+      Proceeds and items related to an offence may be confiscated by
+      court order, such as money, phones, computers, cars or other
+      items that are generally prohibited, such as drugs or illegal
+      weapons, etc. What is confiscated becomes the property of the
+      state treasury unless otherwise specifically provided for by
+      law or when their value is used to pay victims' compensation
+      claims.
     </p>
     <p>
-      In other words, the fact that money or items are confiscated 
+      In other words, the fact that money or items are confiscated
       means that you cannot get them back.
     </p>
   </div>
@@ -634,7 +634,7 @@ export const informationForDefendantMap: Map<
     {
       label: {
         is: 'Þýðing skilorðsbundinnar refsingar og skilorðsrofs',
-        en: 'Meaning of probation and probation violation',
+        en: 'Meaning of a suspended sentence and breach of its conditions',
       },
       description: {
         is: CONDITIONAL_SENTENCE_AND_BREACH_OF_PROBATION_TRANSLATION_DESCRIPTION,
@@ -647,7 +647,7 @@ export const informationForDefendantMap: Map<
     {
       label: {
         is: 'Þýðing sviptingar ökuréttinda',
-        en: 'Meaning of driving license suspension',
+        en: 'Meaning of driving licence disqualification',
       },
       description: {
         is: DRIVING_RIGHTS_REVOKED_TRANSLATION_DESCRIPTION,
@@ -660,7 +660,7 @@ export const informationForDefendantMap: Map<
     {
       label: {
         is: 'Þýðing vararefsingar fésekta',
-        en: 'Meaning of alternative punishment for fines',
+        en: 'Meaning of alternative penalties for fines',
       },
       description: {
         is: ALTERNATIVE_FINES_TRANSLATION_DESCRIPTION,

@@ -61,11 +61,10 @@ const translations: Translations = {
     active: 'Active',
     address: 'Address',
     appealDeadline: 'Appeal deadline up to and including',
-    appealDecision: 'Acknowledgement of judgement',
+    appealDecision: 'Acknowledgement of judgment',
     appealDecisionText:
       'I confirm that I have received the instructions on the right to appeal and the appeal deadline which can be seen below.',
-    appealDecisionAccept:
-      'I accept the judgement and waive the right of appeal',
+    appealDecisionAccept: 'I accept the judgment and waive the right of appeal',
     appealDecisionPostpone:
       'I reserve the right to appeal within the appeal period',
     appealSummons: 'Appeal summons',
@@ -107,10 +106,9 @@ const translations: Translations = {
     prosecutor: 'Prosecutor',
     prosecutorsOffice: 'Institution',
     ruling: 'Sentence',
-    rulingDate: 'Date of judgement',
-    rulingTitle: 'The result of the judgement',
-    rulingInstructions:
-      'Information and instructions related to this judgement',
+    rulingDate: 'Date of judgment',
+    rulingTitle: 'The result of the judgment',
+    rulingInstructions: 'Information and instructions related to this judgment',
     subpoena: 'Subpoena',
     subpoenaSent: 'Subpoena sent',
     subpoenaServed:
