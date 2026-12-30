@@ -8,7 +8,6 @@ import {
 } from '@judicial/judicial-system/consts'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { CaseLegalProvisions } from '@judicial/judicial-system-web/src/graphql/schema'
-import { faker } from '@judicial/shared/mocking'
 
 import {
   findFirstInvalidStep,
@@ -18,6 +17,8 @@ import {
   toggleInArray,
   validateAndSendToServer,
 } from './formHelper'
+
+const caseId = '6f1c2b7e-3d84-4a59-9c0e-5b7a1d2e8f43'
 
 describe('removeErrorMessageIfValid', () => {
   const EMPTY = 'Reitur má ekki vera tómur'
@@ -222,9 +223,8 @@ describe('setParentCheckboxAndSendToServer', () => {
     // Arrange
     const setWorkingCase = jest.fn()
     const updateCase = jest.fn()
-    const id = faker.datatype.uuid()
     const theCase = {
-      id,
+      id: caseId,
       legalProvisions: [CaseLegalProvisions._95_1_A],
     } as WorkingCase
 
@@ -239,7 +239,7 @@ describe('setParentCheckboxAndSendToServer', () => {
     )
 
     // Assert
-    expect(updateCase).toHaveBeenCalledWith(id, {
+    expect(updateCase).toHaveBeenCalledWith(caseId, {
       legalProvisions: [
         CaseLegalProvisions._95_1_A,
         CaseLegalProvisions._115_1,
@@ -251,9 +251,8 @@ describe('setParentCheckboxAndSendToServer', () => {
     // Arrange
     const setWorkingCase = jest.fn()
     const updateCase = jest.fn()
-    const id = faker.datatype.uuid()
     const theCase = {
-      id,
+      id: caseId,
       legalProvisions: [
         CaseLegalProvisions._95_1_A,
         CaseLegalProvisions._115_1,
@@ -273,7 +272,7 @@ describe('setParentCheckboxAndSendToServer', () => {
     )
 
     // Assert
-    expect(updateCase).toHaveBeenCalledWith(id, {
+    expect(updateCase).toHaveBeenCalledWith(caseId, {
       legalProvisions: [CaseLegalProvisions._95_1_A],
     })
   })
@@ -306,8 +305,7 @@ describe('validateAndSendToServer', () => {
     const spy = jest.fn()
     const fieldToUpdate = 'courtCaseNumber'
     const value = '1234/1234'
-    const id = faker.datatype.uuid()
-    const theCase = { id } as WorkingCase
+    const theCase = { id: caseId } as WorkingCase
     const update = {
       courtCaseNumber: value,
     }
@@ -322,7 +320,7 @@ describe('validateAndSendToServer', () => {
     )
 
     // Assert
-    expect(spy).toHaveBeenCalledWith(id, update)
+    expect(spy).toHaveBeenCalledWith(caseId, update)
   })
 
   test('should not call the updateCase function if the value is invalid', () => {
@@ -330,8 +328,7 @@ describe('validateAndSendToServer', () => {
     const spy = jest.fn()
     const fieldToUpdate = 'courtCaseNumber'
     const value = '12341234'
-    const id = faker.datatype.uuid()
-    const theCase = { id } as WorkingCase
+    const theCase = { id: caseId } as WorkingCase
 
     // Act
     validateAndSendToServer(
@@ -350,7 +347,7 @@ describe('validateAndSendToServer', () => {
     // Arrange
     const spy = jest.fn()
     const setErrorMessage = jest.fn()
-    const theCase = { id: faker.datatype.uuid() } as WorkingCase
+    const theCase = { id: caseId } as WorkingCase
 
     // Act
     validateAndSendToServer(
@@ -370,13 +367,12 @@ describe('validateAndSendToServer', () => {
   test('should persist a whitespace-only value as an empty string for an optional field', () => {
     // Arrange
     const spy = jest.fn()
-    const id = faker.datatype.uuid()
-    const theCase = { id } as WorkingCase
+    const theCase = { id: caseId } as WorkingCase
 
     // Act
     validateAndSendToServer('comments', '   ', [], theCase, spy)
 
     // Assert
-    expect(spy).toHaveBeenCalledWith(id, { comments: '' })
+    expect(spy).toHaveBeenCalledWith(caseId, { comments: '' })
   })
 })

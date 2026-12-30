@@ -85,9 +85,11 @@ export {
   AppealSummonsAppellantSide,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSeeAppealSummonsServiceCertificate,
   getAppealSummonsStatus,
 } from './lib/appealSummons'
 export type {
+  AppealSummonsServiceFields,
   AppealSummonsStatus,
   AppealSummonsStatusFields,
 } from './lib/appealSummons'
@@ -144,11 +146,14 @@ export type {
 
 export {
   getEnforcedVerdict,
+  getPendingVerdictAppealWithdrawalRequest,
   getStandingVerdictAppealEvents,
   getVerdictAppellantSide,
   isAcquittedOnVerdictInEffect,
   isAppealVerdictInEffect,
+  isReviewDecisionLocked,
   isStandingVerdictAppellant,
+  isVerdictAppealPastReview,
 } from './lib/verdictAppellant'
 export type {
   EnforcedVerdict,

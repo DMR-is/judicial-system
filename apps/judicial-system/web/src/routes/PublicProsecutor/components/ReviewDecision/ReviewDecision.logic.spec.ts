@@ -1,8 +1,14 @@
 import type { Defendant } from '@judicial/judicial-system-web/src/graphql/schema'
-import { IndictmentCaseReviewDecision } from '@judicial/judicial-system-web/src/graphql/schema'
+import {
+  AppealCaseState,
+  AppealEventType,
+  IndictmentCaseReviewDecision,
+  UserRole,
+} from '@judicial/judicial-system-web/src/graphql/schema'
 
 import {
   getChangedReviewDecisions,
+  getDefendantsOpenToReview,
   getReviewDecisionLabel,
   isLateVerdictAppeal,
 } from './ReviewDecision.logic'
@@ -101,5 +107,77 @@ describe('isLateVerdictAppeal', () => {
 
   it('should not be late without a deadline to be late for', () => {
     expect(isLateVerdictAppeal([appeals], null)).toBe(false)
+  })
+})
+
+describe('getDefendantsOpenToReview', () => {
+  const { ACCEPT, APPEAL } = IndictmentCaseReviewDecision
+  const appellant: Defendant = {
+    id: 'appellant',
+    indictmentReviewDecision: null,
+  }
+  const undecided: Defendant = {
+    id: 'undecided',
+    indictmentReviewDecision: null,
+  }
+  const accepted: Defendant = {
+    id: 'accepted',
+    indictmentReviewDecision: ACCEPT,
+  }
+  const defendants = [appellant, undecided, accepted]
+  const loaded = { appellant: null, undecided: null, accepted: ACCEPT }
+  const appeal = (appealState: AppealCaseState) => ({
+    appealState,
+    appealEventLogs: [
+      {
+        id: 'event_id',
+        created: '2026-05-25T10:00:00.000Z',
+        eventType: AppealEventType.APPEALED,
+        defendantId: 'appellant',
+        userRole: UserRole.DEFENDER,
+      },
+    ],
+  })
+
+  // Accepting is the one choice a co-defendant has left once the court of
+  // appeals has the appeal, so one already accepted has nothing to change.
+  it.each([
+    AppealCaseState.RECEIVED,
+    AppealCaseState.READY_TO_COMPLETE,
+    AppealCaseState.COMPLETED,
+  ])('leaves only the undecided co-defendant open once it is %s', (state) => {
+    expect(
+      getDefendantsOpenToReview(defendants, appeal(state), loaded),
+    ).toEqual([undecided])
+  })
+
+  // Picking the decision on the page does not settle the defendant before it
+  // is confirmed.
+  it('asks the decision the page loaded with', () => {
+    expect(
+      getDefendantsOpenToReview(
+        [appellant, { ...undecided, indictmentReviewDecision: ACCEPT }],
+        appeal(AppealCaseState.RECEIVED),
+        loaded,
+      ).map((d) => d.id),
+    ).toEqual(['undecided'])
+  })
+
+  it.each([AppealCaseState.APPEALED, AppealCaseState.WITHDRAWN])(
+    'leaves everyone open while the appeal is %s',
+    (state) => {
+      expect(
+        getDefendantsOpenToReview(defendants, appeal(state), {
+          ...loaded,
+          appellant: APPEAL,
+        }),
+      ).toEqual(defendants)
+    },
+  )
+
+  it('leaves everyone open without a verdict appeal', () => {
+    expect(getDefendantsOpenToReview(defendants, null, loaded)).toEqual(
+      defendants,
+    )
   })
 })

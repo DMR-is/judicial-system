@@ -823,6 +823,50 @@ describe('VerdictTimelineCard', () => {
       },
     } as Defendant
 
+    // The defender asks the office to withdraw the appeal, so the office's
+    // card tells that it has been asked - beside the action that answers it.
+    it('tells when the defender asked for the appeal to be withdrawn', async () => {
+      renderComponent(
+        appealedDefendant,
+        CaseIndictmentRulingDecision.RULING,
+        true,
+        {
+          features: [Feature.INDICTMENT_APPEAL],
+          caseOverrides: {
+            verdictAppealCase: {
+              id: 'verdict_appeal_case_id',
+              appealEventLogs: [
+                {
+                  id: 'appealed_id',
+                  created: '2026-08-16T09:00:00.000Z',
+                  eventType: AppealEventType.APPEALED,
+                  defendantId: appealedDefendant.id,
+                  userRole: UserRole.DEFENDER,
+                },
+                {
+                  id: 'requested_id',
+                  created: '2026-08-20T09:00:00.000Z',
+                  eventType: AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+                  defendantId: appealedDefendant.id,
+                  userRole: UserRole.DEFENDER,
+                },
+              ],
+            },
+          },
+        },
+      )
+
+      expect(
+        await screen.findByText(/Beiðni um afturköllun send 20\.08\.2026/),
+      ).toBeInTheDocument()
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: `Valmynd fyrir ${name}` }),
+      )
+
+      expect(await screen.findByText('Afturkalla áfrýjun')).toBeInTheDocument()
+    })
+
     // An appeal that exists as an appeal case is withdrawn on it, for this
     // defendant, after confirming - not by clearing the verdict's date.
     it('withdraws on the appeal case when one exists', async () => {

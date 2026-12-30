@@ -6,6 +6,7 @@ import {
   Inject,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common'
 
 import type { Logger } from '@judicial/logging'
@@ -28,6 +29,7 @@ import type { AppealSummonsPdfDefendant } from '../../formatters'
 import {
   Confirmation,
   createAppealSummons,
+  createAppealSummonsServiceCertificate,
   createAppealVerdictSentToPrisonAdminPdf,
   createAppealVerdictServiceCertificate,
   createCaseFilesRecord,
@@ -48,6 +50,7 @@ import { verdictAppellantSide } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import {
   AppealSummons,
+  AppealSummonsServiceRecipient,
   AppealVerdict,
   Case,
   CaseRepositoryService,
@@ -557,6 +560,39 @@ export class PdfService {
       appealVerdict,
       deliveredToDefenderName,
     })
+  }
+
+  async getAppealSummonsServiceCertificatePdf(
+    theCase: Case,
+    service: AppealSummonsServiceRecipient,
+  ): Promise<Buffer> {
+    const defendant = theCase.defendants?.find(
+      ({ id }) => id === service.defendantId,
+    )
+
+    if (defendant) {
+      return createAppealSummonsServiceCertificate({
+        theCase,
+        recipient: { defendant },
+        service,
+      })
+    }
+
+    const civilClaimant = theCase.civilClaimants?.find(
+      ({ id }) => id === service.civilClaimantId,
+    )
+
+    if (civilClaimant) {
+      return createAppealSummonsServiceCertificate({
+        theCase,
+        recipient: { civilClaimant },
+        service,
+      })
+    }
+
+    throw new NotFoundException(
+      `The recipient of appeal summons service ${service.id} is not on case ${theCase.id}`,
+    )
   }
 
   async getRulingSentToPrisonAdminPdf(theCase: Case): Promise<Buffer> {

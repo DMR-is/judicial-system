@@ -8,8 +8,8 @@ import {
   addNormalPlusJustifiedText,
   addNormalPlusRightAlignedText,
   addNormalPlusText,
-  baseFontSize,
   basePlusFontSize,
+  drawCourtConfirmation,
   setTitle,
   smallFontSize,
 } from '../pdfHelpers'
@@ -50,8 +50,11 @@ export interface AppealAppointmentLetter {
   appealCaseNumber?: string | null
   /** When the áfrýjunarstefna was issued, if one has been. */
   appealSummonsDate?: Date | string | null
-  /** Who appointed the advocate, and when - read off the appointment event. */
-  appointedBy: { name: string; title?: string | null }
+  /**
+   * Who appointed the advocate, at which court, and when - read off the
+   * appointment event. The confirmation stamp names all three.
+   */
+  appointedBy: { name: string; title?: string | null; institution: string }
   appointedDate: Date | string
   /**
    * Everyone who gets a copy, one per line in the order the letter lists them.
@@ -70,31 +73,22 @@ const NO_APPEAL_CASE_NUMBER = 'xxx/xxxx'
  */
 export const NOT_RECORDED = 'Ekki skráð'
 
-// The court's own stationery, reproduced from the letters on the ticket. Fixed
+// The court's own stationery, reproduced from the court's own letters. Fixed
 // text rather than institution data: this letter only ever comes from the court
 // of appeals, and the address it carries is the court's, not anything the case
 // knows.
-const WORDMARK = 'LANDSRÉTTUR'
 const FOOTER = [
   'Vesturvör 2  |  200 Kópavogur  |  Sími: 432-5300',
   'Kt. 470717-1060  |  landsrettur@landsrettur.is  |  landsrettur.is',
 ]
 
-// Measured off those letters, in points. The stationery sits outside the text
-// column: the wordmark and its rule at the page's own left margin, the footer
-// and its rule mirrored against the right.
-const BRAND_COLOUR = '#5B2646'
+// Measured off those letters, in points. The footer and its rule sit outside
+// the text column, against the page's own right margin. The head of the first
+// page carries the confirmation stamp, which ends well above the text column.
 const PAGE_MARGIN = 36
 const TEXT_LEFT = 71
 const TEXT_RIGHT = 73
 const TEXT_TOP = 96
-// The real wordmark is set in a condensed face the built-in PDF fonts cannot
-// reach: at the letters' cap height Times is half again as wide. Matched on
-// width instead, which is what governs the proportion against the rule below
-// it, with the tracking the original has.
-const WORDMARK_Y = 40
-const WORDMARK_SPACING = 0.8
-const HEADER_RULE_Y = 57
 const RULE_LENGTH = 261
 const FOOTER_RULE_Y = 777
 const FOOTER_TEXT_Y = 786
@@ -260,7 +254,7 @@ const drawRule = (doc: PDFKit.PDFDocument, x: number, y: number) =>
     .moveTo(x, y)
     .lineTo(x + RULE_LENGTH, y)
     .lineWidth(1)
-    .strokeColor(BRAND_COLOUR)
+    .strokeColor('black')
     .stroke()
 
 /**
@@ -281,9 +275,7 @@ const drawAbsolute = (doc: PDFKit.PDFDocument, draw: () => void) => {
   doc.page.margins = margins
 }
 
-/**
- * The wordmark and rule at the head of each page, and the address at its foot.
- */
+/** The court's address and its rule at the foot of each page. */
 const drawStationery = (doc: PDFKit.PDFDocument) => {
   const pages = doc.bufferedPageRange()
 
@@ -291,21 +283,11 @@ const drawStationery = (doc: PDFKit.PDFDocument) => {
     doc.switchToPage(page)
 
     drawAbsolute(doc, () => {
-      doc
-        .font('Times-Roman')
-        .fontSize(baseFontSize)
-        .fillColor(BRAND_COLOUR)
-        .text(WORDMARK, PAGE_MARGIN, WORDMARK_Y, {
-          characterSpacing: WORDMARK_SPACING,
-        })
-
-      drawRule(doc, PAGE_MARGIN, HEADER_RULE_Y)
-
       const footerRight = doc.page.width - PAGE_MARGIN
 
       drawRule(doc, footerRight - RULE_LENGTH, FOOTER_RULE_Y)
 
-      doc.fontSize(smallFontSize)
+      doc.font('Times-Roman').fontSize(smallFontSize).fillColor('black')
 
       FOOTER.forEach((line, index) =>
         doc.text(
@@ -315,8 +297,6 @@ const drawStationery = (doc: PDFKit.PDFDocument) => {
           { width: footerRight - PAGE_MARGIN, align: 'right' },
         ),
       )
-
-      doc.fillColor('black')
     })
   }
 }
@@ -368,10 +348,15 @@ const drawCopyRecipients = (doc: PDFKit.PDFDocument, copyTo: string[]) => {
  * letter also copies the appointed defenders; a defender's copies the
  * prosecution alone.
  *
- * Laid out from the two letters attached to the ticket, down to where the rules
- * sit and how far the text column is inset. The copy list and the stationery
- * are anchored to the foot of the page as they are there, but the copy list
- * gives way if a long letter would otherwise run into it.
+ * Laid out from the court's own letters, down to where the rule
+ * sits and how far the text column is inset. Where those letters carry the
+ * court's wordmark, this one carries the confirmation stamp that every document
+ * the court issues through the system carries: the letter exists only once the
+ * court has confirmed the advocate, and the stamp names who did and when.
+ *
+ * The copy list and the footer are anchored to the foot of the page as they
+ * are there, but the copy list gives way if a long letter would otherwise run
+ * into it.
  *
  * Deliberately given everything it prints. The signatory and the date come from
  * the appointment event rather than the party row, which keeps neither, and
@@ -402,6 +387,17 @@ export const createAppealAppointmentLetter = (
   )
 
   setTitle(doc, title)
+
+  drawCourtConfirmation(doc, {
+    actor: letter.appointedBy.name,
+    title: letter.appointedBy.title ?? undefined,
+    institution: letter.appointedBy.institution,
+    date: new Date(letter.appointedDate),
+  })
+
+  // The stamp leaves the cursor inside it, above the text column.
+  doc.x = TEXT_LEFT
+  doc.y = TEXT_TOP
 
   for (const line of getAppealAppointmentAddresseeLines(
     letter.advocateName,

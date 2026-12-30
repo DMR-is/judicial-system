@@ -28,13 +28,46 @@ const courtOfAppealsJudge = {
   institution: { type: InstitutionType.COURT_OF_APPEALS },
 } as InstitutionUser
 
+const sentSummons = { sentToCourtOfAppealsDate: new Date() }
+const unsentSummons = { sentToCourtOfAppealsDate: null }
+
 describe('canSendVerdictAppealCaseFiles', () => {
   it.each([
     AppealCaseState.APPEALED,
     AppealCaseState.RECEIVED,
     AppealCaseState.READY_TO_COMPLETE,
   ])('is true for staff while the appeal is %s', (appealState) => {
-    expect(canSendVerdictAppealCaseFiles(staff, { appealState })).toBe(true)
+    expect(
+      canSendVerdictAppealCaseFiles(staff, {
+        appealState,
+        appealSummonses: [unsentSummons, sentSummons],
+      }),
+    ).toBe(true)
+  })
+
+  it.each([
+    ['has no appeal summons', []],
+    ['has no list of appeal summonses', undefined],
+    ['has a null list of appeal summonses', null],
+    ['only has appeal summonses that have not been sent', [unsentSummons, {}]],
+  ])('is false while the appeal %s', (_, appealSummonses) => {
+    expect(
+      canSendVerdictAppealCaseFiles(staff, {
+        appealState: AppealCaseState.RECEIVED,
+        appealSummonses,
+      }),
+    ).toBe(false)
+  })
+
+  it('reads a sent date that arrives as text', () => {
+    expect(
+      canSendVerdictAppealCaseFiles(staff, {
+        appealState: AppealCaseState.RECEIVED,
+        appealSummonses: [
+          { sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z' },
+        ],
+      }),
+    ).toBe(true)
   })
 
   it('is false when there is no verdict appeal', () => {
@@ -45,7 +78,12 @@ describe('canSendVerdictAppealCaseFiles', () => {
   it.each([AppealCaseState.WITHDRAWN, AppealCaseState.COMPLETED])(
     'is false once the appeal is %s',
     (appealState) => {
-      expect(canSendVerdictAppealCaseFiles(staff, { appealState })).toBe(false)
+      expect(
+        canSendVerdictAppealCaseFiles(staff, {
+          appealState,
+          appealSummonses: [sentSummons],
+        }),
+      ).toBe(false)
     },
   )
 
@@ -59,6 +97,7 @@ describe('canSendVerdictAppealCaseFiles', () => {
     expect(
       canSendVerdictAppealCaseFiles(user, {
         appealState: AppealCaseState.RECEIVED,
+        appealSummonses: [sentSummons],
       }),
     ).toBe(false)
   })

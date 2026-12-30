@@ -167,6 +167,11 @@ module "judicial_backend" {
     XROAD_POLICE_API_PATH              = "/Logreglan-Private/rettarvarsla-v1"
     XROAD_DMR_CRIMINAL_RECORD_API_PATH = "/DMR-Protected/sakaskra"
 
+    # Courts' published data (GoPro: agenda, cases, verdicts), called as
+    # XROAD_CLIENT_ID under XROAD_COURT_MEMBER_CODE. Its credentials are in
+    # parameter_store_secret_names below.
+    XROAD_COURT_PUBLICATIONS_API_PATH = "/Domstolasyslan-Client/Island-is"
+
     # Redis EXCLUDED (JM-30, carried to prod per JUD-69); empty JSON array
     # satisfies requiredJSON loaders without a cluster (ioredis Cluster is lazy).
     # island.is prod ran a shared Redis cluster; DMR judicial does not.
@@ -217,6 +222,10 @@ module "judicial_backend" {
     XROAD_CLIENT_PEM         = module.infra_outputs.parameter_names["backend/XROAD_CLIENT_PEM"]
     XROAD_COURTS_CREDENTIALS = module.infra_outputs.parameter_names["backend/XROAD_COURTS_CREDENTIALS"]
     XROAD_POLICE_API_KEY     = module.infra_outputs.parameter_names["backend/XROAD_POLICE_API_KEY"]
+
+    # Courts' published data service (GoPro) login
+    COURT_PUBLICATIONS_USERNAME = "/judicial/backend/COURT_PUBLICATIONS_USERNAME"
+    COURT_PUBLICATIONS_PASSWORD = "/judicial/backend/COURT_PUBLICATIONS_PASSWORD"
   }
 
   # Task role (replaces island.is IRSA): S3 upload bucket + SQS + SES + audit log.

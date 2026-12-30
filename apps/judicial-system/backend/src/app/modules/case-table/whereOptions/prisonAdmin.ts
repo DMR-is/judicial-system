@@ -39,9 +39,9 @@ export const prisonAdminRequestCasesDoneWhereOptions =
 // A defendant sent to the prison admin, on either verdict. The district court
 // verdict is sent once the reviewer has accepted it; a court of appeals
 // verdict is sent with no such decision on record, so the completed verdict
-// appeal stands in for it - the rule of the public prosecution office's list
-// of sent defendants, and of buildIsSentToPrisonAdminExistsCondition, which
-// gives the prison admin the case at all.
+// appeal stands in for it - the rule of
+// buildIsSentToPrisonAdminExistsCondition, which gives the prison admin the
+// case at all.
 const isSentToPrisonAdmin = {
   [Op.and]: [
     { is_sent_to_prison_admin: true },

@@ -13,6 +13,8 @@ export interface DebouncedAppealAnnouncement {
   value: string
   onChange: (value: string) => void
   onBlur: () => void
+  // Drops the typed text and shows the stored announcement again
+  reset: () => void
 }
 
 // Debounced free-text appeal-announcement input that persists through the
@@ -32,7 +34,7 @@ const useDebouncedAppealAnnouncement = (
   // which clears the autofilled text). Skipping it would leave the row holding
   // text the judge deleted, restored on the next reload. useDebouncedField
   // persists an empty value unless the field declares validations.
-  const { value, onChange, onBlur } = useDebouncedField({
+  const { value, onChange, onBlur, reset } = useDebouncedField({
     value: caseLevelAppealAnnouncement(
       workingCase.appealDecisions,
       party.partyRole,
@@ -57,7 +59,7 @@ const useDebouncedAppealAnnouncement = (
       }),
   })
 
-  return { value, onChange, onBlur }
+  return { value, onChange, onBlur, reset }
 }
 
 export default useDebouncedAppealAnnouncement

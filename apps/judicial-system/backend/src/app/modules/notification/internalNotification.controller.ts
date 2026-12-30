@@ -207,6 +207,7 @@ export class InternalNotificationController {
       theCase,
       defendant,
       notificationDto.user,
+      notificationDto.appealEventLogId,
     )
   }
 
@@ -236,6 +237,7 @@ export class InternalNotificationController {
       civilClaimant,
       theCase,
       notificationDto.user,
+      notificationDto.appealEventLogId,
     )
   }
 

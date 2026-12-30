@@ -22,8 +22,7 @@ import {
   addNormalRightAlignedText,
   addNormalText,
   Confirmation,
-  drawConfirmation,
-  formatActor,
+  drawCourtConfirmation,
   setTitle,
 } from '../pdfHelpers'
 
@@ -161,23 +160,7 @@ export const createSubpoena = (
   addFooter(doc)
 
   if (confirmation) {
-    drawConfirmation(doc, {
-      showLockIcon: false,
-      confirmationText: 'Rafræn staðfesting',
-      date: confirmation.date,
-      boxes: [
-        {
-          title: 'Dómstóll',
-          content: confirmation.institution,
-          widthPercent: 50,
-        },
-        {
-          title: 'Samþykktaraðili',
-          content: formatActor(confirmation.actor, confirmation.title),
-          widthPercent: 50,
-        },
-      ],
-    })
+    drawCourtConfirmation(doc, confirmation)
   }
 
   doc.end()

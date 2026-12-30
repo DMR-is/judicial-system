@@ -58,5 +58,9 @@ export const APPEAL_SUMMONS_ENDPOINTS = [
   'appealSummons/:appealSummonsId',
   'appealSummons/:appealSummonsId/:fileName',
 ]
+export const APPEAL_SUMMONS_SERVICE_CERTIFICATE_ENDPOINTS = [
+  'appealSummonsServiceCertificate/:appealSummonsId/:serviceId',
+  'appealSummonsServiceCertificate/:appealSummonsId/:serviceId/:fileName',
+]
 export const APPEAL_SUMMONS_PREVIEW_ENDPOINT = 'appealSummons/preview'
 export const ALL_FILES_ENDPOINTS = 'allFiles'

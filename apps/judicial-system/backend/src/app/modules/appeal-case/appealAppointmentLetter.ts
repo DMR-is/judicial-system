@@ -236,6 +236,9 @@ export const buildAppealAppointmentLetter = (params: {
     appointedBy: {
       name: confirmation.userName,
       title: confirmation.userTitle,
+      // Only the court of appeals confirms an advocate on appeal, so an event
+      // that does not record the court still names it.
+      institution: confirmation.institutionName || 'Landsréttur',
     },
     appointedDate: confirmation.created,
     copyTo: getCopyRecipients(theCase, kind),

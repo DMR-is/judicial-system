@@ -11,6 +11,8 @@ fragment AppealCaseFields on AppealCase {
   appealedDate
   appealedInCourt
   appealedOutOfCourt
+  isProsecutionAppealStanding
+  standingAppellantDefendantIds
   statementDeadline
   isStatementDeadlineExpired
   appealCaseNumber

@@ -17,6 +17,7 @@ import { ServiceRequirement } from '@judicial/judicial-system-web/src/graphql/sc
 import { getAppealStatementStatusItem } from './appealStatementDeadlineItem.logic'
 import { getProsecutionVerdictAppealItem } from './prosecutionVerdictAppeal.logic'
 import { getCivilClaimantStatementItems } from './SpokespersonVerdictTimelineCard.logic'
+import { getVerdictAppealWithdrawalRequestItem } from './verdictAppealWithdrawalRequest.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import { strings } from './VerdictTimelineCard.strings'
 
@@ -126,6 +127,18 @@ export const getDefenderVerdictTimelineItems = ({
     if (appealDecisionLabel) {
       items.push({ id: STANCE_ITEM_ID, text: appealDecisionLabel })
     }
+  }
+
+  // The appeal is the public prosecution office's to withdraw, so a defender
+  // who wants it taken back asks, and the card tells that the office has been
+  // asked.
+  const withdrawalRequestItem = getVerdictAppealWithdrawalRequestItem(
+    verdictAppealCase,
+    defendantId,
+  )
+
+  if (withdrawalRequestItem) {
+    items.push(withdrawalRequestItem)
   }
 
   // The prosecution may appeal a verdict regardless of what the defendant did,

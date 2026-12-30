@@ -2,7 +2,11 @@ import type { Transaction } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 import { v4 as uuid } from 'uuid'
 
-import { ForbiddenException, NotFoundException } from '@nestjs/common'
+import {
+  ExecutionContext,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
 import {
@@ -26,6 +30,7 @@ import { CaseExistsForUpdateGuard } from '../../../case/guards/caseExistsForUpda
 import { CaseNotCompletedGuard } from '../../../case/guards/caseNotCompleted.guard'
 import { CaseTypeGuard } from '../../../case/guards/caseType.guard'
 import { CaseWriteGuard } from '../../../case/guards/caseWrite.guard'
+import { CaseOriginalAncestorInterceptor } from '../../../case/interceptors/caseOriginalAncestor.interceptor'
 import {
   AppealCase,
   Case,
@@ -37,9 +42,10 @@ import { FileService } from '../../file.service'
 import { CaseFileExistsGuard } from '../../guards/caseFileExists.guard'
 import { DeleteAppealCaseFileGuard } from '../../guards/deleteAppealCaseFile.guard'
 
-// The guards of the five routes that edit a file - reject it, confirm a
+// The guards of the seven routes that edit a file - reject it, confirm a
 // ruling order, attach a ruling order's document, reorder the files, delete
-// it - executed rather than merely declared.
+// it - or a police digital case file entry - delete it, reorder the entries -
+// executed rather than merely declared.
 //
 // The per-route *Guards.spec.ts pin the declared order, and the roles-rules
 // specs pin which rules read the case. Neither runs a guard, and a wrong
@@ -49,8 +55,8 @@ import { DeleteAppealCaseFileGuard } from '../../guards/deleteAppealCaseFile.gua
 // read - passes the whole suite. This table runs them, in Nest's order, for
 // every user role on each route.
 //
-// Four of the routes have bare roles rules, so RolesGuard turns an unlisted
-// role away before the locking read. Confirming a ruling order is the fifth:
+// Six of the routes have bare roles rules, so RolesGuard turns an unlisted
+// role away before the locking read. Confirming a ruling order is the seventh:
 // its rule checks that the user is the case's registered judge, so RolesGuard
 // has to follow the read, and RouteRolesGuard - the same rule, decided on the
 // role alone - stands in front of it.
@@ -161,6 +167,9 @@ interface Route {
   allowed: User[]
   allowedCaseFor?: (user: User) => (caseId: string) => Case
   afterRead: AfterReadRejection[]
+  // Set on the routes whose interceptor swaps the original ancestor in for
+  // the case the guards read.
+  readsOriginalAncestor?: boolean
 }
 
 const districtCourtUsers = [
@@ -307,11 +316,64 @@ const routes: Route[] = [
       },
     ],
   },
+  {
+    method: 'deletePoliceDigitalCaseFile',
+    params: { fileId },
+    roleGuard: RolesGuard.name,
+    allowed: [
+      prosecutionUser(UserRole.PROSECUTOR),
+      prosecutionUser(UserRole.PROSECUTOR_REPRESENTATIVE),
+    ],
+    afterRead: [
+      {
+        name: "prosecutor at another office than the case's",
+        user: prosecutionUser(UserRole.PROSECUTOR, uuid()),
+        rejectedBy: CaseWriteGuard.name,
+        error: ForbiddenException,
+      },
+    ],
+    readsOriginalAncestor: true,
+  },
+  {
+    method: 'updatePoliceDigitalCaseFiles',
+    params: {},
+    roleGuard: RolesGuard.name,
+    allowed: [
+      prosecutionUser(UserRole.PROSECUTOR),
+      prosecutionUser(UserRole.PROSECUTOR_REPRESENTATIVE),
+    ],
+    afterRead: [
+      {
+        name: 'case is not an indictment',
+        user: prosecutionUser(UserRole.PROSECUTOR),
+        caseFor: receivedCustodyCase,
+        rejectedBy: CaseTypeGuard.name,
+        error: ForbiddenException,
+      },
+      {
+        name: "prosecutor at another office than the case's",
+        user: prosecutionUser(UserRole.PROSECUTOR, uuid()),
+        rejectedBy: CaseWriteGuard.name,
+        error: ForbiddenException,
+      },
+    ],
+    readsOriginalAncestor: true,
+  },
 ]
 
 describe.each(routes.map((route) => [route.method, route] as const))(
   'FileController - %s guard chain',
-  (methodName, { params, roleGuard, allowed, allowedCaseFor, afterRead }) => {
+  (
+    methodName,
+    {
+      params,
+      roleGuard,
+      allowed,
+      allowedCaseFor,
+      afterRead,
+      readsOriginalAncestor,
+    },
+  ) => {
     const allowedRoles = allowed.map(({ role }) => role)
     const rejectedRoles = Object.values(UserRole).filter(
       (role) => !allowedRoles.includes(role),
@@ -325,6 +387,9 @@ describe.each(routes.map((route) => [route.method, route] as const))(
       user: User,
       caseId: string,
       overrideParams?: Record<string, string>,
+      // What the request does once the guards have let it through, inside
+      // the same request context.
+      afterGuards?: (request: { case?: Case }) => Promise<void>,
     ) => Promise<{ allowed: boolean; rejectedBy?: string; error?: Error }>
 
     // Both reads are primed, so a route making the plain one fails on the
@@ -377,15 +442,28 @@ describe.each(routes.map((route) => [route.method, route] as const))(
         new DeleteAppealCaseFileGuard(),
       ]
 
-      runChain = (user, caseId, overrideParams = {}) =>
-        runInRequestContext(() =>
-          runGuardChain(FileController, methodName, guards, {
+      runChain = (user, caseId, overrideParams = {}, afterGuards) =>
+        runInRequestContext(async () => {
+          const request = {
             params: { caseId, ...params, ...overrideParams },
             user: { currentUser: user },
             body: {},
             case: undefined,
-          }),
-        )
+          }
+
+          const outcome = await runGuardChain(
+            FileController,
+            methodName,
+            guards,
+            request,
+          )
+
+          if (outcome.allowed) {
+            await afterGuards?.(request)
+          }
+
+          return outcome
+        })
     })
 
     describe.each(allowed.map((user) => [user.role, user] as const))(
@@ -411,6 +489,44 @@ describe.each(routes.map((route) => [route.method, route] as const))(
         })
       },
     )
+
+    // The files live on the original ancestor, which the route's interceptor
+    // reads after the guards. By then the request transaction holds the lock
+    // on the case row, so a read outside it would need a second pool
+    // connection while the first one waits for it - the interceptor's read
+    // has to join the transaction the guard opened.
+    if (readsOriginalAncestor) {
+      describe('the original ancestor read behind the guards', () => {
+        const caseId = uuid()
+        const theCase = receivedIndictment(caseId)
+
+        beforeEach(async () => {
+          primeCase(theCase)
+
+          const mockFindOriginalAncestor =
+            mockCaseRepositoryService.findOriginalAncestor as jest.Mock
+          mockFindOriginalAncestor.mockResolvedValueOnce({ id: uuid() })
+
+          await runChain(allowed[0], caseId, {}, async (guardedRequest) => {
+            await new CaseOriginalAncestorInterceptor(
+              mockCaseRepositoryService,
+            ).intercept(
+              {
+                switchToHttp: () => ({ getRequest: () => guardedRequest }),
+              } as ExecutionContext,
+              { handle: jest.fn() },
+            )
+          })
+        })
+
+        it('should join the request transaction', () => {
+          expect(
+            mockCaseRepositoryService.findOriginalAncestor,
+          ).toHaveBeenCalledWith(theCase, { transaction })
+          expect(mockSequelize.transaction).toHaveBeenCalledTimes(1)
+        })
+      })
+    }
 
     describe.each(rejectedRoles)('%s', (role) => {
       const caseId = uuid()

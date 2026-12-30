@@ -1,6 +1,11 @@
+import {
+  isSuccessfulVerdictServiceStatus,
+  type VerdictServiceStatus,
+} from './defendant'
 import type { InstitutionUser } from './user'
 import {
   isCourtOfAppealsUser,
+  isDistrictCourtUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
 } from './user'
@@ -76,8 +81,11 @@ export const canPerformAppealSummonsAction = (
       return true
     }
 
+    // The court of appeals and the district court, which is asked for the
+    // appeal's files when a summons is sent, open a summons once it is sent.
     return (
-      isCourtOfAppealsUser(user) && getAppealSummonsStatus(summons) === 'sent'
+      (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) &&
+      getAppealSummonsStatus(summons) === 'sent'
     )
   }
 
@@ -108,4 +116,31 @@ export const canPerformAppealSummonsAction = (
   }
 
   return false
+}
+
+export interface AppealSummonsServiceFields {
+  serviceStatus?: VerdictServiceStatus | null
+  serviceDate?: Date | string | null
+}
+
+// A service certificate exists for each recipient the summons was served on.
+// The public prosecutor's office opens all of them, the court of appeals those
+// of a summons that has been sent to it, and no one else any.
+export const canSeeAppealSummonsServiceCertificate = (
+  summons: AppealSummonsStatusFields,
+  service: AppealSummonsServiceFields,
+  user: InstitutionUser | undefined,
+): boolean => {
+  if (
+    !isSuccessfulVerdictServiceStatus(service.serviceStatus) ||
+    !service.serviceDate
+  ) {
+    return false
+  }
+
+  if (isPublicProsecutionOfficeUser(user) || isPublicProsecutionUser(user)) {
+    return true
+  }
+
+  return isCourtOfAppealsUser(user) && Boolean(summons.sentToCourtOfAppealsDate)
 }

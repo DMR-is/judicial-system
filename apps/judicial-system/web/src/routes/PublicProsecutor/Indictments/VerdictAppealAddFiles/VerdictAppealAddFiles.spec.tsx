@@ -125,6 +125,12 @@ const appealedCase = ({
     appealType: AppealCaseType.VERDICT,
     appealState: AppealCaseState.RECEIVED,
     appealCaseNumber,
+    appealSummonses: [
+      {
+        id: 'summons_id',
+        sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z',
+      },
+    ],
   },
 })
 
@@ -441,6 +447,24 @@ describe('VerdictAppealAddFiles', () => {
   // prosecutors'.
   it('sends a prosecutor of the public prosecution office back', async () => {
     renderPage(undefined, { user: officeProsecutor() })
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(overviewUrl))
+    expect(
+      screen.queryByRole('heading', { name: 'Áfrýjunarferli' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('sends the user back while no appeal summons has been sent to the court of appeals', async () => {
+    const theCase = appealedCase()
+
+    renderPage({
+      ...theCase,
+      verdictAppealCase: {
+        ...theCase.verdictAppealCase,
+        id: 'verdict_appeal_id',
+        appealSummonses: [{ id: 'summons_id' }],
+      },
+    })
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(overviewUrl))
     expect(

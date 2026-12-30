@@ -1099,14 +1099,22 @@ describe('VerdictAppealStatus', () => {
       expect(screen.queryByTestId('saveChangesButton')).not.toBeInTheDocument()
       expect(screen.getByTestId('continueButton')).toBeEnabled()
 
+      // Let the form fold away before coming back to it. Picking the status
+      // again mid-animation leaves the heading waiting on its own fade, which
+      // a busy test runner can stretch past the query's timeout.
+      await waitFor(() =>
+        expect(screen.queryByText('Verið að breyta')).not.toBeInTheDocument(),
+      )
+      await waitFor(() =>
+        expect(screen.queryByLabelText(/Dómsalur/)).not.toBeInTheDocument(),
+      )
+
       await userEvent.click(screen.getByLabelText('Boða til þinghalds'))
 
       expect(
         await screen.findByRole('heading', { name: 'Boða til þinghalds' }),
       ).toBeInTheDocument()
-      await waitFor(() =>
-        expect(screen.queryByText('Verið að breyta')).not.toBeInTheDocument(),
-      )
+      expect(screen.queryByText('Verið að breyta')).not.toBeInTheDocument()
       expect(screen.getByLabelText(/Dómsalur/)).toHaveValue('')
     })
 

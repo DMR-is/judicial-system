@@ -13,6 +13,7 @@ import {
   sharedAuthModuleConfig,
 } from '@judicial/judicial-system/auth'
 import { courtClientModuleConfig } from '@judicial/judicial-system/court-client'
+import { courtPublicationsClientModuleConfig } from '@judicial/judicial-system/court-publications-client'
 import {
   MessageMiddleware,
   MessageModule,
@@ -36,6 +37,7 @@ import {
   CaseModule,
   caseModuleConfig,
   CaseTableModule,
+  CourtAgendaModule,
   courtModuleConfig,
   CourtSessionModule,
   CriminalRecordModule,
@@ -73,6 +75,7 @@ import { SequelizeConfigService } from './sequelizeConfig.service'
     AppealCaseModule,
     CaseModule,
     CourtSessionModule,
+    CourtAgendaModule,
     DefendantModule,
     IndictmentCountModule,
     UserModule,
@@ -105,6 +108,7 @@ import { SequelizeConfigService } from './sequelizeConfig.service'
         smsModuleConfig,
         emailModuleConfig,
         courtClientModuleConfig,
+        courtPublicationsClientModuleConfig,
         messageModuleConfig,
         appealCaseModuleConfig,
         caseModuleConfig,

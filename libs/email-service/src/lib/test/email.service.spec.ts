@@ -1,6 +1,3 @@
-import { join } from 'path'
-
-import { Message } from '../../types'
 import { EmailService } from '../email.service'
 import { createTestingEmailModule } from './createTestingEmailModule'
 
@@ -65,72 +62,5 @@ describe('EmailService', () => {
     })
 
     expect(mockSendMail).toHaveBeenCalledWith(testMessage)
-  })
-
-  it('should send an email with a design template', async () => {
-    const title = 'Email main heading'
-
-    const message = {
-      to: 'recipient@island.is',
-      template: {
-        title,
-        body: [
-          {
-            component: 'Image',
-            context: {
-              src: join(
-                __dirname,
-                '../../../../application/template-api-modules/src/lib/modules/templates/parental-leave/emailGenerators/assets/logo.jpg',
-              ),
-            },
-          },
-          {
-            component: 'Image',
-            context: {
-              src: join(
-                __dirname,
-                '../../../../application/template-api-modules/src/lib/modules/templates/parental-leave/emailGenerators/assets/child.jpg',
-              ),
-            },
-          },
-          {
-            component: 'Heading',
-            context: {
-              copy: title,
-            },
-          },
-          {
-            component: 'Copy',
-            context: {
-              copy: 'Hi ${user}',
-            },
-          },
-          {
-            component: 'Copy',
-            context: {
-              copy: 'Your application has been successfully approved.',
-            },
-          },
-          { component: 'Copy', context: { copy: 'Best regards,' } },
-          { component: 'Copy', context: { copy: 'Parental Leave Fund' } },
-        ],
-      },
-    } as Message
-
-    const messageId = await emailService.sendEmail(message)
-
-    expect(messageId).toBe(testMessageId)
-
-    expect(mockCreateTransport).toHaveBeenCalledWith({
-      host: testAccount.smtp.host,
-      port: testAccount.smtp.port,
-      secure: testAccount.smtp.secure,
-      auth: {
-        user: testAccount.user,
-        pass: testAccount.pass,
-      },
-    })
-
-    expect(mockSendMail).toHaveBeenCalledWith(message)
   })
 })

@@ -22,7 +22,6 @@ gen/
 
 # Tooling?
 /tools/**/*.js
-**/*.hbs
 .yarn
 
 .nx/self-healing

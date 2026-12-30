@@ -156,7 +156,7 @@ export class CaseFileRepositoryService {
   async findByCaseAndPoliceFileId(
     caseId: string,
     policeFileId: string,
-    options: { transaction: Transaction },
+    options?: { transaction?: Transaction },
   ): Promise<CaseFile | null> {
     try {
       this.logger.debug(
@@ -165,7 +165,7 @@ export class CaseFileRepositoryService {
 
       const result = await this.caseFileModel.findOne({
         where: { caseId, policeFileId },
-        transaction: options.transaction,
+        transaction: options?.transaction,
       })
 
       this.logger.debug(

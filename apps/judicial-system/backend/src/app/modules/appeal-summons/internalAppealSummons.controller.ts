@@ -34,6 +34,7 @@ import {
   CaseTypeGuard,
   CurrentCase,
 } from '../case'
+import { EventService } from '../event'
 import {
   AppealCase,
   AppealSummons,
@@ -61,6 +62,7 @@ export class InternalAppealSummonsController {
     private readonly appealSummonsService: AppealSummonsService,
     private readonly appealSummonsRepositoryService: AppealSummonsRepositoryService,
     private readonly auditTrailService: AuditTrailService,
+    private readonly eventService: EventService,
     @InjectConnection() private readonly sequelize: Sequelize,
     @Inject(LOGGER_PROVIDER) private readonly logger: Logger,
   ) {}
@@ -108,6 +110,10 @@ export class InternalAppealSummonsController {
     }
 
     const transaction = await this.sequelize.transaction()
+    // Sequelize marks a transaction finished even when its commit fails, and
+    // a rollback after that throws an error of its own that would hide the
+    // real one.
+    let commitAttempted = false
 
     try {
       const response = await this.auditTrailService.audit(
@@ -125,11 +131,14 @@ export class InternalAppealSummonsController {
         caseId,
       )
 
+      commitAttempted = true
       await transaction.commit()
 
       return response
     } catch (error) {
-      await transaction.rollback()
+      if (!commitAttempted) {
+        await transaction.rollback()
+      }
 
       if (error instanceof BadRequestException) {
         throw error
@@ -138,6 +147,16 @@ export class InternalAppealSummonsController {
       this.logger.error(
         `Failed to deliver appeal summons ${appealSummonsId} to national commissioners office for service ${serviceId} of case ${caseId}`,
         { error },
+      )
+
+      // Reported to the Slack error channel on every failed attempt, as the
+      // delivery of a subpoena is. A missing national id is a data problem
+      // and was answered above; this catches the PDF, the police call, the
+      // database update and the commit.
+      void this.eventService.postErrorEvent(
+        'Villa við að senda áfrýjunarstefnu til RLS',
+        { caseId, appealSummonsId, serviceId },
+        error instanceof Error ? error : new Error(String(error)),
       )
 
       throw error
@@ -210,6 +229,7 @@ export class InternalAppealSummonsController {
     const transaction = await getOrCreateTransaction(this.sequelize)
 
     return this.appealSummonsService.updatePoliceDelivery(
+      theCase,
       service,
       update,
       transaction,

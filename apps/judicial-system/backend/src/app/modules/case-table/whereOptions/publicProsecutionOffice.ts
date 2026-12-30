@@ -13,6 +13,7 @@ import {
 import {
   CaseWhereOptions,
   expandCasesWithDefendants,
+  expandCasesWithDefendantsOnVerdictInEffect,
   expandCasesWithDefendantsUnderVerdictAppeal,
 } from '../caseTable.types'
 import { publicProsecutionOfficeIndictmentsAccessWhereOptions } from './access'
@@ -33,15 +34,20 @@ import {
 // in UTC, the time zone Iceland is in all year round.
 const APPEAL_WINDOW_CUTOFF = `((date_trunc('day', NOW() AT TIME ZONE 'UTC') - INTERVAL '${VERDICT_APPEAL_WINDOW_DAYS} days') AT TIME ZONE 'UTC')`
 
-// A defendant of a case come back from the court of appeals, by where the
-// public prosecution stands on that court's verdict: null while the prosecutor
-// who argued the appeal has yet to decide. The court completing the verdict
-// appeal is asked every time, though the decision cannot be taken before it:
-// a completed appeal can be reopened, and the decision then describes a
-// verdict that is no longer out.
+// A defendant come back from the court of appeals, by where the public
+// prosecution stands on that court's verdict: null while the prosecutor who
+// argued the appeal has yet to decide. Only a defendant the appeal concerns
+// comes back - see buildAppealVerdictInEffectCondition. A co-defendant who
+// neither appealed nor was appealed against has no court of appeals verdict,
+// and stays on the lists the district court verdict puts them on.
+//
+// The court completing the verdict appeal is part of that condition, and is
+// asked every time though the decision cannot be taken before it: a completed
+// appeal can be reopened, and the decision then describes a verdict that is
+// no longer out.
 const afterVerdictAppeal = (decision: AppealVerdictReviewDecision | null) => ({
   [Op.and]: [
-    buildHasCompletedVerdictAppealCondition(true),
+    buildAppealVerdictInEffectCondition(true),
     { appeal_verdict_review_decision: decision },
   ],
 })
@@ -159,16 +165,18 @@ export const publicProsecutionOfficeIndictmentsNewWhereOptions =
 // reviewer when it comes from the district court, before it can go to the
 // court of appeals, so the reviewer condition already holds when it returns.
 //
-// A completed verdict appeal brings every defendant of the case back, not only
-// those the appeal concerned: the prosecutor who argued the appeal decides on
-// the court of appeals verdict for each of them, and a defendant stays here
-// until they have.
+// A completed verdict appeal brings back the defendants it concerned, and
+// only those: the prosecutor who argued the appeal decides on the court of
+// appeals verdict for each of them, and a defendant stays here until they
+// have.
 //
-// The completed appeal also ends the district court round. A defendant can
-// reach it with no decision on the district court verdict - the defence can
-// appeal before the reviewer decides, and the decision is locked once the
-// court of appeals has the appeal - and would otherwise stay here for good,
-// whatever is decided on the court of appeals verdict.
+// For those defendants the completed appeal also ends the district court
+// round. A defendant can reach it with no decision on the district court
+// verdict - the defence can appeal before the reviewer decides, and the
+// decision is locked once the court of appeals has the appeal - and would
+// otherwise stay here for good, whatever is decided on the court of appeals
+// verdict. A co-defendant the appeal did not concern is still in the district
+// court round, and stays here until the reviewer has decided.
 export const publicProsecutionOfficeIndictmentsInReviewWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -183,7 +191,7 @@ export const publicProsecutionOfficeIndictmentsInReviewWhereOptions =
                   indictment_review_decision: null,
                   is_closed_without_enforcement: { [Op.not]: true },
                 },
-                buildHasCompletedVerdictAppealCondition(false),
+                buildAppealVerdictInEffectCondition(false),
               ],
             },
             afterVerdictAppeal(null),
@@ -197,19 +205,18 @@ export const publicProsecutionOfficeIndictmentsInReviewWhereOptions =
         { indictment_reviewer_id: { [Op.not]: null } },
       ],
     },
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })
 
 // The district court verdict stands for this defendant - the reviewer accepted
 // it and the defendant has not appealed it or asked for leave to - and its
 // appeal window is still open.
 //
-// A completed verdict appeal does not end this: it brings every defendant of
-// the case back for a decision on the court of appeals verdict, and a
-// co-defendant whose district court verdict is still waiting to be served is
-// then in both places. That is meant. The office follows each defendant's own
-// progress on the district court verdict while it processes the completed
-// appeal, and the same goes for a defendant who has asked for leave to appeal.
+// A completed verdict appeal does not end this. It brings back only the
+// defendants it concerned, and none of those is here: the appeal the
+// prosecution decided on, or the appeal date the defendant's own appeal left
+// on the verdict, keeps them out. A co-defendant goes on as if the case had
+// never been appealed.
 const districtCourtVerdictIsWithinAppealWindow = {
   [Op.and]: [
     { indictment_review_decision: IndictmentCaseReviewDecision.ACCEPT },
@@ -270,10 +277,9 @@ const districtCourtVerdictIsWithinAppealWindow = {
 // the list of acquittals instead. The district court rule keeps it out inside
 // its verdict conditions, the court of appeals rule beside the decision.
 //
-// The court of appeals rule asks that of its own verdict only. A co-defendant
-// the appeal did not concern, decided on after it, is listed here whatever
-// their district court verdict was - an accepted acquittal by the district
-// court too, which is then in both lists. That is as it was, and not settled.
+// The court of appeals rule applies to the defendants the appeal concerned
+// only, and the district court rule to everyone else, so no defendant is
+// judged by a verdict that is not theirs.
 export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -307,7 +313,7 @@ export const publicProsecutionOfficeIndictmentsReviewedWhereOptions =
         { indictment_reviewer_id: { [Op.not]: null } },
       ],
     },
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })
 
 // The district court verdict stands for this defendant, as in
@@ -411,7 +417,7 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
         },
       ],
     },
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })
 
 // Sent for enforcement, on either verdict. The district court verdict is sent
@@ -421,6 +427,15 @@ export const publicProsecutionOfficeIndictmentsAppealPeriodExpiredWhereOptions =
 // defence can appeal before the reviewer decides. The completed verdict appeal
 // stands in for it, so that a defendant sent after it does not drop off every
 // list of the office - the reviewed list lets go of anyone sent.
+//
+// The completed appeal is asked of the case here, not of the defendant, unlike
+// on the lists a completed appeal brings a defendant back to. This list brings
+// nobody anywhere: a defendant is on it because they were sent, and a
+// co-defendant the appeal did not concern who has been sent belongs here as
+// much as the others - the office can send a served verdict before the
+// reviewer has decided on it. It is also the rule of the prison admin's lists
+// (see ./prisonAdmin), so that a defendant the prison admin has is one the
+// office lists as sent.
 export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -449,7 +464,7 @@ export const publicProsecutionOfficeIndictmentsSentToPrisonAdminWhereOptions =
         { indictment_reviewer_id: { [Op.not]: null } },
       ],
     },
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })
 
 export const publicProsecutionOfficeIndictmentsAppealedWhereOptions =
@@ -555,7 +570,7 @@ export const publicProsecutionOfficeIndictmentsAcquittedWhereOptions =
         { indictment_reviewer_id: { [Op.not]: null } },
       ],
     },
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })
 
 export const publicProsecutionOfficeIndictmentsClosedWithoutEnforcementWhereOptions =
@@ -611,5 +626,5 @@ export const publicProsecutionOfficeIndictmentsRequestedAppealWhereOptions =
         { indictment_reviewer_id: { [Op.not]: null } },
       ],
     },
-    displayCases: expandCasesWithDefendants,
+    displayCases: expandCasesWithDefendantsOnVerdictInEffect,
   })

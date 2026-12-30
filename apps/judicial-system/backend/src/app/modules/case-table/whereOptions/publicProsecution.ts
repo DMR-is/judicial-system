@@ -51,19 +51,22 @@ const isReturnedToUser = (user: User) => ({
   ],
 })
 
-// Either verdict still has a defendant this user has not decided on.
+// Either verdict still has a defendant this user has not decided on. The
+// lists hold cases, not defendants, so one undecided defendant is enough.
 //
-// A completed verdict appeal ends the district court round, also for a
-// defendant it left undecided: the defence can appeal before the reviewer
-// decides, and the decision is locked once the court of appeals has the
-// appeal. Such a case would otherwise never leave the review list.
+// Each defendant is asked about the verdict that counts for them. A completed
+// verdict appeal ends the district court round for the defendants it
+// concerned, also for one it left undecided: the defence can appeal before
+// the reviewer decides, and the decision is locked once the court of appeals
+// has the appeal. Such a case would otherwise never leave the review list. A
+// co-defendant the appeal did not concern is still the reviewer's to decide
+// on, whatever has become of the appeal.
 const isInReviewByUser = (user: User) => ({
   [Op.or]: [
     {
       [Op.and]: [
         isReviewedByUser(user),
         buildHasDefendantWithNullReviewDecisionCondition(true),
-        buildHasCompletedVerdictAppealCondition(false),
       ],
     },
     {
@@ -102,12 +105,7 @@ export const publicProsecutionIndictmentsReviewedWhereOptions = (
           {
             [Op.and]: [
               isReviewedByUser(user),
-              {
-                [Op.or]: [
-                  buildHasDefendantWithNullReviewDecisionCondition(false),
-                  buildHasCompletedVerdictAppealCondition(true),
-                ],
-              },
+              buildHasDefendantWithNullReviewDecisionCondition(false),
             ],
           },
           {

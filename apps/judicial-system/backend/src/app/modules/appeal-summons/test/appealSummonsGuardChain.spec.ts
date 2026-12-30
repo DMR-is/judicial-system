@@ -41,9 +41,10 @@ import {
 } from '../../repository'
 import { AppealSummonsController } from '../appealSummons.controller'
 import { AppealSummonsExistsGuard } from '../guards/appealSummonsExists.guard'
+import { AppealSummonsServiceExistsGuard } from '../guards/appealSummonsServiceExists.guard'
 import { InternalAppealSummonsController } from '../internalAppealSummons.controller'
 
-// The guards of the seven appeal summons routes, executed rather than merely
+// The guards of the appeal summons routes, executed rather than merely
 // declared.
 //
 // appealSummonsControllerGuards.spec.ts pins the declared order. It never runs
@@ -52,7 +53,7 @@ import { InternalAppealSummonsController } from '../internalAppealSummons.contro
 // every authenticated caller - or one that never reads the case the guards
 // after it depend on - passes the whole suite. This table runs them, in Nest's
 // order, for every user role on each route: the four that change a summons
-// lock the case row, and the three that do not must not.
+// lock the case row, and those that do not must not.
 //
 // Authentication is out of the picture: every row supplies a user, and what is
 // tested is what the route's authorization guards do with them. Passport's
@@ -68,6 +69,7 @@ const prosecutorsOfficeId = uuid()
 const courtId = uuid()
 const defendantId = uuid()
 const appealSummonsId = uuid()
+const serviceId = uuid()
 
 const userAt = (
   role: UserRole,
@@ -116,7 +118,13 @@ const verdictAppealedIndictmentCase = (caseId: string) =>
     verdictAppealCase: {
       id: uuid(),
       appealType: AppealCaseType.VERDICT,
-      appealSummonses: [{ id: appealSummonsId, caseId } as AppealSummons],
+      appealSummonses: [
+        {
+          id: appealSummonsId,
+          caseId,
+          services: [{ id: serviceId, defendantId }],
+        } as AppealSummons,
+      ],
       // The court of appeals has no access to a verdict appeal until a
       // summons has been sent to it.
       sentAppealSummonses: [
@@ -171,6 +179,26 @@ const courtOfAppealsAssistantRow: AllowedRow = [
   courtOfAppealsUser(UserRole.COURT_OF_APPEALS_ASSISTANT),
 ]
 
+// The district court of the case, which is asked for the appeal's files once
+// a summons is sent to the court of appeals.
+const districtCourtUser = (role: UserRole) =>
+  userAt(role, courtId, InstitutionType.DISTRICT_COURT)
+
+const districtCourtJudgeRow: AllowedRow = [
+  'district court judge',
+  districtCourtUser(UserRole.DISTRICT_COURT_JUDGE),
+]
+
+const districtCourtRegistrarRow: AllowedRow = [
+  'district court registrar',
+  districtCourtUser(UserRole.DISTRICT_COURT_REGISTRAR),
+]
+
+const districtCourtAssistantRow: AllowedRow = [
+  'district court assistant',
+  districtCourtUser(UserRole.DISTRICT_COURT_ASSISTANT),
+]
+
 // Whether the route locks the case row, whether it names a summons, and who
 // gets through.
 const routes: [string, boolean, boolean, AllowedRow[]][] = [
@@ -182,6 +210,21 @@ const routes: [string, boolean, boolean, AllowedRow[]][] = [
   ['sendToCourtOfAppeals', true, true, [staffRow]],
   [
     'getPdf',
+    false,
+    true,
+    [
+      staffRow,
+      unassignedProsecutorRow,
+      courtOfAppealsJudgeRow,
+      courtOfAppealsRegistrarRow,
+      courtOfAppealsAssistantRow,
+      districtCourtJudgeRow,
+      districtCourtRegistrarRow,
+      districtCourtAssistantRow,
+    ],
+  ],
+  [
+    'getServiceCertificatePdf',
     false,
     true,
     [
@@ -282,12 +325,13 @@ describe.each(routes)(
         new CaseWriteGuard(),
         new CaseReadGuard(),
         new AppealSummonsExistsGuard(),
+        new AppealSummonsServiceExistsGuard(),
       ]
 
       runChain = (user, caseId, requestedSummonsId = appealSummonsId) => {
         request = {
           params: namesSummons
-            ? { caseId, appealSummonsId: requestedSummonsId }
+            ? { caseId, appealSummonsId: requestedSummonsId, serviceId }
             : { caseId },
           user: { currentUser: user },
           body: {},

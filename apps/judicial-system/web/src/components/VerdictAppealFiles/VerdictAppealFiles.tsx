@@ -1,15 +1,19 @@
 import type { FC } from 'react'
-import { useContext, useState } from 'react'
+import { Fragment, useContext, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
 import { Box, Button, Checkbox, Text } from '@judicial/island-ui/core'
 import {
+  DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
   PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE,
 } from '@judicial/judicial-system/consts'
 import { formatDate } from '@judicial/judicial-system/formatters'
-import { Feature } from '@judicial/judicial-system/types'
+import {
+  canSendDistrictCourtVerdictAppealCaseFiles,
+  Feature,
+} from '@judicial/judicial-system/types'
 import { FeatureContext } from '@judicial/judicial-system-web/src/components/FeatureProvider/FeatureProvider'
 import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
 import FileNotFoundModal from '@judicial/judicial-system-web/src/components/Modals/FileNotFoundModal/FileNotFoundModal'
@@ -22,6 +26,7 @@ import {
   useAppealSummons,
   useFileList,
 } from '@judicial/judicial-system-web/src/utils/hooks'
+import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.css'
 
 import AppealProcessFileRow from './AppealProcessFileRow'
 import {
@@ -34,7 +39,9 @@ import {
   getAppealAppointmentLetters,
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
+  getAppealSummonsServiceCertificateRows,
   getAppealSummonsServiceRecipientOptions,
+  getDistrictCourtVerdictAppealCaseFiles,
   getProsecutionVerdictAppealCaseFiles,
   getVerdictAppealFileGroupKey,
   getVerdictAppealFileGroups,
@@ -46,10 +53,12 @@ import {
 /**
  * The appeal-process section of a completed indictment: the áfrýjunarstefna
  * the public prosecution office issues, each defendant's áfrýjunaryfirlýsing,
- * greinargerðir once filed, and the files the office sends in the appeal.
- * Renders nothing until there is something to show. Which files that is, and
- * for whom, is decided by getVerdictAppealFileGroups and
- * getProsecutionVerdictAppealCaseFiles.
+ * greinargerðir once filed, the files the office sends in the appeal, and the
+ * files the district court sends the office when asked for them. Renders
+ * nothing until there is something to show. Which files that is, and for whom,
+ * is decided by getVerdictAppealFileGroups,
+ * getProsecutionVerdictAppealCaseFiles and
+ * getDistrictCourtVerdictAppealCaseFiles.
  *
  * The rows offer no deletion: a declaration is the appeal itself, and the way
  * to take it back is to withdraw the appeal from the verdict timeline card.
@@ -97,13 +106,27 @@ const VerdictAppealFiles: FC = () => {
     user,
     features,
   )
+  const districtCourtCaseFiles = getDistrictCourtVerdictAppealCaseFiles(
+    workingCase,
+    user,
+  )
+  // A user is never both public prosecution office staff and district court,
+  // so at most one of the two add buttons shows.
+  const showAddDistrictCourtFilesButton =
+    isIndictmentAppealEnabled &&
+    canSendDistrictCourtVerdictAppealCaseFiles(
+      user,
+      workingCase.verdictAppealCase,
+    )
 
   if (
     groups.length === 0 &&
     prosecutionCaseFiles.length === 0 &&
+    districtCourtCaseFiles.length === 0 &&
     !showSummonses &&
     appointmentLetters.length === 0 &&
-    !showAddFilesButton
+    !showAddFilesButton &&
+    !showAddDistrictCourtFilesButton
   ) {
     return null
   }
@@ -111,6 +134,16 @@ const VerdictAppealFiles: FC = () => {
   const openAppealSummonsPdf = (appealSummonsId: string) => {
     window.open(
       `${api.apiUrl}/api/case/${workingCase.id}/appealSummons/${appealSummonsId}`,
+      '_blank',
+    )
+  }
+
+  const openAppealSummonsServiceCertificatePdf = (
+    appealSummonsId: string,
+    serviceId: string,
+  ) => {
+    window.open(
+      `${api.apiUrl}/api/case/${workingCase.id}/appealSummonsServiceCertificate/${appealSummonsId}/${serviceId}`,
       '_blank',
     )
   }
@@ -289,225 +322,284 @@ const VerdictAppealFiles: FC = () => {
   return (
     <Box component="section" dataTestId="verdictAppealFiles">
       <SectionHeading title="Áfrýjunarferli" marginBottom={2} />
-      <div>
-        {showSummonses && (
-          <Box dataTestId="appealSummonses">
-            <Box
-              display="flex"
-              justifyContent="spaceBetween"
-              alignItems="center"
-              paddingX={2}
-              paddingBottom={2}
-              borderBottomWidth="standard"
-              borderColor="blue200"
-            >
-              <Text variant="small">
-                {summonses.length === 0
-                  ? 'Áfrýjunarstefna hefur ekki verið gefin út'
-                  : 'Áfrýjunarstefna'}
-              </Text>
-              {showIssueButton && (
-                <Button
-                  variant="text"
-                  size="small"
-                  onClick={() =>
-                    router.push(
-                      `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}`,
-                    )
-                  }
-                >
-                  Gefa út áfrýjunarstefnu
-                </Button>
-              )}
-            </Box>
-            {summonses.map((summons) => {
-              const fileName = formatAppealSummonsFileName(summons)
-              const confirmedLabel = formatAppealProcessDateTime(
-                summons.confirmedDate,
-              )
-              const sentTooltip =
-                formatAppealSummonsSentToCourtOfAppealsTooltip(
-                  summons.sentToCourtOfAppealsDate,
-                )
-              const showConfirm = canConfirmAppealSummonsRow(summons, user)
-
-              return (
-                <AppealProcessFileRow
-                  key={summons.id}
-                  title={fileName}
-                  titleIcon={sentTooltip ? 'informationCircle' : undefined}
-                  titleIconTooltip={sentTooltip}
-                  onOpen={() => openAppealSummonsPdf(summons.id)}
-                  menuAriaLabel={`Valmynd fyrir ${fileName}`}
-                  meta={
-                    confirmedLabel ? (
-                      <Text whiteSpace="nowrap">{confirmedLabel}</Text>
-                    ) : undefined
-                  }
-                  action={
-                    showConfirm ? (
-                      <Button
-                        size="small"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          if (summonsIdToConfirm) {
-                            return
-                          }
-
-                          setSummonsIdToConfirm(summons.id)
-                        }}
-                      >
-                        Staðfesta
-                      </Button>
-                    ) : undefined
-                  }
-                  menuItems={getAppealSummonsMenuItems(
-                    summons,
-                    user,
-                    () =>
-                      router.push(
-                        `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}/${summons.id}`,
-                      ),
-                    () => openAppealSummonsPdf(summons.id),
-                    () => {
-                      if (summonsIdToDelete) {
-                        return
-                      }
-
-                      setSummonsIdToDelete(summons.id)
-                    },
-                    () => {
-                      if (summonsIdToSendToService) {
-                        return
-                      }
-
-                      openSendToServiceModal(summons.id)
-                    },
-                    () => {
-                      if (summonsIdToSend) {
-                        return
-                      }
-
-                      setSummonsIdToSend(summons.id)
-                    },
-                  )}
-                />
-              )
-            })}
-          </Box>
-        )}
-        {groups.map((group, index) => (
-          <Box key={getVerdictAppealFileGroupKey(group)}>
-            {groups.length > 1 && (
+      <div className={stack({ gap: 3 })}>
+        <div>
+          {showSummonses && (
+            <Box dataTestId="appealSummonses">
               <Box
+                display="flex"
+                justifyContent="spaceBetween"
+                alignItems="center"
                 paddingX={2}
-                marginTop={index > 0 || showSummonses ? 2 : 0}
-                marginBottom={1}
+                paddingBottom={2}
+                borderBottomWidth="standard"
+                borderColor="blue200"
               >
-                <Text variant="eyebrow">
-                  {getVerdictAppealFileGroupTitle(group)}
+                <Text variant="small">
+                  {summonses.length === 0
+                    ? 'Áfrýjunarstefna hefur ekki verið gefin út'
+                    : 'Áfrýjunarstefna'}
                 </Text>
+                {showIssueButton && (
+                  <Button
+                    variant="text"
+                    size="small"
+                    onClick={() =>
+                      router.push(
+                        `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}`,
+                      )
+                    }
+                  >
+                    Gefa út áfrýjunarstefnu
+                  </Button>
+                )}
               </Box>
-            )}
-            {group.files.map((file) => (
-              <AppealProcessFileRow
-                key={file.id}
-                title={file.name ?? ''}
-                disabled={!file.isKeyAccessible}
-                onOpen={() => onOpen(file.id)}
-                menuAriaLabel={`Valmynd fyrir ${file.name}`}
-                menuItems={[
-                  {
-                    title: 'Opna',
-                    onClick: () => onOpen(file.id),
-                    icon: 'open',
-                  },
-                ]}
-                meta={
-                  <>
-                    {/* Date only, no time of day. An appeal the public
-                  prosecution office registers on a letter has only the date the
-                  letter was filed, so showing the upload time for appeals filed
-                  in the portal would make the two look inconsistent when they
-                  are not (design, 2026-09-16). */}
-                    <Text whiteSpace="nowrap">
-                      {formatDate(file.created, 'dd.MM.y')}
-                    </Text>
-                    <Text whiteSpace="nowrap" variant="small">
-                      {getVerdictAppealFileSentInBy(group, file)}
-                    </Text>
-                  </>
-                }
-              />
-            ))}
-          </Box>
-        ))}
-        {prosecutionCaseFiles.length > 0 && (
-          <Box dataTestId="verdictAppealProsecutionCaseFiles">
-            {prosecutionCaseFiles.map((file) => (
-              <AppealProcessFileRow
-                key={file.id}
-                title={file.name ?? ''}
-                disabled={!file.isKeyAccessible}
-                onOpen={() => onOpen(file.id)}
-                menuAriaLabel={`Valmynd fyrir ${file.name}`}
-                menuItems={[
-                  {
-                    title: 'Opna',
-                    onClick: () => onOpen(file.id),
-                    icon: 'open',
-                  },
-                ]}
-                meta={
-                  <>
-                    {/* With the time of day, unlike the rows above: these files
-                  are only ever uploaded in the portal, so their upload time
-                  is the time they were sent in. */}
-                    <Text whiteSpace="nowrap">
-                      {formatAppealProcessDateTime(file.created)}
-                    </Text>
-                    <Text whiteSpace="nowrap" variant="small">
-                      Ákæruvald sendi inn
-                    </Text>
-                  </>
-                }
-              />
-            ))}
-          </Box>
-        )}
-        {/* Last, because the court writes the letter once the appeal has
-        reached it and it has settled who represents each party. Generated on
-        demand rather than stored, so there is nothing to date it by here - the
-        letter carries the date it was signed. */}
-        {appointmentLetters.length > 0 && (
-          <div>
-            {appointmentLetters.map((letter) => (
-              <PdfButton
-                key={letter.key}
-                renderAs="row"
-                caseId={workingCase.id}
-                title={letter.fileName}
-                pdfType="appealAppointmentLetter"
-                elementId={letter.elementId}
-              />
-            ))}
-          </div>
-        )}
-        {showAddFilesButton && (
-          <Box display="flex" justifyContent="flexEnd">
-            <Button
-              size="small"
-              icon="add"
-              onClick={() =>
-                router.push(
-                  `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE}/${workingCase.id}`,
+              {summonses.map((summons) => {
+                const fileName = formatAppealSummonsFileName(summons)
+                const confirmedLabel = formatAppealProcessDateTime(
+                  summons.confirmedDate,
                 )
-              }
-            >
-              Bæta við gögnum
-            </Button>
-          </Box>
-        )}
+                const sentTooltip =
+                  formatAppealSummonsSentToCourtOfAppealsTooltip(
+                    summons.sentToCourtOfAppealsDate,
+                  )
+                const showConfirm = canConfirmAppealSummonsRow(summons, user)
+
+                const summonsRow = (
+                  <AppealProcessFileRow
+                    title={fileName}
+                    titleTooltip={sentTooltip}
+                    onOpen={() => openAppealSummonsPdf(summons.id)}
+                    menuAriaLabel={`Valmynd fyrir ${fileName}`}
+                    meta={
+                      confirmedLabel ? (
+                        <Text whiteSpace="nowrap">{confirmedLabel}</Text>
+                      ) : undefined
+                    }
+                    action={
+                      showConfirm ? (
+                        <Button
+                          size="small"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            if (summonsIdToConfirm) {
+                              return
+                            }
+
+                            setSummonsIdToConfirm(summons.id)
+                          }}
+                        >
+                          Staðfesta
+                        </Button>
+                      ) : undefined
+                    }
+                    menuItems={getAppealSummonsMenuItems(
+                      summons,
+                      user,
+                      () =>
+                        router.push(
+                          `${PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_SUMMONS_ROUTE}/${workingCase.id}/${summons.id}`,
+                        ),
+                      () => openAppealSummonsPdf(summons.id),
+                      () => {
+                        if (summonsIdToDelete) {
+                          return
+                        }
+
+                        setSummonsIdToDelete(summons.id)
+                      },
+                      () => {
+                        if (summonsIdToSendToService) {
+                          return
+                        }
+
+                        openSendToServiceModal(summons.id)
+                      },
+                      () => {
+                        if (summonsIdToSend) {
+                          return
+                        }
+
+                        setSummonsIdToSend(summons.id)
+                      },
+                    )}
+                  />
+                )
+
+                return (
+                  <Fragment key={summons.id}>
+                    {summonsRow}
+                    {getAppealSummonsServiceCertificateRows(
+                      workingCase,
+                      summons,
+                      user,
+                    ).map((certificate) => (
+                      <AppealProcessFileRow
+                        key={certificate.serviceId}
+                        title={certificate.title}
+                        onOpen={() =>
+                          openAppealSummonsServiceCertificatePdf(
+                            summons.id,
+                            certificate.serviceId,
+                          )
+                        }
+                        menuAriaLabel={`Valmynd fyrir ${certificate.title}`}
+                        menuItems={[
+                          {
+                            title: 'Opna',
+                            onClick: () =>
+                              openAppealSummonsServiceCertificatePdf(
+                                summons.id,
+                                certificate.serviceId,
+                              ),
+                            icon: 'open',
+                          },
+                        ]}
+                        meta={
+                          <Text whiteSpace="nowrap">
+                            {certificate.servedAt}
+                          </Text>
+                        }
+                      />
+                    ))}
+                  </Fragment>
+                )
+              })}
+            </Box>
+          )}
+          {groups.map((group, index) => (
+            <Box key={getVerdictAppealFileGroupKey(group)}>
+              {groups.length > 1 && (
+                <Box
+                  paddingX={2}
+                  marginTop={index > 0 || showSummonses ? 2 : 0}
+                  marginBottom={1}
+                >
+                  <Text variant="eyebrow">
+                    {getVerdictAppealFileGroupTitle(group)}
+                  </Text>
+                </Box>
+              )}
+              {group.files.map((file) => (
+                <AppealProcessFileRow
+                  key={file.id}
+                  title={file.name ?? ''}
+                  disabled={!file.isKeyAccessible}
+                  onOpen={() => onOpen(file.id)}
+                  menuAriaLabel={`Valmynd fyrir ${file.name}`}
+                  menuItems={[
+                    {
+                      title: 'Opna',
+                      onClick: () => onOpen(file.id),
+                      icon: 'open',
+                    },
+                  ]}
+                  meta={
+                    <>
+                      {/* Date only, no time of day. An appeal the public
+                    prosecution office registers on a letter has only the date
+                    the letter was filed, so showing the upload time for appeals
+                    filed in the portal would make the two look inconsistent
+                    when they are not (design, 2026-09-16). */}
+                      <Text whiteSpace="nowrap">
+                        {formatDate(file.created, 'dd.MM.y')}
+                      </Text>
+                      <Text whiteSpace="nowrap" variant="small">
+                        {getVerdictAppealFileSentInBy(group, file)}
+                      </Text>
+                    </>
+                  }
+                />
+              ))}
+            </Box>
+          ))}
+          {[
+            {
+              files: prosecutionCaseFiles,
+              testId: 'verdictAppealProsecutionCaseFiles',
+              sentInBy: 'Ákæruvald sendi inn',
+            },
+            {
+              files: districtCourtCaseFiles,
+              testId: 'verdictAppealDistrictCourtCaseFiles',
+              sentInBy: 'Héraðsdómur sendi inn',
+            },
+          ]
+            .filter(({ files }) => files.length > 0)
+            .map(({ files, testId, sentInBy }) => (
+              <Box key={testId} dataTestId={testId}>
+                {files.map((file) => (
+                  <AppealProcessFileRow
+                    key={file.id}
+                    title={file.name ?? ''}
+                    disabled={!file.isKeyAccessible}
+                    onOpen={() => onOpen(file.id)}
+                    menuAriaLabel={`Valmynd fyrir ${file.name}`}
+                    menuItems={[
+                      {
+                        title: 'Opna',
+                        onClick: () => onOpen(file.id),
+                        icon: 'open',
+                      },
+                    ]}
+                    meta={
+                      <>
+                        {/* With the time of day, unlike the party rows: these
+                      files are only ever uploaded in the portal, so their
+                      upload time is the time they were sent in. */}
+                        <Text whiteSpace="nowrap">
+                          {formatAppealProcessDateTime(file.created)}
+                        </Text>
+                        <Text whiteSpace="nowrap" variant="small">
+                          {sentInBy}
+                        </Text>
+                      </>
+                    }
+                  />
+                ))}
+              </Box>
+            ))}
+          {/* Last, because the court writes the letter once the appeal has
+          reached it and it has settled who represents each party. Generated on
+          demand rather than stored, so there is nothing to date it by here -
+          the letter carries the date it was signed. */}
+          {appointmentLetters.length > 0 && (
+            <div>
+              {appointmentLetters.map((letter) => (
+                <PdfButton
+                  key={letter.key}
+                  renderAs="row"
+                  caseId={workingCase.id}
+                  title={letter.fileName}
+                  pdfType="appealAppointmentLetter"
+                  elementId={letter.elementId}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        {[
+          {
+            show: showAddFilesButton,
+            route: PUBLIC_PROSECUTOR_STAFF_INDICTMENT_APPEAL_FILES_ROUTE,
+          },
+          {
+            show: showAddDistrictCourtFilesButton,
+            route: DISTRICT_COURT_INDICTMENT_APPEAL_FILES_ROUTE,
+          },
+        ]
+          .filter(({ show }) => show)
+          .map(({ route }) => (
+            <Box key={route} display="flex" justifyContent="flexEnd">
+              <Button
+                size="small"
+                icon="add"
+                onClick={() => router.push(`${route}/${workingCase.id}`)}
+              >
+                Bæta við gögnum
+              </Button>
+            </Box>
+          ))}
       </div>
       <AnimatePresence>
         {fileNotFound && <FileNotFoundModal dismiss={dismissFileNotFound} />}

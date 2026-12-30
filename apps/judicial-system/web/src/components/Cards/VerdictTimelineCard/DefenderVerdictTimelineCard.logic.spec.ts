@@ -209,6 +209,58 @@ describe('getDefenderVerdictTimelineItems', () => {
     })
   })
 
+  describe('the withdrawal request', () => {
+    const appealedVerdict: Partial<Verdict> = {
+      serviceRequirement: ServiceRequirement.REQUIRED,
+      serviceDate: '2026-06-01T13:31:00.000Z',
+      appealDate: '2026-06-04T13:34:00.000Z',
+    }
+
+    const appealed = {
+      id: 'appealed_id',
+      created: '2026-06-04T13:34:00.000Z',
+      eventType: AppealEventType.APPEALED,
+      defendantId: 'defendant_id',
+      userRole: UserRole.DEFENDER,
+    }
+
+    it('should follow the appeal it asks to have withdrawn', () => {
+      expect(
+        items(appealedVerdict, {
+          appealEventLogs: [
+            appealed,
+            {
+              id: 'requested_id',
+              created: '2026-06-09T09:00:00.000Z',
+              eventType: AppealEventType.APPEAL_WITHDRAWAL_REQUESTED,
+              defendantId: 'defendant_id',
+              userRole: UserRole.DEFENDER,
+            },
+          ],
+        }),
+      ).toEqual([
+        { text: 'Dómur birtur 01.06.2026' },
+        {
+          id: 'stance',
+          text: 'Dómfelldi áfrýjaði 04.06.2026',
+          tone: 'critical',
+        },
+        { text: 'Beiðni um afturköllun send 09.06.2026' },
+      ])
+    })
+
+    it('should say nothing while no request has been made', () => {
+      expect(items(appealedVerdict, { appealEventLogs: [appealed] })).toEqual([
+        { text: 'Dómur birtur 01.06.2026' },
+        {
+          id: 'stance',
+          text: 'Dómfelldi áfrýjaði 04.06.2026',
+          tone: 'critical',
+        },
+      ])
+    })
+  })
+
   describe('greinargerðarfrest', () => {
     const served: Partial<Verdict> = {
       serviceRequirement: ServiceRequirement.REQUIRED,

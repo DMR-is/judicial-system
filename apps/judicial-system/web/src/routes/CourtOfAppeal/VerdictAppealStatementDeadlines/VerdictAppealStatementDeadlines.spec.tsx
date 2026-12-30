@@ -133,7 +133,7 @@ const pickTomorrow = async (name: string) => {
 
   for (let i = 0; i < 12; i++) {
     cell = screen
-      .getAllByText(String(tomorrow.getDate()))
+      .queryAllByText(String(tomorrow.getDate()))
       .find(
         (el) =>
           el.className.includes('react-datepicker__day') &&

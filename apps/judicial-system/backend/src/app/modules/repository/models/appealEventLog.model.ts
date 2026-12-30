@@ -237,4 +237,23 @@ export class AppealEventLog extends Model {
   @Column({ type: DataType.STRING, allowNull: true })
   @ApiPropertyOptional({ type: String })
   institutionName?: string
+
+  /**********
+   * Advocate snapshot - who an ADVOCATE_CONFIRMED event confirmed, captured
+   * at event time because the party row keeps only its current advocate. It
+   * is how the advocate a later confirmation replaces can still be told.
+   * Null on a confirmation that records the party has no advocate, and on
+   * every other event type.
+   **********/
+  @Column({ type: DataType.STRING, allowNull: true })
+  @ApiPropertyOptional({ type: String })
+  advocateName?: string
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  @ApiPropertyOptional({ type: String })
+  advocateNationalId?: string
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  @ApiPropertyOptional({ type: String })
+  advocateEmail?: string
 }

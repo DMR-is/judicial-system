@@ -1,6 +1,7 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
 import {
   type InstitutionUser,
+  isAppealVerdictInEffect,
   isPublicProsecutionUser,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
@@ -52,13 +53,36 @@ export const isAppealVerdictReader = (
   isPublicProsecutionUser(user) &&
   workingCase.verdictAppealCase?.appealState === AppealCaseState.COMPLETED
 
+// The defendants the court of appeals verdict is decided on: those the verdict
+// appeal concerned, who are the ones that verdict counts for - see
+// isAppealVerdictInEffect. A co-defendant who neither appealed nor was
+// appealed against keeps the district court verdict; the backend refuses a
+// decision on a court of appeals verdict they do not have.
+//
 // Defendants whose indictment was cancelled or dismissed (completed for some)
-// received no verdict, so there is nothing to decide on for them.
+// received no verdict, so there is nothing to decide on for them either.
 export const getDefendantsRequiringAppealVerdictReview = (
   defendants: Defendant[] | null | undefined,
+  verdictAppealCase: WorkingCase['verdictAppealCase'],
 ): Defendant[] =>
   (defendants ?? []).filter(
-    (defendant) => !defendant.indictmentCancelledOrDismissedState,
+    (defendant) =>
+      !defendant.indictmentCancelledOrDismissedState &&
+      isAppealVerdictInEffect(verdictAppealCase, defendant.id),
+  )
+
+// The other defendants with a verdict: the ones still in the district court
+// round once the court of appeals has ruled for the rest. The review of the
+// district court verdict goes on for them as if the case had not been
+// appealed, save that the prosecution can no longer appeal regarding them.
+export const getDefendantsKeepingDistrictCourtVerdict = (
+  defendants: Defendant[] | null | undefined,
+  verdictAppealCase: WorkingCase['verdictAppealCase'],
+): Defendant[] =>
+  (defendants ?? []).filter(
+    (defendant) =>
+      !defendant.indictmentCancelledOrDismissedState &&
+      !isAppealVerdictInEffect(verdictAppealCase, defendant.id),
   )
 
 export const getAppealVerdictReviewDecisions = (
@@ -120,9 +144,7 @@ export const getAppealVerdictReviewDecisionLabel = (
  * the verdict is read before the time left to act on it.
  *
  * Only the court of appeals verdict's own record is handed over. What the
- * office did about enforcement stays off this card: every defendant with a
- * verdict gets one here, and for a defendant who did not appeal, enforcement
- * is that of the district court verdict.
+ * office did about enforcement stays off this card.
  */
 const getAppealVerdictReviewItems = (
   defendant: Pick<Defendant, 'appealVerdicts'>,

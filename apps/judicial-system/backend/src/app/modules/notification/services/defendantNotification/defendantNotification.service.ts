@@ -48,6 +48,7 @@ import {
   appealAdvocateAssignedBody,
   appealAdvocateAssignedSubject,
 } from '../appealAdvocateAssigned'
+import { appealAdvocateReplacedMail } from '../appealAdvocateReplaced'
 import { BaseNotificationService } from '../baseNotification.service'
 import { strings } from './defendantNotification.strings'
 
@@ -333,6 +334,38 @@ export class DefendantNotificationService extends BaseNotificationService {
     )
   }
 
+  /**
+   * The court of appeals telling an advocate that another has been confirmed
+   * in their place. Queued on every confirmation that follows an earlier
+   * one, and names that confirmation, so it sends nothing when the same
+   * advocate was confirmed again.
+   */
+  private async sendAppealAdvocateReplacedNotification(
+    theCase: Case,
+    defendant: Defendant,
+    appealEventLogId?: string,
+  ): Promise<DeliverResponse> {
+    const mail = appealAdvocateReplacedMail(
+      theCase,
+      { defendantId: defendant.id },
+      appealEventLogId,
+      this.config.clientUrl,
+    )
+
+    if (!mail) {
+      // Nothing should be sent so we return a successful response
+      return { delivered: true }
+    }
+
+    const recipient = await this.sendEmail(mail)
+
+    return this.recordNotification(
+      theCase.id,
+      TrackedNotificationType.APPEAL_ADVOCATE_REPLACED,
+      [recipient],
+    )
+  }
+
   private async sendIndictmentSentToPrisonAdminNotification(theCase: Case) {
     const dashboardRoute = getStandardUserDashboardRoute({
       role: UserRole.PRISON_SYSTEM_STAFF,
@@ -540,6 +573,7 @@ export class DefendantNotificationService extends BaseNotificationService {
     theCase: Case,
     defendant: Defendant,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     switch (notificationType) {
       case DefendantNotificationType.DEFENDANT_SELECTED_DEFENDER:
@@ -550,6 +584,12 @@ export class DefendantNotificationService extends BaseNotificationService {
         return this.sendDefenderAssignedNotification(theCase, defendant)
       case DefendantNotificationType.APPEAL_DEFENDER_ASSIGNED:
         return this.sendAppealDefenderAssignedNotification(theCase, defendant)
+      case DefendantNotificationType.APPEAL_ADVOCATE_REPLACED:
+        return this.sendAppealAdvocateReplacedNotification(
+          theCase,
+          defendant,
+          appealEventLogId,
+        )
       case DefendantNotificationType.INDICTMENT_SENT_TO_PRISON_ADMIN:
         return this.sendIndictmentSentToPrisonAdminNotification(theCase)
       case DefendantNotificationType.INDICTMENT_WITHDRAWN_FROM_PRISON_ADMIN:
@@ -577,9 +617,16 @@ export class DefendantNotificationService extends BaseNotificationService {
     theCase: Case,
     defendant: Defendant,
     user?: User,
+    appealEventLogId?: string,
   ): Promise<DeliverResponse> {
     try {
-      return await this.sendNotification(type, theCase, defendant, user)
+      return await this.sendNotification(
+        type,
+        theCase,
+        defendant,
+        user,
+        appealEventLogId,
+      )
     } catch (error) {
       this.logger.error('Failed to send notification', error)
 

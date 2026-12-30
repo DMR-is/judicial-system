@@ -1011,6 +1011,7 @@ describe('FileController - Create case file', () => {
       id: verdictAppealCaseId,
       appealType: AppealCaseType.VERDICT,
       appealState: AppealCaseState.RECEIVED,
+      appealSummonses: [{ id: uuid(), sentToCourtOfAppealsDate: new Date() }],
     }
     const createCaseFile: CreateFileDto = {
       type: 'application/pdf',
@@ -1072,6 +1073,14 @@ describe('FileController - Create case file', () => {
         'a completed verdict appeal',
         { ...openVerdictAppeal, appealState: AppealCaseState.COMPLETED },
       ],
+      [
+        'a verdict appeal without an appeal summons',
+        { ...openVerdictAppeal, appealSummonses: [] },
+      ],
+      [
+        'a verdict appeal whose appeal summons has not been sent',
+        { ...openVerdictAppeal, appealSummonses: [{ id: uuid() }] },
+      ],
     ])('created on a case with %s', (_, verdictAppealCase) => {
       let then: Then
 
@@ -1087,7 +1096,7 @@ describe('FileController - Create case file', () => {
       it('should refuse creation', () => {
         expect(then.error).toBeInstanceOf(BadRequestException)
         expect(then.error.message).toBe(
-          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${caseId} is missing, completed, or withdrawn`,
+          `Cannot upload a prosecution verdict appeal case file when the verdict appeal of case ${caseId} is missing, completed, or withdrawn, or has no appeal summons sent to the court of appeals`,
         )
         expect(mockCaseFileRepositoryService.create).not.toHaveBeenCalled()
       })

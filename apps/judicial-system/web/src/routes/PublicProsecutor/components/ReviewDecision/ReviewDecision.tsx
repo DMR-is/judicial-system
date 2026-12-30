@@ -23,6 +23,10 @@ interface Props {
   // Set once the decision is no longer the reviewer's to change, because the
   // appeal it made has been received by the court of appeals.
   disabled?: boolean
+  // Set once the prosecution can no longer appeal regarding this defendant:
+  // the court of appeals has received the appeal of the co-defendants, and
+  // the backend refuses to add to it. Accepting the verdict is still open.
+  isAppealDisabled?: boolean
 }
 
 /**
@@ -31,7 +35,7 @@ interface Props {
  * and saved together by ReviewDecisionModal.
  */
 export const ReviewDecision: FC<Props> = (props) => {
-  const { caseId, defendant, isFine, disabled } = props
+  const { caseId, defendant, isFine, disabled, isAppealDisabled } = props
 
   const { user } = useContext(UserContext)
   const { setWorkingCase } = useContext(FormContext)
@@ -64,7 +68,7 @@ export const ReviewDecision: FC<Props> = (props) => {
         }
         onChange={() => choose(IndictmentCaseReviewDecision.APPEAL)}
         backgroundColor="white"
-        disabled={disabled}
+        disabled={disabled || isAppealDisabled}
         large
       />
       <RadioButton

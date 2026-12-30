@@ -1,6 +1,5 @@
 import type { FC, ReactNode } from 'react'
 
-import type { IconMapIcon } from '@judicial/island-ui/core'
 import { Box } from '@judicial/island-ui/core'
 import {
   ContextMenu,
@@ -11,8 +10,7 @@ import {
 
 interface Props {
   title: string
-  titleIcon?: IconMapIcon
-  titleIconTooltip?: string
+  titleTooltip?: string
   onOpen?: () => void
   disabled?: boolean
   meta?: ReactNode
@@ -27,8 +25,7 @@ interface Props {
  */
 const AppealProcessFileRow: FC<Props> = ({
   title,
-  titleIcon,
-  titleIconTooltip,
+  titleTooltip,
   onOpen,
   disabled,
   meta,
@@ -39,8 +36,7 @@ const AppealProcessFileRow: FC<Props> = ({
   <PdfButton
     renderAs="row"
     title={title}
-    titleIcon={titleIcon}
-    titleIconTooltip={titleIconTooltip}
+    titleTooltip={titleTooltip}
     disabled={disabled}
     handleClick={onOpen}
   >

@@ -279,6 +279,7 @@ describe('createAppealAppointmentLetter', () => {
     appointedBy: {
       name: 'Some Person',
       title: 'aðstoðarmaður dómara',
+      institution: 'Landsréttur',
     },
     appointedDate: '2026-08-13T00:00:00.000Z',
     copyTo: ['Prufa Prufudóttir saksóknari'],

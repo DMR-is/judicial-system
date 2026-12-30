@@ -106,7 +106,7 @@ describe('AppealSummonsController - Send to court of appeals', () => {
     ;(queueMessagesAfterCommit as jest.Mock).mockClear()
   })
 
-  it('sets the send date, logs the event and queues the CoA email', async () => {
+  it('sets the send date, logs the event and queues the CoA email and the district court files request', async () => {
     const sentToCourtOfAppealsDate = expect.any(Date)
     const afterSend = {
       ...confirmed,
@@ -145,15 +145,26 @@ describe('AppealSummonsController - Send to court of appeals', () => {
       },
       { transaction },
     )
-    expect(queueMessagesAfterCommit).toHaveBeenCalledWith({
-      type: MessageType.APPEAL_CASE_NOTIFICATION,
-      user,
-      caseId,
-      elementId: appealCaseId,
-      body: {
-        type: AppealCaseNotificationType.APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS,
+    expect(queueMessagesAfterCommit).toHaveBeenCalledWith(
+      {
+        type: MessageType.APPEAL_CASE_NOTIFICATION,
+        user,
+        caseId,
+        elementId: appealCaseId,
+        body: {
+          type: AppealCaseNotificationType.APPEAL_SUMMONS_SENT_TO_COURT_OF_APPEALS,
+        },
       },
-    })
+      {
+        type: MessageType.APPEAL_CASE_NOTIFICATION,
+        user,
+        caseId,
+        elementId: appealCaseId,
+        body: {
+          type: AppealCaseNotificationType.VERDICT_APPEAL_FILES_REQUESTED,
+        },
+      },
+    )
     expect(result).toBe(afterSend)
   })
 

@@ -6,7 +6,9 @@ import {
 
 import { MessageType } from '@judicial/judicial-system/message'
 import {
+  canSendDistrictCourtVerdictAppealCaseFiles,
   canSendVerdictAppealCaseFiles,
+  CaseFileCategory,
   CaseState,
   type User,
 } from '@judicial/judicial-system/types'
@@ -59,11 +61,45 @@ export class NotificationService {
           )
         }
 
-        // The same rule the upload follows: a withdrawn or completed appeal
-        // takes no more files, so there is nothing to announce.
+        // The same rule the upload follows: an appeal that is withdrawn or
+        // completed, or has no summons sent to the court of appeals, takes no
+        // files, so there is nothing to announce.
         if (!canSendVerdictAppealCaseFiles(user, theCase.verdictAppealCase)) {
           throw new BadRequestException(
             `Verdict appeal ${appealCaseId} of case ${theCase.id} does not take files`,
+          )
+        }
+
+        queueMessagesAfterCommit({
+          type: MessageType.APPEAL_CASE_NOTIFICATION,
+          user,
+          caseId: theCase.id,
+          elementId: appealCaseId,
+          body: { type },
+        })
+        break
+      case UserInitiatedAppealNotificationType.DISTRICT_COURT_VERDICT_APPEAL_FILES_SENT:
+        // The route resolves any appeal of the case, and only a verdict appeal
+        // has files the district court sends.
+        if (appealCaseId !== theCase.verdictAppealCase?.id) {
+          throw new BadRequestException(
+            `Appeal case ${appealCaseId} is not the verdict appeal of case ${theCase.id}`,
+          )
+        }
+
+        if (
+          !canSendDistrictCourtVerdictAppealCaseFiles(
+            user,
+            theCase.verdictAppealCase,
+          ) ||
+          !theCase.caseFiles?.some(
+            (file) =>
+              file.category ===
+              CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+          )
+        ) {
+          throw new BadRequestException(
+            `Cannot send district court files for verdict appeal ${appealCaseId} of case ${theCase.id}`,
           )
         }
 

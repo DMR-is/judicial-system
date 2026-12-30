@@ -13,6 +13,7 @@ import {
   CaseFileCategory,
   CaseType,
   UserRole,
+  VerdictServiceStatus,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
   mockCase,
@@ -219,6 +220,30 @@ describe('VerdictAppealFiles', () => {
       ).toBeInTheDocument()
     })
 
+    it('should say in an info bubble when a summons was sent to the court of appeals', async () => {
+      renderSection(
+        appealed(
+          [],
+          [
+            {
+              id: 'summons_id',
+              created: '2026-05-28T12:00:00.000Z',
+              sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z',
+              defendants: [],
+            },
+          ],
+        ),
+        UserRole.PUBLIC_PROSECUTOR_STAFF,
+      )
+
+      expect(
+        await screen.findByText('Áfrýjunarstefna 28.05.2026.pdf'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+        'Sent til Landsréttar 01.06.2026',
+      )
+    })
+
     it('should list the empty summons line above the declarations', async () => {
       renderSection(appealed([declaration]), UserRole.PUBLIC_PROSECUTOR_STAFF)
 
@@ -242,6 +267,70 @@ describe('VerdictAppealFiles', () => {
       expect(
         screen.queryByRole('button', { name: 'Gefa út áfrýjunarstefnu' }),
       ).not.toBeInTheDocument()
+    })
+
+    describe('served on a defendant', () => {
+      const certificateName =
+        'Birtingarvottorð áfrýjunarstefnu Eigin sakborningur.pdf'
+      const served = (): WorkingCase => ({
+        ...appealed(
+          [declaration],
+          [
+            {
+              id: 'summons_id',
+              created: '2026-10-07T12:00:00.000Z',
+              services: [
+                {
+                  id: 'service_id',
+                  defendantId: 'own_client_id',
+                  serviceStatus: VerdictServiceStatus.IN_PERSON,
+                  serviceDate: '2026-10-08T12:00:00.000Z',
+                },
+              ],
+            },
+          ],
+        ),
+        id: 'case_id',
+      })
+
+      it('should open the service certificate for the public prosecution office', async () => {
+        const open = jest.spyOn(window, 'open').mockReturnValue(null)
+
+        renderSection(served(), UserRole.PUBLIC_PROSECUTOR_STAFF)
+
+        await userEvent.click(await screen.findByText(certificateName))
+
+        expect(open).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /\/api\/case\/case_id\/appealSummonsServiceCertificate\/summons_id\/service_id$/,
+          ),
+          '_blank',
+        )
+
+        open.mockRestore()
+      })
+
+      it('should open the service certificate from the menu', async () => {
+        const open = jest.spyOn(window, 'open').mockReturnValue(null)
+
+        renderSection(served(), UserRole.PUBLIC_PROSECUTOR_STAFF)
+
+        await userEvent.click(
+          await screen.findByRole('button', {
+            name: `Valmynd fyrir ${certificateName}`,
+          }),
+        )
+        await userEvent.click(await screen.findByText('Opna'))
+
+        expect(open).toHaveBeenCalledWith(
+          expect.stringMatching(
+            /\/api\/case\/case_id\/appealSummonsServiceCertificate\/summons_id\/service_id$/,
+          ),
+          '_blank',
+        )
+
+        open.mockRestore()
+      })
     })
 
     it('should not show it to the court of appeals', async () => {
@@ -271,14 +360,17 @@ describe('VerdictAppealFiles', () => {
 
     const appealed = (
       caseFiles: WorkingCase['caseFiles'],
-      appealState: AppealCaseState = AppealCaseState.RECEIVED,
+      appealSummonses: NonNullable<
+        WorkingCase['verdictAppealCase']
+      >['appealSummonses'] = [],
     ): WorkingCase => ({
       ...theCase(caseFiles),
       id: 'case_id',
       verdictAppealCase: {
         id: 'verdict_appeal_id',
         appealType: AppealCaseType.VERDICT,
-        appealState,
+        appealState: AppealCaseState.RECEIVED,
+        appealSummonses,
       },
     })
 
@@ -326,8 +418,31 @@ describe('VerdictAppealFiles', () => {
       expect(screen.getAllByText(/kl\./)).toHaveLength(1)
     })
 
+    it('should not offer staff the button before an appeal summons is sent to the court of appeals', async () => {
+      renderAs(
+        appealed([prosecutionCaseFile], [{ id: 'summons_id' }]),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      )
+
+      expect(await screen.findByText('gogn.pdf')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('button', { name: 'Bæta við gögnum' }),
+      ).not.toBeInTheDocument()
+    })
+
     it('should offer staff the button and lead to the upload screen', async () => {
-      renderAs(appealed([]), mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF))
+      renderAs(
+        appealed(
+          [],
+          [
+            {
+              id: 'summons_id',
+              sentToCourtOfAppealsDate: '2026-06-01T10:00:00.000Z',
+            },
+          ],
+        ),
+        mockUser(UserRole.PUBLIC_PROSECUTOR_STAFF),
+      )
 
       await userEvent.click(
         await screen.findByRole('button', { name: 'Bæta við gögnum' }),
@@ -337,6 +452,104 @@ describe('VerdictAppealFiles', () => {
         '/rikissaksoknari/akaera/afryjunargogn/case_id',
       )
     })
+  })
+
+  // Who sees the district court's files is covered in the logic spec. The
+  // button is decided in the component, so it is covered here.
+  describe("the district court's files", () => {
+    const districtCourtFile = {
+      id: 'district_court_file_id',
+      name: 'thingbok.pdf',
+      category: CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+      created: '2026-06-05T13:34:00.000Z',
+      isKeyAccessible: true,
+    }
+
+    const requested: WorkingCase = {
+      ...theCase([districtCourtFile]),
+      id: 'case_id',
+      verdictAppealCase: {
+        id: 'verdict_appeal_id',
+        appealType: AppealCaseType.VERDICT,
+        appealState: AppealCaseState.RECEIVED,
+        sentAppealSummonses: [
+          {
+            id: 'summons_id',
+            created: '2026-06-01T12:00:00.000Z',
+            sentToCourtOfAppealsDate: '2026-06-02T12:00:00.000Z',
+          },
+        ],
+      },
+    }
+
+    beforeEach(() => {
+      mockPush.mockClear()
+    })
+
+    it.each([UserRole.DISTRICT_COURT_JUDGE, UserRole.PUBLIC_PROSECUTOR_STAFF])(
+      'should list the files for %s with their time and that the district court sent them in',
+      async (userRole) => {
+        renderSection(requested, userRole)
+
+        const block = await screen.findByTestId(
+          'verdictAppealDistrictCourtCaseFiles',
+        )
+
+        expect(block).toHaveTextContent('thingbok.pdf')
+        expect(block).toHaveTextContent(/05\.06\.2026 kl\. \d{2}:\d{2}/)
+        expect(block).toHaveTextContent('Héraðsdómur sendi inn')
+      },
+    )
+
+    it('should offer the district court its own button and lead to its upload screen', async () => {
+      renderSection(requested, UserRole.DISTRICT_COURT_JUDGE)
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Bæta við gögnum' }),
+      )
+
+      expect(mockPush).toHaveBeenCalledWith(
+        '/domur/akaera/afryjunargogn/case_id',
+      )
+    })
+
+    it.each([
+      [
+        'while the feature is off',
+        requested,
+        UserRole.DISTRICT_COURT_JUDGE,
+        [] as Feature[],
+      ],
+      [
+        'once the appeal is completed',
+        {
+          ...requested,
+          verdictAppealCase: {
+            ...requested.verdictAppealCase,
+            appealState: AppealCaseState.COMPLETED,
+          },
+        } as WorkingCase,
+        UserRole.DISTRICT_COURT_JUDGE,
+        [Feature.INDICTMENT_APPEAL],
+      ],
+      [
+        'to public prosecution office staff',
+        requested,
+        UserRole.PUBLIC_PROSECUTOR_STAFF,
+        [Feature.INDICTMENT_APPEAL],
+      ],
+    ])(
+      'should not offer the button %s',
+      async (_name, theCase, userRole, features) => {
+        renderSection(theCase, userRole, features)
+
+        await screen.findByTestId('verdictAppealDistrictCourtCaseFiles')
+
+        expect(
+          screen.queryByRole('button', { name: 'Bæta við gögnum' }),
+        ).not.toBeInTheDocument()
+      },
+    )
   })
 
   // Which parties get a letter is covered in the logic spec; what is left here

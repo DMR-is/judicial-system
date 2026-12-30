@@ -3,8 +3,10 @@ import {
   canConfirmAppealSummons,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSeeAppealSummonsServiceCertificate,
   getAppealSummonsStatus,
 } from './appealSummons'
+import { VerdictServiceStatus } from './defendant'
 import { InstitutionType } from './institution'
 import type { InstitutionUser } from './user'
 import { UserRole } from './user'
@@ -31,6 +33,11 @@ const defender = {
 const courtOfAppealsJudge = {
   role: UserRole.COURT_OF_APPEALS_JUDGE,
   institution: { type: InstitutionType.COURT_OF_APPEALS },
+} as InstitutionUser
+
+const districtCourtJudge = {
+  role: UserRole.DISTRICT_COURT_JUDGE,
+  institution: { type: InstitutionType.DISTRICT_COURT },
 } as InstitutionUser
 
 const draft = {}
@@ -175,6 +182,23 @@ describe('canPerformAppealSummonsAction', () => {
       ),
     ).toBe(false)
   })
+
+  it.each([
+    ['sent', sent, true],
+    ['in service', inService, false],
+    ['confirmed', confirmed, false],
+  ])(
+    'lets the district court open a summons only once it has been sent: %s',
+    (_, summons, expected) => {
+      expect(
+        canPerformAppealSummonsAction(
+          AppealSummonsAction.OPEN,
+          summons,
+          districtCourtJudge,
+        ),
+      ).toBe(expected)
+    },
+  )
 
   it('lets staff send a confirmed, in-service or CoA-sent summons to service', () => {
     expect(
@@ -323,5 +347,42 @@ describe('canPerformAppealSummonsAction', () => {
         publicProsecutor,
       ),
     ).toBe(false)
+  })
+})
+
+describe('canSeeAppealSummonsServiceCertificate', () => {
+  const serviceDate = '2026-06-06T10:00:00.000Z'
+  const served = { serviceStatus: VerdictServiceStatus.IN_PERSON, serviceDate }
+  const failed = { serviceStatus: VerdictServiceStatus.FAILED, serviceDate }
+  const undated = { serviceStatus: VerdictServiceStatus.IN_PERSON }
+
+  it.each([
+    ['office staff, unsent summons', confirmed, served, staff, true],
+    [
+      'public prosecutor, unsent summons',
+      confirmed,
+      served,
+      publicProsecutor,
+      true,
+    ],
+    ['court of appeals, sent summons', sent, served, courtOfAppealsJudge, true],
+    [
+      'court of appeals, unsent summons',
+      confirmed,
+      served,
+      courtOfAppealsJudge,
+      false,
+    ],
+    ['district prosecutor', sent, served, districtProsecutor, false],
+    ['district court', sent, served, districtCourtJudge, false],
+    ['defender', sent, served, defender, false],
+    ['no user', sent, served, undefined, false],
+    ['failed service', sent, failed, staff, false],
+    ['pending service', sent, {}, staff, false],
+    ['service without a date', sent, undated, staff, false],
+  ])('%s', (_, summons, service, user, expected) => {
+    expect(canSeeAppealSummonsServiceCertificate(summons, service, user)).toBe(
+      expected,
+    )
   })
 })

@@ -10,6 +10,7 @@ import {
   AwsS3Module,
   CaseModule,
   CourtModule,
+  EventModule,
   PoliceModule,
   RepositoryModule,
 } from '..'
@@ -25,6 +26,7 @@ import { InternalAppealSummonsController } from './internalAppealSummons.control
     forwardRef(() => AwsS3Module),
     forwardRef(() => PoliceModule),
     forwardRef(() => CourtModule),
+    forwardRef(() => EventModule),
     ConfigModule.forRoot({
       isGlobal: true,
       load: [auditTrailModuleConfig],

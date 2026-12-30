@@ -38,6 +38,8 @@ describe('getAppealCaseInfo', () => {
         appealedDate: appealDate,
         appealedInCourt: false,
         appealedOutOfCourt: true,
+        isProsecutionAppealStanding: true,
+        standingAppellantDefendantIds: [],
         statementDeadline: undefined,
         isStatementDeadlineExpired: undefined,
       })
@@ -64,6 +66,8 @@ describe('getAppealCaseInfo', () => {
         appealedDate: appealDate,
         appealedInCourt: false,
         appealedOutOfCourt: true,
+        isProsecutionAppealStanding: false,
+        standingAppellantDefendantIds: [],
         statementDeadline: undefined,
         isStatementDeadlineExpired: undefined,
       })
@@ -142,6 +146,118 @@ describe('getAppealCaseInfo', () => {
         new Date('2022-06-18T12:00:00.000Z'),
       )
       expect(info.isStatementDeadlineExpired).toBe(true)
+    })
+  })
+
+  describe('standing appellants of a request case', () => {
+    const theCase = {
+      type: CaseType.CUSTODY,
+      defendants: [{ id: 'd1' }, { id: 'd2' }],
+    } as Case
+
+    const event = (
+      eventType: AppealEventType,
+      userRole: UserRole,
+      created: string,
+      defendantId?: string,
+    ) =>
+      ({
+        eventType,
+        userRole,
+        defendantId,
+        created: new Date(created),
+        ...(eventType === AppealEventType.APPEALED
+          ? { appealOrigin: AppealOrigin.IN_COURT }
+          : {}),
+      } as AppealEventLog)
+
+    const everyoneAppealed = [
+      event(AppealEventType.APPEALED, UserRole.PROSECUTOR, '2026-01-01'),
+      event(AppealEventType.APPEALED, UserRole.DEFENDER, '2026-01-01', 'd1'),
+      event(AppealEventType.APPEALED, UserRole.DEFENDER, '2026-01-01', 'd2'),
+    ]
+
+    const infoOf = (appealEventLogs: AppealEventLog[], ofCase = theCase) =>
+      getAppealCaseInfo({ appealEventLogs } as AppealCase, ofCase)
+
+    it('names every appellant while none has withdrawn', () => {
+      expect(infoOf(everyoneAppealed)).toMatchObject({
+        isProsecutionAppealStanding: true,
+        standingAppellantDefendantIds: ['d1', 'd2'],
+      })
+    })
+
+    it('drops the prosecution and a defendant once they have withdrawn, and keeps saying who appealed', () => {
+      expect(
+        infoOf([
+          ...everyoneAppealed,
+          event(
+            AppealEventType.APPEAL_WITHDRAWN,
+            UserRole.PROSECUTOR,
+            '2026-01-02',
+          ),
+          event(
+            AppealEventType.APPEAL_WITHDRAWN,
+            UserRole.DEFENDER,
+            '2026-01-03',
+            'd1',
+          ),
+        ]),
+      ).toMatchObject({
+        appealedByRole: UserRole.PROSECUTOR,
+        isProsecutionAppealStanding: false,
+        standingAppellantDefendantIds: ['d2'],
+      })
+    })
+
+    it('lets a defence appeal that names no defendant stand for every defendant', () => {
+      expect(
+        infoOf([
+          event(AppealEventType.APPEALED, UserRole.DEFENDER, '2026-01-01'),
+          event(
+            AppealEventType.APPEAL_WITHDRAWN,
+            UserRole.DEFENDER,
+            '2026-01-02',
+            'd1',
+          ),
+        ]),
+      ).toMatchObject({
+        isProsecutionAppealStanding: false,
+        standingAppellantDefendantIds: ['d2'],
+      })
+    })
+
+    it('names no one once every appellant has withdrawn', () => {
+      expect(
+        infoOf([
+          event(AppealEventType.APPEALED, UserRole.PROSECUTOR, '2026-01-01'),
+          event(
+            AppealEventType.APPEAL_WITHDRAWN,
+            UserRole.PROSECUTOR,
+            '2026-01-02',
+          ),
+        ]),
+      ).toMatchObject({
+        isProsecutionAppealStanding: false,
+        standingAppellantDefendantIds: [],
+      })
+    })
+
+    it('says nothing about the appeals of an indictment case', () => {
+      const indictment = { ...theCase, type: CaseType.INDICTMENT } as Case
+      const caseLevel = infoOf(everyoneAppealed, indictment)
+      const rulingOrder = getAppealCaseInfo(
+        {
+          rulingFileId: 'ruling',
+          appealEventLogs: everyoneAppealed,
+        } as AppealCase,
+        indictment,
+      )
+
+      for (const info of [caseLevel, rulingOrder]) {
+        expect(info).not.toHaveProperty('isProsecutionAppealStanding')
+        expect(info).not.toHaveProperty('standingAppellantDefendantIds')
+      }
     })
   })
 

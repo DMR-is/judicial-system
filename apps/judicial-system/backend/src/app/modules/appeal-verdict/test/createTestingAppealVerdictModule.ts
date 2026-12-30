@@ -16,6 +16,7 @@ import {
 import { MessageService } from '@judicial/judicial-system/message'
 
 import { CaseService, PdfService } from '../../case'
+import { EventService } from '../../event'
 import { FileService } from '../../file'
 import { LawyerRegistryService } from '../../lawyer-registry/lawyerRegistry.service'
 import { PoliceService } from '../../police'
@@ -23,6 +24,7 @@ import {
   AppealVerdictRepositoryService,
   Case,
   CaseRepositoryService,
+  InstitutionRepositoryService,
 } from '../../repository'
 import { AppealVerdictController } from '../appealVerdict.controller'
 import { AppealVerdictService } from '../appealVerdict.service'
@@ -32,6 +34,7 @@ jest.mock('@judicial/judicial-system/message')
 jest.mock('../../../middleware/queueMessagesAfterCommit')
 jest.mock('../../case/case.service')
 jest.mock('../../case/pdf.service')
+jest.mock('../../event/event.service')
 jest.mock('../../lawyer-registry/lawyerRegistry.service')
 jest.mock('../../police/police.service')
 jest.mock('../../file', () => ({
@@ -46,6 +49,7 @@ jest.mock('../../file/file.service', () => ({
 }))
 jest.mock('../../repository/services/appealVerdictRepository.service')
 jest.mock('../../repository/services/caseRepository.service')
+jest.mock('../../repository/services/institutionRepository.service')
 
 export const createTestingAppealVerdictModule = async () => {
   const appealVerdictModule = await Test.createTestingModule({
@@ -62,6 +66,7 @@ export const createTestingAppealVerdictModule = async () => {
       PdfService,
       LawyerRegistryService,
       PoliceService,
+      EventService,
       FileService,
       {
         provide: LOGGER_PROVIDER,
@@ -75,6 +80,7 @@ export const createTestingAppealVerdictModule = async () => {
       { provide: Sequelize, useValue: { transaction: jest.fn() } },
       AppealVerdictRepositoryService,
       CaseRepositoryService,
+      InstitutionRepositoryService,
       AppealVerdictService,
       AuditTrailService,
     ],
@@ -95,12 +101,22 @@ export const createTestingAppealVerdictModule = async () => {
     Promise.resolve(theCase.splitCaseId ?? theCase.id),
   )
 
+  const institutionRepositoryService =
+    appealVerdictModule.get<InstitutionRepositoryService>(
+      InstitutionRepositoryService,
+    )
+  ;(institutionRepositoryService.findAllActive as jest.Mock).mockResolvedValue(
+    [],
+  )
+
   const appealVerdictService =
     appealVerdictModule.get<AppealVerdictService>(AppealVerdictService)
 
   const policeService = appealVerdictModule.get<PoliceService>(PoliceService)
 
   const fileService = appealVerdictModule.get<FileService>(FileService)
+
+  const eventService = appealVerdictModule.get<EventService>(EventService)
 
   const appealVerdictController =
     appealVerdictModule.get<AppealVerdictController>(AppealVerdictController)
@@ -126,8 +142,10 @@ export const createTestingAppealVerdictModule = async () => {
     appealVerdictService,
     policeService,
     fileService,
+    eventService,
     appealVerdictRepositoryService,
     caseRepositoryService,
+    institutionRepositoryService,
     sequelize,
     pdfService,
     lawyerRegistryService,

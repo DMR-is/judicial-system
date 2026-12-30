@@ -57,4 +57,29 @@ describe('<PdfButton />', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.getByText('document.pdf')).toBeInTheDocument()
   })
+
+  test('should explain the title in an info bubble when given a title tooltip', () => {
+    render(
+      <PdfButton
+        title="document.pdf"
+        titleTooltip="Sent til Landsréttar 10.06.2026"
+        renderAs="row"
+        handleClick={jest.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+      'Sent til Landsréttar 10.06.2026',
+    )
+  })
+
+  test('should have no info bubble without a title tooltip', () => {
+    render(
+      <PdfButton title="document.pdf" renderAs="row" handleClick={jest.fn()} />,
+    )
+
+    expect(
+      screen.queryByRole('tooltip', { hidden: true }),
+    ).not.toBeInTheDocument()
+  })
 })
