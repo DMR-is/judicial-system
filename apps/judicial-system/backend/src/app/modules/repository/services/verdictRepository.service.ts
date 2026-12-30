@@ -133,6 +133,9 @@ export class VerdictRepositoryService {
     }
   }
 
+  // The leave to appeal is used once the appeal itself is registered, so an
+  // update that sets the appeal date clears it. Left in place it would read as
+  // a request for leave to appeal the court of appeals verdict that follows.
   async update(
     caseId: string,
     defendantId: string,
@@ -146,13 +149,17 @@ export class VerdictRepositoryService {
         { data: Object.keys(data) },
       )
 
+      const update: UpdateVerdict = data.appealDate
+        ? { ...data, defendantHasRequestedAppeal: null }
+        : data
+
       const updateOptions: UpdateOptions = {
         where: { id: verdictId, caseId, defendantId },
         transaction: options.transaction,
       }
 
       const [numberOfAffectedRows, updatedVerdicts] =
-        await this.verdictModel.update(data, {
+        await this.verdictModel.update(update, {
           ...updateOptions,
           returning: true,
         })
