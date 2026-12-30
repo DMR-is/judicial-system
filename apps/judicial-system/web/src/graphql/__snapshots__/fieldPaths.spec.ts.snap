@@ -239,6 +239,7 @@ Array [
   "case.defendants.appealDefenderPhoneNumber",
   "case.defendants.appealVerdictReviewDecision",
   "case.defendants.appealVerdictReviewedDate",
+  "case.defendants.appealVerdicts.appealDate",
   "case.defendants.appealVerdicts.appealDecision",
   "case.defendants.appealVerdicts.comment",
   "case.defendants.appealVerdicts.defendantId",
@@ -862,6 +863,7 @@ Array [
 
 exports[`GraphQL operations select these field paths ClearAppealVerdictServiceDecisionConfirmation 1`] = `
 Array [
+  "clearAppealVerdictServiceDecisionConfirmation.appealDate",
   "clearAppealVerdictServiceDecisionConfirmation.appealDecision",
   "clearAppealVerdictServiceDecisionConfirmation.caseId",
   "clearAppealVerdictServiceDecisionConfirmation.comment",
@@ -895,6 +897,7 @@ Array [
 
 exports[`GraphQL operations select these field paths ConfirmAppealVerdictServiceDecision 1`] = `
 Array [
+  "confirmAppealVerdictServiceDecision.appealDate",
   "confirmAppealVerdictServiceDecision.appealDecision",
   "confirmAppealVerdictServiceDecision.caseId",
   "confirmAppealVerdictServiceDecision.comment",
@@ -1453,6 +1456,7 @@ Array [
   "limitedAccessCase.defendants.appealDefenderPhoneNumber",
   "limitedAccessCase.defendants.appealVerdictReviewDecision",
   "limitedAccessCase.defendants.appealVerdictReviewedDate",
+  "limitedAccessCase.defendants.appealVerdicts.appealDate",
   "limitedAccessCase.defendants.appealVerdicts.appealDecision",
   "limitedAccessCase.defendants.appealVerdicts.comment",
   "limitedAccessCase.defendants.appealVerdicts.defendantId",
@@ -2258,6 +2262,7 @@ Array [
 
 exports[`GraphQL operations select these field paths SyncAppealVerdictServiceStatuses 1`] = `
 Array [
+  "syncAppealVerdictServiceStatuses.appealDate",
   "syncAppealVerdictServiceStatuses.appealDecision",
   "syncAppealVerdictServiceStatuses.caseId",
   "syncAppealVerdictServiceStatuses.comment",
@@ -2350,6 +2355,7 @@ Array [
 
 exports[`GraphQL operations select these field paths UpdateAppealVerdict 1`] = `
 Array [
+  "updateAppealVerdict.appealDate",
   "updateAppealVerdict.appealDecision",
   "updateAppealVerdict.caseId",
   "updateAppealVerdict.comment",
@@ -2372,6 +2378,14 @@ Array [
   "updateAppealVerdictAcquittal.defendantId",
   "updateAppealVerdictAcquittal.id",
   "updateAppealVerdictAcquittal.isAcquittedByPublicProsecutionOffice",
+]
+`;
+
+exports[`GraphQL operations select these field paths UpdateAppealVerdictSupremeCourtAppeal 1`] = `
+Array [
+  "updateAppealVerdictSupremeCourtAppeal.appealDate",
+  "updateAppealVerdictSupremeCourtAppeal.defendantId",
+  "updateAppealVerdictSupremeCourtAppeal.id",
 ]
 `;
 

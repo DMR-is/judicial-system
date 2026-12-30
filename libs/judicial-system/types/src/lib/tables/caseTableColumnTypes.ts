@@ -50,6 +50,7 @@ const latestAppealCaseNumber: CaseTableColumn = { title: 'Málsnúmer' }
 // shown once it has completed the verdict appeal, and not before.
 const caseNumberAfterVerdictAppeal: CaseTableColumn = { title: 'Málsnúmer' }
 const rulingTypeAfterVerdictAppeal: CaseTableColumn = { title: 'Tegund' }
+const rulingDateAfterVerdictAppeal: CaseTableColumn = { title: 'Máli lokið' }
 const subpoenaServiceStateAfterVerdictAppeal: CaseTableColumn = {
   title: 'Birtingarstaða',
 }
@@ -121,6 +122,7 @@ export const caseTableColumns = {
   latestAppealCaseNumber,
   caseNumberAfterVerdictAppeal,
   rulingTypeAfterVerdictAppeal,
+  rulingDateAfterVerdictAppeal,
   subpoenaServiceStateAfterVerdictAppeal,
   indictmentReviewerAfterVerdictAppeal,
   indictmentAppealDeadlineAfterVerdictAppeal,

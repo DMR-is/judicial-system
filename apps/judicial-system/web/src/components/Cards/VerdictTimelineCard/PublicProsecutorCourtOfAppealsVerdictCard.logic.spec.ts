@@ -25,6 +25,7 @@ const withAppealVerdict = (
     appealDecision: VerdictAppealDecision
     serviceDecisionConfirmedDate: string
     externalPoliceDocumentId: string
+    appealDate: string
   }>,
 ) => ({ appealVerdicts: [{ id: 'appeal_verdict_id', ...appealVerdict }] })
 
@@ -163,6 +164,10 @@ describe('canSendCourtOfAppealsVerdictToPrisonAdmin', () => {
     [
       'asking for leave to appeal',
       { verdict: { id: 'verdict_id', defendantHasRequestedAppeal: true } },
+    ],
+    [
+      'whose verdict is appealed to the supreme court',
+      withAppealVerdict({ appealDate: '2026-11-01T10:00:00.000Z' }),
     ],
     [
       'acquitted on the court of appeals verdict',
@@ -339,6 +344,15 @@ describe('getPublicProsecutorCourtOfAppealsVerdictItems', () => {
     expect(
       getPublicProsecutorCourtOfAppealsVerdictItems({}, undefined),
     ).toEqual([])
+  })
+
+  it('shows when the verdict was marked as appealed to the supreme court', () => {
+    expect(
+      getPublicProsecutorCourtOfAppealsVerdictItems(
+        withAppealVerdict({ appealDate: '2026-11-01T10:00:00.000Z' }),
+        undefined,
+      ),
+    ).toEqual([{ text: 'Dómfelldi áfrýjaði 01.11.2026' }])
   })
 
   it('shows when the verdict was sent for enforcement', () => {

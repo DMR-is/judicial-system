@@ -63,6 +63,8 @@ describe('public prosecution office list of acquittals', () => {
 
   const appealAcquittal = `EXISTS ( SELECT 1 FROM appeal_verdict WHERE appeal_verdict.defendant_id = defendants.id AND appeal_verdict.is_acquitted_by_public_prosecution_office = TRUE )`
 
+  const appealedToSupremeCourt = `EXISTS ( SELECT 1 FROM appeal_verdict WHERE appeal_verdict.defendant_id = "defendants".id AND appeal_verdict.appeal_date IS NOT NULL )`
+
   it('keeps out defendants closed without enforcement', async () => {
     expect(await membershipSql()).toContain(
       '"defendants"."is_closed_without_enforcement" IS NOT true',
@@ -80,10 +82,11 @@ describe('public prosecution office list of acquittals', () => {
   // the appeal accepts the verdict the defendant is in review only. That the
   // court of appeals verdict counts is asked beside the decision, as wherever
   // that decision is read - a completed appeal can be reopened - and again
-  // beside the acquittal, which the reviewed list negates on its own.
+  // beside the acquittal, which the reviewed list negates on its own. One that
+  // has been appealed to the supreme court is in that list instead.
   it('reads the court of appeals acquittal once that verdict counts and is accepted', async () => {
     expect(await membershipSql()).toContain(
-      `OR (( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND ( ${appealVerdictInEffect} AND ${appealAcquittal})))`,
+      `OR (( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'ACCEPT') AND ( ${appealVerdictInEffect} AND ${appealAcquittal}) AND NOT ${appealedToSupremeCourt}))`,
     )
   })
 

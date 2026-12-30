@@ -1,3 +1,7 @@
+import format from 'date-fns/format'
+import isValid from 'date-fns/isValid'
+import parse from 'date-fns/parse'
+
 import {
   canDefendantAppealVerdict,
   isAcquittedOnVerdictInEffect,
@@ -11,6 +15,7 @@ import type {
   User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import { CaseIndictmentRulingDecision } from '@judicial/judicial-system-web/src/graphql/schema'
+import { validate } from '@judicial/judicial-system-web/src/utils/validate'
 
 // Whether the public prosecution office may register a verdict appeal for this
 // defendant - one that reached it outside the system, by letter or email. The
@@ -108,3 +113,49 @@ export const isAcquittedByPublicProsecutionOffice = (
     isAppealVerdictAcquitted:
       defendant.appealVerdicts?.[0]?.isAcquittedByPublicProsecutionOffice,
   })
+
+// Whether the public prosecution office has marked the court of appeals verdict
+// on the defendant as appealed to the supreme court.
+export const isAppealedToSupremeCourt = (
+  defendant: Pick<Defendant, 'appealVerdicts'>,
+): boolean => Boolean(defendant.appealVerdicts?.[0]?.appealDate)
+
+// Whether the office may register or remove an appeal of the court of appeals
+// verdict to the supreme court. Only where that verdict is the one that counts
+// for the defendant. An appeal is not registered on a verdict that has been
+// sent for enforcement or closed without it, but one already registered can
+// always be removed.
+export const canUpdateSupremeCourtAppeal = (
+  workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
+  defendant: Pick<
+    Defendant,
+    | 'id'
+    | 'appealVerdicts'
+    | 'isSentToPrisonAdmin'
+    | 'isClosedWithoutEnforcement'
+  >,
+): boolean =>
+  isAppealVerdictInEffectForDefendant(workingCase, defendant) &&
+  (isAppealedToSupremeCourt(defendant) ||
+    (!defendant.isSentToPrisonAdmin && !defendant.isClosedWithoutEnforcement))
+
+const TYPED_DATE_FORMAT = 'dd.MM.yyyy'
+
+// The date the office typed for an appeal to the supreme court. Undefined
+// until it is a complete date that exists and is not after today.
+export const parseSupremeCourtAppealDate = (
+  value: string,
+  now: Date,
+): Date | undefined => {
+  if (!validate([[value, ['date-of-birth']]]).isValid) {
+    return undefined
+  }
+
+  const date = parse(value, TYPED_DATE_FORMAT, now)
+
+  if (!isValid(date) || format(date, TYPED_DATE_FORMAT) !== value) {
+    return undefined
+  }
+
+  return date > now ? undefined : date
+}

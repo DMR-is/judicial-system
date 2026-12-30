@@ -2069,12 +2069,12 @@ describe('public prosecution office columns after a verdict appeal', () => {
   })
 })
 
-// The two columns of a list that holds cases come back from the court of
+// The columns of a list that holds cases come back from the court of
 // appeals beside cases that never went there. What tells the rows apart is
 // whether the row carries a completed verdict appeal, which is settled when
 // the row is built - see caseTable.types - so here the row is handed over
 // with it or without it.
-describe('case number and ruling type after a verdict appeal', () => {
+describe('case number, ruling date and ruling type after a verdict appeal', () => {
   const officeUser = {
     role: UserRole.PUBLIC_PROSECUTOR_STAFF,
     institution: { type: InstitutionType.PUBLIC_PROSECUTORS_OFFICE },
@@ -2167,6 +2167,37 @@ describe('case number and ruling type after a verdict appeal', () => {
           },
         },
       })
+    })
+  })
+
+  describe('ruling date', () => {
+    const districtDate = new Date('2026-03-02T12:00:00Z')
+    const appealDate = new Date('2026-11-05T12:00:00Z')
+
+    it.each([
+      [
+        'the court of appeals date for a party to the completed appeal',
+        { completedVerdictAppeal: completed({ appealRulingDate: appealDate }) },
+        '5.11.2026',
+      ],
+      [
+        'the district court date for a defendant not party to it',
+        {
+          completedVerdictAppeal: completed({
+            appealRulingDate: appealDate,
+            appealEventLogs: [],
+          }),
+        },
+        '2.3.2026',
+      ],
+      ['the district court date without one', {}, '2.3.2026'],
+    ])('shows %s', (_, overrides, expected) => {
+      expect(
+        caseTableCellGenerators.rulingDateAfterVerdictAppeal.generate(
+          row({ rulingDate: districtDate, ...overrides }),
+          officeUser,
+        ).value,
+      ).toEqual({ str: expected })
     })
   })
 

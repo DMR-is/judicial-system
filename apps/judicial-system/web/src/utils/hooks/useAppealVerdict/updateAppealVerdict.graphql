@@ -10,6 +10,7 @@ mutation UpdateAppealVerdict($input: UpdateAppealVerdictInput!) {
     serviceDecisionConfirmedDate
     externalPoliceDocumentId
     appealDecision
+    appealDate
     serviceInformationForDefendant
     servedBy
     comment

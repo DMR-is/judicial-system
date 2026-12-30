@@ -1968,9 +1968,9 @@ describe('CaseController - Update', () => {
       )
     })
 
-    it('should clear the acquittal recorded on the appeal verdicts', () => {
+    it('should clear the office records on the appeal verdicts', () => {
       expect(
-        mockAppealVerdictRepositoryService.clearAcquittalForCase,
+        mockAppealVerdictRepositoryService.clearOfficeRecordsForCase,
       ).toHaveBeenCalledWith(caseId, { transaction })
     })
 
@@ -2023,9 +2023,9 @@ describe('CaseController - Update', () => {
       )
     })
 
-    it('should clear the acquittal recorded on the appeal verdicts', () => {
+    it('should clear the office records on the appeal verdicts', () => {
       expect(
-        mockAppealVerdictRepositoryService.clearAcquittalForCase,
+        mockAppealVerdictRepositoryService.clearOfficeRecordsForCase,
       ).toHaveBeenCalledWith(caseId, { transaction })
     })
   })
@@ -2037,9 +2037,9 @@ describe('CaseController - Update', () => {
       } as UpdateCaseDto)
     })
 
-    it('should not clear the acquittal recorded on the appeal verdicts', () => {
+    it('should not clear the office records on the appeal verdicts', () => {
       expect(
-        mockAppealVerdictRepositoryService.clearAcquittalForCase,
+        mockAppealVerdictRepositoryService.clearOfficeRecordsForCase,
       ).not.toHaveBeenCalled()
     })
   })

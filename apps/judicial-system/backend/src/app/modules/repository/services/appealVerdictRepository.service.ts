@@ -26,6 +26,7 @@ export type CreateAppealVerdict = {
   serviceRequirement?: ServiceRequirement
   sentToServiceDate?: Date
   isAcquittedByPublicProsecutionOffice?: boolean
+  appealDate?: Date
   appealDecision?: VerdictAppealDecision | null
   serviceInformationForDefendant?: InformationForDefendant[] | null
 }
@@ -56,6 +57,7 @@ export type RecordAppealVerdictServiceStatus = Omit<
   | 'sentToServiceDate'
   | 'policeDeliveryAttemptedDate'
   | 'serviceDecisionConfirmedDate'
+  | 'appealDate'
   | 'isAcquittedByPublicProsecutionOffice'
 >
 
@@ -185,19 +187,23 @@ export class AppealVerdictRepositoryService {
     return rows[0] ?? null
   }
 
-  // Clears the public prosecution office's acquittal record on every appeal
-  // verdict of the case. The rows themselves are kept: they carry the service
-  // of the court of appeals verdict.
-  async clearAcquittalForCase(
+  // Clears what the public prosecution office has recorded about the outcome on
+  // every appeal verdict of the case: the acquittal and the appeal to the
+  // supreme court. The rows themselves are kept: they carry the service of the
+  // court of appeals verdict.
+  async clearOfficeRecordsForCase(
     caseId: string,
     options: { transaction: Transaction },
   ): Promise<number> {
     const [affected] = await this.appealVerdictModel.update(
-      { isAcquittedByPublicProsecutionOffice: null },
+      { isAcquittedByPublicProsecutionOffice: null, appealDate: null },
       {
         where: {
           caseId,
-          isAcquittedByPublicProsecutionOffice: { [Op.not]: null },
+          [Op.or]: [
+            { isAcquittedByPublicProsecutionOffice: { [Op.not]: null } },
+            { appealDate: { [Op.not]: null } },
+          ],
         },
         transaction: options.transaction,
       },

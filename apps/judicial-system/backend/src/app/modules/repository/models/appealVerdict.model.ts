@@ -143,6 +143,9 @@ export class AppealVerdict extends Model {
   @ApiPropertyOptional({ enum: VerdictAppealDecision })
   appealDecision?: VerdictAppealDecision
 
+  // The date the defendant appealed this verdict to the supreme court, as the
+  // public prosecution office entered it; empty while no appeal is recorded.
+  // Independent of the defendant's stance in appealDecision.
   @Column({ type: DataType.DATE, allowNull: true })
   @ApiPropertyOptional({ type: Date })
   appealDate?: Date
