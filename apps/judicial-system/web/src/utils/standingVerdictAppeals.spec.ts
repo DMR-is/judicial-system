@@ -63,6 +63,25 @@ describe('getStandingAppealSummonsDefendants', () => {
     ])
   })
 
+  // The verdict carries the filing date of a defence appeal only once someone
+  // has typed it in; until then the moment the appeal was registered stands in.
+  it('dates a defence appeal by its event when the verdict has no date', () => {
+    const [row] = getStandingAppealSummonsDefendants(
+      theCase([
+        {
+          id: 'e1',
+          created: '2026-06-05T10:00:00.000Z',
+          eventType: AppealEventType.APPEALED,
+          defendantId: 'defendant_b',
+          userRole: UserRole.DEFENDER,
+        },
+      ]),
+    )
+
+    expect(row.appellantSide).toBe(AppealSummonsAppellantSide.DEFENCE)
+    expect(row.appealDate).toBe('2026-06-05T10:00:00.000Z')
+  })
+
   it('uses prosecution wording when both sides stand', () => {
     const [row] = getStandingAppealSummonsDefendants(
       theCase([

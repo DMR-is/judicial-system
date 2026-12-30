@@ -23,9 +23,7 @@ export {
   resolveDefenceParties,
   standingRequestCaseAppellantDefendantIds,
   standingRequestCaseAppellants,
-  standingVerdictAppealEvents,
   standingVerdictAppellants,
   verdictAppealProgress,
   type VerdictAppealProgress,
-  verdictAppellantSide,
 } from './appealCase.helpers'

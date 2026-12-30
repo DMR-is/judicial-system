@@ -21,6 +21,7 @@ import {
   getIndictmentAppealDeadline,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
+  isStandingVerdictAppellant,
 } from '@judicial/judicial-system/types'
 import { core, errors } from '@judicial/judicial-system-web/messages'
 import BlueBox from '@judicial/judicial-system-web/src/components/BlueBox/BlueBox'
@@ -52,10 +53,7 @@ import { stack } from '@judicial/judicial-system-web/src/utils/styles/recipes.cs
 import { toast } from '@judicial/judicial-system-web/src/utils/toast'
 
 import DefendantVerdictCardTitle from './DefendantVerdictCardTitle'
-import {
-  defendantHasStandingVerdictAppeal,
-  getProsecutionVerdictAppealItem,
-} from './prosecutionVerdictAppeal.logic'
+import { getProsecutionVerdictAppealItem } from './prosecutionVerdictAppeal.logic'
 import {
   canProsecutorFileVerdictStatement,
   getProsecutionStatementStatusItem,
@@ -227,8 +225,8 @@ const VerdictTimelineCard: FC<Props> = (props) => {
   ])
 
   const defendantIsInAppeal =
-    defendantHasStandingVerdictAppeal(
-      workingCase.verdictAppealCase,
+    isStandingVerdictAppellant(
+      workingCase.verdictAppealCase?.appealEventLogs,
       defendant.id,
     ) || Boolean(defendant.verdict?.appealDate)
 

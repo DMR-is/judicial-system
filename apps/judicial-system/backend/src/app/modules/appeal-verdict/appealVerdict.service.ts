@@ -208,11 +208,7 @@ export class AppealVerdictService {
       )
     }
 
-    const isStandingAppellant = standingVerdictAppellants(appealCase).some(
-      (appellant) => appellant.defendantId === defendantId,
-    )
-
-    if (!isStandingAppellant) {
+    if (!isStandingVerdictAppellant(appealCase.appealEventLogs, defendantId)) {
       throw new BadRequestException(
         `Defendant ${defendantId} is not a party to verdict appeal case ${appealCase.id}`,
       )

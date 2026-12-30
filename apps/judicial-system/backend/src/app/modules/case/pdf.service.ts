@@ -18,6 +18,7 @@ import {
   CaseIndictmentRulingDecision,
   CaseState,
   EventType,
+  getVerdictAppellantSide,
   hasIndictmentCaseBeenSubmittedToCourt,
   isCompletedCase,
   isDistrictCourtUser,
@@ -46,7 +47,6 @@ import {
   getRequestPdfAsBuffer,
   getRulingPdfAsBuffer,
 } from '../../formatters'
-import { verdictAppellantSide } from '../appeal-case'
 import { AwsS3Service } from '../aws-s3'
 import {
   AppealSummons,
@@ -752,7 +752,7 @@ export class PdfService {
         (eventLog) =>
           eventLog.defendantId === defendantId &&
           eventLog.eventType === AppealEventType.APPEALED &&
-          verdictAppellantSide(eventLog.userRole) === 'DEFENCE',
+          getVerdictAppellantSide(eventLog.userRole) === 'DEFENCE',
       )
       .sort((a, b) => b.created.getTime() - a.created.getTime())
 
