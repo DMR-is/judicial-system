@@ -1,3 +1,5 @@
+import _escape from 'lodash/escape'
+
 import {
   Inject,
   Injectable,
@@ -81,6 +83,18 @@ interface RecipientInfo {
 
 interface DefenceRecipient extends RecipientInfo {
   nationalId?: string
+}
+
+// Some notifications are worded and addressed by who acted. One of those
+// arriving without a user cannot be sent as intended.
+const requireUser = (type: AppealCaseNotificationType, user?: User): User => {
+  if (!user) {
+    throw new InternalServerErrorException(
+      `Appeal case notification ${type} needs the user who acted`,
+    )
+  }
+
+  return user
 }
 
 @Injectable()
@@ -2072,6 +2086,17 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     )}`
   }
 
+  // The room of a session. A session read from the court's agenda may not
+  // have been given one yet, and the mail says so. The name may come from
+  // the court's service, so it is escaped before it goes into the mail.
+  private appealCourtSessionRoom(courtRoom?: string) {
+    return `<br/><br/>${
+      courtRoom
+        ? `Dómsalur: ${_escape(courtRoom)}.`
+        : 'Dómsalur hefur ekki verið ákveðinn.'
+    }`
+  }
+
   // Before a main hearing the parties are reminded to hand in, four working
   // days ahead, the literature and case law they mean to cite.
   private appealCourtSessionReminder(sessionType: AppealCourtSessionType) {
@@ -2173,9 +2198,9 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         appealCourtSessionTypeNames[session.sessionType]
       } mun fara fram ${this.appealCourtSessionWhen(
         session.sessionDate,
-      )}.<br/><br/>Dómsalur: ${
-        session.courtRoom
-      }.${this.appealCourtSessionReminder(session.sessionType)}`,
+      )}.${this.appealCourtSessionRoom(
+        session.courtRoom,
+      )}${this.appealCourtSessionReminder(session.sessionType)}`,
     )
   }
 
@@ -2210,9 +2235,9 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         appealCourtSessionTypeNames[session.sessionType]
       } mun nú fara fram ${this.appealCourtSessionWhen(
         session.sessionDate,
-      )}.<br/><br/>Dómsalur: ${
-        session.courtRoom
-      }.${this.appealCourtSessionReminder(session.sessionType)}`,
+      )}.${this.appealCourtSessionRoom(
+        session.courtRoom,
+      )}${this.appealCourtSessionReminder(session.sessionType)}`,
     )
   }
 
@@ -2240,7 +2265,11 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         appealCourtSessionTypeNames[appealCourtSession.sessionType]
       } sem fara átti fram ${this.appealCourtSessionWhen(
         appealCourtSession.sessionDate,
-      )} í dómsal ${appealCourtSession.courtRoom}, fellur niður.`,
+      )}${
+        appealCourtSession.courtRoom
+          ? ` í dómsal ${_escape(appealCourtSession.courtRoom)}`
+          : ''
+      }, fellur niður.`,
     )
   }
   //#endregion
@@ -2646,7 +2675,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     type: AppealCaseNotificationType,
     theCase: Case,
     appealCase: AppealCase,
-    user: User,
+    user?: User,
     userIds?: string[],
     party?: AppealStatementParty,
     appealCourtSessionId?: string,
@@ -2657,12 +2686,16 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         return this.sendAppealToCourtOfAppealsNotifications(
           theCase,
           appealCase,
-          user,
+          requireUser(type, user),
         )
       case AppealCaseNotificationType.APPEAL_RECEIVED_BY_COURT:
         return this.sendAppealReceivedByCourtNotifications(theCase, appealCase)
       case AppealCaseNotificationType.APPEAL_STATEMENT:
-        return this.sendAppealStatementNotifications(theCase, appealCase, user)
+        return this.sendAppealStatementNotifications(
+          theCase,
+          appealCase,
+          requireUser(type, user),
+        )
       case AppealCaseNotificationType.APPEAL_COMPLETED:
         return this.sendAppealCompletedNotifications(theCase, appealCase)
       case AppealCaseNotificationType.APPEAL_JUDGES_ASSIGNED:
@@ -2675,10 +2708,14 @@ export class AppealCaseNotificationService extends BaseNotificationService {
         return this.sendAppealCaseFilesUpdatedNotifications(
           theCase,
           appealCase,
-          user,
+          requireUser(type, user),
         )
       case AppealCaseNotificationType.APPEAL_WITHDRAWN:
-        return this.sendAppealWithdrawnNotifications(theCase, appealCase, user)
+        return this.sendAppealWithdrawnNotifications(
+          theCase,
+          appealCase,
+          requireUser(type, user),
+        )
       case AppealCaseNotificationType.APPEAL_COURT_SESSION_BOOKED:
         return this.sendAppealCourtSessionBookedNotifications(
           theCase,
@@ -2736,7 +2773,7 @@ export class AppealCaseNotificationService extends BaseNotificationService {
     type: AppealCaseNotificationType,
     theCase: Case,
     appealCase: AppealCase,
-    user: User,
+    user?: User,
     userIds?: string[],
     party?: AppealStatementParty,
     appealCourtSessionId?: string,

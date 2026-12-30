@@ -21,6 +21,17 @@ import {
 import { CreateAppealCourtSessionDto } from './dto/createAppealCourtSession.dto'
 import { UpdateAppealCourtSessionDto } from './dto/updateAppealCourtSession.dto'
 
+// A session read from the Court of Appeals' published agenda follows the
+// agenda: the next read would undo a change made here and mail the parties
+// about it a second time. It is changed where it was booked.
+const assertNotBookedOnAgenda = (session: AppealCourtSession) => {
+  if (session.bookingId) {
+    throw new BadRequestException(
+      `Appeal court session ${session.id} follows the court's published agenda and cannot be changed here`,
+    )
+  }
+}
+
 @Injectable()
 export class AppealCourtSessionService {
   constructor(
@@ -87,6 +98,8 @@ export class AppealCourtSessionService {
     user: User,
     transaction: Transaction,
   ): Promise<AppealCourtSession> {
+    assertNotBookedOnAgenda(session)
+
     const update = {
       ...(dto.sessionType !== undefined && { sessionType: dto.sessionType }),
       ...(dto.sessionDate !== undefined && { sessionDate: dto.sessionDate }),
@@ -134,6 +147,8 @@ export class AppealCourtSessionService {
     user: User,
     transaction: Transaction,
   ): Promise<boolean> {
+    assertNotBookedOnAgenda(session)
+
     this.logger.debug(
       `Deleting appeal court session ${session.id} of appeal case ${appealCase.id} in case ${theCase.id}`,
     )

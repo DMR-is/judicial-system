@@ -257,6 +257,8 @@ const FormProvider = ({ children }: Props) => {
     }
   }, [state])
 
+  const refreshCase = useCallback(() => setState('refresh'), [])
+
   return (
     <FormContext.Provider
       value={{
@@ -270,7 +272,7 @@ const FormProvider = ({ children }: Props) => {
           isCreatingCase ||
           (!replacingCase && !replacingPath && state === 'up-to-date'),
         isCreating: isCreatingCase,
-        refreshCase: () => setState('refresh'),
+        refreshCase,
         getCase,
       }}
     >

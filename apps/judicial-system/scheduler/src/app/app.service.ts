@@ -98,6 +98,14 @@ export class AppService {
       jobScheduleType: JobScheduleType.EveryDayAt2,
       execute: () => this.deliverVerdictServiceCertificateToPolice(),
     },
+    {
+      jobScheduleType: JobScheduleType.EveryDayAt2,
+      execute: () => this.syncCourtOfAppealsAgenda(),
+    },
+    {
+      jobScheduleType: JobScheduleType.WeekdaysAt9,
+      execute: () => this.syncCourtOfAppealsAgenda(),
+    },
   ]
 
   private async addMessagesForIndictmentsWaitingForConfirmationToQueue() {
@@ -241,6 +249,33 @@ export class AppService {
     } catch (error) {
       throw new BadGatewayException(
         `Failed to deliver verdict service certificates: ${error.message}`,
+      )
+    }
+  }
+
+  // Brings the court sessions of verdict appeals in line with the Court of
+  // Appeals' published agenda
+  private async syncCourtOfAppealsAgenda() {
+    try {
+      const res = await fetch(
+        `${this.config.backendUrl}/api/internal/court-agenda/court-of-appeals/sync`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            authorization: `Bearer ${this.config.backendAccessToken}`,
+          },
+        },
+      )
+
+      if (!res.ok) {
+        throw new BadGatewayException(
+          "Unexpected error occurred while syncing the Court of Appeals' agenda",
+        )
+      }
+    } catch (error) {
+      throw new BadGatewayException(
+        `Failed to sync the Court of Appeals' agenda: ${error.message}`,
       )
     }
   }

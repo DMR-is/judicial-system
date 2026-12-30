@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { useContext, useMemo } from 'react'
+import { useContext, useEffect, useMemo } from 'react'
 
 import { Box } from '@judicial/island-ui/core'
 import type { Item } from '@judicial/judicial-system-web/src/components'
@@ -29,14 +29,21 @@ export const PoliceCaseInfo: FC<Props> = ({
     skip: workingCase.origin !== CaseOrigin.LOKE,
     fetchPolicy: 'no-cache',
     errorPolicy: 'all',
-    onCompleted: (data) => {
-      if (!data.policeCaseInfo) {
-        return
-      }
-
-      onPoliceCaseInfoLoaded(data.policeCaseInfo)
-    },
   })
+
+  // Runs for every result without an error, refetched ones included. `data`
+  // and `error` keep their identity until the query delivers a new result.
+  useEffect(() => {
+    if (error || !data?.policeCaseInfo) {
+      return
+    }
+
+    onPoliceCaseInfoLoaded(data.policeCaseInfo)
+    // The callback is left out on purpose. The parent passes a new one on
+    // every render, and it fills in an empty place, date or subtypes, so
+    // listing it would refill a field as soon as the prosecutor clears it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, error])
 
   const policeCaseInfo = useMemo(() => {
     if (!data || !data.policeCaseInfo) {

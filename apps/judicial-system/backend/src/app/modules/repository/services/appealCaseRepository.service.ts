@@ -1,4 +1,4 @@
-import { Transaction } from 'sequelize'
+import { col, fn, Op, Transaction, where } from 'sequelize'
 
 import {
   Inject,
@@ -9,7 +9,10 @@ import { InjectModel } from '@nestjs/sequelize'
 
 import { type Logger, LOGGER_PROVIDER } from '@judicial/logging'
 
-import { AppealCaseType } from '@judicial/judicial-system/types'
+import {
+  AppealCaseState,
+  AppealCaseType,
+} from '@judicial/judicial-system/types'
 
 import { AppealCase } from '../models/appealCase.model'
 import {
@@ -103,6 +106,45 @@ export class AppealCaseRepositoryService {
       this.logger.error(`Error finding the verdict appeal of case ${caseId}:`, {
         error,
       })
+
+      throw error
+    }
+  }
+
+  // The verdict appeals still before the court of appeals that carry one of
+  // the given court of appeals case numbers. Nothing keeps a case number to
+  // one appeal, so a number can come back more than once.
+  async findOpenVerdictAppealsByAppealCaseNumbers(
+    appealCaseNumbers: string[],
+    options: { transaction: Transaction },
+  ): Promise<AppealCase[]> {
+    if (appealCaseNumbers.length === 0) {
+      return []
+    }
+
+    try {
+      this.logger.debug(
+        `Finding open verdict appeals among ${appealCaseNumbers.length} appeal case numbers`,
+      )
+
+      return await this.appealCaseModel.findAll({
+        where: {
+          appealType: AppealCaseType.VERDICT,
+          appealState: {
+            [Op.notIn]: [AppealCaseState.COMPLETED, AppealCaseState.WITHDRAWN],
+          },
+          // Nothing trims the number when it is saved
+          [Op.and]: where(fn('TRIM', col('appeal_case_number')), {
+            [Op.in]: appealCaseNumbers,
+          }),
+        },
+        transaction: options.transaction,
+      })
+    } catch (error) {
+      this.logger.error(
+        'Error finding open verdict appeals by appeal case number:',
+        { error },
+      )
 
       throw error
     }
