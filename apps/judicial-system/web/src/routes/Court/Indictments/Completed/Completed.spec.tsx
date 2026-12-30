@@ -111,4 +111,40 @@ describe('Court Indictments Completed', () => {
       ).toBeInTheDocument()
     })
   })
+
+  describe('the appeal process section', () => {
+    const appealedCase: WorkingCase = {
+      ...completedCase,
+      verdictAppealCase: {
+        id: 'verdict_appeal_case_id',
+        appealState: AppealCaseState.RECEIVED,
+        sentAppealSummonses: [
+          {
+            id: 'summons_id',
+            sentToCourtOfAppealsDate: new Date().toISOString(),
+          },
+        ],
+      },
+    }
+
+    it('shows the district court the appeal process', async () => {
+      renderCompleted(appealedCase, [Feature.INDICTMENT_APPEAL])
+
+      expect(
+        await screen.findByRole('heading', { name: 'Áfrýjunarferli' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: 'Bæta við gögnum' }),
+      ).toBeInTheDocument()
+    })
+
+    it('is hidden while the feature is hidden', async () => {
+      renderCompleted(appealedCase)
+
+      await screen.findAllByText('Gervi Sakborningur')
+      expect(
+        screen.queryByRole('heading', { name: 'Áfrýjunarferli' }),
+      ).not.toBeInTheDocument()
+    })
+  })
 })
