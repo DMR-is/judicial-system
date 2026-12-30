@@ -57,6 +57,7 @@ import {
   getOverviewHeader,
   getRulingDocuments,
   getVerdictServiceDate,
+  shouldShowDistrictServiceCertificate,
 } from './IndictmentOverview.logic'
 
 const IndictmentOverview = () => {
@@ -312,8 +313,11 @@ const IndictmentOverview = () => {
           <RenderFiles onOpenFile={onOpen} caseFiles={rulingDocuments.files} />
           {workingCase.defendants?.map((defendant) => {
             if (
-              !defendant.verdict?.serviceDate ||
-              !defendant.verdict?.externalPoliceDocumentId
+              !shouldShowDistrictServiceCertificate(
+                workingCase,
+                defendant,
+                isIndictmentAppealEnabled,
+              )
             ) {
               return null
             }

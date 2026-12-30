@@ -377,6 +377,35 @@ describe('Prison IndictmentOverview', () => {
         ),
       ).toBeInTheDocument()
     })
+
+    it('lists the district court service certificate only for a co-defendant enforced on that verdict', async () => {
+      const servedVerdict = {
+        id: 'verdict_id',
+        serviceDate: districtServiceDate,
+        externalPoliceDocumentId: 'police_document_id',
+      }
+
+      renderOverview(
+        appealedCase({
+          defendants: [
+            appellant({ verdict: servedVerdict }),
+            appellant({
+              id: 'co_defendant_id',
+              name: 'Defendant Two',
+              verdict: servedVerdict,
+              appealVerdicts: [],
+            }),
+          ],
+        }),
+      )
+
+      expect(
+        await screen.findByText('Birtingarvottorð Defendant Two.pdf'),
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByText('Birtingarvottorð Jón Sigurður Jónsson.pdf'),
+      ).toBeNull()
+    })
   })
 
   // Features not loaded yet read as hidden. The page must not head itself with

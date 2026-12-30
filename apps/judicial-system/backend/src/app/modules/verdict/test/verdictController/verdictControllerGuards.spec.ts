@@ -11,6 +11,7 @@ import {
   CaseWriteGuard,
 } from '../../../case'
 import { DefendantExistsGuard } from '../../../defendant'
+import { DistrictVerdictServiceCertificateGuard } from '../../guards/districtVerdictServiceCertificate.guard'
 import { VerdictExistsGuard } from '../../guards/verdictExists.guard'
 import { VerdictController } from '../../verdict.controller'
 
@@ -60,6 +61,7 @@ describe('VerdictController - getServiceCertificatePdf', () => {
       CaseTypeGuard,
       CaseReadGuard,
       DefendantExistsGuard,
+      DistrictVerdictServiceCertificateGuard,
       VerdictExistsGuard,
       CaseCompletedGuard,
     ],

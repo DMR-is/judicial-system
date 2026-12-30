@@ -1,4 +1,4 @@
-import { AppealCaseState } from './appealCase'
+import { AppealCaseRulingDecision, AppealCaseState } from './appealCase'
 import { AppealEventType } from './eventLog'
 import { prosecutionRoles } from './user'
 
@@ -218,12 +218,23 @@ export const isAcquittedOnVerdictInEffect = ({
 // court of appeals ruled stays on the district court verdict, even if they are
 // party to the appeal. Where either date is missing the send cannot be placed
 // before the ruling, and the verdict that counts now decides.
+//
+// An appeal the court of appeals dismissed from itself, or that was
+// discontinued, ended without that court ruling on the district court
+// verdict. That verdict stands, and is the one a party to the appeal is
+// enforced on whenever they were sent.
 export type EnforcedVerdict = 'DISTRICT_COURT' | 'COURT_OF_APPEALS'
+
+const rulingDecisionsLeavingDistrictVerdict: string[] = [
+  AppealCaseRulingDecision.DISMISSED_FROM_COURT_OF_APPEAL,
+  AppealCaseRulingDecision.DISCONTINUED,
+]
 
 export const getEnforcedVerdict = (
   verdictAppealCase:
     | (NonNullable<Parameters<typeof isAppealVerdictInEffect>[0]> & {
         appealRulingDate?: Date | string | null
+        appealRulingDecision?: string | null
       })
     | null
     | undefined,
@@ -238,6 +249,15 @@ export const getEnforcedVerdict = (
   }
 
   if (!isAppealVerdictInEffect(verdictAppealCase, defendant.id)) {
+    return 'DISTRICT_COURT'
+  }
+
+  const appealRulingDecision = verdictAppealCase?.appealRulingDecision
+
+  if (
+    appealRulingDecision &&
+    rulingDecisionsLeavingDistrictVerdict.includes(appealRulingDecision)
+  ) {
     return 'DISTRICT_COURT'
   }
 

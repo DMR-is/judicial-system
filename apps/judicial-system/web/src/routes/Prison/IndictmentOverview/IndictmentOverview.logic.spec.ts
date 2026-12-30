@@ -12,6 +12,7 @@ import {
   getOverviewHeader,
   getRulingDocuments,
   getVerdictServiceDate,
+  shouldShowDistrictServiceCertificate,
 } from './IndictmentOverview.logic'
 
 type VerdictAppealCase = NonNullable<WorkingCase['verdictAppealCase']>
@@ -155,6 +156,60 @@ describe('getVerdictServiceDate', () => {
         false,
       ),
     ).toBe(districtServiceDate)
+  })
+})
+
+describe('shouldShowDistrictServiceCertificate', () => {
+  // Sent to the prison administration after the Court of Appeals ruled.
+  const sentDefendant = (id: string, externalPoliceDocumentId = 'document') => ({
+    id,
+    isSentToPrisonAdmin: true,
+    sentToPrisonAdminDate: '2026-05-20T10:00:00.000Z',
+    verdict: {
+      id: `${id}-verdict`,
+      serviceDate: districtServiceDate,
+      externalPoliceDocumentId,
+    },
+  })
+
+  it("is hidden for a defendant enforced on the Court of Appeals' verdict", () => {
+    expect(
+      shouldShowDistrictServiceCertificate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        sentDefendant('appellant'),
+        true,
+      ),
+    ).toBe(false)
+  })
+
+  it('is shown for a co-defendant enforced on the district court verdict', () => {
+    expect(
+      shouldShowDistrictServiceCertificate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        sentDefendant('co-defendant'),
+        true,
+      ),
+    ).toBe(true)
+  })
+
+  it('is shown while verdict appeals are hidden', () => {
+    expect(
+      shouldShowDistrictServiceCertificate(
+        withVerdictAppeal(AppealCaseState.COMPLETED),
+        sentDefendant('appellant'),
+        false,
+      ),
+    ).toBe(true)
+  })
+
+  it('is hidden while the police have no served verdict document', () => {
+    expect(
+      shouldShowDistrictServiceCertificate(
+        {},
+        sentDefendant('co-defendant', ''),
+        true,
+      ),
+    ).toBe(false)
   })
 })
 
