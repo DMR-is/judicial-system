@@ -17,6 +17,7 @@ import {
   isRequestCase,
   isRequestCaseState,
   isRequestCaseTransition,
+  isVerdictAppealOpen,
   RequestCaseState,
   RequestCaseTransition,
   User,
@@ -295,6 +296,12 @@ const indictmentCaseStateMachine: Map<
         ) {
           throw new ForbiddenException(
             'Cannot reopen a case with an active appeal',
+          )
+        }
+
+        if (isVerdictAppealOpen(theCase.verdictAppealCase)) {
+          throw new ForbiddenException(
+            'Cannot reopen a case with an active verdict appeal',
           )
         }
 

@@ -4,6 +4,7 @@ import {
   findFiledAppealStatementEvent,
   hasFiledAppealStatement,
   isPublicProsecutionUser,
+  isVerdictAppealOpen,
   PROSECUTION_APPEAL_STATEMENT_PARTY,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
@@ -11,7 +12,6 @@ import type {
   AppealCase,
   User,
 } from '@judicial/judicial-system-web/src/graphql/schema'
-import { isVerdictAppealOpen } from '@judicial/judicial-system-web/src/routes/Defender/IndictmentCase/verdictAppealActions.logic'
 
 import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'

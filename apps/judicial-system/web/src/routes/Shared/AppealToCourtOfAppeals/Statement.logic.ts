@@ -2,14 +2,12 @@ import {
   findAppealStatementDeadline,
   hasFiledAppealStatement,
   isPublicProsecutionUser,
+  isVerdictAppealOpen,
 } from '@judicial/judicial-system/types'
 import type { WorkingCase } from '@judicial/judicial-system-web/src/components'
 import { canProsecutorFileVerdictStatement } from '@judicial/judicial-system-web/src/components/Cards/VerdictTimelineCard/prosecutionVerdictAppealStatement.logic'
 import type { User } from '@judicial/judicial-system-web/src/graphql/schema'
-import {
-  canDefenderFileVerdictStatementOf,
-  isVerdictAppealOpen,
-} from '@judicial/judicial-system-web/src/routes/Defender/IndictmentCase/verdictAppealActions.logic'
+import { canDefenderFileVerdictStatementOf } from '@judicial/judicial-system-web/src/routes/Defender/IndictmentCase/verdictAppealActions.logic'
 import {
   type DefenceUserPartyIds,
   getDefenceUserAppealConfirmedPartyIds,
