@@ -37,6 +37,7 @@ import {
   formatAppealSummonsFileName,
   formatAppealSummonsSentToCourtOfAppealsTooltip,
   getAppealAppointmentLetters,
+  getAppealSummonsConfirmedBy,
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
   getAppealSummonsServiceCertificateRows,
@@ -195,7 +196,11 @@ const VerdictAppealFiles: FC = () => {
             appealSummonses: prev.verdictAppealCase.appealSummonses?.map(
               (summons) =>
                 summons.id === confirmed.id
-                  ? { ...summons, confirmedDate: confirmed.confirmedDate }
+                  ? {
+                      ...summons,
+                      confirmedDate: confirmed.confirmedDate,
+                      confirmedBy: confirmed.confirmedBy,
+                    }
                   : summons,
             ),
           }
@@ -373,7 +378,12 @@ const VerdictAppealFiles: FC = () => {
                     menuAriaLabel={`Valmynd fyrir ${fileName}`}
                     meta={
                       confirmedLabel ? (
-                        <Text whiteSpace="nowrap">{confirmedLabel}</Text>
+                        <>
+                          <Text whiteSpace="nowrap">{confirmedLabel}</Text>
+                          <Text whiteSpace="nowrap" variant="small">
+                            {getAppealSummonsConfirmedBy(summons)}
+                          </Text>
+                        </>
                       ) : undefined
                     }
                     action={

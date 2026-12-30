@@ -325,6 +325,10 @@ query Case($input: CaseQueryInput!) {
         id
         created
         confirmedDate
+        confirmedBy {
+          id
+          name
+        }
         sentToCourtOfAppealsDate
         defendants {
           id
@@ -348,6 +352,10 @@ query Case($input: CaseQueryInput!) {
         id
         created
         confirmedDate
+        confirmedBy {
+          id
+          name
+        }
         sentToCourtOfAppealsDate
         defendants {
           id

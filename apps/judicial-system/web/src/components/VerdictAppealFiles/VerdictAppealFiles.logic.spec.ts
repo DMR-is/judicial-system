@@ -28,6 +28,7 @@ import {
   formatAppealSummonsFileName,
   formatAppealSummonsSentToCourtOfAppealsTooltip,
   getAppealAppointmentLetters,
+  getAppealSummonsConfirmedBy,
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
   getAppealSummonsServiceBanners,
@@ -882,6 +883,29 @@ describe('canConfirmAppealSummonsRow', () => {
         publicProsecutorUser(),
       ),
     ).toBe(false)
+  })
+})
+
+describe('getAppealSummonsConfirmedBy', () => {
+  const confirmedDate = '2026-06-05T09:15:00.000Z'
+
+  it('names the confirming prosecutor by initials', () => {
+    expect(
+      getAppealSummonsConfirmedBy({
+        confirmedDate,
+        confirmedBy: { id: 'user_id', name: 'Prosecutor Confirming One' },
+      }),
+    ).toBe('Saksóknari (PO) staðfesti')
+  })
+
+  it('falls back to the role when the prosecutor is not known', () => {
+    expect(getAppealSummonsConfirmedBy({ confirmedDate })).toBe(
+      'Saksóknari staðfesti',
+    )
+  })
+
+  it('says nothing for a draft', () => {
+    expect(getAppealSummonsConfirmedBy({})).toBeUndefined()
   })
 })
 

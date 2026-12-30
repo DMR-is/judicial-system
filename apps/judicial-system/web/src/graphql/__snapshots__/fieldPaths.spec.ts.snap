@@ -743,6 +743,8 @@ Array [
   "case.verdictAppealCase.appealRulingDecision",
   "case.verdictAppealCase.appealRulingType",
   "case.verdictAppealCase.appealState",
+  "case.verdictAppealCase.appealSummonses.confirmedBy.id",
+  "case.verdictAppealCase.appealSummonses.confirmedBy.name",
   "case.verdictAppealCase.appealSummonses.confirmedDate",
   "case.verdictAppealCase.appealSummonses.created",
   "case.verdictAppealCase.appealSummonses.defendants.appellantSide",
@@ -768,6 +770,8 @@ Array [
   "case.verdictAppealCase.courtSessions.sessionDate",
   "case.verdictAppealCase.courtSessions.sessionType",
   "case.verdictAppealCase.id",
+  "case.verdictAppealCase.sentAppealSummonses.confirmedBy.id",
+  "case.verdictAppealCase.sentAppealSummonses.confirmedBy.name",
   "case.verdictAppealCase.sentAppealSummonses.confirmedDate",
   "case.verdictAppealCase.sentAppealSummonses.created",
   "case.verdictAppealCase.sentAppealSummonses.defendants.appellantSide",
@@ -888,6 +892,8 @@ Array [
 
 exports[`GraphQL operations select these field paths ConfirmAppealSummons 1`] = `
 Array [
+  "confirmAppealSummons.confirmedBy.id",
+  "confirmAppealSummons.confirmedBy.name",
   "confirmAppealSummons.confirmedDate",
   "confirmAppealSummons.id",
 ]
