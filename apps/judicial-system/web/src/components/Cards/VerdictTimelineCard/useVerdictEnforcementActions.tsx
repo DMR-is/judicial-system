@@ -3,6 +3,7 @@ import { useContext, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 
 import { Box } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import { core } from '@judicial/judicial-system-web/messages'
 import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
 import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
@@ -167,7 +168,8 @@ const useVerdictEnforcementActions = (
           title: `${isMarkedAsAppealed ? 'Afskrá' : 'Skrá'} áfrýjun dómfellda`,
           onClick: () => {
             if (!isMarkedAsAppealed) {
-              setSupremeCourtAppealDateInput('')
+              // The field starts on today, the likeliest date to register.
+              setSupremeCourtAppealDateInput(formatDate(new Date()) ?? '')
               setModalVisible('REGISTER_SUPREME_COURT_APPEAL')
               return
             }
