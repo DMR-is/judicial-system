@@ -15,6 +15,7 @@ import {
   type InstitutionUser,
   isCourtOfAppealsUser,
   isDefenceUser,
+  isDistrictCourtUser,
   isProsecutionUser,
   isPublicProsecutionOfficeUser,
   isPublicProsecutionUser,
@@ -298,6 +299,19 @@ export const getVerdictAppealFileGroups = (
   return groups
 }
 
+// The case's files of a category the predicate accepts that belong to the
+// appeal as a whole rather than to the appeal of a ruling order, oldest first.
+const getAppealWideCaseFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles'>,
+  isCategory: (category?: CaseFileCategory | null) => boolean,
+): CaseFile[] =>
+  (workingCase.caseFiles ?? [])
+    .filter(
+      (file) =>
+        isCategory(file.category) && (file.rulingFileId ?? null) === null,
+    )
+    .sort(byCreatedAsc)
+
 /**
  * The files the public prosecution office sends for the appeal as a whole,
  * oldest first. They name no party, so they are listed apart from the party
@@ -320,15 +334,36 @@ export const getProsecutionVerdictAppealCaseFiles = (
     return []
   }
 
-  return (workingCase.caseFiles ?? [])
-    .filter(
-      (file) =>
-        Boolean(
-          file.category &&
-            prosecutionVerdictAppealCaseFileCategories.includes(file.category),
-        ) && (file.rulingFileId ?? null) === null,
-    )
-    .sort(byCreatedAsc)
+  return getAppealWideCaseFiles(workingCase, (category) =>
+    Boolean(
+      category && prosecutionVerdictAppealCaseFileCategories.includes(category),
+    ),
+  )
+}
+
+/**
+ * The files the district court sends for a verdict appeal when the public
+ * prosecution office asks for them, oldest first. Only the district court and
+ * the office, its staff and its prosecutors, are shown them; the backend
+ * withholds them from everyone else.
+ */
+export const getDistrictCourtVerdictAppealCaseFiles = (
+  workingCase: Pick<WorkingCase, 'caseFiles'>,
+  user: User | undefined,
+): CaseFile[] => {
+  if (
+    !isDistrictCourtUser(user) &&
+    !isPublicProsecutionOfficeUser(user) &&
+    !isPublicProsecutionUser(user)
+  ) {
+    return []
+  }
+
+  return getAppealWideCaseFiles(
+    workingCase,
+    (category) =>
+      category === CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE,
+  )
 }
 
 export const getVerdictAppealFileGroupKey = (
@@ -416,7 +451,9 @@ export const showsAppealSummonses = (
     return true
   }
 
-  if (isCourtOfAppealsUser(user)) {
+  // The court of appeals, and the district court once it is asked for the
+  // appeal's files, see a summons only once it has been sent.
+  if (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) {
     return (workingCase.verdictAppealCase?.sentAppealSummonses?.length ?? 0) > 0
   }
 
@@ -427,7 +464,7 @@ export const getAppealSummonsRows = (
   workingCase: Pick<WorkingCase, 'verdictAppealCase'>,
   user: User | undefined,
 ): AppealSummons[] => {
-  if (isCourtOfAppealsUser(user)) {
+  if (isCourtOfAppealsUser(user) || isDistrictCourtUser(user)) {
     return workingCase.verdictAppealCase?.sentAppealSummonses ?? []
   }
 

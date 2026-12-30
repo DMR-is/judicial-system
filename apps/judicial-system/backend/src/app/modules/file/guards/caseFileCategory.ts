@@ -14,6 +14,7 @@ import {
   isPrisonAdminUser,
   isPrisonStaffUser,
   isPublicProsecutionOfficeUser,
+  isPublicProsecutionUser,
   isRequestCase,
   prosecutionVerdictAppealCaseFileCategories,
   User,
@@ -77,16 +78,21 @@ export const canChangeProsecutionVerdictAppealStatementFile = (
 // Once the outcome is released, the parties see it, but not the district
 // court, whose verdict it reviews.
 //
-// The files the district court sends in a verdict appeal are for the staff of
-// the public prosecution office, and nobody else but the district court sees
-// them, whatever the state of the appeal.
+// The files the district court sends in a verdict appeal are for the public
+// prosecution office, whose prosecutor puts the abstract for the court of
+// appeals together from them. Its staff and its prosecutors see them, and
+// nobody else but the district court does, whatever the state of the appeal.
 export const canUserViewCaseFileCategory = (
   user: User | undefined,
   category: CaseFileCategory | null | undefined,
   verdictAppealState: AppealCaseState | null | undefined,
 ): boolean => {
   if (category === CaseFileCategory.DISTRICT_COURT_VERDICT_APPEAL_CASE_FILE) {
-    return isDistrictCourtUser(user) || isPublicProsecutionOfficeUser(user)
+    return (
+      isDistrictCourtUser(user) ||
+      isPublicProsecutionOfficeUser(user) ||
+      isPublicProsecutionUser(user)
+    )
   }
 
   return (
