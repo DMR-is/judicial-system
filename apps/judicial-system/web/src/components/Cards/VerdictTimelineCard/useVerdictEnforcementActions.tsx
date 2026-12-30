@@ -1,28 +1,37 @@
 import type { ReactNode } from 'react'
 import { useContext, useState } from 'react'
+import { AnimatePresence } from 'motion/react'
 
+import { Box } from '@judicial/island-ui/core'
+import { formatDate } from '@judicial/judicial-system/formatters'
 import { core } from '@judicial/judicial-system-web/messages'
 import type { ContextMenuItem } from '@judicial/judicial-system-web/src/components/ContextMenu/ContextMenu'
 import { FormContext } from '@judicial/judicial-system-web/src/components/FormProvider/FormProvider'
+import InputDate from '@judicial/judicial-system-web/src/components/Inputs/InputDate'
 import Modal from '@judicial/judicial-system-web/src/components/Modals/Modal/Modal'
 import {
   CaseIndictmentRulingDecision,
   type Defendant,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 import {
+  formatDateForServer,
   useAppealVerdict,
   useDefendants,
 } from '@judicial/judicial-system-web/src/utils/hooks'
 import useVerdict from '@judicial/judicial-system-web/src/utils/hooks/useVerdict'
 
 import {
+  canUpdateSupremeCourtAppeal,
   isAcquittedByPublicProsecutionOffice,
+  isAppealedToSupremeCourt,
   isAppealVerdictInEffectForDefendant,
+  parseSupremeCourtAppealDate,
 } from './VerdictTimelineCard.logic'
 
 type EnforcementModal =
   | 'REVOKE_SEND_TO_PRISON_ADMIN'
   | 'CLOSE_WITHOUT_ENFORCEMENT'
+  | 'REGISTER_SUPREME_COURT_APPEAL'
 
 interface VerdictEnforcementActions {
   registerInPoliceSystem: ContextMenuItem
@@ -31,7 +40,8 @@ interface VerdictEnforcementActions {
   closeWithoutEnforcement?: ContextMenuItem
   acquittal?: ContextMenuItem
   appealPermission?: ContextMenuItem
-  // The confirmation modals the items above open. Render it beside the card.
+  supremeCourtAppeal?: ContextMenuItem
+  // The modals the items above open. Render it beside the card.
   modal: ReactNode
 }
 
@@ -40,7 +50,8 @@ interface VerdictEnforcementActions {
  * defendant's verdict once it is in force, shared by the district court and
  * Court of Appeals verdict cards: registering it in LÖKE, closing the case
  * without enforcement, revoking it from the prison administration,
- * registering an acquittal and registering a request for leave to appeal.
+ * registering an acquittal, registering a request for leave to appeal and
+ * registering an appeal to the supreme court.
  */
 const useVerdictEnforcementActions = (
   defendant: Defendant,
@@ -50,7 +61,11 @@ const useVerdictEnforcementActions = (
   const { setAndSendDefendantToServer, updateDefendant, isUpdatingDefendant } =
     useDefendants()
   const { setAndSendVerdictToServer } = useVerdict()
-  const { setAndSendAppealVerdictAcquittalToServer } = useAppealVerdict()
+  const {
+    setAndSendAppealVerdictAcquittalToServer,
+    setAndSendAppealVerdictSupremeCourtAppealToServer,
+    isUpdatingSupremeCourtAppeal,
+  } = useAppealVerdict()
 
   const isFine =
     workingCase.indictmentRulingDecision === CaseIndictmentRulingDecision.FINE
@@ -61,6 +76,9 @@ const useVerdictEnforcementActions = (
   )
 
   const [modalVisible, setModalVisible] = useState<EnforcementModal>()
+  // The date as it is typed, dd.mm.yyyy.
+  const [supremeCourtAppealDateInput, setSupremeCourtAppealDateInput] =
+    useState<string>('')
 
   const registerInPoliceSystem: ContextMenuItem = {
     title: defendant.publicProsecutorIsRegisteredInPoliceSystem
@@ -142,8 +160,92 @@ const useVerdictEnforcementActions = (
         }
       : undefined
 
+  const isMarkedAsAppealed = isAppealedToSupremeCourt(defendant)
+
+  const supremeCourtAppeal: ContextMenuItem | undefined =
+    canUpdateSupremeCourtAppeal(workingCase, defendant)
+      ? {
+          title: `${isMarkedAsAppealed ? 'Afskrá' : 'Skrá'} áfrýjun dómfellda`,
+          onClick: () => {
+            if (!isMarkedAsAppealed) {
+              // The field starts on today, the likeliest date to register.
+              setSupremeCourtAppealDateInput(formatDate(new Date()) ?? '')
+              setModalVisible('REGISTER_SUPREME_COURT_APPEAL')
+              return
+            }
+
+            setAndSendAppealVerdictSupremeCourtAppealToServer(
+              {
+                caseId: workingCase.id,
+                defendantId: defendant.id,
+                appealDate: null,
+              },
+              setWorkingCase,
+            )
+          },
+        }
+      : undefined
+
+  const supremeCourtAppealDate = parseSupremeCourtAppealDate(
+    supremeCourtAppealDateInput,
+    new Date(),
+  )
+
+  const registerSupremeCourtAppeal = async () => {
+    if (!supremeCourtAppealDate) {
+      return
+    }
+
+    const registered = await setAndSendAppealVerdictSupremeCourtAppealToServer(
+      {
+        caseId: workingCase.id,
+        defendantId: defendant.id,
+        appealDate: formatDateForServer(supremeCourtAppealDate),
+      },
+      setWorkingCase,
+    )
+
+    if (registered) {
+      setModalVisible(undefined)
+    }
+  }
+
   const modal = (
     <>
+      <AnimatePresence>
+        {modalVisible === 'REGISTER_SUPREME_COURT_APPEAL' && (
+          <Modal
+            title="Skrá áfrýjun dómfellda"
+            text={`Skráðu hvenær ${
+              defendant.name ?? 'dómfelldi'
+            } áfrýjaði dómi Landsréttar til Hæstaréttar.`}
+            buttons={[
+              {
+                text: core.cancel,
+                onClick: () => setModalVisible(undefined),
+                variant: 'ghost',
+              },
+              {
+                text: 'Skrá áfrýjun',
+                onClick: registerSupremeCourtAppeal,
+                isDisabled: !supremeCourtAppealDate,
+                isLoading: isUpdatingSupremeCourtAppeal,
+              },
+            ]}
+            onClose={() => setModalVisible(undefined)}
+          >
+            <Box marginBottom={3}>
+              <InputDate
+                label="Dagsetning áfrýjunar"
+                value={supremeCourtAppealDateInput}
+                onChange={setSupremeCourtAppealDateInput}
+                onBlur={setSupremeCourtAppealDateInput}
+                required
+              />
+            </Box>
+          </Modal>
+        )}
+      </AnimatePresence>
       {modalVisible === 'REVOKE_SEND_TO_PRISON_ADMIN' && (
         <Modal
           title="Afturkalla úr fullnustu"
@@ -230,6 +332,7 @@ const useVerdictEnforcementActions = (
     closeWithoutEnforcement,
     acquittal,
     appealPermission,
+    supremeCourtAppeal,
     modal,
   }
 }

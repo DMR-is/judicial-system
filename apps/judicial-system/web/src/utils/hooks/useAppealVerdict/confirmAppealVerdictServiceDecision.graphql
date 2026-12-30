@@ -12,6 +12,7 @@ mutation ConfirmAppealVerdictServiceDecision(
     serviceDecisionConfirmedDate
     externalPoliceDocumentId
     appealDecision
+    appealDate
     serviceInformationForDefendant
     servedBy
     comment

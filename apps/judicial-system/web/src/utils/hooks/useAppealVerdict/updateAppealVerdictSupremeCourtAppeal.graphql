@@ -1,0 +1,9 @@
+mutation UpdateAppealVerdictSupremeCourtAppeal(
+  $input: UpdateAppealVerdictSupremeCourtAppealInput!
+) {
+  updateAppealVerdictSupremeCourtAppeal(input: $input) {
+    id
+    defendantId
+    appealDate
+  }
+}
