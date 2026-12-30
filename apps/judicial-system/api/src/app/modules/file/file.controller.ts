@@ -34,6 +34,7 @@ import {
   APPEAL_APPOINTMENT_LETTER_ENDPOINTS,
   APPEAL_SUMMONS_ENDPOINTS,
   APPEAL_SUMMONS_PREVIEW_ENDPOINT,
+  APPEAL_SUMMONS_SERVICE_CERTIFICATE_ENDPOINTS,
   APPEAL_VERDICT_SENT_TO_PRISON_ADMIN_ENDPOINTS,
   APPEAL_VERDICT_SERVICE_CERTIFICATE_ENDPOINTS,
   CASE_FILES_RECORD_ENDPOINTS,
@@ -421,6 +422,33 @@ export class FileController {
       AuditedAction.GET_APPEAL_SUMMONS_PDF,
       id,
       `appealSummons/${appealSummonsId}/pdf`,
+      req,
+      res,
+      'pdf',
+    )
+  }
+
+  @Get(APPEAL_SUMMONS_SERVICE_CERTIFICATE_ENDPOINTS)
+  @Header('Content-Type', 'application/pdf')
+  getAppealSummonsServiceCertificatePdf(
+    @Param('id') id: string,
+    @Param('appealSummonsId') appealSummonsId: string,
+    @Param('serviceId') serviceId: string,
+    @CurrentHttpUser() user: User,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<Response> {
+    this.assertVerdictAppealsAvailable()
+
+    this.logger.debug(
+      `Getting the certificate of service ${serviceId} of appeal summons ${appealSummonsId} of case ${id} as a pdf document`,
+    )
+
+    return this.fileService.tryGetFile(
+      user.id,
+      AuditedAction.GET_APPEAL_SUMMONS_SERVICE_CERTIFICATE_PDF,
+      id,
+      `appealSummons/${appealSummonsId}/service/${serviceId}/serviceCertificate`,
       req,
       res,
       'pdf',
