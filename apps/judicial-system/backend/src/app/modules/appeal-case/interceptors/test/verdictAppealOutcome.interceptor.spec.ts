@@ -57,8 +57,9 @@ const nonCourtOfAppealsUsers: [string, unknown][] = [
       institution: { type: InstitutionType.DISTRICT_COURT },
     },
   ],
-  ['a defence user', { role: UserRole.DEFENDER, nationalId }],
 ]
+
+const defenceUser = { role: UserRole.DEFENDER, nationalId }
 
 const courtOfAppealsUsers: [string, unknown][] = [
   UserRole.COURT_OF_APPEALS_JUDGE,
@@ -247,7 +248,32 @@ describe('VerdictAppealOutcomeInterceptor', () => {
     },
   )
 
-  describe.each([...nonCourtOfAppealsUsers, ...courtOfAppealsUsers])(
+  // What the defence is told of a verdict appeal depends on the party, which
+  // is decided where the case is read. Here it gets which appeal it acted on
+  // and where that appeal stands, even once the outcome is released.
+  it.each([
+    [AppealCaseState.READY_TO_COMPLETE, AppealCaseState.RECEIVED],
+    [AppealCaseState.COMPLETED, AppealCaseState.COMPLETED],
+  ])(
+    'tells a defence user only which verdict appeal it is and where it stands when it is %s',
+    async (appealState, presentedState) => {
+      const appealCase = makeAppealCase(AppealCaseType.VERDICT, appealState)
+
+      const result = await intercept(appealCase, defenceUser)
+
+      expect(result).toEqual({
+        id: appealCase.id,
+        appealType: AppealCaseType.VERDICT,
+        appealState: presentedState,
+      })
+    },
+  )
+
+  describe.each([
+    ...nonCourtOfAppealsUsers,
+    ['a defence user', defenceUser] as [string, unknown],
+    ...courtOfAppealsUsers,
+  ])(
     'when the user is %s and the appeal is a ruling appeal',
     (_, currentUser) => {
       it('returns the appeal case untouched', async () => {

@@ -260,10 +260,10 @@ export class LimitedAccessAppealCaseController {
     return result.appealCase
   }
 
-  // The letter is addressed to the advocate, so the one it appoints - and the
-  // one the district court confirmed, which is who holds access to the case -
-  // reads it from the party's appeal section. The party guard keeps a defender
-  // of one of the accused away from what the court sent the other's.
+  // The letter is addressed to the advocate, so the one it appoints reads it
+  // from the party's appeal section. The party guard keeps away a defender of
+  // one of the accused from what the court sent the other's, and an advocate
+  // who only had the case in the district court from the letter altogether.
   @UseGuards(
     LimitedAccessCaseExistsGuard,
     RolesGuard,

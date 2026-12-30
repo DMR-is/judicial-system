@@ -103,16 +103,15 @@ describe.each([
   it('withholds the outcome from a user outside the court of appeals', async () => {
     const result = await intercept(otherUser)
 
+    // What else of the appeal the user is presented with differs by role,
+    // and is the interceptor's own spec to pin.
     expect(result).toMatchObject({
       id: appealCase.id,
-      appealCaseNumber: '2/2024',
       appealState: AppealCaseState.RECEIVED,
-      appealRulingDecision: undefined,
-      appealRulingType: undefined,
-      appealConclusion: undefined,
-      appealRulingModifiedHistory: undefined,
-      appealRulingDate: undefined,
     })
+    expect(Object.keys(outcome).map((field) => result[field])).toEqual(
+      Object.keys(outcome).map(() => undefined),
+    )
   })
 
   it('includes the outcome for a court of appeals user', async () => {

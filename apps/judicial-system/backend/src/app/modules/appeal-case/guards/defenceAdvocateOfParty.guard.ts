@@ -11,8 +11,8 @@ import { isDefenceUser } from '@judicial/judicial-system/types'
 import { CivilClaimant, Defendant } from '../../repository'
 
 /**
- * Lets a defence user at a party's document only when they act for that
- * party.
+ * Lets a defence user at a document the court of appeals wrote for a party
+ * only when the court of appeals has confirmed them for that party.
  *
  * The case read guard before this one has already established that the user
  * is a confirmed defender or spokesperson somewhere on the case; this guard
@@ -20,10 +20,11 @@ import { CivilClaimant, Defendant } from '../../repository'
  * it has put on the request. A defender of one of the accused is not party to
  * what the court sends the other's defender.
  *
- * Who acts for a party is the advocate the district court confirmed, or the
- * appeal advocate the court of appeals confirmed on that same party. Any
- * defender on the case is also let at a civil claimant's document, since the
- * defence answers the claims; a spokesperson is never let at a defendant's.
+ * The advocate the district court confirmed is not enough: one who did not
+ * carry the case on to the court of appeals is not told what that court
+ * produced. Any defender confirmed for the appeal is also let at a civil
+ * claimant's document, since the defence answers the claims; a spokesperson
+ * is never let at a defendant's.
  *
  * Anyone who is not a defence user passes - which of them the route admits is
  * the role rules' business.
@@ -51,15 +52,12 @@ export class DefenceAdvocateOfPartyGuard implements CanActivate {
 
     if (defendant) {
       if (
-        !Defendant.isConfirmedDefenderOfDefendant(user.nationalId, [
-          defendant,
-        ]) &&
         !Defendant.isConfirmedAppealDefenderOfDefendant(user.nationalId, [
           defendant,
         ])
       ) {
         throw new ForbiddenException(
-          `Defender is not confirmed for defendant ${defendant.id}`,
+          `Defender is not confirmed for the appeal of defendant ${defendant.id}`,
         )
       }
 
@@ -68,21 +66,18 @@ export class DefenceAdvocateOfPartyGuard implements CanActivate {
 
     if (
       civilClaimant &&
-      !CivilClaimant.isConfirmedSpokespersonOfCivilClaimant(user.nationalId, [
-        civilClaimant,
-      ]) &&
       !CivilClaimant.isConfirmedAppealSpokespersonOfCivilClaimant(
         user.nationalId,
         [civilClaimant],
       ) &&
       // Without the case's defendants nobody is let through on this ground.
-      !Defendant.isConfirmedDefenderOnCase(
+      !Defendant.isConfirmedAppealDefenderOfDefendant(
         user.nationalId,
         request.case?.defendants,
       )
     ) {
       throw new ForbiddenException(
-        `Advocate is not confirmed for civil claimant ${civilClaimant.id}`,
+        `Advocate is not confirmed for the appeal of civil claimant ${civilClaimant.id}`,
       )
     }
 

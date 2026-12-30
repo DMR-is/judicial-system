@@ -259,8 +259,10 @@ const IndictmentOverview: FC = () => {
       return false
     }
 
-    // District and confirmed appeal defenders keep filed-statement status for
-    // defendants they represent; unrelated defence users stay excluded.
+    // A defender confirmed for the appeal keeps filed-statement status for
+    // the defendants they represent; unrelated defence users stay excluded,
+    // and a defender who only had the case in the district court is not sent
+    // the filing at all.
     if (!canSeeDefendantVerdictServiceInfo(defendant)) {
       return false
     }

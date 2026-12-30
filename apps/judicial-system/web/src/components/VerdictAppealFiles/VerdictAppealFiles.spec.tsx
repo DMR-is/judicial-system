@@ -564,6 +564,7 @@ describe('VerdictAppealFiles', () => {
         defendants: (base.defendants ?? []).map((defendant) => ({
           ...defendant,
           isAppealDefenderConfirmed: true,
+          appealDefenderNationalId: defenderNationalId,
         })),
         verdictAppealCase: {
           id: 'verdict_appeal_id',
@@ -585,9 +586,9 @@ describe('VerdictAppealFiles', () => {
       ).toBeInTheDocument()
     })
 
-    // The letter is addressed to the advocate, so the party's own defender
+    // The letter is addressed to the advocate, so the defender it appoints
     // finds it in their appeal section - and this is the one place they can.
-    it('should offer a defender the letter of their own client', async () => {
+    it('should offer an appeal defender the letter of their own client', async () => {
       renderSection(confirmed([]))
 
       expect(await screen.findByText('Áfrýjunarferli')).toBeInTheDocument()
@@ -603,7 +604,7 @@ describe('VerdictAppealFiles', () => {
         ...other,
         defendants: (other.defendants ?? []).map((defendant) => ({
           ...defendant,
-          defenderNationalId: '2222222222',
+          appealDefenderNationalId: '2222222222',
         })),
       })
 

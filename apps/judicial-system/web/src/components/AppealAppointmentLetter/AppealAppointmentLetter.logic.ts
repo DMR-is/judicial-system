@@ -52,18 +52,14 @@ const letterRow = (
   }
 }
 
-// Whether the defence user with these national ids acts for the defendant:
-// as the defender the district court confirmed, or as the appeal defender
-// the court of appeals confirmed and nobody waived.
-const actsForDefendant = (ownIds: string[], defendant: Defendant): boolean =>
+// Whether the court of appeals has confirmed the defence user with these
+// national ids as the defendant's appeal defender, and nobody waived it.
+const isAppealDefenderOf = (ownIds: string[], defendant: Defendant): boolean =>
   Boolean(
-    (defendant.isDefenderChoiceConfirmed &&
-      defendant.defenderNationalId &&
-      ownIds.includes(defendant.defenderNationalId)) ||
-      (defendant.isAppealDefenderConfirmed &&
-        !defendant.isAppealDefenderWaived &&
-        defendant.appealDefenderNationalId &&
-        ownIds.includes(defendant.appealDefenderNationalId)),
+    defendant.isAppealDefenderConfirmed &&
+      !defendant.isAppealDefenderWaived &&
+      defendant.appealDefenderNationalId &&
+      ownIds.includes(defendant.appealDefenderNationalId),
   )
 
 /**
@@ -73,9 +69,10 @@ const actsForDefendant = (ownIds: string[], defendant: Defendant): boolean =>
  * staff and its prosecutors, who put the letters in the appeal's summary - is
  * copied on it, so they see every letter on the case.
  *
- * A defence user sees the letter of the party they act for - confirmed by the
- * district court or as the appeal advocate the court of appeals confirmed.
- * Every defender on the case also sees every spokesperson's letter, since the
+ * A defence user sees the letter of the party the court of appeals confirmed
+ * them for. An advocate who only had the party's case in the district court is
+ * not shown what the court of appeals produced, the letter included. Every
+ * appeal defender on the case also sees every spokesperson's letter, since the
  * defence answers the civil claims. A defender of one of the accused is not
  * party to what the court sent another accused's defender, and a spokesperson
  * sees only their own letter. Nobody else is offered it.
@@ -104,20 +101,16 @@ export const canViewAppealAppointmentLetter = (
   const { defendant, civilClaimant } = party
 
   if (defendant) {
-    return actsForDefendant(ownIds, defendant)
+    return isAppealDefenderOf(ownIds, defendant)
   }
 
   if (civilClaimant) {
     return Boolean(
-      (civilClaimant.hasSpokesperson &&
-        civilClaimant.isSpokespersonConfirmed &&
-        civilClaimant.spokespersonNationalId &&
-        ownIds.includes(civilClaimant.spokespersonNationalId)) ||
-        (civilClaimant.hasAppealSpokesperson !== false &&
-          civilClaimant.isAppealSpokespersonConfirmed &&
-          civilClaimant.appealSpokespersonNationalId &&
-          ownIds.includes(civilClaimant.appealSpokespersonNationalId)) ||
-        (defendants ?? []).some((onCase) => actsForDefendant(ownIds, onCase)),
+      (civilClaimant.hasAppealSpokesperson !== false &&
+        civilClaimant.isAppealSpokespersonConfirmed &&
+        civilClaimant.appealSpokespersonNationalId &&
+        ownIds.includes(civilClaimant.appealSpokespersonNationalId)) ||
+        (defendants ?? []).some((onCase) => isAppealDefenderOf(ownIds, onCase)),
     )
   }
 
