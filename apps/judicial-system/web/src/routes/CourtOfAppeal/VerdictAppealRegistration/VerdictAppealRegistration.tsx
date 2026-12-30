@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
 import { Box, Button, Select, Text } from '@judicial/island-ui/core'
+import { theme } from '@judicial/island-ui/theme'
 import {
   COURT_OF_APPEAL_VERDICT_APPEAL_DEFENDER_ROUTE,
   COURT_OF_APPEAL_VERDICT_APPEAL_OVERVIEW_ROUTE,
@@ -214,6 +215,9 @@ const VerdictAppealRegistration = () => {
                     <ExpandingList
                       items={seats}
                       getKey={({ key }) => key}
+                      gap={theme.spacing[2]}
+                      hasContentBefore
+                      hasContentAfter
                       renderItem={({ key, judge }, seat) => (
                         <Box display="flex" alignItems="center" columnGap={2}>
                           <Box flexGrow={1}>

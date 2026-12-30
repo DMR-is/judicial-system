@@ -1,15 +1,11 @@
 import type { FC, PropsWithChildren } from 'react'
-import { useEffect, useRef } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 
 import { Box, Text } from '@judicial/island-ui/core'
-import * as styles from '@judicial/judicial-system-web/src/components/Cards/IconCard/IconCard.css'
+import { theme } from '@judicial/island-ui/theme'
+import ExpandingList from '@judicial/judicial-system-web/src/components/Motion/ExpandingList'
 import FadeSwap from '@judicial/judicial-system-web/src/components/Motion/FadeSwap'
 
-import {
-  getEnteringItemStaggerIndices,
-  getVerdictTimelineItemKey,
-} from './VerdictTimelineBody.logic'
+import { getVerdictTimelineItemKey } from './VerdictTimelineBody.logic'
 
 export type VerdictTimelineItemTone = 'default' | 'critical'
 
@@ -21,6 +17,10 @@ export interface VerdictTimelineItem {
   text: string
   tone?: VerdictTimelineItemTone
 }
+
+// The gap between the rows of the body, which the list has to be told so an
+// opening or closing bullet can cancel it.
+const ROW_GAP = 2
 
 interface Props {
   // The line above the bullets. Left out by cards that title themselves, such
@@ -35,72 +35,44 @@ interface Props {
  * with the kind of ruling and adds date pickers below the list, and the defence
  * card, which fills it with the defendant name and adds nothing.
  *
- * Items appearing after the first render animate in one after another, so a
- * newly registered date visibly lands in the list - whether it is appended or
- * takes the place of another item, as the appeal bullet does the stance bullet.
- * Which items those are is decided by getEnteringItemStaggerIndices. An item
- * with an id that changes its text swaps it in place instead.
+ * The bullets are an ExpandingList, so a newly registered date visibly lands
+ * in the list - whether it is appended or takes the place of another item, as
+ * the appeal bullet does the stance bullet - and the card keeps its height or
+ * changes it smoothly. An item with an id that changes its text swaps it in
+ * place instead.
  */
 const VerdictTimelineBody: FC<PropsWithChildren<Props>> = (props) => {
   const { eyebrow, items, children } = props
 
-  // The items shown by the previous render, or null before the first one.
-  const previousKeysRef = useRef<ReadonlySet<string> | null>(null)
-
-  useEffect(() => {
-    previousKeysRef.current = new Set(items.map(getVerdictTimelineItemKey))
-  })
-
-  const staggerIndices = getEnteringItemStaggerIndices(
-    previousKeysRef.current,
-    items,
-  )
-
   return (
-    <Box className={styles.container}>
+    <Box
+      display="flex"
+      flexDirection="column"
+      rowGap={ROW_GAP}
+      background="blue100"
+      borderRadius="large"
+    >
       {eyebrow && <Text variant="eyebrow">{eyebrow}</Text>}
-      <AnimatePresence initial={false}>
-        {items.map((item, index) => {
-          const staggerIndex = staggerIndices[index]
-          const isNewItem = staggerIndex !== undefined
+      <ExpandingList
+        items={items}
+        getKey={getVerdictTimelineItemKey}
+        gap={theme.spacing[ROW_GAP]}
+        hasContentBefore={Boolean(eyebrow)}
+        hasContentAfter={Boolean(children)}
+        renderItem={(item) => {
           const bullet = (
             <Text color={item.tone === 'critical' ? 'red600' : undefined}>
               {`• ${item.text}`}
             </Text>
           )
 
-          return (
-            <motion.div
-              key={getVerdictTimelineItemKey(item)}
-              initial={
-                isNewItem
-                  ? {
-                      opacity: 0,
-                      y: 20,
-                      height: 0,
-                    }
-                  : false
-              }
-              animate={{
-                opacity: 1,
-                y: 0,
-                height: 'auto',
-              }}
-              exit={{ opacity: 0, y: 20, height: 0 }}
-              transition={{
-                delay: isNewItem ? staggerIndex * 0.2 : 0,
-                duration: 0.3,
-              }}
-            >
-              {item.id ? (
-                <FadeSwap swapKey={item.text}>{bullet}</FadeSwap>
-              ) : (
-                bullet
-              )}
-            </motion.div>
+          return item.id ? (
+            <FadeSwap swapKey={item.text}>{bullet}</FadeSwap>
+          ) : (
+            bullet
           )
-        })}
-      </AnimatePresence>
+        }}
+      />
       {children}
     </Box>
   )
