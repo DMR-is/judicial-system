@@ -12,14 +12,13 @@ import {
   canConfirmVerdictAppeal,
   getConfirmableVerdictAppealRulingFile,
   getVerdictAppealConfirmationTarget,
-  getVerdictAppealRulingDateMinDate,
   getVerdictAppealRulingDecisionLabel,
   getVerdictAppealRulingFiles,
   getVerdictAppealSummaryStage,
+  isCompleteVerdictAppealRulingDate,
   isSameVerdictAppealConfirmationTarget,
   isSameVerdictAppealRulingDate,
   isVerdictAppealOutcomeShown,
-  isVerdictAppealRulingDateInRange,
   isVerdictAppealSentToCourtOfAppeals,
 } from './VerdictAppealSummary.logic'
 
@@ -311,63 +310,19 @@ describe('isSameVerdictAppealRulingDate', () => {
   })
 })
 
-describe('getVerdictAppealRulingDateMinDate', () => {
-  it('is the start of the day of the verdict', () => {
-    expect(
-      getVerdictAppealRulingDateMinDate({
-        rulingDate: new Date(2026, 4, 20, 14, 30).toISOString(),
-        created: new Date(2026, 0, 2).toISOString(),
-      }),
-    ).toEqual(new Date(2026, 4, 20))
-  })
-
-  it('falls back to the day the case was created', () => {
-    expect(
-      getVerdictAppealRulingDateMinDate({
-        rulingDate: null,
-        created: new Date(2026, 0, 2, 9, 0).toISOString(),
-      }),
-    ).toEqual(new Date(2026, 0, 2))
-  })
-
-  it('is undefined without either', () => {
-    expect(
-      getVerdictAppealRulingDateMinDate({ rulingDate: null, created: '' }),
-    ).toBeUndefined()
-  })
-})
-
-describe('isVerdictAppealRulingDateInRange', () => {
-  const now = new Date()
-  const startOfToday = new Date(now)
-  startOfToday.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(startOfToday)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const minDate = new Date(startOfToday)
-  minDate.setDate(minDate.getDate() - 30)
-  const dayBeforeMin = new Date(minDate)
-  dayBeforeMin.setDate(dayBeforeMin.getDate() - 1)
-
+describe('isCompleteVerdictAppealRulingDate', () => {
   it.each([
-    ['today', startOfToday],
-    ['the earliest day', minDate],
+    ['a day long past', new Date(1999, 0, 1)],
+    ['a day far in the future', new Date(2100, 11, 31)],
   ])('accepts %s', (_, date) => {
-    expect(isVerdictAppealRulingDateInRange(date, minDate, now)).toBe(true)
+    expect(isCompleteVerdictAppealRulingDate(date)).toBe(true)
   })
 
   it.each([
-    ['tomorrow', tomorrow],
-    ['the day before the earliest day', dayBeforeMin],
     ['a half-typed year', new Date(202, 10, 25)],
     ['an invalid date', new Date('not a date')],
   ])('refuses %s', (_, date) => {
-    expect(isVerdictAppealRulingDateInRange(date, minDate, now)).toBe(false)
-  })
-
-  it('refuses every date without a lower bound', () => {
-    expect(isVerdictAppealRulingDateInRange(startOfToday, undefined, now)).toBe(
-      false,
-    )
+    expect(isCompleteVerdictAppealRulingDate(date)).toBe(false)
   })
 })
 

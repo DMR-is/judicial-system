@@ -33,7 +33,7 @@ jest.mock(
 // What the picker reports, chosen by the test. A date typed into the real
 // picker is reported on the calendar closing, which jsdom does not do, so
 // the picker is replaced by buttons that report the dates a user can reach
-// by typing, along with what the picker shows and is limited to.
+// by typing, along with what the picker shows and any limits it is given.
 let mockReportedDates: {
   label: string
   date: Date | undefined
@@ -104,7 +104,6 @@ const storedDate = new Date(2026, 5, 10).toISOString()
 const theCase = {
   ...mockCase(CaseType.INDICTMENT),
   id: 'case-id',
-  rulingDate: new Date(2026, 4, 20, 13, 0).toISOString(),
   verdictAppealCase: {
     id: 'verdict-appeal',
     appealType: AppealCaseType.VERDICT,
@@ -154,34 +153,23 @@ describe('VerdictAppealRulingDate', () => {
   beforeEach(() => {
     mockUpdateAppealCase.mockReset()
     mockPickerMounts = 0
-    const tomorrow = startOfToday()
-    tomorrow.setDate(tomorrow.getDate() + 1)
-
     mockReportedDates = [
       { label: 'today', date: startOfToday(), valid: true },
-      { label: 'verdict day', date: new Date(2026, 4, 20), valid: true },
+      { label: 'another day', date: new Date(2026, 4, 20), valid: true },
       { label: 'stored day', date: new Date(storedDate), valid: true },
-      { label: 'tomorrow', date: tomorrow, valid: true },
       { label: 'half typed', date: new Date(202, 10, 25), valid: true },
-      {
-        label: 'before the verdict',
-        date: new Date(2026, 4, 19),
-        valid: true,
-      },
       { label: 'empty', date: undefined, valid: false },
     ]
   })
 
-  it('limits the picker to the days from the verdict to today', () => {
+  it('leaves the calendar open for every date', () => {
     renderSection()
 
-    expect(screen.getByTestId('minDate')).toHaveTextContent(
-      new Date(2026, 4, 20).toISOString(),
-    )
-    expect(screen.getByTestId('maxDate')).toHaveTextContent('set')
+    expect(screen.getByTestId('minDate')).toBeEmptyDOMElement()
+    expect(screen.getByTestId('maxDate')).toBeEmptyDOMElement()
   })
 
-  it('stores a date in range and shows it once the server has it', async () => {
+  it('stores a date and shows it once the server has it', async () => {
     const today = formatDateForServer(startOfToday())
     mockUpdateAppealCase.mockResolvedValue({
       id: 'verdict-appeal',
@@ -201,7 +189,7 @@ describe('VerdictAppealRulingDate', () => {
     )
   })
 
-  it.each(['tomorrow', 'half typed', 'before the verdict', 'empty'])(
+  it.each(['half typed', 'empty'])(
     'neither saves nor shows a date that is %s',
     async (label) => {
       renderSection()
@@ -264,7 +252,7 @@ describe('VerdictAppealRulingDate', () => {
 
   describe('overlapping saves', () => {
     const today = formatDateForServer(startOfToday())
-    const verdictDay = formatDateForServer(new Date(2026, 4, 20))
+    const anotherDay = formatDateForServer(new Date(2026, 4, 20))
 
     const pickBoth = async () => {
       const first = deferredSave()
@@ -274,7 +262,7 @@ describe('VerdictAppealRulingDate', () => {
         .mockImplementationOnce(() => second.promise)
       renderSection()
 
-      await userEvent.click(screen.getByRole('button', { name: 'verdict day' }))
+      await userEvent.click(screen.getByRole('button', { name: 'another day' }))
       await userEvent.click(screen.getByRole('button', { name: 'today' }))
       expect(mockUpdateAppealCase).toHaveBeenCalledTimes(2)
 
@@ -288,7 +276,7 @@ describe('VerdictAppealRulingDate', () => {
         second.resolve({ id: 'verdict-appeal', appealRulingDate: today }),
       )
       await act(async () =>
-        first.resolve({ id: 'verdict-appeal', appealRulingDate: verdictDay }),
+        first.resolve({ id: 'verdict-appeal', appealRulingDate: anotherDay }),
       )
 
       expect(screen.getByTestId('shownDate')).toHaveTextContent(today)
@@ -306,7 +294,7 @@ describe('VerdictAppealRulingDate', () => {
       await act(async () =>
         first.resolve({
           id: 'verdict-appeal',
-          appealRulingDate: verdictDay,
+          appealRulingDate: anotherDay,
           appealState: AppealCaseState.RECEIVED,
         }),
       )

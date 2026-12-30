@@ -15,9 +15,8 @@ import { applyAppealCaseUpdate } from '@judicial/judicial-system-web/src/utils/u
 
 import { withReturnedAppealState } from '../VerdictAppealStatus/VerdictAppealStatus.logic'
 import {
-  getVerdictAppealRulingDateMinDate,
+  isCompleteVerdictAppealRulingDate,
   isSameVerdictAppealRulingDate,
-  isVerdictAppealRulingDateInRange,
 } from './VerdictAppealSummary.logic'
 
 /**
@@ -25,9 +24,9 @@ import {
  * the date the stamp on the court's document carries and the one the deadlines
  * that follow are counted from, so it stays editable after the appeal is
  * confirmed; a new date takes the appeal back, and the court confirms it
- * again. Only the court sees it until the appeal is completed and its
- * outcome released: until then everyone else is shown an appeal still in
- * progress.
+ * again. The court can enter any day, so the calendar is not limited. Only
+ * the court sees it until the appeal is completed and its outcome released:
+ * until then everyone else is shown an appeal still in progress.
  *
  * The working case takes a date only once the server has stored it, so the
  * page never offers to confirm with a date that is not on record.
@@ -52,7 +51,6 @@ const VerdictAppealRulingDate: FC = () => {
     return null
   }
 
-  const minDate = getVerdictAppealRulingDateMinDate(workingCase)
   const showStoredDate = () => setPickerKey((key) => key + 1)
 
   const handleChange = async (date: Date | undefined, valid: boolean) => {
@@ -60,7 +58,7 @@ const VerdictAppealRulingDate: FC = () => {
       return
     }
 
-    if (!valid || !date || !isVerdictAppealRulingDateInRange(date, minDate)) {
+    if (!valid || !date || !isCompleteVerdictAppealRulingDate(date)) {
       showStoredDate()
 
       return
@@ -147,8 +145,6 @@ const VerdictAppealRulingDate: FC = () => {
         datepickerLabel="Dagsetning lykta"
         datepickerPlaceholder="Veldu dagsetningu"
         selectedDate={verdictAppealCase?.appealRulingDate}
-        minDate={minDate}
-        maxDate={new Date()}
         onChange={handleChange}
         dateOnly
         required
