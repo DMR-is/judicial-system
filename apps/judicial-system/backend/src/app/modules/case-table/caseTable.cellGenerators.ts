@@ -29,6 +29,8 @@ import {
   getIndictmentVerdictAppealDeadlineStatus,
   getMillisecondsFromDays,
   getPresidingAppealJudge,
+  getStandingVerdictAppealEvents,
+  getVerdictAppellantSide,
   IndictmentCaseReviewDecision,
   IndictmentDecision,
   IndictmentSubtypeMap,
@@ -53,11 +55,9 @@ import {
 
 import {
   currentAppealCourtSession,
-  standingVerdictAppealEvents,
   standingVerdictAppellants,
   type VerdictAppealProgress,
   verdictAppealProgress as getVerdictAppealProgress,
-  verdictAppellantSide,
 } from '../appeal-case'
 import { getLatestAppealVerdict } from '../appeal-verdict/getLatestAppealVerdict'
 import { Case, DateLog, DefendantEventLog, EventLog } from '../repository'
@@ -1008,7 +1008,9 @@ const verdictAppealRulingType: CaseTableCellGenerator<TagValue> = {
 const getVerdictAppealSummary = (
   c: CaseTableRowCase,
 ): { isProsecutionAppeal: boolean; appealDate?: Date } | undefined => {
-  const standingEvents = c.appeal ? standingVerdictAppealEvents(c.appeal) : []
+  const standingEvents = getStandingVerdictAppealEvents(
+    c.appeal?.appealEventLogs,
+  )
   const prosecutionDates: Date[] = []
   const defenceDates: Date[] = []
   let hasProsecutionAppeal = false
@@ -1019,7 +1021,7 @@ const getVerdictAppealSummary = (
       standingEvents.find(
         (eventLog) =>
           eventLog.defendantId === defendant.id &&
-          verdictAppellantSide(eventLog.userRole) === side,
+          getVerdictAppellantSide(eventLog.userRole) === side,
       )
 
     const prosecutionEvent = standingEvent('PROSECUTION')
@@ -1029,7 +1031,7 @@ const getVerdictAppealSummary = (
     const hasProsecutionAppealOnRecord = (c.appeal?.appealEventLogs ?? []).some(
       (eventLog) =>
         eventLog.defendantId === defendant.id &&
-        verdictAppellantSide(eventLog.userRole) === 'PROSECUTION' &&
+        getVerdictAppellantSide(eventLog.userRole) === 'PROSECUTION' &&
         (eventLog.eventType === AppealEventType.APPEALED ||
           eventLog.eventType === AppealEventType.APPEAL_WITHDRAWN),
     )

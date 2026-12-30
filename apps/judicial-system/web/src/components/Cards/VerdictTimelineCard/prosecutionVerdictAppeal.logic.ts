@@ -1,20 +1,11 @@
 import { formatDate } from '@judicial/judicial-system/formatters'
-import { prosecutionRoles } from '@judicial/judicial-system/types'
-import type {
-  AppealCase,
-  AppealEventLog,
-} from '@judicial/judicial-system-web/src/graphql/schema'
-import { AppealEventType } from '@judicial/judicial-system-web/src/graphql/schema'
+import {
+  getStandingVerdictAppealEvents,
+  getVerdictAppellantSide,
+} from '@judicial/judicial-system/types'
+import type { AppealCase } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
-
-// The web's UserRole is the generated GraphQL enum, not the one the shared list
-// is typed with, so the two are compared as the strings they both are - the
-// same way isProsecutionUser does it.
-const prosecutionRoleNames: string[] = prosecutionRoles
-
-const isProsecutionEvent = (eventLog: AppealEventLog): boolean =>
-  Boolean(eventLog.userRole && prosecutionRoleNames.includes(eventLog.userRole))
 
 /**
  * The date the prosecution appealed the verdict regarding one defendant, or
@@ -23,9 +14,7 @@ const isProsecutionEvent = (eventLog: AppealEventLog): boolean =>
  * A verdict appeal has two independent sides per defendant: the defence side is
  * the defendant appealing, the prosecution side is the public prosecution
  * reviewer appealing the verdict regarding them. Only the prosecution side is
- * read here, and for each side the latest APPEALED / APPEAL_WITHDRAWN event
- * decides, so a withdrawal followed by a fresh appeal counts as standing. This
- * mirrors standingVerdictAppellants in the backend.
+ * read here, off the standing appeals the shared rule gives.
  *
  * The event's own timestamp is the appeal date: for the prosecution the review
  * decision is the appeal, so the moment it was registered is when it was filed.
@@ -35,29 +24,12 @@ const isProsecutionEvent = (eventLog: AppealEventLog): boolean =>
 export const getProsecutionVerdictAppealDate = (
   verdictAppealCase: Pick<AppealCase, 'appealEventLogs'> | null | undefined,
   defendantId: string,
-): string | undefined => {
-  let latest: AppealEventLog | undefined
-
-  for (const eventLog of verdictAppealCase?.appealEventLogs ?? []) {
-    if (
-      eventLog.defendantId !== defendantId ||
-      !eventLog.created ||
-      !isProsecutionEvent(eventLog) ||
-      (eventLog.eventType !== AppealEventType.APPEALED &&
-        eventLog.eventType !== AppealEventType.APPEAL_WITHDRAWN)
-    ) {
-      continue
-    }
-
-    if (!latest || eventLog.created > (latest.created ?? '')) {
-      latest = eventLog
-    }
-  }
-
-  return latest?.eventType === AppealEventType.APPEALED
-    ? latest.created ?? undefined
-    : undefined
-}
+): string | undefined =>
+  getStandingVerdictAppealEvents(verdictAppealCase?.appealEventLogs).find(
+    (eventLog) =>
+      eventLog.defendantId === defendantId &&
+      getVerdictAppellantSide(eventLog.userRole) === 'PROSECUTION',
+  )?.created ?? undefined
 
 /**
  * The bullet every card shows once the prosecution has appealed a defendant's
@@ -76,51 +48,4 @@ export const getProsecutionVerdictAppealItem = (
   return appealDate
     ? { text: `Ákæruvaldið áfrýjaði ${formatDate(appealDate)}` }
     : undefined
-}
-
-/**
- * Whether this defendant still has a standing verdict appeal on either side.
- * Used to scope case-level prosecution statement-deadline bullets to cards of
- * defendants who are actually part of the appeal.
- *
- * Mirrors standingVerdictAppellants: each side is judged on its own latest
- * APPEALED / APPEAL_WITHDRAWN event, so a defence withdrawal does not erase a
- * standing prosecution appeal (and vice versa).
- */
-export const defendantHasStandingVerdictAppeal = (
-  verdictAppealCase: Pick<AppealCase, 'appealEventLogs'> | null | undefined,
-  defendantId: string,
-): boolean => {
-  let latestProsecution: AppealEventLog | undefined
-  let latestDefence: AppealEventLog | undefined
-
-  for (const eventLog of verdictAppealCase?.appealEventLogs ?? []) {
-    if (
-      eventLog.defendantId !== defendantId ||
-      !eventLog.created ||
-      (eventLog.eventType !== AppealEventType.APPEALED &&
-        eventLog.eventType !== AppealEventType.APPEAL_WITHDRAWN)
-    ) {
-      continue
-    }
-
-    if (isProsecutionEvent(eventLog)) {
-      if (
-        !latestProsecution ||
-        eventLog.created > (latestProsecution.created ?? '')
-      ) {
-        latestProsecution = eventLog
-      }
-    } else if (
-      !latestDefence ||
-      eventLog.created > (latestDefence.created ?? '')
-    ) {
-      latestDefence = eventLog
-    }
-  }
-
-  return (
-    latestProsecution?.eventType === AppealEventType.APPEALED ||
-    latestDefence?.eventType === AppealEventType.APPEALED
-  )
 }

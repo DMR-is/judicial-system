@@ -236,7 +236,7 @@ export const resolveDefenceParties = (
 
 // The two sides of a verdict appeal and how the standing appellants are read
 // from the appeal event log live in the shared types lib, so the web applies
-// the same rule. These wrap them for the backend models.
+// the same rule.
 export type { VerdictAppellantSide }
 
 export interface VerdictAppellant {
@@ -244,28 +244,17 @@ export interface VerdictAppellant {
   side: VerdictAppellantSide
 }
 
-export const verdictAppellantSide = (
-  userRole: UserRole,
-): VerdictAppellantSide => getVerdictAppellantSide(userRole)
-
-// The appellants of a verdict appeal that currently stand, read from the appeal
-// event log: for each (defendant, side) the latest APPEALED / APPEAL_WITHDRAWN
-// event decides, so a party that withdrew and appealed again while the deadline
-// ran still counts. Events without a defendant are not verdict appeal events.
+// The appellants of a verdict appeal that currently stand, as the shared rule
+// reads them from the appeal event log: who appealed and on which side.
 export const standingVerdictAppellants = (
   appealCase: Pick<AppealCase, 'appealEventLogs'>,
 ): VerdictAppellant[] =>
-  standingVerdictAppealEvents(appealCase).map((eventLog) => ({
-    defendantId: eventLog.defendantId as string,
-    side: verdictAppellantSide(eventLog.userRole),
-  }))
-
-// The APPEALED event behind each standing appellant, for the callers that need
-// more than who appealed - the event's timestamp is when the prosecution filed.
-export const standingVerdictAppealEvents = (
-  appealCase: Pick<AppealCase, 'appealEventLogs'>,
-): AppealEventLog[] =>
-  getStandingVerdictAppealEvents(appealCase.appealEventLogs)
+  getStandingVerdictAppealEvents(appealCase.appealEventLogs).map(
+    (eventLog) => ({
+      defendantId: eventLog.defendantId as string,
+      side: getVerdictAppellantSide(eventLog.userRole),
+    }),
+  )
 
 // How far a verdict appeal has come, as the public prosecution follows it. The
 // stages are read off what each step leaves behind rather than stored, and the

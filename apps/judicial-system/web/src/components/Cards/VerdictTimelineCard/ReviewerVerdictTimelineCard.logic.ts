@@ -2,16 +2,14 @@ import {
   formatDate,
   getVerdictAppealDecision,
 } from '@judicial/judicial-system/formatters'
+import { isStandingVerdictAppellant } from '@judicial/judicial-system/types'
 import type {
   AppealCase,
   Defendant,
 } from '@judicial/judicial-system-web/src/graphql/schema'
 
 import { getOpenAppealStatementDeadlineItem } from './appealStatementDeadlineItem.logic'
-import {
-  defendantHasStandingVerdictAppeal,
-  getProsecutionVerdictAppealItem,
-} from './prosecutionVerdictAppeal.logic'
+import { getProsecutionVerdictAppealItem } from './prosecutionVerdictAppeal.logic'
 import type { VerdictTimelineItem } from './VerdictTimelineBody'
 import { withAppealDefender } from './VerdictTimelineCard.logic'
 
@@ -83,7 +81,10 @@ export const getReviewerVerdictTimelineItems = ({
   // No party ids — that is how prosecution deadlines are stored. Only show on
   // cards for defendants who are part of the standing appeal.
   const defendantIsInAppeal =
-    defendantHasStandingVerdictAppeal(verdictAppealCase, defendant.id) ||
+    isStandingVerdictAppellant(
+      verdictAppealCase?.appealEventLogs,
+      defendant.id,
+    ) ||
     Boolean(defendant.verdict?.appealDate)
 
   if (defendantIsInAppeal) {
