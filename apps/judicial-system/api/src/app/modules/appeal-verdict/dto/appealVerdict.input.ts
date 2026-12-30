@@ -86,3 +86,20 @@ export class UpdateAppealVerdictAcquittalInput {
   @Field(() => Boolean)
   readonly isAcquittedByPublicProsecutionOffice!: boolean
 }
+
+@InputType()
+export class UpdateAppealVerdictSupremeCourtAppealInput {
+  @Allow()
+  @Field(() => ID)
+  readonly caseId!: string
+
+  @Allow()
+  @Field(() => ID)
+  readonly defendantId!: string
+
+  // Null removes the appeal.
+  @Allow()
+  @IsOptional()
+  @Field(() => String, { nullable: true })
+  readonly appealDate?: string | null
+}

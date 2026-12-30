@@ -874,6 +874,17 @@ export class BackendService {
     )
   }
 
+  updateAppealVerdictSupremeCourtAppeal(
+    caseId: string,
+    defendantId: string,
+    updateSupremeCourtAppeal: unknown,
+  ): Promise<AppealVerdict> {
+    return this.patch(
+      `case/${caseId}/appealVerdict/defendant/${defendantId}/supremeCourtAppeal`,
+      updateSupremeCourtAppeal,
+    )
+  }
+
   createCivilClaimant(
     caseId: string,
     createCivilClaimant: unknown,

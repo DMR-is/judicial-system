@@ -116,6 +116,29 @@ describe('AppealVerdictController - updateAcquittal roles', () => {
   ])
 })
 
+// Marking a verdict as appealed to the supreme court takes the same locks and
+// the same role as recording an acquittal.
+describe('AppealVerdictController - updateSupremeCourtAppeal guards', () => {
+  verifyGuards(
+    AppealVerdictController,
+    'updateSupremeCourtAppeal',
+    [
+      CaseExistsForUpdateGuard,
+      CaseTypeGuard,
+      CaseWriteGuard,
+      DefendantExistsGuard,
+      CaseCompletedGuard,
+    ],
+    indictmentCaseType,
+  )
+})
+
+describe('AppealVerdictController - updateSupremeCourtAppeal roles', () => {
+  verifyRolesRules(AppealVerdictController, 'updateSupremeCourtAppeal', [
+    publicProsecutorStaffRule,
+  ])
+})
+
 // Read only: the certificate is generated from the stored appeal verdict.
 describe('AppealVerdictController - getServiceCertificatePdf guards', () => {
   verifyGuards(

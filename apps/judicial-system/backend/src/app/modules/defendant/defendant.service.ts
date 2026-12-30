@@ -717,6 +717,19 @@ export class DefendantService {
       }
     }
 
+    // A court of appeals verdict that has been appealed to the supreme court is
+    // not enforced. The office removes its record of the appeal first.
+    if (
+      update.isSentToPrisonAdmin === true &&
+      !defendant.isSentToPrisonAdmin &&
+      isAppealVerdictInEffect(theCase.verdictAppealCase, defendant.id) &&
+      defendant.appealVerdicts?.some((verdict) => verdict.appealDate)
+    ) {
+      throw new BadRequestException(
+        `Defendant ${defendant.id} cannot be sent to prison admin while the court of appeals verdict is appealed to the supreme court`,
+      )
+    }
+
     if (
       update.defenderNationalId === null &&
       !(

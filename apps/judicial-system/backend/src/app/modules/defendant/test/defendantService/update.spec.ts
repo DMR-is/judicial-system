@@ -1,10 +1,15 @@
 import { Transaction } from 'sequelize'
 
+import { BadRequestException } from '@nestjs/common'
+
 import {
+  AppealCaseState,
+  AppealEventType,
   CaseType,
   DefendantEventType,
   PunishmentType,
   User,
+  UserRole,
 } from '@judicial/judicial-system/types'
 
 import { createTestingDefendantModule } from '../createTestingDefendantModule'
@@ -191,13 +196,14 @@ describe('DefendantService - update', () => {
     const whenUpdated = async (
       defendant: Defendant,
       update: UpdateDefendantDto,
+      theCase: Case = indictmentCase,
     ) => {
       ;(
         mockDefendantRepositoryService.update as jest.Mock
       ).mockResolvedValueOnce({ ...defendant, ...update })
 
       await defendantService.update(
-        indictmentCase,
+        theCase,
         defendant,
         update,
         user,
@@ -256,6 +262,58 @@ describe('DefendantService - update', () => {
         },
         { transaction },
       )
+    })
+
+    describe('on a court of appeals verdict in effect', () => {
+      const appealedCase = {
+        ...indictmentCase,
+        verdictAppealCase: {
+          appealState: AppealCaseState.COMPLETED,
+          appealEventLogs: [
+            {
+              defendantId: 'defendant-id',
+              eventType: AppealEventType.APPEALED,
+              userRole: UserRole.DEFENDER,
+              created: new Date('2026-01-01T10:00:00Z'),
+            },
+          ],
+        },
+      } as Case
+
+      const defendantWith = (appealDate?: Date) =>
+        ({
+          id: 'defendant-id',
+          caseId: indictmentCase.id,
+          isSentToPrisonAdmin: false,
+          appealVerdicts: [{ id: 'appeal-verdict-id', appealDate }],
+        } as Defendant)
+
+      it('is refused while the verdict is appealed to the supreme court', async () => {
+        await expect(
+          whenUpdated(
+            defendantWith(new Date('2026-11-01T10:00:00Z')),
+            { isSentToPrisonAdmin: true },
+            appealedCase,
+          ),
+        ).rejects.toThrow(BadRequestException)
+
+        expect(mockDefendantRepositoryService.update).not.toHaveBeenCalled()
+      })
+
+      it('is accepted when the verdict is not appealed', async () => {
+        await whenUpdated(
+          defendantWith(),
+          { isSentToPrisonAdmin: true },
+          appealedCase,
+        )
+
+        expect(mockDefendantRepositoryService.update).toHaveBeenCalledWith(
+          indictmentCase.id,
+          'defendant-id',
+          expect.objectContaining({ isSentToPrisonAdmin: true }),
+          { transaction },
+        )
+      })
     })
 
     // So that withdrawing by mistake loses nothing.
