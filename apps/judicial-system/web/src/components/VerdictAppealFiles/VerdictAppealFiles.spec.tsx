@@ -218,6 +218,30 @@ describe('VerdictAppealFiles', () => {
           name: 'Valmynd fyrir Áfrýjunarstefna 07.10.2026.pdf',
         }),
       ).toBeInTheDocument()
+      expect(screen.queryByText(/staðfesti/)).not.toBeInTheDocument()
+    })
+
+    it('should say when a summons was confirmed and by whom', async () => {
+      renderSection(
+        appealed(
+          [],
+          [
+            {
+              id: 'summons_id',
+              created: '2026-10-07T12:00:00.000Z',
+              confirmedDate: '2026-10-08T12:00:00.000Z',
+              confirmedBy: { id: 'user_id', name: 'Prosecutor One' },
+              defendants: [],
+            },
+          ],
+        ),
+        UserRole.PUBLIC_PROSECUTOR_STAFF,
+      )
+
+      expect(
+        await screen.findByText(/^08\.10\.2026 kl\. \d{2}:\d{2}$/),
+      ).toBeInTheDocument()
+      expect(screen.getByText('Saksóknari (PO) staðfesti')).toBeInTheDocument()
     })
 
     it('should say in an info bubble when a summons was sent to the court of appeals', async () => {

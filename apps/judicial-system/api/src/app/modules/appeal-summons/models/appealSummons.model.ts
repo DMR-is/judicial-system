@@ -5,6 +5,8 @@ import {
   VerdictServiceStatus,
 } from '@judicial/judicial-system/types'
 
+import { User } from '../../user'
+
 registerEnumType(AppealSummonsAppellantSide, {
   name: 'AppealSummonsAppellantSide',
 })
@@ -85,6 +87,9 @@ export class AppealSummons {
 
   @Field(() => String, { nullable: true })
   readonly confirmedDate?: string
+
+  @Field(() => User, { nullable: true })
+  readonly confirmedBy?: User
 
   @Field(() => String, { nullable: true })
   readonly sentToCourtOfAppealsDate?: string

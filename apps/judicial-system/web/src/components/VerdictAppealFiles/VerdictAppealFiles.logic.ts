@@ -477,6 +477,23 @@ export const canConfirmAppealSummonsRow = (
 ): boolean =>
   canPerformAppealSummonsAction(AppealSummonsAction.CONFIRM, summons, user)
 
+// Who confirmed the summons, in the shape of the "sendi inn" line on the
+// file rows below it. Only a prosecutor at the public prosecution office can
+// confirm one, so the role is fixed. Nothing for a draft.
+export const getAppealSummonsConfirmedBy = (
+  summons: Pick<AppealSummons, 'confirmedDate' | 'confirmedBy'>,
+): string | undefined => {
+  if (!summons.confirmedDate) {
+    return undefined
+  }
+
+  const initials = getInitials(summons.confirmedBy?.name)
+
+  return initials
+    ? `Saksóknari (${initials}) staðfesti`
+    : 'Saksóknari staðfesti'
+}
+
 // dd.MM.y kl. HH:mm, for the rows that show the time of day as well.
 export const formatAppealProcessDateTime = (
   dateTime?: string | null,
