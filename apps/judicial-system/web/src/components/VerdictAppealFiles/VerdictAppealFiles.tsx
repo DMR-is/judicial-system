@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { useContext, useState } from 'react'
+import { Fragment, useContext, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/router'
 
@@ -39,6 +39,7 @@ import {
   getAppealAppointmentLetters,
   getAppealSummonsMenuItems,
   getAppealSummonsRows,
+  getAppealSummonsServiceCertificateRows,
   getAppealSummonsServiceRecipientOptions,
   getDistrictCourtVerdictAppealCaseFiles,
   getProsecutionVerdictAppealCaseFiles,
@@ -133,6 +134,16 @@ const VerdictAppealFiles: FC = () => {
   const openAppealSummonsPdf = (appealSummonsId: string) => {
     window.open(
       `${api.apiUrl}/api/case/${workingCase.id}/appealSummons/${appealSummonsId}`,
+      '_blank',
+    )
+  }
+
+  const openAppealSummonsServiceCertificatePdf = (
+    appealSummonsId: string,
+    serviceId: string,
+  ) => {
+    window.open(
+      `${api.apiUrl}/api/case/${workingCase.id}/appealSummonsServiceCertificate/${appealSummonsId}/${serviceId}`,
       '_blank',
     )
   }
@@ -354,9 +365,8 @@ const VerdictAppealFiles: FC = () => {
                   )
                 const showConfirm = canConfirmAppealSummonsRow(summons, user)
 
-                return (
+                const summonsRow = (
                   <AppealProcessFileRow
-                    key={summons.id}
                     title={fileName}
                     titleTooltip={sentTooltip}
                     onOpen={() => openAppealSummonsPdf(summons.id)}
@@ -414,6 +424,45 @@ const VerdictAppealFiles: FC = () => {
                       },
                     )}
                   />
+                )
+
+                return (
+                  <Fragment key={summons.id}>
+                    {summonsRow}
+                    {getAppealSummonsServiceCertificateRows(
+                      workingCase,
+                      summons,
+                      user,
+                    ).map((certificate) => (
+                      <AppealProcessFileRow
+                        key={certificate.serviceId}
+                        title={certificate.title}
+                        onOpen={() =>
+                          openAppealSummonsServiceCertificatePdf(
+                            summons.id,
+                            certificate.serviceId,
+                          )
+                        }
+                        menuAriaLabel={`Valmynd fyrir ${certificate.title}`}
+                        menuItems={[
+                          {
+                            title: 'Opna',
+                            onClick: () =>
+                              openAppealSummonsServiceCertificatePdf(
+                                summons.id,
+                                certificate.serviceId,
+                              ),
+                            icon: 'open',
+                          },
+                        ]}
+                        meta={
+                          <Text whiteSpace="nowrap">
+                            {certificate.servedAt}
+                          </Text>
+                        }
+                      />
+                    ))}
+                  </Fragment>
                 )
               })}
             </Box>

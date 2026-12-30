@@ -85,9 +85,11 @@ export {
   AppealSummonsAppellantSide,
   canIssueAppealSummons,
   canPerformAppealSummonsAction,
+  canSeeAppealSummonsServiceCertificate,
   getAppealSummonsStatus,
 } from './lib/appealSummons'
 export type {
+  AppealSummonsServiceFields,
   AppealSummonsStatus,
   AppealSummonsStatusFields,
 } from './lib/appealSummons'
