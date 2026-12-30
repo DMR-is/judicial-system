@@ -586,6 +586,19 @@ export const publicProsecutionOfficeIndictmentsClosedWithoutEnforcementWhereOpti
     displayCases: expandCasesWithDefendants,
   })
 
+// Waiting for an answer to a request for leave to appeal. A request the office
+// registers for the defendant is kept on the district court verdict in both
+// rounds, so what it is about follows from the verdict that counts:
+// - in the district court round it counts while that verdict is not appealed;
+// - once the court of appeals verdict is in effect it is about that verdict.
+//   The appeal date on the district court verdict is then not asked: it is
+//   what the defendant's own appeal to the court of appeals left behind.
+// The public prosecution's own request is its decision on the court of appeals
+// verdict.
+//
+// Each defendant is judged by their own round: a co-defendant the completed
+// verdict appeal did not concern stays on the list for their request about the
+// district court verdict.
 export const publicProsecutionOfficeIndictmentsRequestedAppealWhereOptions =
   (): CaseWhereOptions => ({
     includes: {
@@ -597,20 +610,39 @@ export const publicProsecutionOfficeIndictmentsRequestedAppealWhereOptions =
             { is_closed_without_enforcement: { [Op.not]: true } },
             {
               [Op.or]: [
-                literal(`EXISTS (
-                  SELECT 1
-                  FROM verdict
-                  WHERE verdict.defendant_id = defendants.id
-                    AND verdict.defendant_has_requested_appeal = TRUE
-                    AND verdict.appeal_date IS NULL
-                    AND verdict.created = (
-                        SELECT MAX(v2.created)
-                        FROM verdict v2
-                        WHERE v2.defendant_id = defendants.id
-                    )
-                )`),
-                // The public prosecution asks for leave to appeal the court
-                // of appeals verdict.
+                {
+                  [Op.and]: [
+                    literal(`EXISTS (
+                      SELECT 1
+                      FROM verdict
+                      WHERE verdict.defendant_id = defendants.id
+                        AND verdict.defendant_has_requested_appeal = TRUE
+                        AND verdict.appeal_date IS NULL
+                        AND verdict.created = (
+                            SELECT MAX(v2.created)
+                            FROM verdict v2
+                            WHERE v2.defendant_id = defendants.id
+                        )
+                    )`),
+                    buildAppealVerdictInEffectCondition(false),
+                  ],
+                },
+                {
+                  [Op.and]: [
+                    buildAppealVerdictInEffectCondition(true),
+                    literal(`EXISTS (
+                      SELECT 1
+                      FROM verdict
+                      WHERE verdict.defendant_id = "defendants".id
+                        AND verdict.defendant_has_requested_appeal = TRUE
+                        AND verdict.created = (
+                          SELECT MAX(v2.created)
+                          FROM verdict v2
+                          WHERE v2.defendant_id = "defendants".id
+                        )
+                    )`),
+                  ],
+                },
                 afterVerdictAppeal(
                   AppealVerdictReviewDecision.REQUEST_LEAVE_TO_APPEAL,
                 ),

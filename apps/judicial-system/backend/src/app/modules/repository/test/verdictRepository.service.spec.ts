@@ -138,6 +138,26 @@ describe('VerdictRepositoryService', () => {
     })
   })
 
+  describe('update', () => {
+    it('clears a registered leave to appeal when the appeal is registered', async () => {
+      const appealDate = new Date('2026-06-04T00:00:00.000Z')
+      model.update.mockResolvedValueOnce([1, [{ id: verdictId }]])
+
+      await service.update(
+        caseId,
+        defendantId,
+        verdictId,
+        { appealDate },
+        { transaction },
+      )
+
+      expect(model.update).toHaveBeenCalledWith(
+        { appealDate, defendantHasRequestedAppeal: null },
+        expect.anything(),
+      )
+    })
+  })
+
   describe('moveAllForDefendantToCase', () => {
     it('moves the verdicts of the defendant within the case to the new case and reports the row count', async () => {
       model.update.mockResolvedValueOnce([2])

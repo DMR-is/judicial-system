@@ -608,21 +608,24 @@ describe('public prosecution office lists after a verdict appeal', () => {
     // the public prosecution asking for leave to appeal the court of appeals
     // verdict. Either way not a defendant closed without enforcement.
     //
-    // The defendant's own request does not ask about the verdict appeal: a
-    // co-defendant who has asked for leave stays here when the appeal is
-    // completed, beside the review list.
-    it('lists a defendant whose court of appeals verdict the public prosecution wants to appeal', async () => {
+    // The defendant's request about the district court verdict counts while
+    // that verdict is the one in effect for them: a co-defendant the appeal did
+    // not concern stays here when it is completed, beside the review list.
+    //
+    // Once the court of appeals verdict is in effect the request is about that
+    // verdict, and the appeal date the defendant's own appeal left on the
+    // district court verdict does not keep them out.
+    it('lists a request for leave to appeal in either round', async () => {
       const sql = await membershipSql(
         CaseTableType.PUBLIC_PROSECUTION_OFFICE_INDICTMENTS_REQUESTED_APPEAL,
       )
 
       expect(sql).toContain(
-        `("defendants"."is_closed_without_enforcement" IS NOT true AND (EXISTS ( SELECT 1 FROM verdict WHERE verdict.defendant_id = defendants.id AND verdict.defendant_has_requested_appeal = TRUE`,
+        `("defendants"."is_closed_without_enforcement" IS NOT true AND (` +
+          `(EXISTS ( SELECT 1 FROM verdict WHERE verdict.defendant_id = defendants.id AND verdict.defendant_has_requested_appeal = TRUE AND verdict.appeal_date IS NULL AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = defendants.id ) ) AND NOT ${appealVerdictInEffect} )` +
+          ` OR ( ${appealVerdictInEffect} AND EXISTS ( SELECT 1 FROM verdict WHERE verdict.defendant_id = "defendants".id AND verdict.defendant_has_requested_appeal = TRUE AND verdict.created = ( SELECT MAX(v2.created) FROM verdict v2 WHERE v2.defendant_id = "defendants".id ) ))` +
+          ` OR ( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'REQUEST_LEAVE_TO_APPEAL')))`,
       )
-      expect(sql).toContain(
-        `) OR ( ${appealVerdictInEffect} AND "defendants"."appeal_verdict_review_decision" = 'REQUEST_LEAVE_TO_APPEAL')))`,
-      )
-      expect(sql.split('"appeal_case"')).toHaveLength(2)
     })
 
     it('shows the case number that carries the court of appeals number', () => {
